@@ -1,0 +1,11 @@
+# Text files use LF everywhere, because deploy/ runs on Ubuntu.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.woff2 binary
+*.pdf binary
+*.glb binary

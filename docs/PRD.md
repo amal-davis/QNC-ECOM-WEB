@@ -1,0 +1,336 @@
+# PRD: Furniture store and website
+
+Status: draft for review
+Owner: store developer, Softverses IT Solutions
+Related docs: `DATA_MODEL.md`, `INTEGRATION.md`, `DEPLOYMENT.md`
+
+Items marked **[D1]**, **[D2]** and so on are open decisions, listed in section 8 with the default we build if nobody decides. Don't present a default to the client as something they agreed to.
+
+---
+
+## 1. What we are building
+
+A website for a furniture and home-interiors business in Kerala, in three parts:
+
+| Part | What it is | Built by |
+|---|---|---|
+| A. Showroom | Content pages that show the range and bring enquiries | Store track |
+| B. Online store | Catalogue, cart, Razorpay checkout, orders, GST invoices | Store track |
+| C. 3D Room Planner | 3D design, live estimate, quotation, booking payment | Akhil (`planner` app) |
+
+This PRD covers A and B, plus the places where C plugs in. All three run in one Django project with one database, one login and one admin.
+
+### Goals
+
+1. A customer can find a product, pay for it and track it without calling the shop.
+2. A customer can reach the 3D planner from any relevant page and pay for a planner quotation through the same checkout.
+3. The client's staff can run products, prices, stock, offers, orders and content from the admin without a developer.
+4. Every paid order produces GST documents the client's CA accepts.
+
+### Users
+
+| User | Needs |
+|---|---|
+| Visitor | Browse, see prices, contact by WhatsApp, phone or form |
+| Customer (logged in) | Buy, pay, track orders, download invoices, manage addresses |
+| Interior customer | See interior work, open the planner, pay a booking advance |
+| Job applicant | See openings, send a CV |
+| Shop staff | Update products and stock, process orders, answer enquiries |
+| Shop owner | All of the above, plus offers, push campaigns and staff accounts |
+
+---
+
+## 2. Scope
+
+### In scope
+
+Sections 4 and 5 of this document.
+
+### Out of scope (store track)
+
+- 3D editor, 3D catalogue, designs, estimates, quotations, planner leads (part C)
+- Cash on delivery, EMI plans outside what Razorpay offers, wallets, loyalty points
+- Coupon codes (offers apply automatically)
+- Product reviews and ratings, wishlist, product comparison
+- Courier API integration **[D6]**, WhatsApp API messages **[D7]**
+- Multiple languages, multiple currencies, multiple sellers
+- Native mobile apps
+- Accounting or Tally sync
+- Writing content or photographing products: the client supplies all of it
+
+Anything not listed in sections 4 and 5 is a change request.
+
+---
+
+## 3. Rules that apply everywhere
+
+1. **Mobile first.** Design at 360 px, then scale up. Most traffic will be phones.
+2. **One source for tax.** Only `core.tax.calculate_gst` calculates GST. No template, view or script repeats the maths.
+3. **One source for price.** Only `catalog.pricing.get_price(variant)` returns a selling price.
+4. **The server decides money.** Never trust a price, total or discount sent by the browser.
+5. **Payment is confirmed by Razorpay, not by the browser.** See PAY-03.
+6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, every planner link and 3D view is hidden and nothing errors.
+7. **Orders are history.** Price, tax, title and address are copied onto the order. Later product edits never change an old order.
+8. **Private files stay private.** CVs, invoices and receipts are never on a public or CDN URL.
+
+---
+
+## 4. Pages
+
+Phase S1 builds each of these as a static template. Later phases connect them to data. Build shared components first (header, footer, product card, filter panel, form field, price block, status timeline), because most pages reuse them.
+
+| # | Page | URL | Main content | Data phase |
+|---|---|---|---|---|
+| 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Design your space in 3D" block, WhatsApp button | S2 |
+| 2 | About Us | `/about/` | Story, showroom photos, team or values | S2 |
+| 3 | Showroom category (one template: Steel, Wooden, Sofas) | `/steel-furniture/`, `/wooden-furniture/`, `/sofas/` | Intro, sub-categories, photo and name grid, Buy Now to the product page | S2 |
+| 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
+| 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/` | Photos, details, video, planner link, enquiry form | S2 |
+| 6 | Shop listing | `/shop/`, `/shop/<category>/` | Product grid, filters, sort, pagination | S2 |
+| 7 | Product | `/shop/p/<slug>/` | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now, specifications | S2 (3D in S4) |
+| 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
+| 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
+| 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
+| 11 | Cart | `/cart/` | Items, quantity, price, total | S3 |
+| 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary | S3 |
+| 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button | S3 |
+| 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state | S3 |
+| 15 | Login | `/accounts/login/` | Email and password, supports `?next=` | S3 |
+| 16 | Register | `/accounts/register/` | Name, email, phone, password, supports `?next=` | S3 |
+| 17 | Forgot and reset password | `/accounts/password/...` | Request, sent, new password, done | S3 |
+| 18 | My account | `/account/` | Summary, recent orders, link to saved 3D designs | S3 |
+| 19 | Profile | `/account/profile/` | Name, phone, password change | S3 |
+| 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default | S3 |
+| 21 | Order history | `/account/orders/` | List with status | S3 |
+| 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents | S3 |
+| 23 | Careers | `/careers/` | Open jobs | S2 |
+| 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | S2 |
+| 25 | Contact | `/contact/` | Form, map, phone, email, WhatsApp | S2 |
+| 26 | Policy (one template: privacy, terms, refund, shipping) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/` | Text from admin | S4 |
+| 27 | Error pages | none | 404, 403, 500, maintenance | S1 |
+
+**Reserved for the planner:** `/planner/` and `/api/planner/`. No store URL may start with either.
+
+Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is CSRF-exempt because it is verified by signature.
+
+### Planner links
+
+| From | Link |
+|---|---|
+| Home | `/planner/` |
+| Kitchen | `/planner/?room=kitchen` |
+| Living | `/planner/?room=living` |
+| Bedroom | `/planner/?room=bedroom` |
+| Dining | `/planner/` with no room, because the planner has no dining room type **[D9]** |
+
+The `?room=` parameter is not in the contract yet. See `DATA_MODEL.md` section 12.
+
+---
+
+## 5. Functional requirements
+
+### 5.1 Accounts (ACC)
+
+- **ACC-01** Register with name, email, phone and password. Email is the login and is unique regardless of capital letters.
+- **ACC-02** Log in with email and password. `?next=` returns the customer to where they were. Only same-site paths are accepted in `next`.
+- **ACC-03** Reset a forgotten password by emailed link. The page shows the same message whether or not the email exists.
+- **ACC-04** A guest's cart is merged into their account cart on login. Quantities are added, up to available stock.
+- **ACC-05** Save several addresses, with one default. State is chosen from a fixed list, because it decides the GST type.
+- **ACC-06** Login, registration and reset are rate-limited by IP address and by email.
+- **ACC-07** A customer can only open their own orders, addresses and documents. Another customer's UUID returns 404.
+- **ACC-08** On an account deletion request, staff anonymise the profile and delete addresses. Orders and tax documents are kept.
+
+### 5.2 Catalogue (CAT)
+
+- **CAT-01** Five top categories at launch: Steel, Wooden, Kids, Accessories, Sofas. Staff can add sub-categories.
+- **CAT-02** Showroom pages (Steel, Wooden, Sofas) and the shop read the same products. Staff never enter a product twice.
+- **CAT-03** Every sellable item is a variant with its own SKU, price and stock. A product without options has one variant.
+- **CAT-04** SKUs are unique across products and variants, cannot be edited after creation, and are never reused, even after a product is removed.
+- **CAT-05** Products are archived (hidden), not deleted.
+- **CAT-06** Listing filters: sub-category, price range, material, colour, in stock, on offer. Sort: newest, price low to high, price high to low. Filters live in the URL so a filtered page can be shared.
+- **CAT-07** Prices are shown including GST **[D1]**. When MRP is higher than the selling price, MRP is shown struck through.
+- **CAT-08** An item that is out of stock shows "Out of stock" and an enquiry button. A made-to-order item can be bought with no stock and shows its lead time.
+- **CAT-09** The product page shows a 3D view only when `PLANNER_ENABLED` is True and `planner.services.get_model_url(sku)` returns a URL. Try the selected variant's SKU first, then the product SKU. Load the viewer only when the customer taps "View in 3D".
+- **CAT-10** A product can't be published without an HSN code, a GST rate, at least one image and at least one active variant.
+
+### 5.3 Offers (OFF)
+
+- **OFF-01** An offer has a title, banner, text, terms, start and end time, and the products or categories it covers.
+- **OFF-02** An offer may carry a percentage discount. If it does, the discount applies automatically while the offer is live.
+- **OFF-03** Offers don't stack. If several apply, the largest discount wins.
+- **OFF-04** Offers start and end by their dates without anyone touching the admin.
+- **OFF-05** The price is worked out again at checkout. If an offer ended after the item was added, the customer sees the new price before paying.
+
+### 5.4 Cart and checkout (CHK)
+
+- **CHK-01** Visitors can use the cart without an account. Login is required at checkout **[D4]**.
+- **CHK-02** Buy Now adds the item and goes straight to checkout.
+- **CHK-03** The cart stores items and quantities, never prices.
+- **CHK-04** Checkout collects a delivery address, an optional different billing address, and an optional company name and GSTIN.
+- **CHK-05** The delivery state is the place of supply. Kerala gives CGST and SGST. Any other state gives IGST.
+- **CHK-06** A delivery charge, if any, is added as its own order line so it is taxed and invoiced like the rest **[D3]**.
+- **CHK-07** Checkout refuses states marked as not served.
+- **CHK-08** Placing an order calls `orders.services.create_order(...)` and redirects to `orders:pay`. Store and planner orders use the same function and the same page.
+- **CHK-09** The cart is emptied when the order is paid, not when it is created. If the customer goes back and checks out again, the earlier unpaid order is cancelled.
+- **CHK-10** Unpaid store orders are cancelled automatically after 72 hours. Unpaid planner orders are not.
+
+### 5.5 Payments (PAY)
+
+- **PAY-01** The pay page works for any order with an amount due, from the store or the planner.
+- **PAY-02** It charges `amount_due`, which can be less than the order total (booking advance).
+- **PAY-03** An order is marked paid only after Razorpay confirms it server to server: normally by a verified webhook, otherwise by our own check of the Razorpay API. The browser callback only decides which screen to show.
+- **PAY-04** The webhook signature is checked on the raw request body. Invalid signatures get a 400 and change nothing.
+- **PAY-05** The webhook stores the event, answers within 5 seconds and processes it in Celery. Duplicate and out-of-order events are harmless.
+- **PAY-06** Every 10 minutes a job checks open Razorpay orders older than 15 minutes, so a missed webhook doesn't lose a payment.
+- **PAY-07** `order_paid` is sent once per order. The sending method is in `DATA_MODEL.md` section 8.
+- **PAY-08** A failed payment leaves the order open so the customer can try again.
+- **PAY-09** Staff can record an offline payment (bank transfer, cash, cheque) with a reference. This is how planner balances are collected at launch **[D2]**.
+- **PAY-10** Refunds are made in the Razorpay dashboard. The refund webhook updates the order.
+- **PAY-11** If money arrives for a cancelled order, or stock has run out, the payment is recorded, the order is flagged and staff are emailed. Money is never ignored.
+
+### 5.6 Orders and GST documents (ORD)
+
+- **ORD-01** Statuses: Pending payment, Confirmed, Processing, Dispatched, Delivered, Cancelled. Allowed moves are in `DATA_MODEL.md` section 6.
+- **ORD-02** Every change is logged with time, staff member and an optional note, and shown to the customer as a timeline.
+- **ORD-03** Staff can enter a courier name, tracking number and tracking link by hand.
+- **ORD-04** Every payment received produces a receipt voucher PDF. Moving the order to Dispatched produces the tax invoice PDF **[D5]**.
+- **ORD-05** The tax invoice shows: seller name, address and GSTIN; invoice number and date; buyer name, address and GSTIN if given; place of supply; for each line HSN or SAC, quantity and unit, taxable value, GST rate and amount; totals; and amount in words. The CA approves the layout before launch.
+- **ORD-06** Invoice numbers run without gaps, restart each financial year (1 April) and are at most 16 characters, for example `INV/26-27/00001`.
+- **ORD-07** An issued document is never edited or regenerated with different figures.
+- **ORD-08** Customers download documents from the order page through a short-lived private link.
+
+### 5.7 Content (CON)
+
+- **CON-01** Staff manage home banners with desktop and mobile images, a link, dates and order.
+- **CON-02** Staff edit About, policy and interior room pages, including photos and video links.
+- **CON-03** Videos are YouTube or Vimeo embeds and load only when tapped.
+- **CON-04** Staff manage business details (phones, emails, WhatsApp number, address, map, social links) in one place, used across the site.
+- **CON-05** Careers: staff publish jobs with a closing date. Applicants upload a PDF, DOC or DOCX up to 5 MB. Type is checked by content, not only by file name.
+- **CON-06** CVs are visible only to staff with the careers permission and are deleted 180 days after the application **[D10]**.
+- **CON-07** Contact and enquiry forms save to the admin and email the shop. They have spam protection (honeypot field and rate limit).
+
+### 5.8 Notifications (NOT)
+
+| Event | Customer | Shop |
+|---|---|---|
+| Registration | Welcome email | none |
+| Password reset | Reset link | none |
+| Order confirmed (paid) | Email with receipt | Email |
+| Payment failed | none, shown on screen | none |
+| Order dispatched | Email with tax invoice and tracking | none |
+| Order delivered | Email | none |
+| Order cancelled or refunded | Email | Email |
+| Order needs attention | none | Email |
+| Enquiry | Copy by email | Email |
+| Job application | Acknowledgement by email | Email |
+| Offer campaign | Web push, if opted in | none |
+
+- **NOT-01** All emails go through Celery with retries. A mail failure never blocks an order.
+- **NOT-02** Ask for push permission only after the visitor taps "Get offer alerts", never on page load.
+- **NOT-03** Staff send or schedule a push campaign from the admin, with a test send first.
+- **NOT-04** On iPhone, web push works only after the visitor adds the site to the Home Screen. Tell the client before launch.
+
+### 5.9 Admin (ADM)
+
+- **ADM-01** Django Unfold, one admin for store and planner. Planner models appear under "3D Planner".
+- **ADM-02** Roles: Owner (everything), Catalogue staff (products, stock, offers, content), Order staff (orders, customers, enquiries), HR (careers).
+- **ADM-03** The dashboard shows orders to process, orders needing attention, low stock and new enquiries.
+- **ADM-04** Order totals, tax, payments and issued documents are read-only for everyone.
+- **ADM-05** Products can be imported from CSV for the first content load. Images are matched by SKU in the file name.
+
+---
+
+## 6. Non-functional requirements
+
+| Area | Requirement |
+|---|---|
+| Speed | On a mid-range Android over 4G: LCP under 2.5 s, CLS under 0.1 on home, listing and product pages |
+| Images | Resized on upload, served as WebP through the CDN, lazy-loaded below the fold |
+| Browsers | Last two versions of Chrome, Safari, Edge and Firefox; Samsung Internet; iOS Safari 16 and later |
+| Accessibility | Keyboard usable, visible focus, labelled fields, WCAG AA text contrast |
+| SEO | Editable title and description, canonical URLs, sitemap.xml, robots.txt, Product and Breadcrumb structured data, Open Graph tags. Staging is blocked from search engines |
+| Duplicate pages | Filtered and sorted listing URLs point their canonical to the plain category page |
+| Security | HTTPS only, secure cookies, HSTS, CSRF on every form except the webhook, secrets only in environment variables, staff admin at a non-default URL |
+| Backups | Nightly database dump stored off the server, kept 30 days. One restore tested before launch |
+| Monitoring | Error tracking, uptime check, alert when Celery stops or webhooks fail |
+| Time | Stored in UTC, shown in Asia/Kolkata |
+| Tests | Required for tax, pricing, create_order, the payment flow and access control |
+
+---
+
+## 7. Phases and gates
+
+| Phase | Weeks | Result | Gate |
+|---|---|---|---|
+| S0 Foundation | 1 | Skeleton, settings, User, tax, base templates, admin, staging | Skeleton live on staging, contract agreed with Akhil |
+| S1 UI pages | 2 to 3 | Every page in section 4 as a static template | **Client approves the UI in writing** |
+| S2 Catalogue and content | 4 | Models and admin, pages read real data | Client can add a product and see it live on staging |
+| S3 Commerce | 5 to 6 | Cart, checkout, payments, orders, documents, accounts | Test order paid end to end. CA approves the invoice sample |
+| S4 Push, SEO, polish | 7 to 8 | Push, SEO, policies, performance, 3D view | Razorpay live account approved |
+| S5 Merge, QA, launch | 9 to 12 | Planner merged, UAT, go-live | A planner quote paid on staging. Release checklist signed |
+
+No back-end work on a page starts before the client has approved its UI.
+
+---
+
+## 8. Open decisions
+
+If nobody decides by the "needed by" date, we build the default and tell the client.
+
+| # | Question | Who decides | Default | Needed by |
+|---|---|---|---|---|
+| D1 | Are store prices entered and shown including GST? | Client | Yes, GST-inclusive | Week 1 |
+| D2 | Planner checkout: advance or full payment? How is the balance collected? | Client | Booking advance, % set in admin. Balance recorded by staff as an offline payment | Week 1 |
+| D3 | Delivery: which states, what charge, is assembly included? | Client | All India, free delivery, rules editable by state | Week 4 |
+| D4 | Is guest checkout needed? | Client | No. An account is required, and can be created during checkout | Week 2 |
+| D5 | When is the tax invoice issued, and how are advances documented? | Client's CA | Receipt voucher on payment, tax invoice on dispatch | Week 4 |
+| D6 | Courier API? | Client | No. Manual tracking details | Week 5 |
+| D7 | WhatsApp order messages? | Client | No. Chat button only | Week 5 |
+| D8 | GST rates and HSN or SAC codes for every product and interior item | Client's CA | None. Placeholder rates are for staging only | Week 4 |
+| D9 | What should the Dining page link to? | Client and Akhil | The planner's start page | Week 2 |
+| D10 | How long are CVs kept? | Client | 180 days | Week 4 |
+| D11 | Refund and cancellation terms | Client | None. Razorpay needs a published policy | Week 6 |
+| D12 | Who issues credit notes for refunds after invoicing? | Client's CA | The client's accountant, outside the website | Week 5 |
+
+---
+
+## 9. Needed from the client
+
+| Item | Needed by |
+|---|---|
+| Logo, brand colours, showroom photos | Week 1 |
+| Domain and DNS access, business email accounts | Week 1 |
+| Razorpay account in the client's name, KYC started | Week 2 |
+| Product list in our CSV format, with photos | Week 4 |
+| GSTIN, registered address, HSN codes and rates from the CA | Week 4 |
+| About, interior and job content | Week 4 |
+| Policy text approved | Week 6 |
+
+---
+
+## 10. Risks
+
+| Risk | Effect | Action |
+|---|---|---|
+| Planner first merged in week 9 | Login, migration, admin and URL problems appear just before UAT | Akhil tags a stub release (one page, one model, one API route) by week 4. Install it on staging then |
+| Interior orders exceed payment limits | Standard UPI is capped at about ₹1 lakh per transaction, and Razorpay sets its own limit per account | Ask Razorpay for the account limit during KYC. Keep the booking advance under the UPI cap where possible |
+| Interior work taxed differently from furniture | Installed kitchens may count as a works contract, which changes the tax code, the place of supply and tax on advances | Put this exact question to the CA in week 1 (D5, D8) |
+| Late client content | Launch slips with the code finished | Dates in section 9 are gates. Report misses weekly |
+| Razorpay live approval is late | Cannot launch | Start KYC in week 2. Publish policy pages on the live domain early |
+| Launch close to 1 April | Invoice numbering restarts for the new financial year in the first weeks of trading | ORD-06 is covered by a test that crosses 31 March |
+| S3 is the densest phase | Commerce overruns into polish | Build in this order: create_order, pay page, webhook, documents, accounts. Offers on price can move to S4 if needed |
+
+---
+
+## 11. Launch checklist (summary)
+
+- [ ] UI approval in writing
+- [ ] CA approval of HSN codes, rates, invoice and receipt samples
+- [ ] Razorpay live keys, live webhook and automatic capture set, plus one real ₹1 payment refunded
+- [ ] Policy pages live
+- [ ] Planner quote to paid order tested on staging
+- [ ] Backup restored once
+- [ ] Error tracking and uptime alerts received by a person
+- [ ] Staging blocked from search engines, production allowed
+- [ ] Admin training done and roles assigned
+- [ ] Code handover terms agreed, including the client's access to the planner package

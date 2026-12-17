@@ -1,0 +1,528 @@
+# Data model: Furniture store and website
+
+Status: draft for review
+Read with: `PRD.md` (requirement IDs such as PAY-03) and `INTEGRATION.md` (planner contract)
+
+Covers accounts, core, catalog, cart, orders, payments and content, plus the few tables in notifications. Planner tables (`planner_*`) belong to Akhil.
+
+---
+
+## 1. Conventions
+
+| Topic | Rule |
+|---|---|
+| Database | MySQL 8.4 LTS, `utf8mb4`, collation `utf8mb4_0900_ai_ci`, InnoDB, strict mode |
+| Primary keys | `BigAutoField`. Anything in a public URL uses a separate `uuid` field |
+| Money | `DecimalField(max_digits=12, decimal_places=2)` in rupees. Never float. Convert to paise only when calling Razorpay |
+| GST rate | `DecimalField(5, 2)` as a percentage, so 18% is `18.00` |
+| Quantity | `PositiveIntegerField` in the cart. `DecimalField(10, 3)` on order lines, because planner items can be sold by area or length |
+| Dates | Timezone-aware, stored in UTC |
+| Timestamps | Every table has `created_at` and `updated_at` (from `core.TimeStampedModel`). Not repeated below |
+| Choices | `TextChoices`, stored as lower-case strings |
+| State | Two-digit GST state code as text, such as `"32"`. Never a state name |
+| Phone | Stored as `+91XXXXXXXXXX` |
+
+### MySQL points that affect the models
+
+1. **No conditional unique constraints.** Django skips `UniqueConstraint(condition=...)` on MySQL. "One default address per user" and "one default variant per product" are enforced in a service function inside a transaction, with a test.
+2. **Collation ignores case.** Good for emails and SKUs. Wrong for gateway IDs, so every Razorpay ID column uses `db_collation="utf8mb4_bin"`.
+3. **Unique text columns stay at 255 characters or less.** Longer values, such as push tokens, get a SHA-256 hash column that carries the unique constraint.
+4. **Migrations don't roll back.** A failed migration can leave half its changes behind. Back up before every production migrate, and keep migrations small.
+5. **Unique columns allow many NULLs.** Several constraints below rely on this.
+
+### App dependencies
+
+```
+core  <-  accounts  <-  catalog  <-  orders  <-  payments
+                           ^            ^
+                           |            +----- cart, notifications
+                           +------------------ content, cart, notifications
+
+planner  ->  accounts (initial migration only), core.tax, orders.services, orders.signals
+```
+
+Imports follow the arrows only. To react in the other direction, use signals. The one exception: the pay view in `orders` calls `payments.services`.
+
+---
+
+## 2. core
+
+No customer data. Shared tools and settings.
+
+### SiteSettings (one row)
+
+| Field | Type | Notes |
+|---|---|---|
+| business_name, legal_name | char 150 | Legal name appears on invoices |
+| gstin | char 15 | First two digits must equal `settings.SELLER_STATE_CODE`, checked on save |
+| address fields | char | line1, line2, city, district, pincode |
+| phone, whatsapp_number, email | char, email | Used site-wide |
+| map_embed_url | url | |
+| facebook_url, instagram_url, youtube_url | url, blank | |
+| order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
+| delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |
+
+`SELLER_STATE_CODE` stays in Django settings because the contract says so.
+
+### NumberSequence
+
+| Field | Type | Notes |
+|---|---|---|
+| key | char 40, unique | Such as `INV:26-27` |
+| last_value | positive int | |
+
+`core.numbering.next_number(prefix, date)` locks the row with `select_for_update`, adds one and returns `INV/26-27/00001`. It must run in the same transaction that saves the document. If that transaction rolls back, so does the number, which is what keeps the series without gaps.
+
+### core.tax
+
+```python
+calculate_gst(lines, place_of_supply_state_code) -> GstResult
+```
+
+Each input line: `unit_price`, `quantity`, `hsn_code`, `gst_rate`, `price_includes_tax`.
+Each output line: `taxable_value`, `cgst`, `sgst`, `igst`, `line_total`.
+The result also has `taxable_total`, `cgst_total`, `sgst_total`, `igst_total`, `tax_total`, `total`.
+
+Rounding is per line, to the paisa, half up. With `r` as the rate in percent and `gross = round(unit_price x quantity)`:
+
+| Case | Same state as seller | Different state |
+|---|---|---|
+| Price excludes GST | `cgst = sgst = round(gross x r / 200)`; `taxable = gross` | `igst = round(gross x r / 100)`; `taxable = gross` |
+| Price includes GST | `cgst = sgst = round(gross x r / (2 x (100 + r)))`; `taxable = gross - cgst - sgst` | `igst = round(gross x r / (100 + r))`; `taxable = gross - igst` |
+
+`line_total` is always `taxable + cgst + sgst + igst`. For inclusive prices it equals `gross` exactly, so the customer pays the price on the tag. CGST always equals SGST.
+
+Test values:
+
+| unit_price | qty | rate | Includes GST | State | taxable | cgst | sgst | igst | line_total |
+|---|---|---|---|---|---|---|---|---|---|
+| 24999.00 | 1 | 18 | yes | 32 | 21185.60 | 1906.70 | 1906.70 | 0.00 | 24999.00 |
+| 24999.00 | 1 | 18 | yes | 29 | 21185.59 | 0.00 | 0.00 | 3813.41 | 24999.00 |
+| 24999.00 | 3 | 18 | yes | 32 | 63556.78 | 5720.11 | 5720.11 | 0.00 | 74997.00 |
+| 10000.00 | 2 | 18 | no | 32 | 20000.00 | 1800.00 | 1800.00 | 0.00 | 23600.00 |
+| 10000.00 | 2 | 18 | no | 29 | 20000.00 | 0.00 | 0.00 | 3600.00 | 23600.00 |
+| 999.99 | 1 | 5 | no | 32 | 999.99 | 25.00 | 25.00 | 0.00 | 1049.99 |
+| 1499.00 | 1 | 5 | yes | 32 | 1427.62 | 35.69 | 35.69 | 0.00 | 1499.00 |
+
+The 5% and 18% rates here are test inputs, not tax advice. Real rates come from the CA (PRD D8).
+
+---
+
+## 3. accounts
+
+### User
+
+`AbstractUser` with `username` removed. `AUTH_USER_MODEL = "accounts.User"`.
+
+**Migration rule:** `accounts/0001_initial` contains only `User`. The planner depends on it, so it is never edited after the first deploy.
+
+| Field | Type | Notes |
+|---|---|---|
+| email | email, unique | `USERNAME_FIELD`. Trimmed and lower-cased on save |
+| phone | char 15, indexed, blank | Required by the registration form. May be blank in the database, as an empty string and never NULL. Not unique, because families share numbers |
+| first_name, last_name | char 150 | From AbstractUser |
+| email_verified_at | datetime, null | Recorded, but not required at launch |
+| anonymised_at | datetime, null | Set on a deletion request (ACC-08) |
+
+Needs a custom manager with `create_user(email, password, **extra)` and `create_superuser`.
+
+### Address (migration 0002, phase S3)
+
+| Field | Type | Notes |
+|---|---|---|
+| user | FK User, cascade | |
+| label | char 30, blank | "Home", "Office" |
+| name, phone | char 150, char 15 | Who receives the delivery |
+| line1, line2, landmark | char 200 | line2 and landmark optional |
+| city, district | char 80 | |
+| state_code | char 2 | From `core.states` |
+| pincode | char 6 | Six digits, not starting with 0 |
+| is_default | bool | One per user, enforced in `accounts.services.set_default_address` |
+
+---
+
+## 4. catalog
+
+### Category
+
+| Field | Type | Notes |
+|---|---|---|
+| parent | FK self, null, protect | Two levels at most |
+| name, slug | char 100, slug unique | |
+| intro, image, banner_image | text, image, image | |
+| show_in_showroom | bool | True for Steel, Wooden and Sofas |
+| sort_order, is_active | int, bool | |
+| seo_title, seo_description | char 70, char 160 | Blank uses the name and intro |
+
+A data migration creates the five top categories.
+
+### Material, Colour
+
+Small lookup tables so filters stay clean. Material: `name`, `slug`. Colour: `name`, `slug`, `hex`.
+
+### SkuRegistry
+
+| Field | Type | Notes |
+|---|---|---|
+| code | char 64, unique | Upper-case letters, digits and hyphens |
+| kind | `product`, `variant` or `reserved` | `reserved` is for codes such as `DELIVERY` |
+
+This is how "unique across products and variants, never reused" is enforced. Saving a product or variant first inserts its code here in the same transaction. Rows are never deleted, even if the product is.
+
+### Product
+
+| Field | Type | Notes |
+|---|---|---|
+| category | FK Category, protect | One main category |
+| name, slug | char 200, slug unique | |
+| sku | char 64, unique | Identifies the design, such as `SOF-0012`. Read-only after creation |
+| short_description, description | char 250, text | |
+| material | FK Material, null, protect | |
+| width_mm, depth_mm, height_mm | positive int, null | |
+| warranty, care_instructions | text, blank | |
+| hsn_code | char 8 | Required to publish |
+| gst_rate | decimal 5,2, null | Required to publish. Null means "not set", never 0% |
+| is_active, is_featured | bool | |
+| seo_title, seo_description | char | |
+
+Indexes: `(category, is_active)`, `(is_featured, is_active)`.
+
+### ProductVariant
+
+The thing that is sold. Every product has at least one.
+
+| Field | Type | Notes |
+|---|---|---|
+| product | FK Product, protect | |
+| sku | char 64, unique | Such as `SOF-0012-GRY-3S`. A product with no options gets `-STD`. Read-only after creation |
+| name | char 100 | "Grey, 3 seater" |
+| colour | FK Colour, null, protect | |
+| size_label | char 50, blank | |
+| price | money | Includes GST (PRD D1) |
+| mrp | money, null | Must be at least `price` |
+| track_stock | bool, default True | False means made to order |
+| stock_qty | positive int, default 0 | |
+| lead_time_days | positive small int, null | Shown for made-to-order items |
+| is_default, is_active | bool | One default per product, enforced in a service |
+| sort_order | int | |
+
+Indexes: `(product, is_active)`, `price`.
+Checks: `price > 0`, and `mrp` null or at least `price`.
+
+### ProductImage
+
+`product` (FK, cascade), `variant` (FK, null, cascade), `image`, `alt_text`, `sort_order`. The first image is the card image.
+
+### Offer
+
+| Field | Type | Notes |
+|---|---|---|
+| title, slug | char 150, slug unique | |
+| banner_desktop, banner_mobile | image | |
+| description, terms | text | |
+| discount_percent | decimal 5,2, null | Null means a marketing offer with no price change. Between 0 and 90 |
+| starts_at, ends_at | datetime | `ends_at` after `starts_at` |
+| products, categories | many-to-many | A category includes its sub-categories |
+| is_active, show_on_home, sort_order | bool, bool, int | |
+
+### Pricing
+
+`catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result to the paisa. For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
+
+---
+
+## 5. cart
+
+### Cart
+
+| Field | Type | Notes |
+|---|---|---|
+| token | uuid, unique | Saved in the visitor's session |
+| user | one-to-one User, null, cascade | |
+| pending_order | FK orders.Order, null, set null | The unpaid order made from this cart (CHK-09) |
+
+Keep `token` **inside** the session data. Don't look carts up by session key: Django changes the key at login, and the guest cart would be lost.
+
+### CartItem
+
+`cart` (FK, cascade), `variant` (FK, cascade), `quantity` (1 to 99). Unique on `(cart, variant)`. No price is stored.
+
+Guest carts untouched for 60 days are deleted by a scheduled job.
+
+---
+
+## 6. orders
+
+### Order
+
+| Field | Type | Notes |
+|---|---|---|
+| uuid | uuid, unique | Used in URLs |
+| number | char 20, unique | `ORD/26-27/00001` |
+| user | FK User, protect | |
+| source | `store` or `planner` | |
+| external_ref | char 64, null | Planner quote number. Null for store orders |
+| status | see below | |
+| payment_status | `unpaid`, `part_paid`, `paid`, `part_refunded`, `refunded` | |
+| seller_state_code, place_of_supply | char 2 | Copied at creation |
+| shipping_address, billing_address | JSON | Copies, not links. Keys in section 12, C4 |
+| customer_gstin, company_name | char 15, char 150, blank | |
+| contact_email, contact_phone | email, char 15 | Copied from the user |
+| taxable_total, cgst_total, sgst_total, igst_total, total | money | From `calculate_gst` |
+| amount_due | money | Payable **now**. Starts as `total`, or the advance. 0 once that is paid |
+| amount_paid, amount_refunded | money, default 0 | |
+| placed_at, paid_at, cancelled_at | datetime | `paid_at` is the first successful payment |
+| paid_signal_sent_at | datetime, null | See section 8 |
+| stock_deducted_at | datetime, null | Stops stock being deducted twice |
+| cancel_reason | char 200, blank | |
+| courier_name, tracking_number, tracking_url, expected_delivery_date | blank or null | Entered by staff |
+| customer_note, staff_note | text, blank | |
+| needs_attention, attention_reason | bool, char 200 | PAY-11 |
+
+Unique: `(source, external_ref)`. Store orders have a null `external_ref`, so they don't clash.
+Indexes: `(user, placed_at)`, `(status, placed_at)`, `(needs_attention)`.
+Checks: `0 <= amount_due <= total`, `amount_paid >= 0`, and either IGST is 0 or CGST and SGST are both 0.
+
+The balance is `total - amount_paid`. It is calculated, not stored.
+
+### Status moves
+
+| From | To | Who |
+|---|---|---|
+| pending_payment | confirmed | System, when payment is recorded |
+| pending_payment | cancelled | Customer, staff or the 72-hour job |
+| confirmed | processing, dispatched, cancelled | Staff |
+| processing | dispatched, cancelled | Staff |
+| dispatched | delivered | Staff |
+| delivered, cancelled | none | |
+
+Only `orders.services.set_order_status(order, new, actor, note)` changes the status. It locks the order, checks the move, writes the event, and after commit sends `order_status_changed`. The admin calls it too. Status is never edited directly.
+
+### OrderLine
+
+| Field | Type | Notes |
+|---|---|---|
+| order | FK Order, cascade | |
+| product | FK Product, null, set null | As in the contract |
+| variant | FK ProductVariant, null, set null | Ours. Filled from `sku`, used for stock |
+| sku | char 64, blank | Copied |
+| title, description | char 250, text | Copied |
+| quantity, unit | decimal 10,3, char 5 | Unit is a GST unit code, default `NOS` |
+| unit_price | money | After any offer |
+| price_includes_tax | bool | True for store lines |
+| hsn_code, gst_rate | char 8, decimal | HSN or SAC. Copied |
+| taxable_value, cgst, sgst, igst, line_total | money | Copied from `calculate_gst` |
+| meta | JSON, default {} | Store: list price and offer title. Planner: whatever Akhil needs |
+| sort_order | int | |
+
+### OrderStatusEvent
+
+`order` (FK, cascade), `old_status`, `new_status`, `actor` (FK User, null for system), `note`, `is_note_public`, `created_at`. Append-only. This drives the customer timeline.
+
+### Document
+
+| Field | Type | Notes |
+|---|---|---|
+| order | FK Order, protect | |
+| payment | FK payments.Payment, null, protect | For receipt vouchers |
+| kind | `receipt_voucher` or `tax_invoice` | |
+| number | char 16, unique | `RV/26-27/00001` or `INV/26-27/00001` |
+| issued_at | datetime | |
+| snapshot | JSON | Everything printed on the PDF |
+| pdf | file, private storage | |
+
+The PDF is drawn only from `snapshot`, so it can be rebuilt later with identical figures. The number and snapshot are saved in one transaction, and Celery creates the PDF afterwards. A tax invoice is created once per order; the service checks this while holding the order lock.
+
+`payments` already depends on `orders`, so this link creates a two-way migration dependency. Django handles it by adding the `payment` field in a second `orders` migration.
+
+### DeliveryRule
+
+`state_code` (char 2, unique, or blank for "all other states"), `is_served`, `charge`, `free_above` (null). `orders.delivery.quote(state_code, subtotal)` returns the charge, which becomes an order line with SKU `DELIVERY`. `DELIVERY` is reserved in `SkuRegistry`.
+
+---
+
+## 7. payments
+
+### GatewayOrder
+
+One Razorpay order for one attempt to collect `amount_due`. A customer may try several payments against it.
+
+| Field | Type | Notes |
+|---|---|---|
+| order | FK Order, protect | |
+| razorpay_order_id | char 40, unique, binary collation | |
+| amount | money | |
+| status | `open`, `paid`, `abandoned` | |
+
+Opening the pay page again reuses the open row if the amount is unchanged.
+
+### Payment
+
+| Field | Type | Notes |
+|---|---|---|
+| order | FK Order, protect | |
+| gateway_order | FK GatewayOrder, null, protect | Null for offline payments |
+| channel | `razorpay` or `offline` | |
+| razorpay_payment_id | char 40, unique, null, binary collation | |
+| amount | money | |
+| status | `captured` or `failed` | `captured` never moves back to `failed` |
+| method | char 20 | `upi`, `card`, `netbanking`, `bank_transfer`, `cash`, `cheque` |
+| reference | char 100, blank | For offline payments |
+| error_code, error_description | char, blank | |
+| captured_at | datetime, null | |
+| recorded_by | FK User, null | Staff member, for offline payments |
+
+We never store card, UPI or bank account details.
+
+### Refund
+
+`payment` (FK, protect), `razorpay_refund_id` (unique, null, binary collation), `amount`, `status` (`pending`, `processed`, `failed`), `reason`, `processed_at`.
+
+### WebhookEvent
+
+| Field | Type | Notes |
+|---|---|---|
+| event_id | char 64, unique, binary collation | From the `x-razorpay-event-id` header |
+| event_type | char 60 | |
+| payload | JSON | Stored only after the signature is verified |
+| processed_at | datetime, null, indexed | |
+| attempts, last_error | int, text | |
+
+---
+
+## 8. Payment flow
+
+The most important part of the store. Test every row of the table at the end.
+
+**Step 1. Pay page.** Check that the order belongs to the user, isn't cancelled and has `amount_due > 0`. Create or reuse a `GatewayOrder`. Open Razorpay checkout.
+
+**Step 2. Browser callback.** Verify the signature, then show "confirming your payment". The result page polls order status. This step changes nothing in the database.
+
+**Step 3. Webhook.** Verify `X-Razorpay-Signature` against the raw body. Insert a `WebhookEvent`. If the `event_id` exists already, return 200. Otherwise queue the Celery task and return 200.
+
+**Step 4. `payments.services.record_capture(...)`**, in one transaction:
+
+1. Lock the `Order` row.
+2. If a captured payment with this `razorpay_payment_id` exists, stop.
+3. Check that the amount and currency match the `GatewayOrder`. If not, still record the payment, but flag the order.
+4. Save the `Payment`, add to `amount_paid`, reduce `amount_due` by the amount (never below 0) and update `payment_status`.
+5. If this is the first payment and the order is not cancelled: set `paid_at`, deduct stock for lines with a stock-tracked variant, and move the order to `confirmed`. If stock is short, set it to 0 and flag the order.
+6. If the order was cancelled, flag it and stop there. Don't reopen it.
+7. After commit, queue the receipt voucher. Queue `send_order_paid` too, unless the order is cancelled.
+
+**Step 5. `orders.tasks.send_order_paid(order_id)`**, in its own transaction:
+
+1. Lock the order. If `paid_at` is null or `paid_signal_sent_at` is set, stop.
+2. Send `order_paid` with `Signal.send`, so an error in a receiver is raised.
+3. Set `paid_signal_sent_at` and commit.
+
+Receivers run inside this transaction, so their database changes and the timestamp are saved together or not at all. If a receiver fails, everything in step 5 is undone and retried, and the payment from step 4 is untouched. **Receivers must do database work only**, and use `transaction.on_commit` for emails and outside calls.
+
+A cancelled order that receives money never sends `order_paid`. Staff resolve it by hand.
+
+**Step 6. Safety jobs (Celery beat, every 10 minutes).** Ask Razorpay about `GatewayOrder` rows still open after 15 minutes, and run step 4 for any captured payment. Re-queue webhook events that were never processed. Re-queue `send_order_paid` for confirmed orders with `paid_at` set and no `paid_signal_sent_at`.
+
+Offline payments recorded by staff go through the same service as step 4.
+
+### Required tests
+
+| Case | Expected |
+|---|---|
+| Valid webhook | Paid once, signal once, stock deducted once |
+| Same webhook twice | No second effect |
+| Two different events for one payment (`payment.captured`, `order.paid`) | One `Payment` |
+| `payment.failed` arriving after `payment.captured` | Stays paid |
+| Wrong signature | 400, nothing saved |
+| Callback arrives, webhook never does | The safety job marks it paid |
+| Receiver raises an error | Payment kept, signal retried |
+| Two customers pay for the last unit | Both payments recorded, second order flagged |
+| Payment on a cancelled order | Recorded and flagged, no signal |
+| 20% advance on a planner order | `part_paid`, confirmed, signal once, balance is 80% |
+| Balance paid later | `paid`, no second `order_paid` |
+
+---
+
+## 9. content
+
+### Banner
+
+`title`, `subtitle`, `image_desktop`, `image_mobile`, `link_url`, `button_text`, `starts_at`, `ends_at`, `sort_order`, `is_active`.
+
+### Page
+
+`slug` (unique), `title`, `body` (rich text, sanitised on save), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the four policies.
+
+### RoomPage
+
+`room` (unique: `kitchen`, `bedroom`, `dining`, `living`), `title`, `intro`, `body`, `hero_image`, `video_url`, `planner_room` (blank, `kitchen`, `living` or `bedroom`), `seo_title`, `seo_description`, `is_published`.
+
+### RoomPhoto
+
+`room_page` (FK, cascade), `image`, `caption`, `alt_text`, `sort_order`.
+
+### JobOpening
+
+`title`, `slug` (unique), `location`, `employment_type`, `description`, `closes_on`, `is_published`.
+
+### JobApplication
+
+`job` (FK, protect), `name`, `email`, `phone`, `message`, `cv` (private storage), `status` (`new`, `shortlisted`, `rejected`, `hired`), `staff_note`, `consent_at`, `delete_after` (date). A nightly job deletes expired rows and their files.
+
+### Enquiry
+
+`kind` (`contact`, `product`, `interior`), `name`, `phone`, `email`, `message`, `product` (FK, null, set null), `room`, `page_url`, `status` (`new`, `contacted`, `closed`), `staff_note`, `consent_at`. Index on `(status, created_at)`.
+
+Planner leads live in the planner's own tables, not here.
+
+---
+
+## 10. notifications
+
+| Table | Fields |
+|---|---|
+| PushDevice | `user` (null), `token` (text), `token_hash` (char 64, unique), `user_agent`, `is_active`, `consent_at`, `last_seen_at` |
+| PushCampaign | `offer` (FK, null), `title`, `body`, `image`, `link_url`, `status` (`draft`, `scheduled`, `sending`, `sent`), `scheduled_at`, `sent_count`, `failed_count`, `created_by` |
+| EmailLog | `to`, `template`, `subject`, `order` (FK, null, added in S3), `status`, `error`, `sent_at` |
+
+Tokens that Firebase reports as invalid are set inactive.
+
+---
+
+## 11. Files
+
+| Content | Storage | Access |
+|---|---|---|
+| Product, banner, offer and room images; planner 3D files | `default` (public bucket with CDN) | Public URL |
+| CVs, invoices, receipt vouchers | `private` (separate bucket, no CDN) | Signed link, 5 minutes, after a permission check |
+| CSS, JS, fonts | `staticfiles` | Public |
+
+Development uses local folders for all three.
+
+---
+
+## 12. Contract points to agree with Akhil
+
+Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review on a pull request. **C1 and C2 affect `core.tax`, so settle them before S0 is merged.**
+
+| # | Gap | Proposal |
+|---|---|---|
+| C1 | The contract doesn't say whether `unit_price` includes GST. If the two sides assume differently, an 18% error reaches customers | Every line carries `price_includes_tax`, with no default. A missing value raises an error. The store sends True |
+| C2 | Interior items may be sold by area or length, and installation is a service | `quantity` accepts decimals, lines have an optional `unit` (default `NOS`), and `hsn_code` also accepts SAC codes |
+| C3 | Nothing stops a double click from creating two orders for one quote | `(source, external_ref)` is unique. Calling `create_order` again with the same lines and amount returns the existing unpaid order. Different lines or amount raises an error: issue a new quote revision number |
+| C4 | `shipping_address` has no defined shape, and there is no billing address or GSTIN | A dict with `name, phone, line1, line2, landmark, city, district, state_code, pincode`. Add optional arguments `billing_address=None, company_name="", customer_gstin=""` |
+| C5 | The contract covers the booking advance but not the balance | `amount_due` means "payable now". `order_paid` fires on the first payment only. Add a signal `payment_received(order, payment)` for every payment. An online balance payment can come later through the same pay page |
+| C6 | "Exactly once" depends on what receivers do | Receivers of `order_paid` do database work only and use `transaction.on_commit` for the rest (section 8) |
+| C7 | The contract requires a webhook to verify payment. A missed webhook would leave a paid order unpaid | Allow confirmation by webhook **or** by our server's own check with the Razorpay API. The browser callback alone still never counts |
+| C8 | Interior pages need to open the right room | The planner accepts `/planner/?room=kitchen`, `living` or `bedroom`, and ignores unknown values |
+| C9 | The first real merge is in week 9 | Akhil tags a stub `v0.1.0` by week 4 with one page, one model and one API route |
+
+---
+
+## 13. Build order
+
+| Phase | Tables |
+|---|---|
+| S0 | accounts.User, core.SiteSettings, core.NumberSequence |
+| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
+| S3 | Address, Cart, CartItem, Order, OrderLine, OrderStatusEvent, Document, DeliveryRule, GatewayOrder, Payment, Refund, WebhookEvent |
+| S4 | PushDevice, PushCampaign |
