@@ -1,0 +1,24 @@
+# The task scheduler. Run exactly one beat for the whole site: two would send every scheduled
+# task twice. Placeholders: store (the app user) and /srv/store (its home).
+[Unit]
+Description=Store: Celery beat (one only)
+After=network.target mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=store
+Group=store
+WorkingDirectory=/srv/store/app
+EnvironmentFile=/etc/store/store.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.staging
+# The schedule is stored in the database (django-celery-beat), edited in the admin.
+ExecStart=/srv/store/venv/bin/celery -A config beat --loglevel=INFO
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

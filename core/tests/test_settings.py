@@ -14,6 +14,7 @@ SHOW = (
 # Everything a server needs. Placeholder values only.
 SERVER_ENV = {
     "ALLOWED_HOSTS": "shop.example.com",
+    "CSRF_TRUSTED_ORIGINS": "https://shop.example.com",
     "ADMIN_URL": "staff-test/",
     "REDIS_CACHE_URL": "redis://127.0.0.1:6379/0",
     "CELERY_BROKER_URL": "redis://127.0.0.1:6379/1",
@@ -149,3 +150,27 @@ def test_server_private_storage_gives_no_public_url(name):
     )
     result = load_settings(name, code=code, **SERVER_ENV)
     assert result.stdout.strip() == "refused", result.stderr
+
+
+@pytest.mark.parametrize("name", ["staging", "prod"])
+def test_servers_are_https_only_behind_nginx(name):
+    expression = (
+        "[s.SECURE_PROXY_SSL_HEADER, s.SECURE_SSL_REDIRECT, s.SESSION_COOKIE_SECURE,"
+        " s.CSRF_COOKIE_SECURE, s.CSRF_TRUSTED_ORIGINS, s.SECURE_HSTS_SECONDS,"
+        " s.SECURE_HSTS_INCLUDE_SUBDOMAINS, s.SECURE_HSTS_PRELOAD]"
+    )
+    assert load_json(name, expression, **SERVER_ENV) == [
+        ["HTTP_X_FORWARDED_PROTO", "https"],
+        True,
+        True,
+        True,
+        ["https://shop.example.com"],
+        3600,
+        False,
+        False,
+    ]
+
+
+def test_hsts_time_comes_from_the_environment():
+    env = SERVER_ENV | {"SECURE_HSTS_SECONDS": "86400"}
+    assert load_json("staging", "s.SECURE_HSTS_SECONDS", **env) == 86400

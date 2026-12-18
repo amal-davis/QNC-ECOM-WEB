@@ -1,0 +1,26 @@
+# Background jobs. Placeholders: store (the app user) and /srv/store (its home).
+# Servers use Celery's normal pool. --pool=solo is for Windows development only.
+[Unit]
+Description=Store: Celery worker
+After=network.target mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=store
+Group=store
+WorkingDirectory=/srv/store/app
+EnvironmentFile=/etc/store/store.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.staging
+ExecStart=/srv/store/venv/bin/celery -A config worker --loglevel=INFO --concurrency=2
+# Let running tasks finish before stopping.
+KillMode=mixed
+TimeoutStopSec=300
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

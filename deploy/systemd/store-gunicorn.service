@@ -1,0 +1,29 @@
+# The Django site. Placeholders: store (the app user) and /srv/store (its home).
+[Unit]
+Description=Store: Gunicorn (Django)
+Requires=store-gunicorn.socket
+After=network.target mysql.service redis-server.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=store
+Group=store
+WorkingDirectory=/srv/store/app
+# Secrets: readable by the store user only (mode 600).
+EnvironmentFile=/etc/store/store.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.staging
+# Gets its socket from store-gunicorn.socket. 3 workers suit a 1 or 2 CPU server.
+ExecStart=/srv/store/venv/bin/gunicorn config.wsgi:application --workers 3 --timeout 60
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

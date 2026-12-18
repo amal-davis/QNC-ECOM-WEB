@@ -1,0 +1,14 @@
+# The nightly database backup, started by store-backup.timer.
+[Unit]
+Description=Store: nightly database backup, copied off the server
+After=network-online.target mysql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=store
+Group=store
+WorkingDirectory=/srv/store/app
+ExecStart=/bin/bash /srv/store/app/deploy/nightly-backup.sh
+NoNewPrivileges=true
+PrivateTmp=true

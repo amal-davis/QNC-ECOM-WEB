@@ -3,9 +3,22 @@
 from .base import *
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
+# Full origins, such as https://staging.example.com, separated by commas.
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
 
+# HTTPS only. Nginx ends TLS and always sets X-Forwarded-Proto, overwriting any value the
+# client sent, so Django can trust it. Gunicorn listens only on a Unix socket that Nginx can
+# reach, so no request gets to Django any other way.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
+# HSTS starts short, so a TLS mistake can be undone quickly. docs/DEPLOYMENT.md says when to
+# raise it. includeSubDomains and preload stay off: they are decisions for the client's main
+# domain, not for staging.
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 
 ADMIN_URL = env("ADMIN_URL")
 if ADMIN_URL == "admin/":

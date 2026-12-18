@@ -1,0 +1,7 @@
+# Lets the store user restart, stop and start its own services, and nothing else.
+# Install with: sudo install -m 440 deploy/sudoers/store-deploy /etc/sudoers.d/store-deploy
+Cmnd_Alias STORE_SERVICES = \
+    /usr/bin/systemctl restart store-gunicorn.service store-celery-worker.service store-celery-beat.service, \
+    /usr/bin/systemctl stop store-gunicorn.socket store-gunicorn.service store-celery-worker.service store-celery-beat.service, \
+    /usr/bin/systemctl start store-gunicorn.socket store-gunicorn.service store-celery-worker.service store-celery-beat.service
+store ALL=(root) NOPASSWD: STORE_SERVICES

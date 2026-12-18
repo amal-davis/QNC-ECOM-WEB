@@ -1,0 +1,12 @@
+# The Unix socket Gunicorn listens on. Only Nginx (www-data) may connect to it.
+[Unit]
+Description=Store: Gunicorn socket
+
+[Socket]
+ListenStream=/run/store/gunicorn.sock
+SocketUser=www-data
+SocketGroup=www-data
+SocketMode=0600
+
+[Install]
+WantedBy=sockets.target
