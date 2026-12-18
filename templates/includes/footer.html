@@ -1,0 +1,27 @@
+{% with s=site_settings %}
+<footer class="site-footer">
+  {% if s.legal_name or s.address_line1 or s.city or s.pincode %}
+    <address>
+      {% if s.legal_name %}{{ s.legal_name }}<br>{% endif %}
+      {% if s.address_line1 %}{{ s.address_line1 }}<br>{% endif %}
+      {% if s.address_line2 %}{{ s.address_line2 }}<br>{% endif %}
+      {% if s.city %}{{ s.city }}{% if s.district or s.pincode %}, {% endif %}{% endif %}{% if s.district %}{{ s.district }}{% if s.pincode %} {% endif %}{% endif %}{% if s.pincode %}{{ s.pincode }}{% endif %}
+    </address>
+  {% endif %}
+  {% if s.phone or s.whatsapp_url or s.email %}
+    <ul class="contact">
+      {% if s.phone %}<li>Phone: <a href="tel:{{ s.phone }}">{{ s.phone }}</a></li>{% endif %}
+      {% if s.whatsapp_url %}<li><a href="{{ s.whatsapp_url }}" rel="noopener">WhatsApp</a></li>{% endif %}
+      {% if s.email %}<li>Email: <a href="mailto:{{ s.email }}">{{ s.email }}</a></li>{% endif %}
+    </ul>
+  {% endif %}
+  {% if s.facebook_url or s.instagram_url or s.youtube_url %}
+    <ul class="social">
+      {% if s.facebook_url %}<li><a href="{{ s.facebook_url }}" rel="noopener">Facebook</a></li>{% endif %}
+      {% if s.instagram_url %}<li><a href="{{ s.instagram_url }}" rel="noopener">Instagram</a></li>{% endif %}
+      {% if s.youtube_url %}<li><a href="{{ s.youtube_url }}" rel="noopener">YouTube</a></li>{% endif %}
+    </ul>
+  {% endif %}
+  {% if s.gstin %}<p>GSTIN: {{ s.gstin }}</p>{% endif %}
+</footer>
+{% endwith %}

@@ -1,0 +1,153 @@
+# QNC-ECOM-WEB
+
+The online store and website for a furniture and home-interiors business: a Django project with
+MySQL, Redis and Celery. The 3D Room Planner is a separate app (`planner`) that plugs in
+through `docs/INTEGRATION.md`.
+
+- Product requirements: `docs/PRD.md`
+- Data model: `docs/DATA_MODEL.md`
+- Contract with the planner: `docs/INTEGRATION.md`
+- Putting it on a server: `docs/DEPLOYMENT.md`
+
+## Run it on your computer
+
+Locally, Django runs directly on your computer. Docker runs only MySQL and Redis.
+
+### What you need
+
+- **Python 3.12.** On Windows, from python.org. Check with `py -3.12 --version`.
+- **Docker Desktop**, for MySQL 8.4 and Redis.
+- **Git.**
+- On Linux or macOS only: the MySQL client library, for `mysqlclient`. On Ubuntu:
+  `sudo apt install python3.12-venv python3-dev build-essential pkg-config default-libmysqlclient-dev`.
+  On Windows, `mysqlclient` installs ready-made.
+
+The commands below are for PowerShell on Windows, from the project folder. On Linux or macOS,
+use `python3.12` instead of `py -3.12`, `.venv/bin/` instead of `.venv\Scripts\`, and `cp`
+instead of `Copy-Item`.
+
+### 1. Get the code and install it
+
+```powershell
+git clone <repository URL> QNC-ECOM-WEB
+cd QNC-ECOM-WEB
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r requirements.txt -r requirements-dev.txt
+```
+
+### 2. Make your settings file
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and replace each `change-me`:
+
+- `SECRET_KEY`: the output of
+  `.venv\Scripts\python -c "import secrets; print(secrets.token_urlsafe(50))"`
+- `DB_PASSWORD` and `MYSQL_ROOT_PASSWORD`: two different passwords, letters and digits only.
+  The output of `.venv\Scripts\python -c "import secrets; print(secrets.token_hex(16))"` works.
+
+Leave the other lines as they are. Never commit `.env`; Git ignores it.
+
+MySQL keeps the passwords from the first time it starts. If you change them in `.env` later,
+MySQL won't follow. See "Start again with an empty database" below.
+
+### 3. Start MySQL and Redis
+
+Open Docker Desktop and wait until its engine is running (on Windows, `docker desktop start`
+does this). Then:
+
+```powershell
+docker compose up -d --wait
+```
+
+Both are reachable from your computer only: MySQL on port 3306 and Redis on port **6380**
+(not 6379, so it doesn't clash with another Redis such as Memurai).
+
+### 4. Create the tables and an admin login
+
+```powershell
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py createsuperuser
+```
+
+`createsuperuser` asks for an email address and a password.
+
+### 5. Start the site
+
+```powershell
+.venv\Scripts\python manage.py runserver
+```
+
+- Home page: http://127.0.0.1:8000/
+- Admin: http://127.0.0.1:8000/admin/ (or the `ADMIN_URL` in your `.env`)
+- Health check: http://127.0.0.1:8000/healthz/
+
+Stop it with Ctrl+C. Stop MySQL and Redis with `docker compose stop`; your data is kept.
+
+## Run the tests
+
+MySQL and Redis must be running (`docker compose up -d --wait`). The tests always use MySQL
+8.4, never SQLite. Each run creates its own temporary database, so your data isn't touched.
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+Other checks, all expected to pass:
+
+```powershell
+.venv\Scripts\python -m ruff check .
+.venv\Scripts\python -m ruff format --check .
+.venv\Scripts\python manage.py check
+.venv\Scripts\python manage.py makemigrations --check --dry-run
+```
+
+To run two test runs at once, give each its own database name, such as
+`$env:DB_NAME = "qnc_ecom_b"` in the second window. The test database becomes `test_qnc_ecom_b`.
+
+## Background worker (Celery)
+
+Background jobs run in a Celery worker, with Redis as the broker. In tests, tasks run straight
+away in the test process, so no worker is needed.
+
+On Windows, run the local worker with `--pool=solo`. Celery's default pool doesn't work on
+Windows:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.dev"
+.venv\Scripts\celery -A config worker --pool=solo --loglevel=INFO
+```
+
+Stop it with Ctrl+C.
+
+The scheduler (Celery beat) reads its schedule from the database, where it is edited in the
+admin. Run it in a second window only when you need scheduled tasks:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.dev"
+.venv\Scripts\celery -A config beat --loglevel=INFO
+```
+
+Staging and production use the normal worker pool, not `--pool=solo`.
+
+## The planner
+
+The store runs without the planner. With `PLANNER_ENABLED=False` (the default), `/planner/`
+and `/api/planner/` return 404 and nothing imports the planner. To try it, install the
+`planner` package and set `PLANNER_ENABLED=True` in `.env`.
+
+## Start again with an empty database
+
+This deletes all local data in MySQL and Redis:
+
+```powershell
+docker compose down
+docker volume rm qnc-ecom_mysql_data qnc-ecom_redis_data
+docker compose up -d --wait
+.venv\Scripts\python manage.py migrate
+```
+
+MySQL then takes the passwords that are in `.env` at that moment.

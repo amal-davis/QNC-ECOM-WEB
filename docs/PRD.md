@@ -312,7 +312,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 
 | Risk | Effect | Action |
 |---|---|---|
-| Planner first merged in week 9 | Login, migration, admin and URL problems appear just before UAT | Akhil tags a stub release (one page, one model, one API route) by week 4. Install it on staging then |
+| Planner first merged in week 9 | Login, migration, admin and URL problems appear just before UAT | Akhil tags a stub release (`INTEGRATION.md` C9) by the end of week 2. Install it on staging then |
 | Interior orders exceed payment limits | Standard UPI is capped at about ₹1 lakh per transaction, and Razorpay sets its own limit per account | Ask Razorpay for the account limit during KYC. Keep the booking advance under the UPI cap where possible |
 | Interior work taxed differently from furniture | Installed kitchens may count as a works contract, which changes the tax code, the place of supply and tax on advances | Put this exact question to the CA in week 1 (D5, D8) |
 | Late client content | Launch slips with the code finished | Dates in section 9 are gates. Report misses weekly |

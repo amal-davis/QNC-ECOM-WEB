@@ -1,0 +1,136 @@
+"""The planner gate (INTEGRATION.md section 4 and C10).
+
+INSTALLED_APPS and the URLs are fixed when Django starts, so each case runs in a new process.
+A fake planner package (tests/fake_planner) is importable in both cases, which proves the gate
+itself keeps it out when PLANNER_ENABLED is False. No database is used.
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+
+FAKE_PLANNER = Path(__file__).parent / "fake_planner"
+
+PROBE = """
+import json, sys
+import django
+django.setup()
+from django.conf import settings
+from django.test import Client, RequestFactory
+from django.test.utils import setup_test_environment
+from django.urls import NoReverseMatch, reverse
+from accounts.models import User
+from core.admin_navigation import navigation
+
+setup_test_environment()
+client = Client()
+
+
+def status(path):
+    return client.get(path).status_code
+
+
+def url(name):
+    try:
+        return reverse(name)
+    except NoReverseMatch:
+        return None
+
+
+request = RequestFactory().get("/")
+request.user = User(email="owner@example.com", is_active=True, is_staff=True, is_superuser=True)
+import config.urls  # noqa: F401  the whole URL configuration is loaded by now
+
+print(json.dumps({
+    "installed": "planner" in settings.INSTALLED_APPS,
+    "imported": "planner" in sys.modules,
+    "page": status("/planner/"),
+    "page_body": client.get("/planner/").content.decode(),
+    "api": status("/api/planner/ping/"),
+    "page_under_api_prefix": status("/api/planner/"),
+    "api_under_page_prefix": status("/planner/ping/"),
+    "editor_url": url("planner:editor"),
+    "ping_url": url("planner_api:ping"),
+    "sidebar": {
+        str(g["title"]): [str(i["title"]) for i in g["items"]] for g in navigation(request)
+    },
+}))
+"""
+
+
+def run_probe(enabled):
+    env = os.environ | {
+        "DJANGO_SETTINGS_MODULE": "config.settings.dev",
+        "PLANNER_ENABLED": str(enabled),
+        "PYTHONPATH": str(FAKE_PLANNER),
+    }
+    result = subprocess.run(
+        [sys.executable, "-c", PROBE],
+        cwd=settings.BASE_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+@pytest.fixture(scope="module")
+def disabled():
+    return run_probe(False)
+
+
+@pytest.fixture(scope="module")
+def enabled():
+    return run_probe(True)
+
+
+def test_disabled_planner_is_not_installed_or_imported(disabled):
+    assert disabled["installed"] is False
+    assert disabled["imported"] is False
+
+
+def test_disabled_planner_urls_return_404(disabled):
+    assert disabled["page"] == 404
+    assert disabled["api"] == 404
+    assert disabled["editor_url"] is None
+    assert disabled["ping_url"] is None
+
+
+def test_disabled_planner_has_no_admin_group(disabled):
+    assert "3D Planner" not in disabled["sidebar"]
+
+
+def test_enabled_planner_is_installed(enabled):
+    assert enabled["installed"] is True
+    assert enabled["imported"] is True
+
+
+def test_enabled_planner_urls_and_namespaces(enabled):
+    assert enabled["page"] == 200
+    assert enabled["page_body"] == "fake planner editor"
+    assert enabled["api"] == 200
+    assert enabled["editor_url"] == "/planner/"
+    assert enabled["ping_url"] == "/api/planner/ping/"
+
+
+def test_page_and_api_routes_do_not_appear_under_both_prefixes(enabled):
+    assert enabled["page_under_api_prefix"] == 404
+    assert enabled["api_under_page_prefix"] == 404
+
+
+def test_enabled_planner_has_its_admin_group(enabled):
+    assert enabled["sidebar"]["3D Planner"] == ["Designs"]
+    assert list(enabled["sidebar"]) == ["Store", "Content", "Customers", "Settings", "3D Planner"]
+
+
+def test_main_test_process_runs_without_the_planner():
+    assert "planner" not in sys.modules
+    if not settings.PLANNER_ENABLED:
+        assert "planner" not in settings.INSTALLED_APPS

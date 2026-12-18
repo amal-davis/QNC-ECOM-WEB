@@ -80,10 +80,10 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 
 | # | Subject | Needed before | Status | Agreed on |
 |---|---|---|---|---|
-| C1 | GST-inclusive or exclusive prices | S0 merge | Proposed | |
-| C2 | Decimal quantities, units, SAC codes | S0 merge | Proposed | |
-| C10 | Separate page and API URL files | S0 merge | Proposed | |
-| C9 | Stub planner release | Week 4 | Proposed | |
+| C1 | GST-inclusive or exclusive prices | S0 merge | **Agreed** | 2026-12-17 |
+| C2 | Decimal quantities, units, HSN and SAC codes | S0 merge | **Agreed with changes** | 2026-12-17 |
+| C10 | Separate page and API URL files | S0 merge | **Agreed** | 2026-12-17 |
+| C9 | Stub planner release | End of week 2 | **Agreed, moved earlier** | 2026-12-17 |
 | C8 | Room parameter in planner links | Week 4 | Proposed | |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
@@ -93,13 +93,25 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 
 ### C1. Prices with or without GST
 
-Every line passed to `calculate_gst` and `create_order` carries `price_includes_tax` (True or False). There is no default, and a missing value raises an error. The store sends True. The planner sends whichever matches its price list.
+Every line passed to `calculate_gst` and `create_order` carries `price_includes_tax` (True or False). There is no default, and a missing value raises an error.
 
-### C2. Quantities, units and service codes
+- The store always sends True.
+- The planner always sends False, because the client's planner prices exclude GST.
 
-- `quantity` accepts decimals with up to 3 places, for items sold by area or length. Floats are rejected, so send `Decimal` or whole numbers.
-- `create_order` lines have an optional `unit`, a GST unit code that defaults to `NOS`.
-- `hsn_code` also accepts a SAC code, for services such as installation.
+**Rounding.** Tax is rounded to 2 decimals on each line, half up. Totals are the sum of the rounded lines. CGST and SGST are each rounded separately, so they are always equal.
+
+### C2. Quantities, units and tax codes
+
+| Line field | Rule |
+|---|---|
+| `quantity` | `Decimal`, up to 3 decimal places. Floats and longer values are rejected, not rounded |
+| `unit` | One of `nos`, `rft`, `sqft`, `set`. Default `nos`. Used by `create_order` |
+| `hsn_code` | The one code field. Holds an HSN or a SAC code |
+| `code_type` | `hsn` or `sac`. Required, no default |
+
+- The field keeps the name `hsn_code` from Part A, so nothing is renamed.
+- `calculate_gst` ignores extra keys, so the same list of lines can go to both functions.
+- Adding a unit to the list is a contract change.
 
 ### C3. One order per quote
 
@@ -132,7 +144,15 @@ The planner accepts `/planner/?room=kitchen`, `?room=living` and `?room=bedroom`
 
 ### C9. Stub release
 
-By week 4, Akhil tags `v0.1.0` with one page, one model with its migration and admin, and one API route. The store installs it on staging to test login, URLs, migrations and admin early.
+By the end of week 2, Akhil tags `v0.1.0` with:
+
+- the app skeleton and first migration
+- both URL files (C10)
+- `planner.services.get_model_url()` returning None
+- a placeholder editor page
+- a read-only deploy key on the repo
+
+The store installs it on staging to test login, URLs, migrations and admin early.
 
 ### C10. Planner URL files
 
@@ -151,4 +171,5 @@ Both are included only when `PLANNER_ENABLED` is True. This replaces the single 
 
 | Date | Change | Approved by |
 |---|---|---|
-| 2026-12-17 | First version: base contract, with C1 to C10 proposed | Waiting for Akhil |
+| 2026-12-17 | First version: base contract, with C1 to C10 proposed | |
+| 2026-12-17 | C1, C9 and C10 agreed. C2 agreed with a fixed unit list and `code_type`. C9 moved to the end of week 2 | Akhil, by message |
