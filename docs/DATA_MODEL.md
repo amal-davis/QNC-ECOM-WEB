@@ -61,6 +61,7 @@ No customer data. Shared tools and settings.
 | facebook_url, instagram_url, youtube_url | url, blank | |
 | order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
 | delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |
+| delivery_code_type | `hsn` or `sac`, blank | Says whether `delivery_hsn_code` is an HSN or a SAC code. May be blank until the CA confirms |
 
 `SELLER_STATE_CODE` stays in Django settings because the contract says so.
 
@@ -79,7 +80,7 @@ No customer data. Shared tools and settings.
 calculate_gst(lines, place_of_supply_state_code) -> GstResult
 ```
 
-Each input line: `unit_price`, `quantity`, `hsn_code`, `gst_rate`, `price_includes_tax`.
+Each input line: `unit_price`, `quantity`, `hsn_code`, `code_type` (`hsn` or `sac`), `gst_rate`, `price_includes_tax`.
 Each output line: `taxable_value`, `cgst`, `sgst`, `igst`, `line_total`.
 The result also has `taxable_total`, `cgst_total`, `sgst_total`, `igst_total`, `tax_total`, `total`.
 
@@ -307,10 +308,11 @@ Only `orders.services.set_order_status(order, new, actor, note)` changes the sta
 | variant | FK ProductVariant, null, set null | Ours. Filled from `sku`, used for stock |
 | sku | char 64, blank | Copied |
 | title, description | char 250, text | Copied |
-| quantity, unit | decimal 10,3, char 5 | Unit is a GST unit code, default `NOS` |
+| quantity, unit | decimal 10,3, char 5 | Unit is one of `nos`, `rft`, `sqft`, `set`, default `nos` (`core.units`) |
 | unit_price | money | After any offer |
 | price_includes_tax | bool | True for store lines |
 | hsn_code, gst_rate | char 8, decimal | HSN or SAC. Copied |
+| code_type | `hsn` or `sac` | Says which kind of code `hsn_code` holds. Copied |
 | taxable_value, cgst, sgst, igst, line_total | money | Copied from `calculate_gst` |
 | meta | JSON, default {} | Store: list price and offer title. Planner: whatever Akhil needs |
 | sort_order | int | |
@@ -502,19 +504,22 @@ Development uses local folders for all three.
 
 ## 12. Contract points to agree with Akhil
 
-Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review on a pull request. **C1 and C2 affect `core.tax`, so settle them before S0 is merged.**
+Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review on a pull request.
+
+**C1, C2, C9 and C10 were agreed with Akhil on 2026-12-17.** The agreed wording is in `INTEGRATION.md` Part B, and that wording wins over this table. The rest are still proposals.
 
 | # | Gap | Proposal |
 |---|---|---|
-| C1 | The contract doesn't say whether `unit_price` includes GST. If the two sides assume differently, an 18% error reaches customers | Every line carries `price_includes_tax`, with no default. A missing value raises an error. The store sends True |
-| C2 | Interior items may be sold by area or length, and installation is a service | `quantity` accepts decimals, lines have an optional `unit` (default `NOS`), and `hsn_code` also accepts SAC codes |
+| C1 | The contract doesn't say whether `unit_price` includes GST. If the two sides assume differently, an 18% error reaches customers | **Agreed 2026-12-17.** See `INTEGRATION.md` C1 |
+| C2 | Interior items may be sold by area or length, and installation is a service | **Agreed with changes 2026-12-17.** See `INTEGRATION.md` C2 |
 | C3 | Nothing stops a double click from creating two orders for one quote | `(source, external_ref)` is unique. Calling `create_order` again with the same lines and amount returns the existing unpaid order. Different lines or amount raises an error: issue a new quote revision number |
 | C4 | `shipping_address` has no defined shape, and there is no billing address or GSTIN | A dict with `name, phone, line1, line2, landmark, city, district, state_code, pincode`. Add optional arguments `billing_address=None, company_name="", customer_gstin=""` |
 | C5 | The contract covers the booking advance but not the balance | `amount_due` means "payable now". `order_paid` fires on the first payment only. Add a signal `payment_received(order, payment)` for every payment. An online balance payment can come later through the same pay page |
 | C6 | "Exactly once" depends on what receivers do | Receivers of `order_paid` do database work only and use `transaction.on_commit` for the rest (section 8) |
 | C7 | The contract requires a webhook to verify payment. A missed webhook would leave a paid order unpaid | Allow confirmation by webhook **or** by our server's own check with the Razorpay API. The browser callback alone still never counts |
 | C8 | Interior pages need to open the right room | The planner accepts `/planner/?room=kitchen`, `living` or `bedroom`, and ignores unknown values |
-| C9 | The first real merge is in week 9 | Akhil tags a stub `v0.1.0` by week 4 with one page, one model and one API route |
+| C9 | The first real merge is in week 9 | **Agreed, moved earlier, 2026-12-17.** Stub `v0.1.0` by the end of week 2. See `INTEGRATION.md` C9 |
+| C10 | A single `planner.urls` included at both `/planner/` and `/api/planner/` would put every route under both prefixes | **Agreed 2026-12-17.** Separate `planner.urls` and `planner.api_urls`. See `INTEGRATION.md` C10 |
 
 ---
 
