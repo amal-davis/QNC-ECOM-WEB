@@ -17,3 +17,12 @@ def isolated_cache(settings):
     settings.CACHES = caches
     yield
     cache.delete_pattern("*")
+
+
+@pytest.fixture(autouse=True, scope="session")
+def celery_tasks_run_eagerly():
+    """Tasks run in the test process, so no worker or broker is needed."""
+    from config.celery import app
+
+    app.conf.task_always_eager = True
+    app.conf.task_eager_propagates = True

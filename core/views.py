@@ -1,0 +1,59 @@
+import logging
+
+import redis
+from django.conf import settings
+from django.db import connection
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
+
+logger = logging.getLogger(__name__)
+
+HEALTH_TIMEOUT_SECONDS = 1
+
+
+def home(request):
+    return render(request, "core/home.html")
+
+
+@never_cache
+@require_safe
+def healthz(request):
+    """200 if the database and Redis answer, otherwise 503. The response shows no details."""
+    healthy = _database_ok() and _redis_ok()
+    return JsonResponse(
+        {"status": "ok" if healthy else "unavailable"}, status=200 if healthy else 503
+    )
+
+
+def _database_ok() -> bool:
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+        return True
+    except Exception as error:
+        # The type only: database errors can name the user and host.
+        logger.error("Health check: database unavailable (%s)", type(error).__name__)
+        return False
+
+
+def _redis_ok() -> bool:
+    """Ping Redis directly, not through the cache, which hides Redis errors."""
+    for url in dict.fromkeys([settings.REDIS_CACHE_URL, settings.CELERY_BROKER_URL]):
+        client = redis.Redis.from_url(
+            url,
+            socket_connect_timeout=HEALTH_TIMEOUT_SECONDS,
+            socket_timeout=HEALTH_TIMEOUT_SECONDS,
+            retry_on_timeout=False,
+        )
+        try:
+            client.ping()
+        except Exception as error:
+            # Redis error messages name the host and port, never the password.
+            logger.error("Health check: Redis unavailable (%s: %s)", type(error).__name__, error)
+            return False
+        finally:
+            client.close()
+    return True

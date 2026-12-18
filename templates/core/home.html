@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{% if site_settings.business_name %}{{ site_settings.business_name }}{% else %}Home{% endif %}{% endblock %}
+{% block content %}
+  <h1>{% if site_settings.business_name %}{{ site_settings.business_name }}{% else %}Welcome{% endif %}</h1>
+  <p>Our new website is on its way.</p>
+{% endblock %}

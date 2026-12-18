@@ -1,9 +1,1 @@
-from .base import *
-
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
-
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-
-REDIS_CACHE_URL = env("REDIS_CACHE_URL")
-CACHES["default"]["LOCATION"] = REDIS_CACHE_URL
+from .server import *

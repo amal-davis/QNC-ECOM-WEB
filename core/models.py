@@ -137,6 +137,12 @@ class SiteSettings(TimeStampedModel):
         # Outside a transaction this runs at once.
         transaction.on_commit(self.clear_cache)
 
+    @property
+    def whatsapp_url(self) -> str:
+        """A wa.me chat link, or "" if no WhatsApp number is set."""
+        digits = "".join(c for c in self.whatsapp_number if c.isdigit())
+        return f"https://wa.me/{digits}" if digits else ""
+
     @classmethod
     def load(cls) -> "SiteSettings":
         """Return the single row, from the cache if possible. Creates the row if missing.
