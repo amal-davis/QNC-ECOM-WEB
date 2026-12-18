@@ -54,14 +54,18 @@ No customer data. Shared tools and settings.
 | Field | Type | Notes |
 |---|---|---|
 | business_name, legal_name | char 150 | Legal name appears on invoices |
-| gstin | char 15 | First two digits must equal `settings.SELLER_STATE_CODE`, checked on save |
+| gstin | char 15, blank | May be blank until the client supplies it. If filled: valid GSTIN format and check character, and the first two digits must equal `settings.SELLER_STATE_CODE`. Checked on save |
 | address fields | char | line1, line2, city, district, pincode |
-| phone, whatsapp_number, email | char, email | Used site-wide |
-| map_embed_url | url | |
+| phone, whatsapp_number, email | char, email | Used site-wide. `whatsapp_number` may be blank |
+| map_embed_url | url 1000, blank | |
 | facebook_url, instagram_url, youtube_url | url, blank | |
 | order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
 | delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |
-| delivery_code_type | `hsn` or `sac`, blank | Says whether `delivery_hsn_code` is an HSN or a SAC code. May be blank until the CA confirms |
+| delivery_code_type | `hsn` or `sac`, blank | Says whether `delivery_hsn_code` is an HSN or a SAC code |
+
+The three delivery fields are all filled or all blank (blank until the CA confirms). When filled, the code and rate follow the `core.tax` rules below.
+
+`SiteSettings.load()` reads the row through the Redis cache, and saving clears the cache. If Redis is down, it reads the database and logs the error.
 
 `SELLER_STATE_CODE` stays in Django settings because the contract says so.
 
@@ -83,6 +87,22 @@ calculate_gst(lines, place_of_supply_state_code) -> GstResult
 Each input line: `unit_price`, `quantity`, `hsn_code`, `code_type` (`hsn` or `sac`), `gst_rate`, `price_includes_tax`.
 Each output line: `taxable_value`, `cgst`, `sgst`, `igst`, `line_total`.
 The result also has `taxable_total`, `cgst_total`, `sgst_total`, `igst_total`, `tax_total`, `total`.
+
+Input rules. A broken rule raises an error that names the line and field. Input is never rounded.
+
+| Input | Rule |
+|---|---|
+| `lines` | A list with at least one line. Extra keys in a line are ignored |
+| All six line fields | Required, no defaults. A missing or `None` value is an error |
+| `unit_price` | `Decimal` or int, 0 or more, at most 2 decimal places. Floats are rejected |
+| `quantity` | `Decimal` or int, more than 0, at most 3 decimal places. Floats are rejected |
+| `gst_rate` | `Decimal` or int, a percentage: 0, or from 1 to 100, at most 2 decimal places. A rate between 0 and 1 is rejected ("use 18, not 0.18") |
+| `hsn_code` with `code_type` `hsn` | 4, 6 or 8 digits, not starting with 99 |
+| `hsn_code` with `code_type` `sac` | 4 or 6 digits, starting with 99 |
+| `price_includes_tax` | `True` or `False` |
+| `place_of_supply_state_code` | A two-digit string from `core.states` |
+
+`calculate_gst` makes no database queries, and the caller's decimal settings don't affect it.
 
 Rounding is per line, to the paisa, half up. With `r` as the rate in percent and `gross = round(unit_price x quantity)`:
 

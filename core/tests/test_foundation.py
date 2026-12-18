@@ -52,10 +52,12 @@ def test_time_zone():
     assert settings.USE_TZ is True
 
 
-def test_every_store_app_is_registered_and_only_accounts_has_a_model():
+def test_every_store_app_is_registered_and_only_s0_models_exist():
     labels = "accounts core catalog cart orders payments content notifications".split()
     models = {
-        label: [m.__name__ for m in apps.get_app_config(label).get_models()] for label in labels
+        label: sorted(m.__name__ for m in apps.get_app_config(label).get_models())
+        for label in labels
     }
     assert models.pop("accounts") == ["User"]
+    assert models.pop("core") == ["NumberSequence", "SiteSettings"]
     assert not any(models.values())

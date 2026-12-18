@@ -100,3 +100,18 @@ STATIC_URL = "static/"
 # Owned by the store and read by the planner (INTEGRATION.md section 10).
 PLANNER_ENABLED = env.bool("PLANNER_ENABLED", default=False)
 SELLER_STATE_CODE = env("SELLER_STATE_CODE", default="32")
+
+# Redis cache, used by SiteSettings.load(). The default matches docker-compose.yml, for local
+# development only. staging.py and prod.py require REDIS_CACHE_URL.
+REDIS_CACHE_URL = env(
+    "REDIS_CACHE_URL", default=f"redis://127.0.0.1:{env('REDIS_PORT', default='6380')}/0"
+)
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_CACHE_URL,
+        "KEY_PREFIX": "qnc",
+        # Short timeouts, so a Redis outage slows a page by about a second, not minutes.
+        "OPTIONS": {"SOCKET_CONNECT_TIMEOUT": 1, "SOCKET_TIMEOUT": 1},
+    }
+}
