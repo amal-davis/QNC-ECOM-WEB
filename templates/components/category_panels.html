@@ -1,21 +1,18 @@
 {% comment %}
-  Category panels in the cabinet frame (docs/DESIGN.md, "Category panels").
-  One large panel and four small ones. Phones: two columns, the large one on top.
-  Desktop: the large one takes two columns and two rows on the left.
+  Category panels (docs/DESIGN.md, "Picture tiles and category panels"): five picture tiles,
+  each with its name on a white tab. Phones: two columns, the first full width on top.
+  Desktop: the first is tall on the left, then two columns of two.
 
-  panels  A list of five items, each with name, url and optional image_url. The first is large.
+  panels  A list of five items, each with name, url and image (components/image.html).
+          The first is the large one.
 {% endcomment %}
-<div class="frame">
-  <ul class="category-panels">
-    {% for panel in panels %}
-      <li>
-        <a class="category-panel{% if forloop.first %} category-panel--large{% endif %}" href="{{ panel.url }}">
-          <div class="category-panel__media">
-            {% if panel.image_url %}<img src="{{ panel.image_url }}" alt="" loading="lazy">{% else %}{% include "components/image_placeholder.html" with label="Category photo" decorative=True %}{% endif %}
-          </div>
-          <span class="category-panel__name">{{ panel.name }}{% include "includes/icon.html" with name="arrow-right" %}</span>
-        </a>
-      </li>
-    {% endfor %}
-  </ul>
-</div>
+<ul class="category-panels">
+  {% for panel in panels %}
+    <li>
+      <a class="tile" href="{{ panel.url }}">
+        <span class="zoom">{% if forloop.first %}{% include "components/image.html" with image=panel.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 58vw, 835px" decorative=True label="Category photo" %}{% else %}{% include "components/image.html" with image=panel.image sizes="(max-width: 56.25em) 58vw, (max-width: 90em) 32vw, 465px" decorative=True label="Category photo" %}{% endif %}</span>
+        <span class="tile__tag">{{ panel.name }}</span>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

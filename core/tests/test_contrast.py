@@ -21,12 +21,18 @@ PAIRS = [
     ("ink", "panel", TEXT, "text on panels, messages and placeholders"),
     ("navy", "white", TEXT, "links and secondary buttons"),
     ("navy", "panel", TEXT, "links on panels, secondary button hover"),
-    ("muted", "white", TEXT, "help text, MRP, placeholder text in inputs"),
+    ("muted", "white", TEXT, "help text, MRP, stock lines, search placeholder"),
     ("muted", "panel", TEXT, "placeholder labels, disabled buttons"),
     ("white", "navy", TEXT, "header, footer, current page number"),
+    ("white", "deep", TEXT, "banner text over the picture's dark top, dark button hover"),
+    ("navy-link", "navy", TEXT, "footer links and contact details"),
+    ("navy-small", "navy", TEXT, "footer copyright and GSTIN line"),
     ("amber", "navy", TEXT, "footer headings and arrows on navy"),
-    ("navy", "amber", TEXT, "primary button, 3D link, cart count, amber badge"),
-    ("success", "white", TEXT, "'Save ₹…' and 'In stock'"),
+    ("navy", "amber", TEXT, "primary button, offer panel, cart count, discount badge"),
+    ("navy", "amber-hover", TEXT, "primary button and search button hover"),
+    ("white", "navy", TEXT, "dark button (Chat on WhatsApp, See the offer)"),
+    ("amber", "deep", TEXT, "amber accents if they sit on the deep navy"),
+    ("success", "white", TEXT, "'Save ₹…'"),
     ("error", "white", TEXT, "field errors"),
     ("white", "success", TEXT, "success badge"),
     ("white", "error", TEXT, "error badge"),
@@ -36,15 +42,17 @@ PAIRS = [
     ("ink", "panel", NON_TEXT, "focus outline on panel"),
     ("amber", "navy", NON_TEXT, "focus outline on navy"),
     ("navy", "amber", NON_TEXT, "focus outline on amber"),
-    ("ink", "amber", NON_TEXT, "focus outline inside a category panel's amber caption"),
+    ("ink", "amber", NON_TEXT, "focus outline on the amber search button"),
+    ("navy", "amber", NON_TEXT, "dark button edge on the amber offer panel"),
     ("muted", "white", NON_TEXT, "text input, select and textarea borders"),
     ("error", "white", NON_TEXT, "invalid input border"),
-    ("navy", "white", NON_TEXT, "checkbox, secondary button border"),
+    ("navy", "white", NON_TEXT, "checkbox"),
+    ("ink", "white", NON_TEXT, "secondary button outline"),
 ]
 
 
 def read_colours() -> dict[str, str]:
-    found = re.findall(r"--color-([a-z]+):\s*(#[0-9A-Fa-f]{6});", TOKENS.read_text())
+    found = re.findall(r"--color-([a-z-]+):\s*(#[0-9A-Fa-f]{6});", TOKENS.read_text())
     return dict(found)
 
 
@@ -65,7 +73,9 @@ def contrast(a: str, b: str) -> float:
 def test_tokens_have_the_agreed_colours():
     assert read_colours() == {
         "navy": "#223A52",
+        "deep": "#1A2E42",
         "amber": "#FFAF22",
+        "amber-hover": "#FFC04D",
         "ink": "#16283A",
         "muted": "#5B6875",
         "panel": "#EEF1F4",
@@ -73,6 +83,10 @@ def test_tokens_have_the_agreed_colours():
         "white": "#FFFFFF",
         "success": "#1E7A46",
         "error": "#B3261E",
+        "navy-link": "#DBE3EA",
+        "navy-small": "#C3CED8",
+        "navy-rule": "#3C5269",
+        "navy-line": "#48607A",
     }
 
 
@@ -83,6 +97,13 @@ def test_contrast_meets_wcag_aa(foreground, background, minimum, used_for):
     assert ratio >= minimum, f"{foreground} on {background} ({used_for}): {ratio:.2f}:1"
 
 
+def test_navy_divider_lines_are_decorative_only():
+    """The divider colours on navy are too faint for text or controls; they are lines only."""
+    colours = read_colours()
+    for name in ("navy-rule", "navy-line"):
+        assert contrast(colours[name], colours["navy"]) < NON_TEXT
+
+
 def test_amber_is_never_text_on_white():
     """The reason for the rule: amber on white fails even the 3:1 non-text minimum."""
     colours = read_colours()
@@ -91,9 +112,14 @@ def test_amber_is_never_text_on_white():
 
 def test_amber_text_is_used_only_on_navy():
     """In the site CSS, amber text or icons appear only in rules scoped to a navy surface."""
-    navy_scopes = (".site-header", ".site-footer", ".category-panel", ".surface-navy")
+    navy_scopes = (
+        ".site-header",
+        ".site-footer",
+        ".surface-navy",
+        ".plan",
+    )
     css_dir = Path(settings.BASE_DIR) / "static" / "css"
-    for name in ("base.css", "components.css"):
+    for name in ("base.css", "components.css", "home.css"):
         css = re.sub(r"/\*.*?\*/", "", css_dir.joinpath(name).read_text(), flags=re.S)
         for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
             if re.search(r"(?<![-\w])color:\s*var\(--color-amber\)", body):

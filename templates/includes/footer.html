@@ -1,52 +1,19 @@
 {% load static %}{% comment %}
-  The site footer (docs/DESIGN.md, "Footer"). Contact details come from SiteSettings, and
-  anything blank is hidden.
+  The site footer (docs/DESIGN.md, "Footer"). The logo with the contact details under it,
+  then Shop, Company and Policies, then the copyright line with the GSTIN. Contact details
+  come from SiteSettings, and anything blank is hidden.
 
   footer_id  Prefix for the ids in this footer, if a page shows more than one (/ui/ does).
 {% endcomment %}{% with s=site_settings fid=footer_id|default:"footer" %}
 <footer class="site-footer">
-  <div class="container">
-    <div class="site-footer__grid">
-      <div class="site-footer__brand">
-        <a class="site-footer__logo" href="{% url 'home' %}">
-          <img src="{% static 'images/brand/qnc-logo-full.png' %}" width="440" height="196" alt="{% firstof s.business_name 'QNC Interior' %}, home" loading="lazy">
-        </a>
-      </div>
-
-      <nav class="site-footer__group" aria-labelledby="{{ fid }}-shop">
-        <h2 class="site-footer__heading" id="{{ fid }}-shop">Shop</h2>
-        <ul>
-          <li><a href="{% url 'catalog:category' 'steel' %}">Steel furniture</a></li>
-          <li><a href="{% url 'catalog:category' 'wooden' %}">Wooden furniture</a></li>
-          <li><a href="{% url 'catalog:category' 'kids' %}">Kids furniture</a></li>
-          <li><a href="{% url 'catalog:category' 'accessories' %}">Accessories</a></li>
-          <li><a href="{% url 'catalog:category' 'sofas' %}">Sofas</a></li>
-        </ul>
-      </nav>
-
-      <nav class="site-footer__group" aria-labelledby="{{ fid }}-company">
-        <h2 class="site-footer__heading" id="{{ fid }}-company">Company</h2>
-        <ul>
-          <li><a href="{% url 'content:home_interior' %}">Home interior</a></li>
-          <li><a href="{% url 'content:about' %}">About us</a></li>
-          <li><a href="{% url 'content:careers' %}">Careers</a></li>
-          <li><a href="{% url 'content:contact' %}">Contact us</a></li>
-        </ul>
-      </nav>
-
-      <nav class="site-footer__group" aria-labelledby="{{ fid }}-policies">
-        <h2 class="site-footer__heading" id="{{ fid }}-policies">Policies</h2>
-        <ul>
-          <li><a href="{% url 'content:privacy_policy' %}">Privacy policy</a></li>
-          <li><a href="{% url 'content:terms' %}">Terms and conditions</a></li>
-          <li><a href="{% url 'content:refund_policy' %}">Refund policy</a></li>
-          <li><a href="{% url 'content:shipping_policy' %}">Shipping policy</a></li>
-        </ul>
-      </nav>
-
+  <div class="container site-footer__grid">
+    <div class="site-footer__brand">
+      <a class="site-footer__logo" href="{% url 'home' %}">
+        <img src="{% static 'images/brand/qnc-logo-full.png' %}" width="440" height="196" alt="{% firstof s.business_name 'QNC Interior' %}, Quality Never Compromise, home" loading="lazy">
+      </a>
       {% if s.address_line1 or s.city or s.pincode or s.phone or s.email or s.whatsapp_url or s.facebook_url or s.instagram_url or s.youtube_url %}
         <div class="site-footer__contact">
-          <h2 class="site-footer__heading">Get in touch</h2>
+          <h2 class="visually-hidden" id="{{ fid }}-contact">Contact details</h2>
           {% if s.address_line1 or s.city or s.pincode %}
             <address>
               {% if s.address_line1 %}{{ s.address_line1 }}<br>{% endif %}
@@ -71,6 +38,37 @@
         </div>
       {% endif %}
     </div>
+
+    <nav class="site-footer__group" aria-labelledby="{{ fid }}-shop">
+      <h2 class="site-footer__heading" id="{{ fid }}-shop">Shop</h2>
+      <ul>
+        <li><a href="{% url 'catalog:category' 'steel' %}">Steel furniture</a></li>
+        <li><a href="{% url 'catalog:category' 'wooden' %}">Wooden furniture</a></li>
+        <li><a href="{% url 'catalog:category' 'sofas' %}">Sofas</a></li>
+        <li><a href="{% url 'catalog:category' 'kids' %}">Kids</a></li>
+        <li><a href="{% url 'catalog:category' 'accessories' %}">Accessories</a></li>
+      </ul>
+    </nav>
+
+    <nav class="site-footer__group" aria-labelledby="{{ fid }}-company">
+      <h2 class="site-footer__heading" id="{{ fid }}-company">Company</h2>
+      <ul>
+        <li><a href="{% url 'content:about' %}">About</a></li>
+        <li><a href="{% url 'content:home_interior' %}">Home interior</a></li>
+        <li><a href="{% url 'content:careers' %}">Careers</a></li>
+        <li><a href="{% url 'content:contact' %}">Contact</a></li>
+      </ul>
+    </nav>
+
+    <nav class="site-footer__group" aria-labelledby="{{ fid }}-policies">
+      <h2 class="site-footer__heading" id="{{ fid }}-policies">Policies</h2>
+      <ul>
+        <li><a href="{% url 'content:shipping_policy' %}">Shipping</a></li>
+        <li><a href="{% url 'content:refund_policy' %}">Refunds</a></li>
+        <li><a href="{% url 'content:privacy_policy' %}">Privacy</a></li>
+        <li><a href="{% url 'content:terms' %}">Terms</a></li>
+      </ul>
+    </nav>
 
     <div class="site-footer__base">
       <p>&copy; {% now "Y" %} {% firstof s.legal_name s.business_name "QNC Interior" %}</p>

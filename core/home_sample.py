@@ -1,0 +1,243 @@
+"""SAMPLE CONTENT FOR THE HOME PAGE. Phase S2 replaces this file with real data.
+
+Everything below is invented sample data for layout only: names, prices, offers, dates and
+the estimate. None of it is a real product, price or offer of the business. It is not marked
+on the page.
+
+The pictures are sample pictures from the approved home page design, in
+static/images/sample/ (see CREDITS.txt there). They stay until the client sends real photos.
+Every picture path on the home page comes from this file.
+
+S2 replaces get_home_content() with queries for banners, categories, featured products, the
+current offer, the planner block and room pages, returning the same keys. core.views.home
+only calls this function, and each section of the page disappears when its value is empty.
+"""
+
+from decimal import Decimal
+
+from django.templatetags.static import static
+from django.urls import reverse
+
+SAMPLE_DIR = "images/sample/"
+
+# The full size of each sample picture, and the smaller widths that
+# scripts/build_sample_images.py makes (named <name>-<width>.<ext>).
+PICTURES = {
+    "hero.jpg": (2200, 1050, (800, 1200, 1600)),
+    "hero-phone.jpg": (1071, 1050, (600, 800)),
+    "c_sofas.jpg": (1300, 1100, (600, 900)),
+    "c_steel.jpg": (1100, 820, (400, 700)),
+    "c_wooden.jpg": (1100, 820, (400, 700)),
+    "c_kids.jpg": (1100, 820, (400, 700)),
+    "c_acc.jpg": (1100, 820, (400, 700)),
+    "p_sofa3.jpg": (900, 900, (400, 600)),
+    "p_almirah.jpg": (900, 900, (400, 600)),
+    "p_chair.jpg": (900, 900, (400, 600)),
+    "p_table.jpg": (900, 900, (400, 600)),
+    "p_cot.jpg": (900, 900, (400, 600)),
+    "p_shelf.jpg": (900, 900, (400, 600)),
+    "p_leather.jpg": (900, 900, (400, 600)),
+    "p_lamp.jpg": (900, 900, (400, 600)),
+    "iso.webp": (1400, 1200, (700, 1000)),
+    "kitchen.jpg": (1300, 1000, (600, 900)),
+    "bedroom.jpg": (1300, 1000, (600, 900)),
+    "dining.jpg": (1300, 1000, (600, 900)),
+    "living.jpg": (1452, 840, (600, 900)),
+}
+
+# The phone banner is cut from hero.jpg, so it has no full-size original of its own.
+GENERATED_ONLY = {"hero-phone.jpg"}
+
+
+def picture(name: str, alt: str = "") -> dict:
+    """A picture dict for components/image.html: url, srcset, width, height and alt."""
+    width, height, smaller = PICTURES[name]
+    stem, ext = name.rsplit(".", 1)
+    files = [(f"{stem}-{w}.{ext}", w) for w in smaller]
+    full = f"{stem}-{width}.{ext}" if name in GENERATED_ONLY else name
+    files.append((full, width))
+    return {
+        "url": static(SAMPLE_DIR + full),
+        "srcset": ", ".join(f"{static(SAMPLE_DIR + f)} {w}w" for f, w in files),
+        "width": width,
+        "height": height,
+        "alt": alt,
+    }
+
+
+def get_home_content() -> dict:
+    return {
+        "slides": _slides(),
+        "ranges": _ranges(),
+        "products": _products(),
+        "offer": _offer(),
+        "planner": _planner(),
+        "rooms": _rooms(),
+    }
+
+
+def _slides():
+    """The banner. One slide for now; with two or more, the slider controls appear."""
+    hero = picture(
+        "hero.jpg",
+        "Living room with a cream sofa, an amber armchair and a wooden sideboard against a "
+        "navy wall",
+    )
+    hero["phone"] = picture("hero-phone.jpg")
+    return [
+        {
+            "title": "Furniture and interiors for the whole home",
+            "text": "Order sofas, steel and wooden furniture online, or plan a complete room "
+            "with us.",
+            "button": "Shop all furniture",
+            "url": reverse("catalog:shop"),
+            "image": hero,
+        },
+    ]
+
+
+def _ranges():
+    """Shop by range. The first panel is the large one."""
+    shop = "catalog:category"
+    return [
+        {"name": "Sofas", "url": reverse(shop, args=["sofas"]), "image": picture("c_sofas.jpg")},
+        {
+            "name": "Steel furniture",
+            "url": reverse(shop, args=["steel"]),
+            "image": picture("c_steel.jpg"),
+        },
+        {
+            "name": "Wooden furniture",
+            "url": reverse(shop, args=["wooden"]),
+            "image": picture("c_wooden.jpg"),
+        },
+        {"name": "Kids", "url": reverse(shop, args=["kids"]), "image": picture("c_kids.jpg")},
+        {
+            "name": "Accessories",
+            "url": reverse(shop, args=["accessories"]),
+            "image": picture("c_acc.jpg"),
+        },
+    ]
+
+
+def _product(slug, name, price, image, status="in_stock", mrp=None, lead_days=None):
+    return {
+        "name": name,
+        "url": reverse("catalog:product", args=[slug]),
+        "price": Decimal(price),
+        "mrp": Decimal(mrp) if mrp else None,
+        "status": status,
+        "lead_days": lead_days,
+        # The name is next to the picture, so the picture needs no alt text of its own.
+        "image": picture(image),
+    }
+
+
+def _products():
+    return [
+        _product(
+            "three-seater-fabric-sofa-grey",
+            "Three seater fabric sofa, grey",
+            "33999",
+            "p_sofa3.jpg",
+            mrp="39999",
+        ),
+        _product(
+            "two-door-steel-almirah-with-locker",
+            "Two door steel almirah with locker",
+            "15299",
+            "p_almirah.jpg",
+            mrp="17999",
+        ),
+        _product(
+            "wide-lounge-chair-amber-velvet",
+            "Wide lounge chair, amber velvet",
+            "11250",
+            "p_chair.jpg",
+        ),
+        _product(
+            "four-seater-wooden-dining-set",
+            "Four seater wooden dining set",
+            "124999",
+            "p_table.jpg",
+            status="made_to_order",
+            lead_days=21,
+        ),
+        _product(
+            "kids-single-cot-with-two-drawers",
+            "Kids single cot with two drawers",
+            "18750",
+            "p_cot.jpg",
+        ),
+        _product(
+            "five-tier-open-bookshelf",
+            "Five tier open bookshelf",
+            "8999",
+            "p_shelf.jpg",
+            mrp="9999",
+        ),
+        _product(
+            "carved-wooden-sofa-with-cushions",
+            "Carved wooden sofa with cushions",
+            "86500",
+            "p_leather.jpg",
+            status="made_to_order",
+            lead_days=30,
+        ),
+        _product(
+            "brass-floor-lamp-with-fabric-shade",
+            "Brass floor lamp with fabric shade",
+            "4250",
+            "p_lamp.jpg",
+            status="out_of_stock",
+        ),
+    ]
+
+
+def _offer():
+    """The offer block: one offer, its picture beside the amber panel."""
+    return {
+        "title": "15% off steel almirahs",
+        "text": "Every two and three door model, until 31 January 2027. The discount is "
+        "already in the price.",
+        "button": "See the offer",
+        "url": reverse("catalog:offer", args=["steel-almirahs"]),
+        "image": picture("c_steel.jpg", "Navy steel almirah against an amber wall"),
+    }
+
+
+def _planner():
+    """The 3D section's room picture and sample estimate. The section itself always shows;
+    its label, button and links come from core.planner_cta."""
+    lines = [
+        ("Curved sofa", Decimal("42000")),
+        ("Lounge chair", Decimal("9500")),
+        ("Coffee table", Decimal("6500")),
+    ]
+    gst_rate = Decimal("18")
+    subtotal = sum(amount for _, amount in lines)
+    gst = subtotal * gst_rate / 100
+    return {
+        "image": picture(
+            "iso.webp",
+            "3D view of a living room planned with a sofa, armchair, shelf and coffee table",
+        ),
+        "estimate": {
+            "lines": [{"label": label, "amount": amount} for label, amount in lines],
+            "gst_rate": gst_rate,
+            "gst": gst,
+            "total": subtotal + gst,
+        },
+    }
+
+
+def _rooms():
+    """Interiors, room by room. All link to the Home interior page until the room pages
+    exist."""
+    interior = reverse("content:home_interior")
+    return [
+        {"name": "Kitchen", "url": interior, "image": picture("kitchen.jpg")},
+        {"name": "Bedroom", "url": interior, "image": picture("bedroom.jpg")},
+        {"name": "Dining", "url": interior, "image": picture("dining.jpg")},
+        {"name": "Living room", "url": interior, "image": picture("living.jpg")},
+    ]

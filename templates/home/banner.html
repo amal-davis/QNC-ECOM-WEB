@@ -1,0 +1,39 @@
+{% comment %}
+  Home banner (docs/DESIGN.md, "Banner"). A full-width picture with the text over it, top
+  left. On phones the text comes first, on navy, then the picture.
+
+  slides  A list of {title, text, button, url, image}. Required. The first slide's title is
+          the page's h1; later slides use h2.
+
+  With one slide it is a plain banner. It never moves on its own. With two or more slides, static/js/slider.js shows the Previous
+  and Next buttons and "1 of 3" at the bottom right, and adds the arrow keys and swipe.
+  Without JavaScript only the first slide shows and the controls stay hidden. The first
+  slide's picture loads first; the others load lazily.
+{% endcomment %}
+{% with many=slides|length|add:"-1" %}
+<section class="hero surface-navy"{% if many %} aria-roledescription="carousel" aria-label="Highlights" data-slider{% else %} aria-label="Highlights"{% endif %}>
+  <div class="hero__track"{% if many %} data-slider-track{% endif %}>
+    {% for slide in slides %}
+      <div class="hero__slide"{% if many %} role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ slides|length }}" tabindex="-1" data-slide{% if not forloop.first %} hidden{% endif %}{% endif %}>
+        <div class="hero__media">
+          {% include "components/image.html" with image=slide.image sizes="(max-width: 70em) 1175px, 105vw" priority=forloop.first label="Banner photo" %}
+        </div>
+        <div class="hero__copy">
+          <div class="container">
+            {% if forloop.first %}<h1 class="hero__title">{{ slide.title }}</h1>{% else %}<h2 class="hero__title">{{ slide.title }}</h2>{% endif %}
+            <p class="hero__text">{{ slide.text }}</p>
+            {% include "components/button.html" with label=slide.button href=slide.url %}
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if many %}
+    <div class="hero__controls" data-slider-controls hidden>
+      <button class="hero__step" type="button" data-slider-prev>{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous slide</span></button>
+      <p class="hero__position" aria-live="polite" data-slider-position>1 of {{ slides|length }}</p>
+      <button class="hero__step" type="button" data-slider-next>{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next slide</span></button>
+    </div>
+  {% endif %}
+</section>
+{% endwith %}

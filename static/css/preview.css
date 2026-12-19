@@ -26,7 +26,6 @@
 
 /* Full-width headers and footers shown inside the page. */
 .ui-frame { border: 1px dashed var(--color-muted); }
-.ui-frame .site-footer { margin-top: 0; }
 
 .ui-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-3); padding: 0; list-style: none; }
 .ui-swatches li { display: grid; gap: var(--space-1); }
@@ -40,6 +39,12 @@
 .ui-swatch--white { background: var(--color-white); }
 .ui-swatch--success { background: var(--color-success); }
 .ui-swatch--error { background: var(--color-error); }
+.ui-swatch--navy-line { background: var(--color-navy-line); }
+.ui-swatch--navy-rule { background: var(--color-navy-rule); }
+.ui-swatch--navy-small { background: var(--color-navy-small); }
+.ui-swatch--navy-link { background: var(--color-navy-link); }
+.ui-swatch--amber-hover { background: var(--color-amber-hover); }
+.ui-swatch--deep { background: var(--color-deep); }
 
 .ui-chip { margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); }
 .ui-chip--panel { background: var(--color-panel); }
@@ -57,3 +62,11 @@
 .ui-sample-h2 { font-size: var(--text-2xl); }
 .ui-sample-h3 { font-size: var(--text-xl); }
 .ui-sample-h4 { font-size: var(--text-lg); }
+
+.ui-picture { aspect-ratio: 4 / 3; }
+.ui-picture .tile { height: 100%; }
+
+/* Full-width sections shown in the preview, such as the 3D section in both states. */
+.ui-wide { margin-top: var(--space-7); }
+.ui-caption { margin: var(--space-5) auto var(--space-3); font-weight: 600; }
+.ui-wide .plan { margin-top: 0; }

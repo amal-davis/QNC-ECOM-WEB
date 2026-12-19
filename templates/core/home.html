@@ -1,6 +1,91 @@
-{% extends "base.html" %}
-{% block title %}{% if site_settings.business_name %}{{ site_settings.business_name }}{% else %}Home{% endif %}{% endblock %}
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  Home page (PRD section 4, page 1), as in the approved design (docs/DESIGN.md, "Home page").
+  The content comes from core.home_sample until S2, and every section disappears when its
+  value is empty, except two that always show: "Design your space in 3D" (its label, button
+  and links come from core.planner_cta) and the help section (its WhatsApp button only when the
+  number is filled in).
+{% endcomment %}
+{% block title %}{% firstof site_settings.business_name "QNC Interior" %} | Furniture and home interiors{% endblock %}
+{% block meta %}<meta name="description" content="Steel furniture, wooden furniture, sofas and home interiors. Shop online or plan your room.">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
 {% block content %}
-  <h1>{% if site_settings.business_name %}{{ site_settings.business_name }}{% else %}Welcome{% endif %}</h1>
-  <p>Our new website is on its way.</p>
+{% if slides %}
+  {% include "home/banner.html" with slides=slides %}
+{% else %}
+  <h1 class="visually-hidden">{% firstof site_settings.business_name "QNC Interior" %}: furniture and home interiors</h1>
+{% endif %}
+
+{% if ranges %}
+  <section class="container section" aria-labelledby="home-ranges">
+    {% url 'catalog:shop' as shop_url %}
+    {% include "components/section_heading.html" with title="Shop by range" heading_id="home-ranges" view_all_url=shop_url view_all_label="Shop all" view_all_hidden=" furniture" %}
+    {% include "components/category_panels.html" with panels=ranges %}
+  </section>
+{% endif %}
+
+{% if products %}
+  <section class="container section" aria-labelledby="home-products">
+    {% url 'catalog:shop' as shop_url %}
+    {% include "components/section_heading.html" with title="Featured furniture" heading_id="home-products" view_all_url=shop_url view_all_label="View all" view_all_hidden=" furniture" %}
+    <ul class="card-grid">
+      {% for p in products %}
+        <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp status=p.status lead_days=p.lead_days image=p.image %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+{% if offer %}
+  <section class="section" aria-labelledby="home-offer">
+    <div class="offer surface-amber">
+      <div class="offer__media">
+        {% include "components/image.html" with image=offer.image sizes="(max-width: 56.25em) 100vw, 56vw" label="Offer photo" %}
+      </div>
+      <div class="offer__text">
+        <h2 id="home-offer">{{ offer.title }}</h2>
+        <p>{{ offer.text }}</p>
+        {% include "components/button.html" with label=offer.button href=offer.url variant="dark" %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+
+{% include "home/design_3d.html" with cta=planner_cta planner=planner after_offer=offer %}
+
+{% if rooms %}
+  <section class="container section" aria-labelledby="home-interior">
+    {% url 'content:home_interior' as interior_url %}
+    {% include "components/section_heading.html" with title="Interiors, room by room" heading_id="home-interior" view_all_url=interior_url view_all_label="Home interior" %}
+    <ul class="rooms">
+      {% for room in rooms %}
+        <li>
+          <a class="tile" href="{{ room.url }}">
+            <span class="zoom">{% if forloop.counter == 1 or forloop.counter == 4 %}{% include "components/image.html" with image=room.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 53vw, 760px" decorative=True label="Room photo" %}{% else %}{% include "components/image.html" with image=room.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 39vw, 565px" decorative=True label="Room photo" %}{% endif %}</span>
+            <span class="tile__tag">{{ room.name }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<section class="container section" aria-labelledby="home-help">
+  <div class="help">
+    <div class="help__text">
+      <h2 id="home-help">Not sure what fits?</h2>
+      {% if site_settings.whatsapp_url %}
+        <p>Send your room size and a photo on WhatsApp. We will suggest pieces that fit.</p>
+      {% else %}
+        <p>Send us your room size and a photo. We will suggest pieces that fit.</p>
+      {% endif %}
+    </div>
+    <div class="help__actions">
+      {% if site_settings.whatsapp_url %}<a class="btn btn--dark" href="{{ site_settings.whatsapp_url }}" rel="noopener">Chat on WhatsApp</a>{% endif %}
+      {% url 'content:contact' as contact_url %}
+      {% include "components/button.html" with label="Contact us" href=contact_url variant="secondary" %}
+    </div>
+  </div>
+</section>
 {% endblock %}
+{% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>{% endif %}{% endblock %}

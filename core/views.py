@@ -14,7 +14,10 @@ HEALTH_TIMEOUT_SECONDS = 1
 
 
 def home(request):
-    return render(request, "core/home.html")
+    from core import home_sample
+
+    # The 3D section always shows; core.planner_cta decides its label and links.
+    return render(request, "core/home.html", home_sample.get_home_content())
 
 
 def coming_soon(request, title, **kwargs):

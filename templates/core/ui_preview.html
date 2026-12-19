@@ -5,7 +5,7 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -26,7 +26,8 @@
       <li><a href="#ui-badges">Badges</a></li>
       <li><a href="#ui-pagination">Pagination</a></li>
       <li><a href="#ui-messages">Messages</a></li>
-      <li><a href="#ui-placeholders">Image placeholders</a></li>
+      <li><a href="#ui-images">Images and picture tiles</a></li>
+      <li><a href="#ui-design-3d">Design your space in 3D</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -49,23 +50,23 @@
 
   <section class="ui-section" aria-labelledby="ui-type">
     <h2 id="ui-type">Type</h2>
-    <p class="ui-sample-h1" aria-hidden="true">Heading 1, width 112, weight 650</p>
+    <p class="ui-sample-h1" aria-hidden="true">Heading 1, width 114, weight 640</p>
     <p class="ui-sample-h2" aria-hidden="true">Heading 2 for page sections</p>
     <p class="ui-sample-h3" aria-hidden="true">Heading 3 for cards and groups</p>
     <p class="ui-sample-h4" aria-hidden="true">Heading 4 for small groups</p>
-    <p>Body text is Archivo at normal width, weight 400 and 16 px or larger. Prices use the rupee sign from its own small font file: {{ 124999|inr }}, {{ "1499.50"|inr }} and {{ 12500000|inr }}. <a href="#ui-type">A text link</a> sits in a sentence like this.</p>
+    <p>Body text is Archivo at normal width, weight 400 and 17 px. Prices use the rupee sign from its own small font file: {{ 124999|inr }}, {{ "1499.50"|inr }} and {{ 12500000|inr }}. <a href="#ui-type">A text link</a> sits in a sentence like this.</p>
     <p class="muted">Muted text for help and secondary details.</p>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-headers">
     <h2 id="ui-headers">Headers</h2>
-    <p>Each header below has its own ids, and each menu button opens its own drawer. Narrow the window below 1024 px to see the phone layout with the menu and search buttons.</p>
-    <h3>Signed out, 3D link on, empty cart</h3>
-    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-signed-out" user=signed_out_user PLANNER_ENABLED=True cart_count=0 %}</div>
-    <h3>Signed in, 3D link on, three items in the cart</h3>
-    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-signed-in" user=signed_in_user PLANNER_ENABLED=True cart_count=3 %}</div>
-    <h3>3D link off (PLANNER_ENABLED is False)</h3>
-    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-no-planner" user=signed_out_user PLANNER_ENABLED=False cart_count=1 %}</div>
+    <p>Each header below has its own ids, and each menu button opens its own drawer. Narrow the window below 901 px to see the phone layout with the menu and search buttons beside the cart.</p>
+    <h3>Signed out, planner on, empty cart</h3>
+    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-signed-out" user=signed_out_user planner_cta=planner_on cart_count=0 %}</div>
+    <h3>Signed in, planner on, three items in the cart</h3>
+    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-signed-in" user=signed_in_user planner_cta=planner_on cart_count=3 %}</div>
+    <h3>Planner off: the 3D link goes to the home page section</h3>
+    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-no-planner" user=signed_out_user planner_cta=planner_off cart_count=1 %}</div>
     <h3>Slim header for base_fullscreen.html</h3>
     <div class="ui-frame">{% include "includes/header_slim.html" with user=signed_in_user cart_count=2 %}</div>
   </section>
@@ -75,18 +76,21 @@
     <h3>On white</h3>
     <div class="ui-row">
       {% include "components/button.html" with label="Add to cart" type="button" %}
+      {% include "components/button.html" with label="Chat on WhatsApp" variant="dark" type="button" %}
       {% include "components/button.html" with label="Save for later" variant="secondary" type="button" %}
       {% include "components/button.html" with label="View details" variant="text" href="#ui-buttons" icon="arrow-right" %}
     </div>
     <h3>Focus (as shown when reached by keyboard)</h3>
     <div class="ui-row ui-focus-demo">
       {% include "components/button.html" with label="Add to cart" type="button" %}
+      {% include "components/button.html" with label="Chat on WhatsApp" variant="dark" type="button" %}
       {% include "components/button.html" with label="Save for later" variant="secondary" type="button" %}
       {% include "components/button.html" with label="View details" variant="text" href="#ui-buttons" %}
     </div>
     <h3>Disabled</h3>
     <div class="ui-row">
       {% include "components/button.html" with label="Add to cart" type="button" disabled=True %}
+      {% include "components/button.html" with label="Chat on WhatsApp" variant="dark" type="button" disabled=True %}
       {% include "components/button.html" with label="Save for later" variant="secondary" type="button" disabled=True %}
       {% include "components/button.html" with label="View details" variant="text" href="#ui-buttons" disabled=True %}
     </div>
@@ -105,10 +109,12 @@
     </div>
     <h3>On amber</h3>
     <div class="ui-row ui-surface surface-amber">
+      {% include "components/button.html" with label="See the offer" variant="dark" href="#ui-buttons" %}
       {% include "components/button.html" with label="Book a visit" variant="secondary" href="#ui-buttons" %}
       {% include "components/button.html" with label="See how it works" variant="text" href="#ui-buttons" %}
     </div>
     <div class="ui-row ui-surface surface-amber ui-focus-demo">
+      {% include "components/button.html" with label="See the offer" variant="dark" href="#ui-buttons" %}
       {% include "components/button.html" with label="Book a visit" variant="secondary" href="#ui-buttons" %}
       {% include "components/button.html" with label="See how it works" variant="text" href="#ui-buttons" %}
     </div>
@@ -140,25 +146,26 @@
 
   <section class="ui-section" aria-labelledby="ui-cards">
     <h2 id="ui-cards">Product cards</h2>
-    <p>In stock, made to order, out of stock, no saving, and a long name cut to three lines.</p>
+    <p>A saving (badge and "Save" line, no "In stock"), made to order with a long name cut to three lines, out of stock with no photo yet, and made to order with an MRP equal to the price (no saving).</p>
     <ul class="card-grid">
       {% for card in cards %}
-        <li>{% include "components/product_card.html" with name=card.name url="#ui-cards" price=card.price mrp=card.mrp status=card.status lead_days=card.lead_days %}</li>
+        <li>{% include "components/product_card.html" with name=card.name url="#ui-cards" price=card.price mrp=card.mrp status=card.status lead_days=card.lead_days image=card.image %}</li>
       {% endfor %}
     </ul>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-panels">
     <h2 id="ui-panels">Category panels</h2>
+    <p>Picture tiles with white name tabs. The Kids panel has no photo yet.</p>
     {% include "components/category_panels.html" with panels=panels %}
   </section>
 
   <section class="ui-section" aria-labelledby="ui-headings">
     <h2 id="ui-headings">Section heading</h2>
     <div class="ui-stack">
-      {% include "components/section_heading.html" with title="Featured products" level=3 view_all_url="#ui-headings" view_all_label="View all products" %}
+      {% include "components/section_heading.html" with title="Featured furniture" level=3 view_all_url="#ui-headings" view_all_label="View all" view_all_hidden=" furniture" %}
       {% include "components/section_heading.html" with title="Current offers" level=3 intro="Prices already include the offer." %}
-      {% include "components/section_heading.html" with title="Steel wardrobes, almirahs and storage for every room" level=3 view_all_url="#ui-headings" %}
+      {% include "components/section_heading.html" with title="Steel wardrobes, almirahs and storage for every room" level=3 view_all_url="#ui-headings" view_all_label="Shop all" %}
     </div>
   </section>
 
@@ -193,15 +200,28 @@
     {% include "components/messages.html" with messages=sample_messages %}
   </section>
 
-  <section class="ui-section" aria-labelledby="ui-placeholders">
-    <h2 id="ui-placeholders">Image placeholders</h2>
+  <section class="ui-section" aria-labelledby="ui-images">
+    <h2 id="ui-images">Images and picture tiles</h2>
+    <p>Every picture fills its box and is cropped to fit. Without a picture, the box shows its label on the panel colour. The sample pictures are in static/images/sample/ until the client's photos arrive.</p>
     <div class="ui-columns ui-columns--3">
-      {% include "components/image_placeholder.html" with label="Product photo" shape="square" %}
-      {% include "components/image_placeholder.html" with label="Room photo" %}
-      {% include "components/image_placeholder.html" with label="Banner photo" shape="wide" %}
+      <div class="ui-picture">{% include "components/image.html" with image=sample_picture sizes="22rem" %}</div>
+      <div class="ui-picture">{% include "components/image.html" with label="Room photo" %}</div>
+      <div class="ui-picture"><a class="tile" href="#ui-images"><span class="zoom">{% include "components/image.html" with image=sample_tile sizes="22rem" decorative=True %}</span><span class="tile__tag">Kitchen</span></a></div>
     </div>
   </section>
 
+  <section class="ui-section" aria-labelledby="ui-design-3d">
+    <h2 id="ui-design-3d">Design your space in 3D</h2>
+    <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
+  </section>
+</div>
+<div class="ui-wide">
+  <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
+  {% include "home/design_3d.html" with cta=planner_off planner=planner_sample section_id="ui-plan-off" %}
+  <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>
+  {% include "home/design_3d.html" with cta=planner_on planner=planner_sample section_id="ui-plan-on" %}
+</div>
+<div class="container page">
   <section class="ui-section" aria-labelledby="ui-footers">
     <h2 id="ui-footers">Footers</h2>
     <h3>All contact details filled in (sample data)</h3>

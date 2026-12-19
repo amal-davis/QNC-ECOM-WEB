@@ -1,5 +1,6 @@
-/* Reset, type, layout, header, footer and the full-screen page. Needs tokens.css first.
-   Rules: docs/DESIGN.md. Mobile first: base styles are for 360 px, then min-width queries. */
+/* Reset, type, layout, header, drawer, footer and the full-screen page. Needs tokens.css first.
+   Rules: docs/DESIGN.md. Mobile first: base styles are the phone layout, then one breakpoint
+   at 901 px (56.3125em). */
 
 /* ---------- Reset ---------- */
 
@@ -44,6 +45,8 @@ h1, h2, h3, h4 {
   line-height: var(--heading-line-height);
   text-wrap: balance;
 }
+h1, h2 { letter-spacing: var(--heading-tracking); }
+h3, h4 { line-height: 1.3; }
 
 h1 { font-size: var(--text-3xl); }
 h2 { font-size: var(--text-2xl); }
@@ -62,7 +65,7 @@ a:hover { text-decoration-thickness: 2px; }
 
 :focus-visible {
   outline: var(--focus-width) solid var(--focus-color);
-  outline-offset: 2px;
+  outline-offset: var(--focus-offset);
 }
 
 /* Each surface sets the outline colour that contrasts with it. */
@@ -72,7 +75,7 @@ a:hover { text-decoration-thickness: 2px; }
 /* Text inputs show the outline inside their own border, so it never touches a neighbour. */
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offset: 0; }
 
-/* ---------- Utilities ---------- */
+/* ---------- Utilities and page layout ---------- */
 
 .visually-hidden {
   position: absolute !important;
@@ -94,7 +97,10 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   padding-inline: var(--page-gutter);
 }
 
-.page { padding-block: var(--space-6) var(--space-8); }
+/* A page section: the same space above every section. */
+.section { padding-top: var(--section-gap); }
+
+.page { padding-block: var(--space-7) var(--section-gap); }
 
 .skip-link {
   position: absolute;
@@ -104,7 +110,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline-offs
   padding: var(--space-3) var(--space-4);
   background: var(--color-amber);
   color: var(--color-navy);
-  font-weight: 600;
+  font-weight: 620;
   --focus-color: var(--color-navy);
 }
 .skip-link:focus { top: var(--space-2); }
@@ -127,7 +133,7 @@ main:focus { outline: none; }
   background: transparent;
   color: inherit;
 }
-.icon-button svg { width: 1.5rem; height: 1.5rem; }
+.icon-button svg { width: 1.375rem; height: 1.375rem; }
 
 /* ---------- Header ---------- */
 
@@ -138,20 +144,19 @@ main:focus { outline: none; }
 }
 
 .site-header a { color: inherit; text-decoration: none; }
-.site-header a:hover { text-decoration: underline; text-decoration-color: var(--color-amber); }
 
 .site-header__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
-  padding-block: var(--space-2);
+  gap: 0 0.625rem;
+  min-height: var(--header-height);
 }
 
-.site-header__menu-button { margin-left: calc(var(--space-2) * -1); }
+.site-header__menu-button { margin-left: -0.625rem; }
 
-.site-header__logo { display: block; flex-shrink: 0; }
-.site-header__logo img { width: auto; height: 2.5rem; }
+.site-header__logo { display: block; flex: none; width: 7.375rem; } /* 118 px */
+.site-header__logo img { width: 100%; height: auto; }
 
 .site-header__search-button { margin-left: auto; }
 
@@ -159,15 +164,19 @@ main:focus { outline: none; }
 .site-header__cart {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-size);
-  min-width: var(--tap-size);
   justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  font-size: var(--text-md);
+  font-weight: 560;
 }
 .site-header__account svg,
-.site-header__cart svg { width: 1.5rem; height: 1.5rem; }
+.site-header__cart svg { width: 1.375rem; height: 1.375rem; }
+.site-header__account:hover .site-header__label,
+.site-header__cart:hover .site-header__label { text-decoration: underline; text-decoration-color: var(--color-amber); text-underline-offset: 0.3em; }
 
-/* On phones the account link lives in the drawer, and the cart shows its icon and count. */
+/* On phones the account link lives in the drawer, and the cart shows its icon only. */
 .site-header__account { display: none; }
 .site-header__label {
   position: absolute;
@@ -178,6 +187,7 @@ main:focus { outline: none; }
   white-space: nowrap;
 }
 
+/* The count shows only when the cart has something in it. */
 .count-badge {
   display: inline-block;
   min-width: 1.5rem;
@@ -190,12 +200,18 @@ main:focus { outline: none; }
   text-align: center;
 }
 
-/* Search: a full-width row under the bar on phones, opened by the search button. */
+/* Search: a white box with an amber button. On phones it is a full-width row under the
+   bar, opened by the search button. */
 .site-search {
   display: flex;
+  align-items: center;
   order: 10;
   flex-basis: 100%;
-  margin-block: var(--space-1) var(--space-1);
+  height: 3rem;
+  margin-bottom: var(--space-3);
+  padding: 0 0.3125rem 0 1.125rem;
+  background: var(--color-white);
+  color: var(--color-ink);
 }
 .js .site-search:not(.is-open) { display: none; }
 .js .site-search.is-open { animation: reveal-down var(--motion-medium) ease-out; }
@@ -203,87 +219,82 @@ main:focus { outline: none; }
 .site-search input {
   flex: 1;
   min-width: 0;
-  min-height: var(--tap-size);
-  padding: 0 var(--space-3);
-  border: 2px solid var(--color-white);
-  border-right: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
   border-radius: 0;
-  background: var(--color-white);
+  background: transparent;
   color: var(--color-ink);
-  --focus-color: var(--color-ink);
+  font-size: var(--text-md);
 }
 .site-search input::placeholder { color: var(--color-muted); opacity: 1; }
-.site-search input:focus-visible { outline-offset: -5px; }
+/* The amber outline goes round the whole white box, on the navy header. */
+.site-search:has(input:focus-visible) { outline: var(--focus-width) solid var(--color-amber); outline-offset: 0; }
+.site-search input:focus-visible { outline: none; }
 
 .site-search__submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: var(--tap-size);
-  min-height: var(--tap-size);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.375rem;
+  padding: 0;
   border: 0;
   border-radius: 0;
   background: var(--color-amber);
   color: var(--color-navy);
+  --focus-color: var(--color-ink);
 }
+.site-search__submit:hover { background: var(--color-amber-hover); }
+.site-search__submit:focus-visible { outline-offset: -3px; }
 .site-search__submit svg { width: 1.375rem; height: 1.375rem; }
 
-/* Without JavaScript the drawer cannot open, so phones show the menu links in the header. */
-.site-nav { border-top: 1px solid rgb(255 255 255 / 0.16); }
+/* The menu row. Without JavaScript the drawer cannot open, so phones show it too. */
+.site-nav { border-top: 1px solid var(--color-navy-rule); }
 .js .site-nav { display: none; }
 .no-js .site-header__menu-button,
 .no-js .site-header__search-button { display: none; }
 
-.site-nav__inner { display: flex; flex-wrap: wrap; align-items: stretch; }
+.site-nav__inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(1.125rem, 2.6vw, 2.5rem); }
 
 .site-nav__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-5);
+  gap: 0 clamp(1.125rem, 2.6vw, 2.5rem);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.site-nav__list a {
-  display: inline-flex;
+.site-nav__list a,
+.site-header .planner-link {
+  display: flex;
   align-items: center;
-  min-height: var(--tap-size);
-  font-weight: 500;
-  border-bottom: 3px solid transparent;
+  min-height: 3.375rem; /* 54 px */
   border-top: 3px solid transparent;
+  border-bottom: 3px solid transparent;
+  font-size: var(--text-md);
+  font-weight: 540;
 }
-.site-nav__list a:hover { text-decoration: none; border-bottom-color: var(--color-amber); }
-.site-nav__list a[aria-current="page"] { border-bottom-color: var(--color-amber); }
+.site-nav__list a:hover,
+.site-nav__list a[aria-current="page"],
+.site-header .planner-link:hover { border-bottom-color: var(--color-amber); }
 
-/* The 3D planner link: an amber block with navy text. Shown only when PLANNER_ENABLED. */
-.planner-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-size);
-  padding: var(--space-2) var(--space-4);
-  background: var(--color-amber);
-  font-stretch: var(--heading-stretch);
-  font-weight: var(--heading-weight);
-  --focus-color: var(--color-amber);
-}
-.site-header .planner-link,
-.drawer .planner-link { color: var(--color-navy); }
-.site-header .planner-link:hover,
-.drawer .planner-link:hover { text-decoration: underline; text-decoration-color: var(--color-navy); }
-.planner-link svg { width: 1.25rem; height: 1.25rem; }
+/* The 3D planner link. In the header: amber text on navy, at the right of the menu row.
+   In the drawer (white): an amber block with navy text. It always shows; core.planner_cta
+   decides where it goes. */
+.site-header .planner-link { color: var(--color-amber); margin-left: auto; }
 
-@media (min-width: 64em) {
+@media (min-width: 56.3125em) {
   .site-header__bar {
     flex-wrap: nowrap;
-    gap: var(--space-5);
-    padding-block: var(--space-3);
+    gap: clamp(1rem, 3vw, 2.75rem);
+    height: var(--header-height);
   }
   .site-header__menu-button,
   .site-header__search-button,
   .no-js .site-header__menu-button { display: none; }
-  .site-header__logo img { height: 3.75rem; }
+  .site-header__logo { width: 11rem; } /* 176 px */
 
   .site-search,
   .js .site-search:not(.is-open) {
@@ -291,11 +302,14 @@ main:focus { outline: none; }
     order: 0;
     flex: 1;
     max-width: 40rem;
-    margin: 0 auto 0 var(--space-4);
+    margin: 0;
   }
   .js .site-search.is-open { animation: none; }
 
-  .site-header__account { display: inline-flex; }
+  /* Log in and Cart sit 26 px apart at the right. */
+  .site-header__account { display: inline-flex; margin-left: auto; }
+  .site-header__cart { margin-left: auto; }
+  .site-header__account + .site-header__cart { margin-left: calc(1.625rem - clamp(1rem, 3vw, 2.75rem)); }
   .site-header__label {
     position: static;
     width: auto;
@@ -305,13 +319,10 @@ main:focus { outline: none; }
   }
 
   .js .site-nav { display: block; }
-  .site-nav__inner { flex-wrap: nowrap; justify-content: space-between; }
-  .site-nav__list { gap: 0 var(--space-6); }
-  .site-nav__list a { min-height: 3rem; }
-  .site-nav .planner-link { margin-left: auto; padding-inline: var(--space-5); }
+  .site-nav__inner { flex-wrap: nowrap; }
 }
 
-/* ---------- Drawer (phones and tablets) ---------- */
+/* ---------- Drawer (phones) ---------- */
 
 .drawer {
   position: fixed;
@@ -336,7 +347,8 @@ main:focus { outline: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  min-height: var(--header-height);
+  padding: 0 var(--space-2) 0 var(--space-4);
   background: var(--color-navy);
   color: var(--color-white);
   --focus-color: var(--color-amber);
@@ -360,9 +372,21 @@ main:focus { outline: none; }
   text-decoration: none;
 }
 .drawer__list a:hover { background: var(--color-panel); }
-.drawer__list a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--color-navy); font-weight: 600; }
+.drawer__list a[aria-current="page"] { box-shadow: inset 4px 0 0 var(--color-navy); font-weight: 620; }
 .drawer__list svg { width: 1.375rem; height: 1.375rem; }
-.drawer .planner-link { display: flex; margin: var(--space-4); --focus-color: var(--color-navy); }
+.drawer .planner-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--button-height);
+  margin: var(--space-4);
+  padding: 0 1.625rem;
+  background: var(--color-amber);
+  color: var(--color-navy);
+  font-weight: 620;
+  text-decoration: none;
+  --focus-color: var(--color-navy);
+}
+.drawer .planner-link:hover { background: var(--color-amber-hover); }
 
 @keyframes slide-in { from { transform: translateX(-100%); } }
 @keyframes slide-out { to { transform: translateX(-100%); } }
@@ -373,24 +397,27 @@ main:focus { outline: none; }
 .site-header--slim .site-header__bar {
   flex-wrap: nowrap;
   height: var(--header-slim-height);
-  padding-block: 0;
+  min-height: 0;
   gap: var(--space-2);
 }
-.site-header--slim .site-header__logo img { height: 2.25rem; }
+.site-header--slim .site-header__logo { width: 6.25rem; }
 .site-header--slim .site-header__links {
   display: flex;
   align-items: center;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-1) var(--space-5);
   margin-left: auto;
 }
-.site-header--slim .site-header__shop { display: none; }
+.site-header--slim .site-header__shop { display: none; font-size: var(--text-md); font-weight: 560; }
+.site-header--slim .site-header__account,
+.site-header--slim .site-header__cart,
+.site-header--slim .site-header__account + .site-header__cart { margin-left: 0; }
 .site-header--slim .site-header__account { display: inline-flex; }
 @media (min-width: 40em) {
   .site-header--slim .site-header__shop { display: inline-flex; align-items: center; min-height: var(--tap-size); }
 }
-@media (min-width: 64em) {
-  .site-header--slim .site-header__bar { padding-block: 0; }
-  .site-header--slim .site-header__logo img { height: 2.5rem; }
+@media (min-width: 56.3125em) {
+  .site-header--slim .site-header__bar { height: var(--header-slim-height); }
+  .site-header--slim .site-header__logo { width: 6.875rem; }
 }
 
 /* ---------- Full-screen page (the 3D editor) ---------- */
@@ -416,58 +443,58 @@ body.fullscreen .messages-region {
 /* ---------- Footer ---------- */
 
 .site-footer {
-  margin-top: var(--space-8);
-  padding-block: var(--space-7) var(--space-5);
   background: var(--color-navy);
   color: var(--color-white);
+  font-size: var(--text-md);
   --focus-color: var(--color-amber);
 }
-.site-footer a { color: var(--color-white); text-decoration: none; }
-.site-footer a:hover { text-decoration: underline; text-decoration-color: var(--color-amber); }
+.site-footer a { color: var(--color-navy-link); text-decoration: none; }
+.site-footer a:hover { color: var(--color-white); text-decoration: underline; text-underline-offset: 4px; }
 
 .site-footer__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6) var(--space-5);
+  gap: 2.25rem;
+  padding-block: 3.75rem 2.5rem;
 }
-.site-footer__brand,
-.site-footer__contact { grid-column: 1 / -1; }
-.site-footer__logo img { width: 12.5rem; height: auto; }
+.site-footer__brand { grid-column: 1 / -1; }
+.site-footer__logo { display: inline-block; }
+.site-footer__logo img { width: 14.375rem; height: auto; } /* 230 px */
 
 .site-footer__heading {
-  margin-bottom: var(--space-3);
-  color: var(--color-amber);
-  font-size: var(--text-lg);
+  margin-bottom: 0.625rem;
+  color: var(--color-white);
+  font-size: var(--text-base);
+  font-stretch: 100%;
+  font-weight: 620;
+  letter-spacing: 0;
 }
 
 .site-footer ul { margin: 0; padding: 0; list-style: none; }
-.site-footer li a,
-.site-footer li > span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap-size);
-}
-.site-footer li svg { width: 1.25rem; height: 1.25rem; }
-.site-footer address { margin-bottom: var(--space-3); }
+.site-footer__group a { display: block; padding: 0.375rem 0; }
 
-.site-footer__social { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+/* Contact details, under the logo. Each line shows only when it is filled in. */
+.site-footer__contact { margin-top: var(--space-5); color: var(--color-navy-link); }
+.site-footer__contact address { margin-bottom: var(--space-2); }
+.site-footer__contact li a { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.375rem 0; }
+.site-footer__contact svg { width: 1.125rem; height: 1.125rem; }
+.site-footer__social { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
 
 .site-footer__base {
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
-  border-top: 1px solid rgb(255 255 255 / 0.16);
-  font-size: var(--text-sm);
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-6);
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-navy-rule);
+  color: var(--color-navy-small);
+  font-size: var(--text-xs);
 }
-.site-footer__base p { margin: 0 0 var(--space-1); }
+.site-footer__base p { margin: 0; }
 
-@media (min-width: 48em) {
-  .site-footer__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (min-width: 64em) {
-  .site-footer__grid { grid-template-columns: 1.4fr repeat(3, minmax(0, 1fr)) 1.4fr; }
-  .site-footer__brand,
-  .site-footer__contact { grid-column: auto; }
+@media (min-width: 56.3125em) {
+  .site-footer__grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+  .site-footer__brand { grid-column: auto; }
 }
 
 /* ---------- Floating WhatsApp button ---------- */
@@ -486,7 +513,7 @@ body.fullscreen .messages-region {
   border: 2px solid var(--color-amber);
   background: var(--color-navy);
   color: var(--color-white);
-  font-weight: 600;
+  font-weight: 620;
   text-decoration: none;
   --focus-color: var(--color-ink);
 }
@@ -507,7 +534,7 @@ body.fullscreen .messages-region {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-@media (min-width: 48em) {
+@media (min-width: 56.3125em) {
   .whatsapp-button__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 /* The /ui/ preview shows it in the page flow instead of floating. */

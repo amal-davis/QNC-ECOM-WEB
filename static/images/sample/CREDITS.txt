@@ -1,0 +1,8 @@
+Sample pictures for the QNC Interior design preview. Rendered for this project. Replace with the client's own photos before launch.
+Some pictures include these 3D models from the Khronos glTF Sample Assets (github.com/KhronosGroup/glTF-Sample-Assets), with colours changed:
+- Glam Velvet Sofa, (c) 2021 Wayfair, LLC, CC BY 4.0
+- Sheen Chair, (c) 2020 Wayfair, LLC, CC0 1.0
+- Sheen Wood Leather Sofa, (c) 2024 Darmstadt Graphics Group GmbH, CC BY 4.0, and 2021 public domain work, CC0 1.0
+- Diffuse Transmission Plant, (c) 2024 Darmstadt Graphics Group GmbH, CC BY 4.0, and 2021 public domain work, CC0 1.0
+CC BY 4.0: creativecommons.org/licenses/by/4.0  All other furniture was modelled for this project.
+Font: Archivo, SIL Open Font License 1.1.

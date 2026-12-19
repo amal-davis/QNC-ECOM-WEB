@@ -1,4 +1,5 @@
 /* Site-wide behaviour: the menu drawer and the phone search row. No libraries.
+   A drawer link to a part of the current page closes the drawer before the page moves.
    Every header on a page has its own ids, so each button controls only the element named by
    its aria-controls. See docs/DESIGN.md, "Header". */
 (function () {
@@ -49,9 +50,37 @@
       });
     });
 
-    // However it closed, focus goes back to the button that opened it.
+    // A link to a part of this page (such as /#design-3d on the home page): close the drawer
+    // first, then go there. Links to other pages simply load the other page.
+    var pendingHash = null;
+    dialog.querySelectorAll("a[href*='#']").forEach(function (link) {
+      link.addEventListener("click", function (event) {
+        if (link.pathname !== window.location.pathname || !link.hash) return;
+        event.preventDefault();
+        pendingHash = link.hash;
+        closeDrawer(dialog);
+      });
+    });
+
+    // However it closed, focus goes back to the button that opened it, unless the drawer
+    // closed to go to a part of the page: then the page moves there, and so does focus.
     dialog.addEventListener("close", function () {
       button.setAttribute("aria-expanded", "false");
+      if (pendingHash) {
+        var hash = pendingHash;
+        pendingHash = null;
+        var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+        if (window.location.hash === hash && target) {
+          target.scrollIntoView();
+        } else {
+          window.location.hash = hash;
+        }
+        if (target) {
+          if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+          target.focus({ preventScroll: true });
+        }
+        return;
+      }
       button.focus();
     });
   }

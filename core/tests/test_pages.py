@@ -20,8 +20,8 @@ def test_home_page_works_with_an_empty_settings_row(client):
     response = client.get("/")
     assert response.status_code == 200
     html = response.content.decode()
-    assert "<h1>Welcome</h1>" in html
-    assert "<title>Home</title>" in html
+    assert html.count("<h1") == 1
+    assert "<title>QNC Interior | Furniture and home interiors</title>" in html
     # Blank values are hidden: no empty links, labels or address block.
     for hidden in ["tel:", "mailto:", "wa.me", "GSTIN", "<address>", "Facebook", "Phone:"]:
         assert hidden not in html
@@ -43,8 +43,8 @@ def test_home_page_shows_filled_settings(client, django_capture_on_commit_callba
             gstin="32AABCT1234C1Z5",
         )
     html = client.get("/").content.decode()
-    assert "<h1>Test Furniture</h1>" in html
-    assert "<title>Test Furniture</title>" in html
+    assert html.count("<h1") == 1
+    assert "<title>Test Furniture | Furniture and home interiors</title>" in html
     assert 'href="tel:+914840000000"' in html
     assert 'href="https://wa.me/919400000000"' in html
     assert 'href="mailto:shop@example.com"' in html

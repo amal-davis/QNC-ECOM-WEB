@@ -1,0 +1,172 @@
+/* Home page only (templates/core/home.html). Shared parts live in components.css.
+   Mobile first: the phone layout, then the 901 px (56.3125em) breakpoint. */
+
+/* ---------- Banner (templates/home/banner.html) ---------- */
+
+/* Phones: the text on navy first, then the picture, nearly square. */
+.hero { position: relative; overflow: hidden; background: var(--color-navy); color: var(--color-white); }
+.hero__track { touch-action: pan-y; }
+
+.hero__slide { display: flex; flex-direction: column; }
+.hero__slide[hidden] { display: none; }
+.hero__slide:focus { outline: none; }
+.hero__slide:focus-visible { outline: var(--focus-width) solid var(--color-amber); outline-offset: -3px; }
+
+.hero__media picture { display: block; }
+.hero__media .pic { height: auto; aspect-ratio: 1 / 0.98; object-position: 52% 100%; }
+.hero__media .pic-empty { aspect-ratio: 1 / 0.98; }
+
+.hero__copy { order: -1; }
+.hero__copy .container { padding-block: 1.625rem 1.75rem; }
+.hero__title { max-width: 12.5em; margin: 0; font-size: var(--text-3xl); }
+.hero__text { max-width: 46em; margin: 0.875rem 0 1.5rem; font-size: clamp(var(--text-base), 1.45vw, 1.25rem); }
+
+/* Previous, "1 of 3" and Next: a white box at the bottom right of the picture. */
+.hero__controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: var(--color-white);
+  color: var(--color-navy);
+  --focus-color: var(--color-ink);
+}
+.hero__controls[hidden] { display: none; }
+.hero__step {
+  display: grid;
+  place-items: center;
+  width: var(--button-height);
+  height: var(--button-height);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+.hero__step:hover { background: var(--color-panel); }
+.hero__step svg { width: 1.375rem; height: 1.375rem; }
+.hero__step:focus-visible { outline-offset: -3px; }
+.hero__position {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 0.375rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+@media (min-width: 56.3125em) {
+  /* Desktop: the picture fills the width and the text sits over its top left. */
+  .hero { background: var(--color-deep); }
+  .hero__slide { display: block; position: relative; }
+  .hero__media .pic { height: clamp(35rem, 50vw, 47.5rem); aspect-ratio: auto; object-position: 50% 100%; }
+  .hero__media .pic-empty { height: clamp(35rem, 50vw, 47.5rem); aspect-ratio: auto; }
+  .hero__copy { position: absolute; inset: 0; }
+  .hero__copy .container { padding-block: clamp(2rem, 3.6vw, 3.5rem) 0; }
+  .hero__controls { right: var(--page-gutter); bottom: 1.625rem; }
+}
+
+/* ---------- Offer: the picture beside the amber panel, full width ---------- */
+
+.offer { display: grid; grid-template-columns: minmax(0, 1fr); background: var(--color-amber); color: var(--color-navy); }
+.offer__media .pic { height: auto; aspect-ratio: 1.25; }
+.offer__text { align-self: center; padding: clamp(1.75rem, 4.4vw, 4.25rem); }
+.offer h2 { margin: 0; font-size: clamp(2rem, 4.1vw, 3.625rem); }
+.offer__text p { max-width: 26em; margin: 1rem 0 1.625rem; font-size: var(--text-lg); }
+
+@media (min-width: 56.3125em) {
+  .offer { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+  .offer__media .pic { height: 100%; min-height: 26.25rem; aspect-ratio: auto; }
+}
+
+/* ---------- Design your space in 3D (navy) ---------- */
+
+.plan { margin-top: var(--section-gap); background: var(--color-navy); color: var(--color-white); }
+/* Straight after the offer, the navy block meets the amber one with no gap. */
+.plan--after-offer { margin-top: 0; }
+/* The header link jumps here (/#design-3d): keep a little space above the section, and no
+   outline on the section itself when site.js moves focus to it. */
+.plan { scroll-margin-top: var(--space-5); }
+.plan:focus { outline: none; }
+
+/* Planner off: the "Opening soon" label above the heading, and a line under the button. */
+.plan__label { margin: 0 0 var(--space-4); }
+.plan__note { max-width: 27em; margin: var(--space-4) 0 0; font-size: var(--text-md); }
+
+.plan__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 3.5rem);
+  padding-block: clamp(3.25rem, 6vw, 5.5rem);
+}
+.plan h2 { margin: 0; }
+.plan__lead { max-width: 27em; margin: 1rem 0 0; font-size: 1.1875rem; }
+
+.plan__steps {
+  margin: 1.625rem 0 2rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border-top: 1px solid var(--color-navy-line);
+}
+.plan__steps li {
+  display: grid;
+  grid-template-columns: 2.75rem 1fr;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--color-navy-line);
+  font-size: var(--text-lg);
+  counter-increment: step;
+}
+.plan__steps li::before { content: counter(step); color: var(--color-amber); font-size: var(--text-xl); font-weight: 660; }
+
+.plan__stage { position: relative; }
+.plan__stage .pic { height: auto; }
+
+/* The sample estimate: a white box, over the picture's bottom right on desktop. */
+.estimate {
+  margin-top: 0.625rem;
+  padding: 1.125rem 1.25rem;
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.estimate__title { margin: 0 0 0.375rem; font-size: var(--text-md); font-stretch: 100%; font-weight: 700; letter-spacing: 0; line-height: var(--body-line-height); }
+.estimate dl { margin: 0; }
+.estimate dl div { display: flex; justify-content: space-between; gap: var(--space-4); padding: 0.1875rem 0; }
+.estimate dt, .estimate dd { margin: 0; }
+.estimate dl .estimate__total { margin-top: 0.5rem; padding-top: 0.5625rem; border-top: 2px solid var(--color-amber); font-size: 1.1875rem; font-weight: 660; }
+
+@media (min-width: 56.3125em) {
+  .plan__inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .plan__stage .pic { margin-block: -1.25rem; }
+  .estimate { position: absolute; right: 0; bottom: 0; width: 16.75rem; margin: 0; }
+}
+
+/* ---------- Interiors, room by room ---------- */
+
+.rooms { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.rooms > li { min-width: 0; }
+.rooms .tile { aspect-ratio: 1.35; }
+
+@media (min-width: 56.3125em) {
+  /* Wide, narrow, then narrow, wide. */
+  .rooms { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0.625rem; }
+  .rooms > li:nth-child(4n + 1),
+  .rooms > li:nth-child(4n + 4) { grid-column: span 7; }
+  .rooms > li:nth-child(4n + 2),
+  .rooms > li:nth-child(4n + 3) { grid-column: span 5; }
+  .rooms .tile { height: clamp(16.25rem, 30vw, 27.5rem); aspect-ratio: auto; }
+}
+
+/* ---------- Help: "Not sure what fits?" ---------- */
+
+.help { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-5); padding-bottom: var(--section-gap); }
+.help h2 { margin: 0; }
+.help__text p { max-width: 36em; margin: 0.75rem 0 0; color: var(--color-muted); font-size: var(--text-lg); }
+.help__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+@media (min-width: 56.3125em) {
+  .help { grid-template-columns: minmax(0, 1fr) auto; }
+}

@@ -69,7 +69,7 @@ Anything not listed in sections 4 and 5 is a change request.
 3. **One source for price.** Only `catalog.pricing.get_price(variant)` returns a selling price.
 4. **The server decides money.** Never trust a price, total or discount sent by the browser.
 5. **Payment is confirmed by Razorpay, not by the browser.** See PAY-03.
-6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, every planner link and 3D view is hidden and nothing errors.
+6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, no page links to `/planner/`, every 3D view is hidden, and nothing errors. `/planner/` and `/api/planner/` return 404. Two things stay, pointing to the store instead: the home page's "Design your space in 3D" section (id `design-3d`), with an "Opening soon" label and a "Plan your room with us" button to the Contact page; and the "Design your space in 3D" link in the header and phone menu, which goes to that section (`/#design-3d`). `core/planner_cta.py` is the one place that decides these labels and links.
 7. **Orders are history.** Price, tax, title and address are copied onto the order. Later product edits never change an old order.
 8. **Private files stay private.** CVs, invoices and receipts are never on a public or CDN URL.
 
@@ -115,13 +115,14 @@ Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is 
 
 ### Planner links
 
-| From | Link |
-|---|---|
-| Home | `/planner/` |
-| Kitchen | `/planner/?room=kitchen` |
-| Living | `/planner/?room=living` |
-| Bedroom | `/planner/?room=bedroom` |
-| Dining | `/planner/` with no room, because the planner has no dining room type **[D9]** |
+| From | Link (planner on) | Planner off |
+|---|---|---|
+| Header and phone menu, "Design your space in 3D" | `/planner/` | `/#design-3d` (the home page section) |
+| Home, "Design your space in 3D" section | `/planner/` ("Start designing") | `/contact/` ("Plan your room with us") |
+| Kitchen | `/planner/?room=kitchen` | Hidden |
+| Living | `/planner/?room=living` | Hidden |
+| Bedroom | `/planner/?room=bedroom` | Hidden |
+| Dining | `/planner/` with no room, because the planner has no dining room type **[D9]** | Hidden |
 
 The `?room=` parameter is not in the contract yet. See `DATA_MODEL.md` section 12.
 

@@ -1,0 +1,46 @@
+{% load money %}{% comment %}
+  "Design your space in 3D" (docs/DESIGN.md, "The home page"). It always shows on the home
+  page. Its label, button and note come from cta (core.planner_cta), so this template never
+  checks PLANNER_ENABLED itself.
+
+  cta          planner_cta: on, "Start designing" to /planner/; off, an "Opening soon" label,
+               "Plan your room with us" to Contact, and a note under the button.
+  planner      Optional {image, estimate} from the page's data. Without it, the steps show alone.
+  section_id   The section's id (default "design-3d", the header link's target). /ui/ shows
+               two copies, so it passes its own.
+  after_offer  True straight after the amber offer panel: no gap between them.
+{% endcomment %}{% with sid=section_id|default:"design-3d" %}
+<section class="plan surface-navy{% if after_offer %} plan--after-offer{% endif %}" id="{{ sid }}" aria-labelledby="{{ sid }}-title">
+  <div class="container plan__inner">
+    <div class="plan__text">
+      {% if cta.label %}<p class="plan__label">{% include "components/badge.html" with text=cta.label tone="amber" %}</p>{% endif %}
+      <h2 id="{{ sid }}-title">Design your space in 3D</h2>
+      <p class="plan__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
+      <ol class="plan__steps">
+        <li>Enter your room size</li>
+        <li>Place furniture and choose finishes</li>
+        <li>Get a quotation with GST and book online</li>
+      </ol>
+      {% include "components/button.html" with label=cta.button_label href=cta.button_url %}
+      {% if cta.note %}<p class="plan__note">{{ cta.note }}</p>{% endif %}
+    </div>
+    {% if planner.image or planner.estimate %}
+      <div class="plan__stage">
+        {% include "components/image.html" with image=planner.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" label="Room plan" %}
+        {% if planner.estimate %}
+          <div class="estimate">
+            <h3 class="estimate__title">Sample estimate</h3>
+            <dl>
+              {% for line in planner.estimate.lines %}
+                <div><dt>{{ line.label }}</dt><dd>{{ line.amount|inr }}</dd></div>
+              {% endfor %}
+              <div><dt>GST {{ planner.estimate.gst_rate|floatformat:"-2" }}%</dt><dd>{{ planner.estimate.gst|inr }}</dd></div>
+              <div class="estimate__total"><dt>Total</dt><dd>{{ planner.estimate.total|inr }}</dd></div>
+            </dl>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}

@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 from django.template import Context, Template
 
-from core.templatetags.money import group_indian, inr, saving
+from core.templatetags.money import group_indian, inr, percent_off, saving
 
 
 @pytest.mark.parametrize(
@@ -80,3 +80,20 @@ def test_price_block_shows_mrp_and_saving_only_when_lower():
 
     html = render_to_string("components/price.html", {"price": 124999})
     assert "price__mrp" not in html
+
+
+@pytest.mark.parametrize(
+    "mrp, price, expected",
+    [
+        ("39999", "33999", 15),  # 15.0004%: rounded down.
+        ("17999", "15299", 15),
+        ("9999", "8999", 10),
+        ("1000", "999", ""),  # Under 1%.
+        ("1000", "1000", ""),
+        ("1000", "1200", ""),
+        (None, "1000", ""),
+        ("1999", "1000", 49),  # 49.97%: never rounded up to 50.
+    ],
+)
+def test_percent_off_is_rounded_down(mrp, price, expected):
+    assert percent_off(mrp, price) == expected

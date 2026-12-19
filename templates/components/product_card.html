@@ -1,24 +1,27 @@
-{% comment %}
+{% load money %}{% comment %}
   Product card (docs/DESIGN.md, "Product card"). Put cards in <ul class="card-grid">, one per <li>.
 
   name       Product name. Long names are cut to three lines on screen, not for screen readers.
   url        Product page link.
-  price      Selling price. mrp is optional (see components/price.html).
-  image_url  Optional. Without it, a "Product photo" placeholder is shown.
-  image_alt  Alt text for the image. Blank means decorative, because the name is next to it.
-  status     "in_stock", "out_of_stock" or "made_to_order".
+  price      Selling price. mrp is optional (see components/price.html). With a saving of 1% or
+             more, an amber "15% off" badge sits on the picture.
+  image      Picture dict (components/image.html). Without it, a "Product photo" box shows.
+  sizes      sizes for the picture's srcset. The default suits the 2 and 4 column card grid.
+  status     "in_stock", "out_of_stock" or "made_to_order". One line under the price:
+             "In stock" (left out when "Save ₹…" is shown), "Out of stock", or
+             "Made to order, 21 days".
   lead_days  Days for made to order.
   heading    Heading level for the name: 2 or 3 (default 3).
-{% endcomment %}
+{% endcomment %}{% with off=mrp|percent_off:price %}
 <article class="product-card">
-  <div class="product-card__media">
-    {% if image_url %}<img src="{{ image_url }}" alt="{{ image_alt|default:'' }}" width="600" height="600" loading="lazy">{% else %}{% include "components/image_placeholder.html" with label="Product photo" shape="square" %}{% endif %}
+  <div class="product-card__media zoom">
+    {% if off %}<span class="badge badge--amber product-card__badge">{{ off }}% off</span>{% endif %}
+    {% include "components/image.html" with image=image sizes=sizes|default:"(max-width: 56.25em) 50vw, (max-width: 90em) 23vw, 330px" label="Product photo" decorative=True %}
   </div>
-  <div class="product-card__body">
-    {% if heading == 2 %}<h2 class="product-card__name">{% else %}<h3 class="product-card__name">{% endif %}<a class="product-card__link" href="{{ url|default:'#' }}">{{ name }}</a>{% if heading == 2 %}</h2>{% else %}</h3>{% endif %}
-    {% include "components/price.html" with price=price mrp=mrp %}
-    {% if status == "in_stock" %}<p class="stock stock--in">In stock</p>
-    {% elif status == "out_of_stock" %}<p class="stock stock--out">Out of stock</p>
-    {% elif status == "made_to_order" %}<p class="stock stock--made">Made to order{% if lead_days %}, ready in {{ lead_days }} day{{ lead_days|pluralize }}{% endif %}</p>{% endif %}
-  </div>
+  {% if heading == 2 %}<h2 class="product-card__name">{% else %}<h3 class="product-card__name">{% endif %}<a class="product-card__link" href="{{ url|default:'#' }}">{{ name }}</a>{% if heading == 2 %}</h2>{% else %}</h3>{% endif %}
+  {% include "components/price.html" with price=price mrp=mrp %}
+  {% if status == "in_stock" %}{% if not off %}<p class="stock">In stock</p>{% endif %}
+  {% elif status == "out_of_stock" %}<p class="stock">Out of stock</p>
+  {% elif status == "made_to_order" %}<p class="stock">Made to order{% if lead_days %}, {{ lead_days }} day{{ lead_days|pluralize }}{% endif %}</p>{% endif %}
 </article>
+{% endwith %}

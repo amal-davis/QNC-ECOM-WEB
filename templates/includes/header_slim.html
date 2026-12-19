@@ -16,7 +16,7 @@
       {% endif %}
       <a class="site-header__cart" href="{% url 'cart:cart' %}">
         {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>
-        <span class="count-badge">{{ count }}</span><span class="visually-hidden"> item{{ count|pluralize }}</span>
+        {% if count %}<span class="count-badge">{{ count }}</span>{% endif %}<span class="visually-hidden">, {{ count }} item{{ count|pluralize }}</span>
       </a>
     </div>
   </div>
