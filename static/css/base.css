@@ -407,7 +407,8 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   .js .site-header.is-small .site-header__menu-button { display: none; }
   .site-header.is-small .site-nav { justify-content: flex-start; }
   .site-header.is-small .site-nav__list { display: flex; flex-wrap: nowrap; gap: 0 clamp(14px, 1.9vw, 30px); }
-  .site-header.is-small .planner-link { margin-left: 0; }
+  /* As in the design: the 3D link at the right, beside the icons. */
+  .site-header.is-small .planner-link { margin-left: auto; }
 }
 
 @media (min-width: 77.5em) { /* 1240 px: 16 px links and the word "Log in" */

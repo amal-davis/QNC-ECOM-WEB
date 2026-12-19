@@ -29,15 +29,6 @@
   }
 
   function start() {
-    var hero = document.querySelector(".hero");
-    if (hero) {
-      // The banner text rises in once (home.css). Stop it there, so it does not play again
-      // when a slider shows the first slide again.
-      window.setTimeout(function () {
-        hero.classList.add("is-risen");
-      }, 1200);
-    }
-
     // Door pictures load early. Chrome does not load a loading="lazy" picture while it is
     // fully clipped, so without this the door would open on an empty box. One screen before
     // a door is reached, its pictures switch to eager loading.
@@ -125,7 +116,7 @@
       if (element.classList.contains("motion-door")) early.observe(element);
     });
 
-    var heroMedia = document.querySelectorAll(".hero__media");
+    var hero = document.querySelector(".hero");
     var planSection = document.querySelector("[data-plan]");
     var plan = planSection ? setUpPlan(planSection) : null;
 
@@ -133,14 +124,10 @@
     function frame() {
       waiting = false;
       var y = window.scrollY;
-      // The banner picture moves slower than the page (desktop only).
-      if (y < window.innerHeight) {
-        var transform = desktop.matches
-          ? "translateY(" + y * 0.18 + "px) scale(" + (1.06 - Math.min(0.06, y / 9000)) + ")"
-          : "";
-        heroMedia.forEach(function (media) {
-          media.style.transform = transform;
-        });
+      // The banner picture moves slower than the page (desktop only; home.css applies
+      // --slow as the picture's translateY).
+      if (hero && y < window.innerHeight) {
+        hero.style.setProperty("--slow", desktop.matches ? y * 0.18 + "px" : "0px");
       }
       if (plan) plan.update();
     }

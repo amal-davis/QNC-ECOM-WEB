@@ -27,8 +27,12 @@ SAMPLE_DIR = "images/sample/"
 # The full size of each sample picture, and the smaller widths that
 # scripts/build_sample_images.py makes (named <name>-<width>.<ext>).
 PICTURES = {
-    "hero.jpg": (2200, 1050, (800, 1200, 1600)),
-    "hero-phone.jpg": (1071, 1050, (600, 800)),
+    "slide-1.jpg": (2200, 1050, (800, 1200, 1600)),
+    "slide-2.jpg": (2200, 1050, (800, 1200, 1600)),
+    "slide-3.jpg": (2200, 1050, (800, 1200, 1600)),
+    "slide-1-tall.jpg": (900, 1600, (450, 600)),
+    "slide-2-tall.jpg": (900, 1600, (450, 600)),
+    "slide-3-tall.jpg": (900, 1600, (450, 600)),
     "c_sofas.jpg": (1300, 1100, (600, 900)),
     "c_steel.jpg": (1100, 820, (400, 700)),
     "c_wooden.jpg": (1100, 820, (400, 700)),
@@ -52,19 +56,15 @@ PICTURES = {
     "living.jpg": (1452, 840, (600, 900)),
 }
 
-# The phone banner is cut from hero.jpg, so it has no full-size original of its own.
-GENERATED_ONLY = {"hero-phone.jpg"}
-
 
 def picture(name: str, alt: str = "") -> dict:
     """A picture dict for components/image.html: url, srcset, width, height and alt."""
     width, height, smaller = PICTURES[name]
     stem, ext = name.rsplit(".", 1)
     files = [(f"{stem}-{w}.{ext}", w) for w in smaller]
-    full = f"{stem}-{width}.{ext}" if name in GENERATED_ONLY else name
-    files.append((full, width))
+    files.append((name, width))
     return {
-        "url": static(SAMPLE_DIR + full),
+        "url": static(SAMPLE_DIR + name),
         "srcset": ", ".join(f"{static(SAMPLE_DIR + f)} {w}w" for f, w in files),
         "width": width,
         "height": height,
@@ -83,24 +83,68 @@ def get_home_content() -> dict:
     }
 
 
+# The banner slides, from the approved slider design. theme sets the colours: "navy" (white
+# text, amber button), "amber" or "light" (navy text, navy button). name is the short name
+# under the slide's line in the controls (shown from 901 px). wide is the picture from 600 px;
+# tall is the phone picture (below 600 px), with clear wall at the top for the text.
+SLIDES = [
+    {
+        "title": "Furniture and interiors for the whole home",
+        "text": "Order sofas, steel and wooden furniture online, or plan a complete room with us.",
+        "button": "Shop all furniture",
+        "url_name": "catalog:shop",
+        "theme": "navy",
+        "name": "Living",
+        "wide": "slide-1.jpg",
+        "tall": "slide-1-tall.jpg",
+        "alt": "Living room with a cream sofa, an amber armchair and a wooden sideboard",
+    },
+    {
+        "title": "Steel almirahs for every room",
+        "text": "Two and three door almirahs, lockers and storage, in colours that suit your home.",
+        "button": "See steel furniture",
+        "url_name": "catalog:steel_furniture",
+        "theme": "amber",
+        "name": "Steel",
+        "wide": "slide-2.jpg",
+        "tall": "slide-2-tall.jpg",
+        "alt": "Navy and white steel almirahs against an amber wall",
+    },
+    {
+        "title": "Kitchens planned to fit your home",
+        "text": "Cabinets, worktops and finishes, measured for your room.",
+        "button": "See home interior",
+        "url_name": "content:home_interior",
+        "theme": "light",
+        "name": "Kitchens",
+        "wide": "slide-3.jpg",
+        "tall": "slide-3-tall.jpg",
+        "alt": "Kitchen with navy base units, wooden wall units and an island",
+    },
+]
+
+# Below 600 px (37.4375em) the slides use the tall pictures.
+TALL_MEDIA = "(max-width: 37.4375em)"
+
+
 def _slides():
-    """The banner. One slide for now; with two or more, the slider controls appear."""
-    hero = picture(
-        "hero.jpg",
-        "Living room with a cream sofa, an amber armchair and a wooden sideboard against a "
-        "navy wall",
-    )
-    hero["phone"] = picture("hero-phone.jpg")
-    return [
-        {
-            "title": "Furniture and interiors for the whole home",
-            "text": "Order sofas, steel and wooden furniture online, or plan a complete room "
-            "with us.",
-            "button": "Shop all furniture",
-            "url": reverse("catalog:shop"),
-            "image": hero,
-        },
-    ]
+    """The banner slides. With one slide the banner is plain: no controls, no dragging."""
+    slides = []
+    for slide in SLIDES:
+        image = picture(slide["wide"], slide["alt"])
+        image["phone"] = {**picture(slide["tall"]), "media": TALL_MEDIA}
+        slides.append(
+            {
+                "title": slide["title"],
+                "text": slide["text"],
+                "button": slide["button"],
+                "url": reverse(slide["url_name"]),
+                "theme": slide["theme"],
+                "name": slide["name"],
+                "image": image,
+            }
+        )
+    return slides
 
 
 def _ranges():

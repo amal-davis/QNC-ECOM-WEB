@@ -6,6 +6,7 @@
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -227,11 +228,19 @@
     <ul>
       <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Later pages may use this.</li>
       <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Later pages may use this.</li>
-      <li>Home page only: the banner text rising in, the banner picture moving slower than the page, the "Shop all" line drawing itself, the offer panel sliding out, and the 3D section holding in place while the room furnishes itself.</li>
+      <li>Home page only: the banner slider (below), the banner picture moving slower than the page, the "Shop all" line drawing itself, the offer panel sliding out, and the 3D section holding in place while the room furnishes itself.</li>
     </ul>
+  </section>
+  <section class="ui-section" aria-labelledby="ui-banner">
+    <h2 id="ui-banner">Home banner</h2>
+    <p>The text sits on the picture at the top left on every screen size; below 600 px the slides use tall pictures. With two or more slides the banner is a slider: the current numbered line fills in 6.5 seconds and the next slide opens like a door. It waits while the mouse is over it, during keyboard focus or a drag, and when it is off screen; the pause button stops it. Drag with the mouse or a finger, use the numbered lines, the arrows or the Left and Right keys. With one slide it is a plain banner with no controls. Headings here are h2, because this page has its own h1.</p>
   </section>
 </div>
 <div class="ui-wide">
+  <p class="container ui-caption">Three slides (the sample content): navy, amber and light.</p>
+  {% include "home/banner.html" with slides=banner_slides preview=True %}
+  <p class="container ui-caption">One slide: a plain banner, with no controls and no dragging.</p>
+  {% include "home/banner.html" with slides=banner_slides|slice:":1" preview=True %}
   <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
   {% include "home/design_3d.html" with cta=planner_off planner=planner_sample section_id="ui-plan-off" %}
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>

@@ -139,6 +139,12 @@ def planner_states():
     return on, planner_cta(False)
 
 
+def _banner_slides():
+    from core.home_sample import get_home_content
+
+    return get_home_content()["slides"]
+
+
 def preview_context(request):
     # Its own auto_id, so its field ids differ from the empty form's on the same page.
     bound = PreviewForm(
@@ -174,6 +180,7 @@ def preview_context(request):
         "planner_on": planner_states()[0],
         "planner_off": planner_states()[1],
         "planner_sample": _planner_sample(),
+        "banner_slides": _banner_slides(),
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),

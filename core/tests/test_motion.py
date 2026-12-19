@@ -231,14 +231,15 @@ def test_motion_needs_javascript_and_no_reduced_motion():
     )
     found = 0
     for media, selector, body in css_rules(read("css/home.css")):
-        if not hiding.search(body):
+        if not hiding.search(body) or any(m.startswith("@keyframes") for m in media):
             continue
         found += 1
         assert media, selector
         assert media[0].startswith("@media screen and (prefers-reduced-motion: no-preference)")
         for part in re.split(r",(?![^()]*\))", selector):
             part = part.strip()
-            assert part.startswith((".motion ", ".js .hero:not(.is-risen)")), part
+            # The banner's entering slide is the one slider.js (or the page) opens.
+            assert part.startswith((".motion ", ".js .hero__slide.is-entering ")), part
     assert found >= 8
 
 

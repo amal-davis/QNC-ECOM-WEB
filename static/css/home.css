@@ -2,69 +2,140 @@
    Mobile first: the phone layout, then the 901 px (56.3125em) breakpoint. The scroll motion
    is in the last part of this file (docs/DESIGN.md, "Motion"). */
 
-/* ---------- Banner (templates/home/banner.html) ---------- */
+/* ---------- Banner (templates/home/banner.html) ----------
+   From the approved slider design (design/slider/slider.css). The picture fills the slide
+   and the text sits on it at the top left, on every screen size. All slides share one grid
+   cell, so they have the same height and the page never moves. */
 
-/* Phones: the text on navy first, then the picture, nearly square. */
-.hero { position: relative; overflow: hidden; background: var(--color-navy); color: var(--color-white); }
-.hero__track { touch-action: pan-y; }
+.hero { position: relative; background: var(--color-navy); touch-action: pan-y; }
+.hero__slides { display: grid; height: clamp(35rem, 50vw, 47.5rem); overflow: hidden; } /* 560-760 px */
 
-.hero__slide { display: flex; flex-direction: column; }
-.hero__slide[hidden] { display: none; }
-.hero__slide:focus { outline: none; }
-.hero__slide:focus-visible { outline: var(--focus-width) solid var(--color-amber); outline-offset: -3px; }
+/* Each slide's colours show while its picture loads; the text and button follow them. */
+.hero__slide {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  background: var(--slide-bg);
+  color: var(--slide-fg);
+  --slide-bg: var(--color-navy);
+  --slide-fg: var(--color-white);
+  --focus-color: var(--color-amber);
+}
+.hero__slide--amber { --slide-bg: var(--color-amber); --slide-fg: var(--color-navy); --focus-color: var(--color-navy); }
+.hero__slide--light { --slide-bg: var(--color-mist); --slide-fg: var(--color-navy); --focus-color: var(--color-navy); }
+.hero__slide.is-on { visibility: visible; z-index: 1; }
+.hero__slide.is-over { visibility: visible; z-index: 2; }
 
-.hero__media picture { display: block; }
-.hero__media .pic { height: auto; aspect-ratio: 1 / 0.98; object-position: 52% 100%; }
-.hero__media .pic-empty { aspect-ratio: 1 / 0.98; }
+.hero__media { position: absolute; inset: 0; overflow: hidden; }
+.hero__media picture { display: block; height: 100%; }
+.hero__media .pic { height: 100%; object-position: 50% 60%; }
 
-.hero__copy { order: -1; }
-.hero__copy .container { padding-block: 1.625rem 1.75rem; }
-.hero__title { max-width: 12.5em; margin: 0; font-size: var(--text-3xl); }
-.hero__text { max-width: 46em; margin: 0.875rem 0 1.5rem; font-size: clamp(var(--text-base), 1.45vw, 1.25rem); }
+.hero__copy { position: relative; z-index: 1; width: 100%; padding-top: clamp(2rem, 3.6vw, 3.5rem); }
+.hero__title { margin: 0; font-size: clamp(2.375rem, 4.7vw, 4.5rem); text-wrap: balance; } /* 38-72 px */
+h1.hero__title { max-width: 12.5em; }
+h2.hero__title { max-width: 9.6em; }
+.hero__text { max-width: 29em; margin: 0.875rem 0 1.5rem; font-size: clamp(var(--text-base), 1.4vw, 1.25rem); }
+h1.hero__title + .hero__text { max-width: 46em; }
 
-/* Previous, "1 of 3" and Next: a white box at the bottom right of the picture. */
+/* Controls over the bottom of the picture: numbered lines at the left (each a button; the
+   current one fills in amber and is the clock), round pause, previous and next buttons at the
+   right. A dark fade keeps them readable on every picture. */
 .hero__controls {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  background: var(--color-white);
-  color: var(--color-navy);
-  --focus-color: var(--color-ink);
+  inset: auto 0 0;
+  z-index: 5;
+  padding-top: 5.625rem;
+  background: linear-gradient(to top, rgb(20 36 52 / 0.88), rgb(20 36 52 / 0.66) 48%, transparent);
+  color: var(--color-white);
+  pointer-events: none;
+  --focus-color: var(--color-amber);
 }
 .hero__controls[hidden] { display: none; }
-.hero__step {
-  display: grid;
-  place-items: center;
-  width: var(--button-height);
-  height: var(--button-height);
-  padding: 0;
+.hero__controls button { pointer-events: auto; }
+.hero__controls-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; padding-bottom: 1.5rem; }
+
+.hero__marks { display: flex; flex: 0 1 35rem; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+.hero__mark { flex: 1; }
+.hero__mark button {
+  display: block;
+  width: 100%;
+  padding: 0.75rem 0;
   border: 0;
   background: none;
-  color: inherit;
+  color: var(--color-navy-link);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: left;
 }
-.hero__step:hover { background: var(--color-panel); }
-.hero__step svg { width: 1.375rem; height: 1.375rem; }
-.hero__step:focus-visible { outline-offset: -3px; }
-.hero__position {
+.hero__mark b { margin-right: 0.5rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.hero__mark i { display: block; height: 2px; margin-top: 0.5625rem; overflow: hidden; background: rgb(255 255 255 / 0.42); }
+.hero__mark i::before { content: ""; display: block; height: 100%; background: var(--color-amber); transform: scaleX(0); transform-origin: 0 0; }
+.hero__mark.is-now button { color: var(--color-white); }
+.hero__mark.is-now i::before { transform: none; }
+
+.hero__buttons { display: flex; gap: 0.5rem; padding-bottom: 0.25rem; }
+/* Round outlined buttons: the one place with round corners (DESIGN.md). 42 px, with a 50 px
+   tap area. */
+.hero__round {
+  position: relative;
   display: grid;
   place-items: center;
-  margin: 0;
-  padding: 0 0.375rem;
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  width: 2.625rem;
+  height: 2.625rem;
+  padding: 0;
+  border: 1.5px solid rgb(255 255 255 / 0.72);
+  border-radius: 50%;
+  background: rgb(20 36 52 / 0.35);
+  color: inherit;
+}
+.hero__round::before { content: ""; position: absolute; inset: -4px; }
+.hero__icon { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
+@media (hover: hover) {
+  .hero__round:hover { background: var(--color-white); color: var(--color-navy); }
+  .hero__mark button:hover { color: var(--color-white); }
+}
+.hero__icon--play,
+.hero.is-still .hero__icon--pause { display: none; }
+.hero.is-still .hero__icon--play { display: block; }
+
+/* Dragging, with the mouse or a finger: no text selection, no dragged picture. */
+.hero img { -webkit-user-drag: none; user-select: none; }
+.hero.is-many .hero__slides { cursor: grab; }
+.hero.is-many .hero__slide a { cursor: pointer; }
+.hero.is-dragging { user-select: none; }
+.hero.is-dragging .hero__slides,
+.hero.is-dragging .hero__slide a { cursor: grabbing; }
+
+/* Up to 1023 px the wide pictures sit further left, so the text never touches the furniture
+   (checked against the pictures in core/tests/test_banner_contrast.py). */
+@media (max-width: 63.9375em) {
+  .hero__media .pic { object-position: 25% 100%; }
 }
 
-@media (min-width: 56.3125em) {
-  /* Desktop: the picture fills the width and the text sits over its top left. */
-  .hero { background: var(--color-deep); }
-  .hero__slide { display: block; position: relative; }
-  .hero__media .pic { height: clamp(35rem, 50vw, 47.5rem); aspect-ratio: auto; object-position: 50% 100%; }
-  .hero__media .pic-empty { height: clamp(35rem, 50vw, 47.5rem); aspect-ratio: auto; }
-  .hero__copy { position: absolute; inset: 0; }
-  .hero__copy .container { padding-block: clamp(2rem, 3.6vw, 3.5rem) 0; }
-  .hero__controls { right: var(--page-gutter); bottom: 1.625rem; }
+/* Up to 900 px: smaller controls, no short names, and the text kept to 24em. */
+@media (max-width: 56.25em) {
+  .hero__words { max-width: 25.5rem; } /* 24em of the 17 px slide text: 408 px */
+  .hero__controls { padding-top: 4.375rem; }
+  .hero__controls-inner { gap: 1rem; padding-bottom: 0.75rem; }
+  .hero__marks { flex: 1; gap: 0.625rem; }
+  .hero__mark button { padding: 0.625rem 0; font-size: var(--text-xs); }
+  .hero__mark span { display: none; }
+  .hero__mark i { margin-top: 0.375rem; }
+  .hero__buttons { padding-bottom: 0.3125rem; }
+  .hero__round { width: 2.25rem; height: 2.25rem; } /* 36 px, with a 44 px tap area */
+  .hero__icon { width: 1rem; height: 1rem; }
+}
+
+/* Below 600 px: the tall pictures, with clear wall at the top for the text. */
+@media (max-width: 37.4375em) {
+  .hero__slides { height: clamp(37.5rem, calc(100svh - 92px), 48.75rem); } /* 600-780 px */
+  .hero__media .pic { object-position: 50% 80%; }
+  .hero__copy { padding-top: 1.75rem; }
+  .hero__title { font-size: clamp(2.0625rem, 9.6vw, 2.75rem); } /* 33-44 px */
+  .hero__slide .btn { min-height: 3.125rem; }
 }
 
 /* ---------- Offer: the picture beside the amber panel, full width ---------- */
@@ -195,16 +266,17 @@
   .motion-setup *,
   .motion-setup *::after { transition: none !important; }
 
-  /* Banner: the title, text and button rise in once, one after another. */
-  .js .hero:not(.is-risen) .hero__slide:first-child :is(.hero__title, .hero__text, .btn) {
-    animation: rise 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) both;
-  }
-  .js .hero:not(.is-risen) .hero__slide:first-child .hero__text { animation-delay: 0.12s; }
-  .js .hero:not(.is-risen) .hero__slide:first-child .btn { animation-delay: 0.22s; }
-
-  /* Banner picture: moves slower than the page (desktop; home.js sets the transform). */
-  .motion .hero { background: var(--color-navy); }
-  .motion .hero__media { transform-origin: 50% 100%; will-change: transform; }
+  /* Banner (slider design): the entering slide's heading, text and button rise in, one
+     after another. The current line fills over 6.5 seconds: when it is full, slider.js opens
+     the next slide. It waits while the banner is held (drag, mouse over it, keyboard focus,
+     tab hidden, off screen) and stops when paused. */
+  .js .hero__slide.is-entering .hero__words > * { animation: rise 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+  .js .hero__slide.is-entering .hero__words > :nth-child(2) { animation-delay: 0.1s; }
+  .js .hero__slide.is-entering .hero__words > :nth-child(3) { animation-delay: 0.2s; }
+  .js .hero:not(.is-still) .hero__mark.is-now i::before { animation: hero-fill 6.5s linear both; }
+  .js .hero.is-holding .hero__mark.is-now i::before { animation-play-state: paused; }
+  @keyframes rise { from { opacity: 0; transform: translateY(1.75rem); } }
+  @keyframes hero-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   /* Range and interior pictures open sideways, like a wardrobe door. The link itself is never
      clipped, so it is always there to be found and focused. */
@@ -307,4 +379,9 @@
     padding-block: 1.25rem;
   }
   .motion .plan[data-plan] .plan__stage { justify-self: end; width: min(100%, calc((100vh - 7.5rem) * 1.1667)); }
+}
+
+/* Banner picture: moves slower than the page on desktop (home.js sets --slow). */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 56.3125em) {
+  .js .hero__media picture { transform: translateY(var(--slow, 0)); }
 }

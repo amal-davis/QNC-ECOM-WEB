@@ -13,7 +13,7 @@ from core.tests.test_ui import fill_settings, parse
 
 SECTIONS = {
     # Content key: text that only that section renders.
-    "slides": '<section class="hero ',
+    "slides": '<section class="hero"',
     "ranges": 'id="home-ranges"',
     "products": 'id="home-products"',
     "offer": 'id="home-offer"',
@@ -29,14 +29,9 @@ def content_without(*keys):
     return content
 
 
-def three_slides():
+def one_slide():
     content = home_sample.get_home_content()
-    first = content["slides"][0]
-    content["slides"] = [
-        first,
-        {**first, "title": "Steel almirahs and storage", "button": "See steel furniture"},
-        {**first, "title": "Interiors planned for your home", "button": "See home interior"},
-    ]
+    content["slides"] = content["slides"][:1]
     return content
 
 
@@ -108,7 +103,7 @@ def test_sample_content_fills_every_section(client, settings):
     html = get_home(client)
     for marker in SECTIONS.values():
         assert marker in html
-    assert html.count('class="hero__slide"') == 1
+    assert len(re.findall(r'<div class="hero__slide hero__slide--', html)) == 3
     assert html.count('<a class="tile"') == 5 + 4
     assert html.count('<article class="product-card">') == 8
     for name in ["Sofas", "Steel furniture", "Wooden furniture", "Kids", "Accessories"]:
@@ -149,44 +144,116 @@ def test_page_with_no_data_at_all(client, use_content, settings):
 # ---------- Banner ----------
 
 
+def slide_tags(html):
+    return re.findall(r'<div class="hero__slide [^>]*>', html)
+
+
 @pytest.mark.django_db
-def test_one_banner_has_no_slider_controls(client):
+def test_one_banner_is_plain_with_no_controls_or_dragging(client, use_content):
+    use_content(one_slide())
     html = get_home(client)
     assert (
         "Order sofas, steel and wooden furniture online, or plan a complete room with us." in html
     )
     assert '<a class="btn btn--primary" href="/shop/">Shop all furniture</a>' in html
-    assert "data-slider-controls" not in html
-    assert "aria-roledescription" not in html  # One banner is not a carousel.
-    assert " of 1" not in html
-    assert "slider.js" not in html
+    assert len(slide_tags(html)) == 1
+    for slider_only in (
+        "data-slider",  # data-slider, -controls, -say and the buttons' hooks
+        "data-slide ",
+        "aria-roledescription",  # One banner is not a carousel.
+        " of 1",
+        "hero__controls",
+        "aria-live",
+        "slider.js",
+    ):
+        assert slider_only not in html.replace("data-slider-track", ""), slider_only
 
 
 @pytest.mark.django_db
-def test_two_or_more_banners_get_the_slider(client, use_content):
-    use_content(three_slides())
+def test_three_slides_from_the_sample_content(client):
     html = get_home(client)
-    slides = re.findall(r'<div class="hero__slide"[^>]*>', html)
-    assert len(slides) == 3
-    # Without JavaScript the first slide shows and the controls stay hidden.
-    assert " hidden" not in slides[0]
-    assert all(s.endswith(" hidden>") for s in slides[1:])
-    assert "data-slider-controls hidden" in html
-    assert "1 of 3" in html
-    assert 'aria-roledescription="carousel"' in html
-    assert "Previous slide" in html and "Next slide" in html
-    assert '<script src="/static/js/slider.js" defer></script>' in html
-    # One h1: later slides use h2.
+    hero = section(html, '<section class="hero"')
+    tags = slide_tags(hero)
+    assert [re.search(r"hero__slide--(\w+)", t).group(1) for t in tags] == [
+        "navy",
+        "amber",
+        "light",
+    ]
+    # Slide 1 is on and rises in; without JavaScript it is the only one that shows.
+    assert "is-on is-entering" in tags[0]
+    assert all("is-on" not in t for t in tags[1:])
+    assert [re.search(r'aria-label="([^"]+)"', t).group(1) for t in tags] == [
+        "1 of 3",
+        "2 of 3",
+        "3 of 3",
+    ]
+    assert all('role="group" aria-roledescription="slide"' in t for t in tags)
+    assert 'aria-roledescription="carousel" data-slider' in hero
+    # One h1 (slide 1); the others are h2.
     assert html.count("<h1") == 1
-    assert '<h2 class="hero__title">Steel almirahs and storage</h2>' in html
+    assert '<h1 class="hero__title">Furniture and interiors for the whole home</h1>' in hero
+    assert '<h2 class="hero__title">Steel almirahs for every room</h2>' in hero
+    assert '<h2 class="hero__title">Kitchens planned to fit your home</h2>' in hero
+    # Buttons: amber on navy, navy on the amber and light slides.
+    assert '<a class="btn btn--primary" href="/shop/">Shop all furniture</a>' in hero
+    assert '<a class="btn btn--dark" href="/steel-furniture/">See steel furniture</a>' in hero
+    assert '<a class="btn btn--dark" href="/home-interior/">See home interior</a>' in hero
+    assert '<script src="/static/js/slider.js" defer></script>' in html
 
 
 @pytest.mark.django_db
-def test_banner_has_a_phone_crop(client):
-    html = get_home(client)
-    hero = section(html, '<section class="hero ')
-    assert '<source media="(max-width: 56.25em)"' in hero
-    assert "hero-phone-600.jpg 600w" in hero and "hero-phone-1071.jpg 1071w" in hero
+def test_slider_controls(client):
+    hero = section(get_home(client), '<section class="hero"')
+    # Hidden until slider.js runs, so without JavaScript there are no controls.
+    assert '<div class="hero__controls" data-slider-controls hidden>' in hero
+    marks = re.findall(r'<li class="hero__mark[^"]*">(.*?)</li>', hero)
+    assert len(marks) == 3
+    names = ("Living", "Steel", "Kitchens")
+    for number, name, mark in zip(("01", "02", "03"), names, marks, strict=True):
+        assert f'aria-label="Slide {int(number)}: {name}"' in mark
+        assert f"<b>{number}</b><span>{name}</span><i></i>" in mark
+        assert '<button type="button"' in mark
+    assert '<li class="hero__mark is-now">' in hero
+    for label in ("Pause slides", "Previous slide", "Next slide"):
+        assert f'aria-label="{label}"' in hero
+    # Screen readers hear only changes the visitor makes (slider.js fills this).
+    assert '<p class="visually-hidden" aria-live="polite" data-slider-say></p>' in hero
+
+
+@pytest.mark.django_db
+def test_banner_uses_tall_pictures_below_600_px(client):
+    hero = section(get_home(client), '<section class="hero"')
+    sources = re.findall(r"<source [^>]*>", hero)
+    assert len(sources) == 3
+    for number, source in enumerate(sources, start=1):
+        assert 'media="(max-width: 37.4375em)"' in source
+        assert f"slide-{number}-tall-450.jpg 450w" in source
+        assert f"slide-{number}-tall.jpg 900w" in source
+    for number in (1, 2, 3):
+        assert f"slide-{number}-800.jpg 800w" in hero and f"slide-{number}.jpg 2200w" in hero
+    assert "hero-phone" not in hero
+
+
+def test_slide_content_in_home_sample():
+    slides = home_sample.SLIDES
+    assert [s["name"] for s in slides] == ["Living", "Steel", "Kitchens"]
+    assert [s["url_name"] for s in slides] == [
+        "catalog:shop",
+        "catalog:steel_furniture",
+        "content:home_interior",
+    ]
+    for slide in slides:
+        assert set(slide) == {
+            "title", "text", "button", "url_name", "theme", "name", "wide", "tall", "alt",
+        }  # fmt: skip
+        assert slide["alt"]
+
+
+def test_old_banner_pictures_are_gone():
+    sample = Path(django_settings.BASE_DIR) / "static" / "images" / "sample"
+    assert not list(sample.glob("hero*"))
+    assert "hero" not in "".join(home_sample.PICTURES)
+    assert (sample / "living.jpg").exists()  # The Interiors living room stays.
 
 
 # ---------- Pictures ----------
@@ -197,13 +264,14 @@ def img_tags(html):
 
 
 @pytest.mark.django_db
-def test_banner_picture_loads_first_and_the_rest_lazily(client, use_content, settings):
+def test_banner_picture_loads_first_and_the_rest_lazily(client, settings):
     settings.PLANNER_ENABLED = True
-    use_content(three_slides())
     images = img_tags(get_home(client))
     pictures = [tag for tag in images if "/static/images/sample/" in tag]
-    assert 'fetchpriority="high"' in pictures[0] and "hero.jpg" in pictures[0]
+    assert 'fetchpriority="high"' in pictures[0] and "slide-1.jpg" in pictures[0]
     assert "loading=" not in pictures[0]
+    # Slides 2 and 3 are lazy; slider.js loads them once the page has loaded.
+    assert "slide-2.jpg" in pictures[1] and "slide-3.jpg" in pictures[2]
     assert sum('fetchpriority="high"' in tag for tag in images) == 1
     for tag in pictures[1:]:
         assert 'loading="lazy"' in tag, tag
@@ -223,8 +291,8 @@ def test_every_picture_has_a_size_and_a_srcset(client, settings):
             continue
         assert re.search(r'width="\d+"', tag) and re.search(r'height="\d+"', tag), tag
     pictures = [tag for tag in img_tags(html) if "/static/images/sample/" in tag]
-    # Banner, 5 ranges, 8 products, offer, 3D room, 4 rooms.
-    assert len(pictures) == 1 + 5 + 8 + 1 + 1 + 4
+    # 3 banner slides, 5 ranges, 8 products, offer, 3D room, 4 rooms.
+    assert len(pictures) == 3 + 5 + 8 + 1 + 1 + 4
     rooms = img_tags(template)
     assert len(rooms) == 3
     for tag in pictures + rooms:

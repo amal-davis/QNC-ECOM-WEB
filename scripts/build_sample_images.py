@@ -2,11 +2,9 @@
 
 Run from the project folder:  .venv\\Scripts\\python scripts\\build_sample_images.py
 
-The full-size pictures (hero.jpg, c_sofas.jpg and so on) come from the approved home page
-design and are never changed. This script writes resized copies named <name>-<width>.<ext>,
-which the pages list in srcset, so phones download small files. It also cuts the phone
-version of the banner (hero-phone-*.jpg): on phones the banner shows a nearly square part of
-the picture, so a phone gets that part only. The widths must match WIDTHS in
+The full-size pictures (slide-1.jpg, c_sofas.jpg and so on) come from the approved home page
+designs and are never changed. This script writes resized copies named <name>-<width>.<ext>,
+which the pages list in srcset, so phones download small files. The widths must match WIDTHS in
 core/home_sample.py. See CREDITS.txt for where the pictures come from.
 
 room-1 to room-4 are the 3D section's room, from empty to furnished (the motion design).
@@ -21,7 +19,12 @@ SAMPLE = Path(__file__).resolve().parent.parent / "static" / "images" / "sample"
 
 # Smaller widths to make for each picture. The full-size file is the largest width.
 WIDTHS = {
-    "hero.jpg": (800, 1200, 1600),
+    "slide-1.jpg": (800, 1200, 1600),
+    "slide-2.jpg": (800, 1200, 1600),
+    "slide-3.jpg": (800, 1200, 1600),
+    "slide-1-tall.jpg": (450, 600),
+    "slide-2-tall.jpg": (450, 600),
+    "slide-3-tall.jpg": (450, 600),
     "c_sofas.jpg": (600, 900),
     "c_steel.jpg": (400, 700),
     "c_wooden.jpg": (400, 700),
@@ -45,12 +48,6 @@ WIDTHS = {
     "living.jpg": (600, 900),
 }
 
-# The phone banner: the part of hero.jpg that the phone layout shows (home.css: aspect
-# ratio 1 / 0.98, object-position 52% 100%).
-PHONE_RATIO = 1 / 0.98
-PHONE_X_POSITION = 0.52
-PHONE_WIDTHS = (600, 800)
-
 JPEG_QUALITY = 82
 WEBP_QUALITY = 82
 
@@ -70,12 +67,6 @@ def save(image: Image.Image, path: Path) -> None:
     print(f"{path.name}: {image.width} x {image.height}, {path.stat().st_size:,} bytes")
 
 
-def phone_crop(hero: Image.Image) -> Image.Image:
-    width = round(hero.height * PHONE_RATIO)
-    left = round((hero.width - width) * PHONE_X_POSITION)
-    return hero.crop((left, 0, left + width, hero.height))
-
-
 def main() -> None:
     for name, widths in WIDTHS.items():
         source_path = SAMPLE / name
@@ -86,11 +77,6 @@ def main() -> None:
                     resize_to_width(source, width),
                     SAMPLE / f"{source_path.stem}-{width}{source_path.suffix}",
                 )
-            if name == "hero.jpg":
-                crop = phone_crop(source)
-                save(crop, SAMPLE / f"hero-phone-{crop.width}.jpg")
-                for width in PHONE_WIDTHS:
-                    save(resize_to_width(crop, width), SAMPLE / f"hero-phone-{width}.jpg")
 
 
 if __name__ == "__main__":
