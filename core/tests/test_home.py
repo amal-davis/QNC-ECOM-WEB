@@ -212,7 +212,11 @@ def test_banner_picture_loads_first_and_the_rest_lazily(client, use_content, set
 @pytest.mark.django_db
 def test_every_picture_has_a_size_and_a_srcset(client, settings):
     settings.PLANNER_ENABLED = True
-    html = get_home(client)
+    page = get_home(client)
+    # The 3D section's <template> holds the earlier rooms and the room's measurements; they
+    # are checked below and in test_motion.py.
+    template = re.search(r"<template data-plan-rooms>(.*?)</template>", page, re.S).group(1)
+    html = page.replace(template, "")
     for tag in re.findall(r"<(?:img|svg|source) [^>]*>", html):
         if "aria-hidden" in tag and tag.startswith("<svg"):
             assert 'width="24" height="24"' in tag  # Icons.
@@ -221,7 +225,10 @@ def test_every_picture_has_a_size_and_a_srcset(client, settings):
     pictures = [tag for tag in img_tags(html) if "/static/images/sample/" in tag]
     # Banner, 5 ranges, 8 products, offer, 3D room, 4 rooms.
     assert len(pictures) == 1 + 5 + 8 + 1 + 1 + 4
-    for tag in pictures:
+    rooms = img_tags(template)
+    assert len(rooms) == 3
+    for tag in pictures + rooms:
+        assert re.search(r'width="\d+"', tag) and re.search(r'height="\d+"', tag), tag
         assert re.search(r'srcset="[^"]+ \d+w, [^"]+ \d+w', tag), tag
         assert 'sizes="' in tag, tag
 
@@ -340,13 +347,14 @@ def check_section_design(plan):
         "Plan a kitchen, living room or bedroom at home and know the cost before you order." in plan
     )
     assert re.findall(r"<li>([^<]+)</li>", plan) == STEPS
-    assert "iso-1000.webp 1000w" in plan
-    estimate = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", plan.split('class="estimate">')[1]))
+    assert "room-4-1000.webp 1000w" in plan
+    box = plan.split('class="estimate">')[1].split("</dl>")[0]
+    estimate = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", box))
     assert (
         estimate.split()
         == (
             "Sample estimate Curved sofa ₹42,000 Lounge chair ₹9,500 Coffee table ₹6,500 "
-            "GST 18% ₹10,440 Total ₹68,440"
+            "Shelf, sideboard, lamp ₹21,500 GST 18% ₹14,310 Total ₹93,810"
         ).split()
     )
     # Right after the offer, the navy block meets the amber one.

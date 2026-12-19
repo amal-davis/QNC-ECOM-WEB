@@ -1,5 +1,6 @@
 /* Home page only (templates/core/home.html). Shared parts live in components.css.
-   Mobile first: the phone layout, then the 901 px (56.3125em) breakpoint. */
+   Mobile first: the phone layout, then the 901 px (56.3125em) breakpoint. The scroll motion
+   is in the last part of this file (docs/DESIGN.md, "Motion"). */
 
 /* ---------- Banner (templates/home/banner.html) ---------- */
 
@@ -84,9 +85,8 @@
 .plan { margin-top: var(--section-gap); background: var(--color-navy); color: var(--color-white); }
 /* Straight after the offer, the navy block meets the amber one with no gap. */
 .plan--after-offer { margin-top: 0; }
-/* The header link jumps here (/#design-3d): keep a little space above the section, and no
-   outline on the section itself when site.js moves focus to it. */
-.plan { scroll-margin-top: var(--space-5); }
+/* The header link jumps here (/#design-3d) and stops below the fixed header (base.css,
+   scroll-padding-top). No outline on the section itself when site.js moves focus to it. */
 .plan:focus { outline: none; }
 
 /* Planner off: the "Opening soon" label above the heading, and a line under the button. */
@@ -121,7 +121,17 @@
 .plan__steps li::before { content: counter(step); color: var(--color-amber); font-size: var(--text-xl); font-weight: 660; }
 
 .plan__stage { position: relative; }
-.plan__stage .pic { height: auto; }
+
+/* The room: one box in the picture's shape. Without JavaScript it holds the furnished room
+   only; with motion, home.js adds the emptier rooms under it as layers. */
+.plan__room { position: relative; aspect-ratio: 1400 / 1200; }
+.plan__layer { position: absolute; inset: 0; }
+.plan__room .pic-empty { position: absolute; inset: 0; }
+
+/* The room's measurements: decorative, shown at the first stage only (motion). */
+.plan__dims { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plan__dims path { fill: none; stroke: var(--color-amber); stroke-width: 4; }
+.plan__dims text { fill: var(--color-white); font: 640 40px var(--font-sans); }
 
 /* The sample estimate: a white box, over the picture's bottom right on desktop. */
 .estimate {
@@ -140,7 +150,6 @@
 
 @media (min-width: 56.3125em) {
   .plan__inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-  .plan__stage .pic { margin-block: -1.25rem; }
   .estimate { position: absolute; right: 0; bottom: 0; width: 16.75rem; margin: 0; }
 }
 
@@ -169,4 +178,133 @@
 
 @media (min-width: 56.3125em) {
   .help { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* ---------- Motion (docs/DESIGN.md, "Motion") ----------
+   From the approved motion design: same effects, timings and order. Everything here needs
+   screen media and no reduced-motion request. The banner text needs only the .js class (set
+   in base.html before the page shows); a CSS animation always ends, so it never leaves the
+   text hidden. Everything else needs .motion, which static/js/home.js adds to <html> once it
+   has started, and removes again if anything fails. So without JavaScript, with reduced
+   motion, or if the script fails, every part of the page simply shows, nothing is hidden and
+   the 3D section does not hold. Only transform, opacity and clip-path change. */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.motion { scroll-behavior: smooth; }
+  /* home.js sets the starting states in one step, without playing them backwards. */
+  .motion-setup *,
+  .motion-setup *::after { transition: none !important; }
+
+  /* Banner: the title, text and button rise in once, one after another. */
+  .js .hero:not(.is-risen) .hero__slide:first-child :is(.hero__title, .hero__text, .btn) {
+    animation: rise 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  }
+  .js .hero:not(.is-risen) .hero__slide:first-child .hero__text { animation-delay: 0.12s; }
+  .js .hero:not(.is-risen) .hero__slide:first-child .btn { animation-delay: 0.22s; }
+
+  /* Banner picture: moves slower than the page (desktop; home.js sets the transform). */
+  .motion .hero { background: var(--color-navy); }
+  .motion .hero__media { transform-origin: 50% 100%; will-change: transform; }
+
+  /* Range and interior pictures open sideways, like a wardrobe door. The link itself is never
+     clipped, so it is always there to be found and focused. */
+  .motion .motion-door .pic {
+    clip-path: inset(0 100% 0 0);
+    transform: scale(1.12);
+    transition:
+      clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s),
+      transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+  }
+  .motion .motion-door--right .pic { clip-path: inset(0 0 0 100%); }
+  .motion .motion-door.is-in .pic { clip-path: inset(0); transform: none; }
+  .motion .motion-door.is-done:hover .pic { transform: scale(1.035); transition: transform var(--motion-zoom); }
+
+  /* Product cards (and the help section's two halves) are set down one after another. */
+  .motion .motion-set {
+    opacity: 0;
+    transform: translateY(2.25rem);
+    transition:
+      opacity 0.5s ease var(--d, 0s),
+      transform 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0s);
+  }
+  .motion .motion-set.is-in { opacity: 1; transform: none; }
+
+  /* "Shop all", "View all": the amber line draws itself under the link. */
+  .motion .section-heading__link { position: relative; border-bottom-color: transparent; }
+  .motion .section-heading__link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 100%;
+    height: 2px;
+    background: var(--color-amber);
+    transform: scaleX(0);
+    transform-origin: 0 0;
+    transition: transform 0.7s 0.3s;
+  }
+  .motion .section-heading.is-in .section-heading__link::after { transform: none; }
+  .motion .section-heading__link:hover::after { background: var(--color-ink); }
+
+  /* Offer: the picture opens, then the amber panel slides out from behind it (down on
+     phones, to the right on desktop). */
+  .motion .offer { overflow: hidden; background: none; }
+  .motion .offer__media { position: relative; z-index: 1; }
+  .motion .offer__text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    align-self: stretch;
+    background: var(--color-amber);
+    transform: translateY(-101%);
+    transition: transform 1s cubic-bezier(0.65, 0, 0.15, 1);
+  }
+  .motion .offer.is-in .offer__text { transform: none; }
+
+  /* 3D section: the room furnishes itself as the visitor scrolls. home.js sets data-step
+     (1 to 4) and the numbers; each step shows its own room over the earlier ones. */
+  .motion .plan[data-step] .plan__layer,
+  .motion .plan[data-step] .plan__dims { opacity: 0; transition: opacity 0.6s; }
+  .motion .plan[data-step] .plan__layer[data-room="1"],
+  .motion .plan[data-step="2"] .plan__layer[data-room="2"],
+  .motion .plan[data-step="3"] .plan__layer:is([data-room="2"], [data-room="3"]),
+  .motion .plan[data-step="4"] .plan__layer,
+  .motion .plan[data-step="1"] .plan__dims { opacity: 1; }
+
+  .motion .plan[data-step] .plan__steps li { position: relative; opacity: 0.62; transition: opacity 0.4s; }
+  .motion .plan[data-step] .plan__steps li.is-on { opacity: 1; }
+  .motion .plan[data-step] .plan__steps li::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 100%;
+    height: 2px;
+    background: var(--color-amber);
+    transform: scaleX(var(--p, 0));
+    transform-origin: 0 0;
+  }
+
+  .motion .plan[data-step] .estimate { transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1); }
+  .motion .plan[data-step="1"] .estimate { opacity: 0; transform: translateY(1.5rem); }
+  .motion .plan[data-step] [data-estimate-line] { transition: opacity 0.4s; }
+  .motion .plan[data-step] [data-estimate-line].is-waiting { opacity: 0.2; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 56.3125em) {
+  .motion .offer__text { transform: translateX(-101%); }
+}
+
+/* Large screens only: the 3D section holds in place while the steps, room and estimate follow
+   the scroll. Phones and short screens never hold. */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 56.3125em) and (min-height: 42.5em) {
+  .motion .plan[data-plan] { height: 320vh; }
+  .motion .plan[data-plan] .plan__inner {
+    position: sticky;
+    top: var(--header-small-height);
+    height: calc(100vh - var(--header-small-height));
+    padding-block: 1.25rem;
+  }
+  .motion .plan[data-plan] .plan__stage { justify-self: end; width: min(100%, calc((100vh - 7.5rem) * 1.1667)); }
 }

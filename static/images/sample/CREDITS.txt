@@ -1,4 +1,4 @@
-Sample pictures for the QNC Interior design preview. Rendered for this project. Replace with the client's own photos before launch.
+Sample pictures for the QNC Interior design preview. Rendered for this project. room-1 to room-4 (the 3D section, empty to furnished) come from the approved motion design. Replace with the client's own photos before launch.
 Some pictures include these 3D models from the Khronos glTF Sample Assets (github.com/KhronosGroup/glTF-Sample-Assets), with colours changed:
 - Glam Velvet Sofa, (c) 2021 Wayfair, LLC, CC BY 4.0
 - Sheen Chair, (c) 2020 Wayfair, LLC, CC0 1.0

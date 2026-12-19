@@ -10,8 +10,14 @@
               always shows: to /planner/ when the planner is on, otherwise to the home page's
               section (/#design-3d). In the drawer, a link to a part of the current page closes
               the drawer first (static/js/site.js).
+  fixed       True for the page's own header (base.html): it stays at the top of the screen,
+              and static/js/site.js shrinks it to one 64 px row after scrolling down. The
+              space before it keeps the page from moving when it changes size. Without
+              JavaScript it is an ordinary header.
+  small       True shows the one-row size from the start (/ui/ only).
 {% endcomment %}{% with hid=header_id|default:"site" count=cart_count|default:0 %}
-<header class="site-header">
+{% if fixed %}<div class="site-header-space"></div>{% endif %}
+<header class="site-header{% if fixed %} site-header--fixed{% endif %}{% if small %} is-small{% endif %}"{% if fixed %} data-header-fixed{% endif %}>
   <div class="site-header__bar container">
     <button class="icon-button site-header__menu-button" type="button" aria-controls="{{ hid }}-drawer" aria-expanded="false" data-drawer-open>
       {% include "includes/icon.html" with name="menu" %}<span class="visually-hidden">Menu</span>
@@ -36,14 +42,11 @@
       {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>
       {% if count %}<span class="count-badge">{{ count }}</span>{% endif %}<span class="visually-hidden">, {{ count }} item{{ count|pluralize }}</span>
     </a>
-  </div>
-
-  <nav class="site-nav" aria-label="Main">
-    <div class="container site-nav__inner">
+    <nav class="site-nav" aria-label="Main">
       <ul class="site-nav__list">{% include "includes/nav_links.html" %}</ul>
       <a class="planner-link" href="{{ planner_cta.nav_url }}">Design your space in 3D</a>
-    </div>
-  </nav>
+    </nav>
+  </div>
 
   <dialog class="drawer" id="{{ hid }}-drawer" aria-labelledby="{{ hid }}-drawer-title">
     <div class="drawer__head">

@@ -28,6 +28,7 @@
       <li><a href="#ui-messages">Messages</a></li>
       <li><a href="#ui-images">Images and picture tiles</a></li>
       <li><a href="#ui-design-3d">Design your space in 3D</a></li>
+      <li><a href="#ui-motion">Motion</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -61,12 +62,16 @@
   <section class="ui-section" aria-labelledby="ui-headers">
     <h2 id="ui-headers">Headers</h2>
     <p>Each header below has its own ids, and each menu button opens its own drawer. Narrow the window below 901 px to see the phone layout with the menu and search buttons beside the cart.</p>
+    <p>The header at the top of this page is the real one: it stays at the top of the screen, and after you scroll down 150 px it shrinks to one 64 px row (back to full size within 50 px of the top). The samples below stand still.</p>
     <h3>Signed out, planner on, empty cart</h3>
     <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-signed-out" user=signed_out_user planner_cta=planner_on cart_count=0 %}</div>
     <h3>Signed in, planner on, three items in the cart</h3>
     <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-signed-in" user=signed_in_user planner_cta=planner_on cart_count=3 %}</div>
     <h3>Planner off: the 3D link goes to the home page section</h3>
     <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-no-planner" user=signed_out_user planner_cta=planner_off cart_count=1 %}</div>
+    <h3>After scrolling down (desktop): one 64 px row</h3>
+    <p>Logo, the 3D link, the search button (it opens the search box as a row under the header), Log in and Cart. From 1100 px wide the menu links sit in the row too (15 px, then 16 px from 1240 px); from 901 to 1099 px the menu button opens them in the drawer. "Log in" shows its word from 1240 px.</p>
+    <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-small" user=signed_out_user planner_cta=planner_off cart_count=2 small=True %}</div>
     <h3>Slim header for base_fullscreen.html</h3>
     <div class="ui-frame">{% include "includes/header_slim.html" with user=signed_in_user cart_count=2 %}</div>
   </section>
@@ -213,6 +218,17 @@
   <section class="ui-section" aria-labelledby="ui-design-3d">
     <h2 id="ui-design-3d">Design your space in 3D</h2>
     <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
+    <p>Here the section stands still, as it does without JavaScript or with reduced motion: the furnished room and the full estimate. On the home page it moves with the scroll (see Motion below).</p>
+  </section>
+
+  <section class="ui-section" aria-labelledby="ui-motion">
+    <h2 id="ui-motion">Motion</h2>
+    <p>Scroll motion runs on the home page only (static/js/home.js), once per part, and never with reduced motion or without JavaScript. The rules are in docs/DESIGN.md, "Motion".</p>
+    <ul>
+      <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Later pages may use this.</li>
+      <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Later pages may use this.</li>
+      <li>Home page only: the banner text rising in, the banner picture moving slower than the page, the "Shop all" line drawing itself, the offer panel sliding out, and the 3D section holding in place while the room furnishes itself.</li>
+    </ul>
   </section>
 </div>
 <div class="ui-wide">

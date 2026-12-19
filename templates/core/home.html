@@ -5,6 +5,8 @@
   value is empty, except two that always show: "Design your space in 3D" (its label, button
   and links come from core.planner_cta) and the help section (its WhatsApp button only when the
   number is filled in).
+  static/js/home.js adds the scroll motion (docs/DESIGN.md, "Motion"); without it, or with
+  reduced motion, the page is the same, standing still.
 {% endcomment %}
 {% block title %}{% firstof site_settings.business_name "QNC Interior" %} | Furniture and home interiors{% endblock %}
 {% block meta %}<meta name="description" content="Steel furniture, wooden furniture, sofas and home interiors. Shop online or plan your room.">{% endblock %}
@@ -88,4 +90,5 @@
   </div>
 </section>
 {% endblock %}
-{% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>{% endif %}{% endblock %}
+{% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>{% endif %}
+<script src="{% static 'js/home.js' %}" defer></script>{% endblock %}

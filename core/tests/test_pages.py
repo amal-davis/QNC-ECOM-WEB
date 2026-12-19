@@ -59,7 +59,7 @@ def test_base_has_skip_link_header_and_footer(client):
     html = client.get("/").content.decode()
     assert '<a class="skip-link" href="#main">Skip to main content</a>' in html
     assert '<main id="main"' in html
-    assert '<header class="site-header">' in html
+    assert '<header class="site-header site-header--fixed" data-header-fixed>' in html
     assert '<footer class="site-footer">' in html
 
 

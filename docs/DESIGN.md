@@ -7,9 +7,9 @@ Every page built from S1 onwards follows this file. The approved home page desig
 Real pictures carry the page. Navy and amber are used in large, flat blocks: the header, the footer, the 3D block, the offer panel. Everything else is white, with generous space between sections.
 
 - Corners are square everywhere: no `border-radius`.
-- No shadows, no gradients, no borders around cards, and no scroll animations.
+- No shadows, no gradients and no borders around cards. (The one-row header's 1 px line underneath is drawn with `box-shadow`, as in the design: it is a line, not a shadow.)
 - Pictures fill their box edge to edge and are cropped to fit (`object-fit: cover`). Names sit on a white tab at the bottom left of a picture, or under it on product cards.
-- Motion is limited to two things: opening and closing (the drawer, the phone search row), and a slow 3.5% zoom when the pointer is over a picture link. Every animation uses `--motion-fast`, `--motion-medium` or `--motion-zoom`, and all three become 0 for `prefers-reduced-motion`.
+- Motion follows section 8.2. In short: opening and closing (the drawer, the search row), a slow 3.5% zoom when the pointer is over a picture link, and the approved scroll motion. Later pages may use only the picture door and card set-down reveals; everything else, including the held 3D section, is for the home page only. Only `transform`, `opacity` and `clip-path` ever animate (the header logo's width is the one exception), and nothing moves for `prefers-reduced-motion`.
 - Design for phones first, from 360 px, then the one layout breakpoint at **901 px** (`56.3125em`). Nothing may scroll sideways at 360 px.
 - Use sentence case everywhere: headings, buttons, links and badges. Never use all-caps labels or `text-transform: uppercase`. The only capitals are in the logo image itself.
 
@@ -23,9 +23,9 @@ The cabinet frame and the line drawings from the first S1 design are no longer u
 | `static/css/base.css` | Reset, type, focus, layout, header, drawer, footer, WhatsApp button and the full-screen page |
 | `static/css/components.css` | The shared components in section 7 |
 | `static/css/preview.css` | Layout for `/ui/` only. Never load it on a real page |
-| `static/css/home.css`, `static/js/slider.js` | The home page and its banner slider only |
+| `static/css/home.css`, `static/js/slider.js`, `static/js/home.js` | The home page only: its styles and motion, the banner slider, and the scroll motion (section 8.2) |
 | `core/planner_cta.py` | The one place that decides the 3D label, button and links (section 8.1) |
-| `static/js/site.js` | The menu drawer and the phone search row |
+| `static/js/site.js` | The fixed header (shrinking it after scrolling down), the menu drawer and the search row |
 | `static/fonts/archivo/` | Archivo woff2 files and `LICENSE.txt` (SIL Open Font License 1.1) |
 | `static/images/brand/` | The original logo and the files made from it |
 | `static/images/sample/` | Sample pictures from the approved design, with `CREDITS.txt`, until the client's photos arrive |
@@ -117,7 +117,11 @@ Use one `h1` per page, then `h2` for sections. Do not skip heading levels for si
 
 ### Header (`templates/includes/header.html`, navy)
 
-- **Desktop (901 px and up), row 1, 92 px high:** logo (176 px wide), a white search box up to 640 px wide with an amber search button, then "Log in" (or "My account") and "Cart" with their icons at the right.
+- **Fixed on every page.** `base.html` includes the header with `fixed=True`: it stays at the top of the screen, and an empty `.site-header-space` before it keeps the full header's height (`--header-space`: 68 px on phones, 147 px on desktop), so the page never moves when the header changes size. Without JavaScript it is an ordinary header at the top of the page.
+- **It shrinks after scrolling down** (`site.js`): past 150 px it becomes one row; within 50 px of the top it returns to full size. The two points stop it flickering. On phones only a thin line appears under it; the phone header is 68 px either way.
+- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Design your space in 3D", the search button, Log in and Cart (icons only, 16 px apart; the words are hidden but read by screen readers). From 1100 px the six menu links and the 3D link sit in the row, `clamp(14px, 1.9vw, 30px)` apart, never wrapping: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
+- **Page jumps** (`/#design-3d`, the skip link, any `#id`) stop below the header: `scroll-padding-top` is `--header-fixed-height` (64 px on desktop, 68 px on phones).
+- **Desktop (901 px and up), full size, row 1, 92 px high:** logo (176 px wide), a white search box up to 640 px wide with an amber search button, then "Log in" (or "My account") and "Cart" with their icons at the right.
 - **Desktop, row 2, 54 px high**, under a thin line: Steel furniture, Wooden furniture, Sofas, Home interior, Shop all, Offers, and "Design your space in 3D" in amber text at the right. It always shows. Hover and the current page get a 3 px amber line underneath.
 - **Phones (below 901 px), 68 px high:** menu button, logo (118 px wide), then the search button beside the cart, at the right. The search button opens a search row under the header. The menu button opens the drawer.
 - **The drawer** is a modal `<dialog>`. It traps focus while open, closes with Escape, its close button or a click outside, and returns focus to the menu button. The page behind it does not scroll. Its 3D link is an amber block, because amber text cannot go on white.
@@ -321,7 +325,7 @@ In order, each section disappearing when its data is empty:
 2. **Shop by range:** category panels (7.6), with "Shop all".
 3. **Featured furniture:** eight product cards (7.5), with "View all".
 4. **Offer:** full width. The picture (1.25 parts) beside the amber panel (1 part) with the title, one line of text and a dark button. On phones the picture is on top.
-5. **Design your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room picture with a white "Sample estimate" box at its bottom right: items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. It has `scroll-margin-top`, so the heading is never at the very edge when the header link jumps to it.
+5. **Design your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room (`room-4.webp`, furnished) with a white "Sample estimate" box at its bottom right: four items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. With motion, the room furnishes itself as the page scrolls (section 8.2). The estimate's GST and total, for the full estimate and for each stage, are worked out in Python with `core.tax.calculate_gst` (PRD rule 2) and passed to the page as JSON; JavaScript only shows them.
 6. **Interiors, room by room:** four tiles (wide, narrow, narrow, wide on desktop; one column on phones), with "Home interior". Each links to the Home interior page until the room pages exist.
 7. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
 
@@ -337,6 +341,31 @@ One function, `planner_cta()`, decides the 3D label, button and links from `PLAN
 | Header and phone menu link | `/#design-3d` | `/planner/` |
 
 With the planner off, no page links to `/planner/`, and `/planner/` and `/api/planner/` return 404. `/ui/` shows both states.
+
+### 8.2 Motion
+
+From the approved motion design (19 December 2026): the same effects, timings and order.
+
+**Safety rules (every page):**
+
+- Only `transform`, `opacity` and `clip-path` animate. No animation library. **The one exception** is the header logo's width (0.25 s) when the fixed header changes size, as in the design: the header is fixed, so nothing on the page moves.
+- Nothing moves when the visitor has asked for reduced motion, and every motion rule sits inside `@media screen and (prefers-reduced-motion: no-preference)`.
+- Content is never hidden unless the motion script has started. The hidden starting states apply only under `.motion`, which `home.js` adds to `<html>` once it has marked what moves, and removes again if anything fails. Without JavaScript, everything shows and nothing holds. The banner text's rise needs only `.js`: it is a CSS animation, which always ends.
+- Each reveal plays once.
+- Screen readers never hear changing numbers: the moving estimate is `aria-hidden`, and a still copy with the final numbers is read once instead.
+
+**Effects:**
+
+| Effect | Where | What it does |
+|---|---|---|
+| Picture door | Range panels (0.12 s apart), interior tiles (two at a time; the second and fourth open from the right) | The picture opens sideways from one edge (`clip-path`, 0.9 s) while settling from 112% zoom (1.3 s). The link and its white tab are never clipped. The hover zoom starts once it has opened. Chrome does not load a lazy picture while it is fully clipped, so one screen before a door is reached its pictures switch to `loading="eager"`, and the door opens only once they are decoded (`img.decode()`), waiting at most 1.5 s. |
+| Card set-down | Product cards (0.09 s apart, four per row), the help section's two halves (0.12 s apart) | Rises 36 px and fades in (0.5 s, 0.7 s). |
+| Banner | Home only | The title, text and button rise 28 px and fade in (0.8 s, 0.12 s and 0.22 s later). On desktop the picture moves at 18% of the scroll and settles from 106% zoom. |
+| Section link line | Home only | The amber line under "Shop all", "View all" and "Home interior" draws from the left (0.7 s, after 0.3 s). |
+| Offer | Home only | The picture opens, then the amber panel slides out from behind it: right on desktop, down on phones (1 s). |
+| 3D section | Home only | Four stages: the empty room with its measurements, then the sofa, then the chair and table, then everything. The steps light up and an amber line runs under each; the estimate rows join and the total counts to each stage's total with GST (₹49,560, ₹68,440, ₹93,810). On screens at least 901 px wide and 680 px high the section holds in place (320% of the screen height) while this plays; phones and short screens never hold, and the room changes as it scrolls past. Without JavaScript only the furnished room loads; the other three load just before the section is reached. |
+
+Reveals start when 15% of a part is on screen (6% above the bottom edge), and only if it is really on screen at that moment: the held 3D section makes the page taller above Interiors. **Later pages use only the picture door and the card set-down.** When the first one does, move those two from `home.js` and `home.css` into a shared file, and keep the safety rules. The held section and the other effects are for the home page only.
 
 ## 9. Content rules
 
@@ -370,7 +399,7 @@ Amber is never text on white. Use it as a background with navy text, or as an ac
 
 **Buttons.** `class="btn btn--primary"`, `btn--dark` and `btn--secondary` (section 7.1) work in the editor too.
 
-**Header height.** `var(--header-slim-height)` is 3.5 rem (56 px). The slim header is exactly that high.
+**Header height.** `var(--header-slim-height)` is 3.5 rem (56 px). The slim header is exactly that high, and it does not shrink or stay fixed: the fixed, shrinking header is only on pages that extend `base.html`. The other header variables (`--header-height`, `--header-space`, `--header-small-height`, `--header-fixed-height`) belong to that header; do not use them in the editor.
 
 **Filling the remaining screen height.** On `body.fullscreen`, the body is a flex column exactly `100dvh` high (falling back to `100vh`). The header takes `--header-slim-height`. `<main>` takes the rest, with `min-height: 0` and `position: relative`. The page itself never scrolls. So:
 
@@ -394,6 +423,7 @@ Django messages show as an overlay at the top of `main`, so they never change it
 - All text pairs come from section 3, and every control is usable by keyboard with a visible outline.
 - It reuses the components in section 7 instead of copying their markup.
 - Every picture has `width`, `height`, `srcset` and `sizes`; only the first large one loads first.
+- Any motion keeps to section 8.2: only the picture door and card set-down, nothing hidden without the script, nothing moving with reduced motion.
 - It has one `h1`, sentence case everywhere, and no invented claims.
 - Every id is unique on the page, including in repeated partials.
 - Run the tests and ruff before handing it over.

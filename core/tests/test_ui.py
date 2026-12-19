@@ -406,11 +406,11 @@ def test_ui_preview_ids_are_unique_and_each_button_has_its_own_target(client, se
     repeated = [name for name, count in Counter(page.ids).items() if count > 1]
     assert repeated == []
 
-    # Four full headers: the page's own and three samples. Each menu button opens its own drawer.
-    assert len(page.drawer_buttons) == 4
-    assert len(set(page.drawer_buttons)) == 4
+    # Five full headers: the page's own and four samples. Each menu button opens its own drawer.
+    assert len(page.drawer_buttons) == 5
+    assert len(set(page.drawer_buttons)) == 5
     assert sorted(page.drawer_buttons) == sorted(page.dialogs)
-    assert len(set(page.search_buttons)) == 4
+    assert len(set(page.search_buttons)) == 5
     assert set(page.search_buttons) <= set(page.forms)
 
     # Every id that a label, aria-* attribute or button points to exists.

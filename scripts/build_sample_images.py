@@ -8,6 +8,9 @@ which the pages list in srcset, so phones download small files. It also cuts the
 version of the banner (hero-phone-*.jpg): on phones the banner shows a nearly square part of
 the picture, so a phone gets that part only. The widths must match WIDTHS in
 core/home_sample.py. See CREDITS.txt for where the pictures come from.
+
+room-1 to room-4 are the 3D section's room, from empty to furnished (the motion design).
+They keep their transparency (WEBP with alpha).
 """
 
 from pathlib import Path
@@ -32,7 +35,10 @@ WIDTHS = {
     "p_shelf.jpg": (400, 600),
     "p_leather.jpg": (400, 600),
     "p_lamp.jpg": (400, 600),
-    "iso.webp": (700, 1000),
+    "room-1.webp": (600, 1000),
+    "room-2.webp": (600, 1000),
+    "room-3.webp": (600, 1000),
+    "room-4.webp": (600, 1000),
     "kitchen.jpg": (600, 900),
     "bedroom.jpg": (600, 900),
     "dining.jpg": (600, 900),

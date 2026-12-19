@@ -88,12 +88,23 @@
   --tap-size: 2.75rem; /* 44 px: the smallest button or link target. */
   --button-height: 3.25rem; /* 52 px */
 
-  /* Header heights. The 3D editor page sizes itself from --header-slim-height. */
-  --header-height: 4.25rem;   /* 68 px on phones; 92 px from 901 px */
+  /* Header heights. The site header is fixed at the top of every page (base.html).
+     --header-height     its top row: 68 px on phones, 92 px from 901 px
+     --header-space      the space it keeps at the top of the page: on phones the same 68 px;
+                         from 901 px the top row, the menu row (54 px) and its line, 147 px
+     --header-small-height  the one 64 px row it shrinks to after scrolling down (901 px up)
+     --header-fixed-height  how much of the screen it covers after scrolling: page jumps
+                         (such as /#design-3d) stop below it
+     The 3D editor page sizes itself from --header-slim-height, which is unchanged. */
+  --header-height: 4.25rem;
+  --header-space: var(--header-height);
+  --header-small-height: 4rem;
+  --header-fixed-height: var(--header-height);
   --header-slim-height: 3.5rem;
 
-  /* Motion: opening and closing, and the slow zoom on picture hover.
-     All become 0ms for reduced motion. */
+  /* Motion: opening and closing, and the slow zoom on picture hover. All become 0ms for
+     reduced motion. The home page's scroll motion (home.css) has its own timings, from the
+     approved motion design, and runs only when reduced motion is off. */
   --motion-fast: 160ms;
   --motion-medium: 220ms;
   --motion-zoom: 500ms;
@@ -101,7 +112,11 @@
 
 /* The one layout breakpoint is 901 px (56.3125em): below it is the phone layout. */
 @media (min-width: 56.3125em) {
-  :root { --header-height: 5.75rem; }
+  :root {
+    --header-height: 5.75rem;
+    --header-space: calc(var(--header-height) + 3.375rem + 1px);
+    --header-fixed-height: var(--header-small-height);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

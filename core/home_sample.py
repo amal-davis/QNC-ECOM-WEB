@@ -15,8 +15,12 @@ only calls this function, and each section of the page disappears when its value
 
 from decimal import Decimal
 
+from django.conf import settings
 from django.templatetags.static import static
 from django.urls import reverse
+
+from core.tax import CodeType, calculate_gst
+from core.templatetags.money import inr
 
 SAMPLE_DIR = "images/sample/"
 
@@ -38,7 +42,10 @@ PICTURES = {
     "p_shelf.jpg": (900, 900, (400, 600)),
     "p_leather.jpg": (900, 900, (400, 600)),
     "p_lamp.jpg": (900, 900, (400, 600)),
-    "iso.webp": (1400, 1200, (700, 1000)),
+    "room-1.webp": (1400, 1200, (600, 1000)),
+    "room-2.webp": (1400, 1200, (600, 1000)),
+    "room-3.webp": (1400, 1200, (600, 1000)),
+    "room-4.webp": (1400, 1200, (600, 1000)),
     "kitchen.jpg": (1300, 1000, (600, 900)),
     "bedroom.jpg": (1300, 1000, (600, 900)),
     "dining.jpg": (1300, 1000, (600, 900)),
@@ -206,29 +213,71 @@ def _offer():
     }
 
 
+# The 3D section's stages, as the visitor scrolls: how many estimate lines are added at each
+# stage (empty room, sofa, sofa chair and table, everything). The room picture for stage N is
+# room-N.webp.
+PLANNER_STAGE_LINES = (0, 1, 3, 4)
+
+
 def _planner():
-    """The 3D section's room picture and sample estimate. The section itself always shows;
-    its label, button and links come from core.planner_cta."""
+    """The 3D section's room pictures and sample estimate. The section itself always shows;
+    its label, button and links come from core.planner_cta.
+
+    GST comes from core.tax.calculate_gst (PRD section 3, rule 2), for the full estimate and
+    for each stage. static/js/home.js only shows these numbers and never works out tax."""
     lines = [
-        ("Curved sofa", Decimal("42000")),
-        ("Lounge chair", Decimal("9500")),
-        ("Coffee table", Decimal("6500")),
+        ("Curved sofa", Decimal("42000"), "9401"),
+        ("Lounge chair", Decimal("9500"), "9401"),
+        ("Coffee table", Decimal("6500"), "9403"),
+        ("Shelf, sideboard, lamp", Decimal("21500"), "9403"),
     ]
     gst_rate = Decimal("18")
-    subtotal = sum(amount for _, amount in lines)
-    gst = subtotal * gst_rate / 100
+    stages = []
+    for count in PLANNER_STAGE_LINES:
+        result = _sample_gst(lines[:count], gst_rate)
+        stages.append(
+            {
+                "lines": count,
+                "gst": inr(result["gst"]),
+                "total": inr(result["total"]),
+                "total_value": int(result["total"]),
+            }
+        )
+    final = _sample_gst(lines, gst_rate)
+    alt = "3D view of a living room planned with a sofa, armchair, shelf and coffee table"
     return {
-        "image": picture(
-            "iso.webp",
-            "3D view of a living room planned with a sofa, armchair, shelf and coffee table",
-        ),
+        "image": picture("room-4.webp", alt),
+        # The room as it fills up. Shown only with JavaScript, as the visitor scrolls.
+        "stages": [picture(f"room-{n}.webp") for n in (1, 2, 3)],
         "estimate": {
-            "lines": [{"label": label, "amount": amount} for label, amount in lines],
+            "lines": [{"label": label, "amount": amount} for label, amount, _ in lines],
             "gst_rate": gst_rate,
-            "gst": gst,
-            "total": subtotal + gst,
+            "gst": final["gst"],
+            "total": final["total"],
+            "stages": stages,
         },
     }
+
+
+def _sample_gst(lines, gst_rate):
+    """GST on sample estimate lines (prices before tax), in the seller's own state."""
+    if not lines:
+        return {"gst": Decimal("0"), "total": Decimal("0")}
+    result = calculate_gst(
+        [
+            {
+                "unit_price": amount,
+                "quantity": 1,
+                "hsn_code": hsn,
+                "code_type": CodeType.HSN,
+                "gst_rate": gst_rate,
+                "price_includes_tax": False,
+            }
+            for _, amount, hsn in lines
+        ],
+        settings.SELLER_STATE_CODE,
+    )
+    return {"gst": result.tax_total, "total": result.total}
 
 
 def _rooms():
