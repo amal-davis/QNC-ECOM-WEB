@@ -9,6 +9,12 @@ urlpatterns = [
     path("", views.home, name="home"),
     path("healthz/", views.healthz, name="healthz"),
     path(settings.ADMIN_URL, admin.site.urls),
+    # The component preview. The view returns 404 unless DEBUG is True.
+    path("ui/", views.ui_preview, name="ui_preview"),
+    path("", include("catalog.urls")),
+    path("", include("content.urls")),
+    path("", include("accounts.urls")),
+    path("", include("cart.urls")),
 ]
 
 # The planner gate (INTEGRATION.md section 4 and C10). With PLANNER_ENABLED False, both

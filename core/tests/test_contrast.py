@@ -1,0 +1,102 @@
+"""WCAG 2.2 AA contrast for every colour pair the design uses (docs/DESIGN.md, "Colours").
+
+The colours are read from static/css/tokens.css, so a change there is checked here.
+Normal text needs 4.5:1. Focus outlines, input borders and icons need 3:1.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+
+TOKENS = Path(settings.BASE_DIR) / "static" / "css" / "tokens.css"
+
+TEXT = 4.5
+NON_TEXT = 3.0
+
+# (foreground, background, minimum ratio, where it is used)
+PAIRS = [
+    ("ink", "white", TEXT, "body text"),
+    ("ink", "panel", TEXT, "text on panels, messages and placeholders"),
+    ("navy", "white", TEXT, "links and secondary buttons"),
+    ("navy", "panel", TEXT, "links on panels, secondary button hover"),
+    ("muted", "white", TEXT, "help text, MRP, placeholder text in inputs"),
+    ("muted", "panel", TEXT, "placeholder labels, disabled buttons"),
+    ("white", "navy", TEXT, "header, footer, current page number"),
+    ("amber", "navy", TEXT, "footer headings and arrows on navy"),
+    ("navy", "amber", TEXT, "primary button, 3D link, cart count, amber badge"),
+    ("success", "white", TEXT, "'Save ₹…' and 'In stock'"),
+    ("error", "white", TEXT, "field errors"),
+    ("white", "success", TEXT, "success badge"),
+    ("white", "error", TEXT, "error badge"),
+    ("success", "panel", NON_TEXT, "success message icon"),
+    ("error", "panel", NON_TEXT, "error message icon"),
+    ("ink", "white", NON_TEXT, "focus outline on white"),
+    ("ink", "panel", NON_TEXT, "focus outline on panel"),
+    ("amber", "navy", NON_TEXT, "focus outline on navy"),
+    ("navy", "amber", NON_TEXT, "focus outline on amber"),
+    ("ink", "amber", NON_TEXT, "focus outline inside a category panel's amber caption"),
+    ("muted", "white", NON_TEXT, "text input, select and textarea borders"),
+    ("error", "white", NON_TEXT, "invalid input border"),
+    ("navy", "white", NON_TEXT, "checkbox, secondary button border"),
+]
+
+
+def read_colours() -> dict[str, str]:
+    found = re.findall(r"--color-([a-z]+):\s*(#[0-9A-Fa-f]{6});", TOKENS.read_text())
+    return dict(found)
+
+
+def luminance(hex_colour: str) -> float:
+    channels = []
+    for i in (1, 3, 5):
+        c = int(hex_colour[i : i + 2], 16) / 255
+        channels.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
+    r, g, b = channels
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def test_tokens_have_the_agreed_colours():
+    assert read_colours() == {
+        "navy": "#223A52",
+        "amber": "#FFAF22",
+        "ink": "#16283A",
+        "muted": "#5B6875",
+        "panel": "#EEF1F4",
+        "line": "#D3DAE1",
+        "white": "#FFFFFF",
+        "success": "#1E7A46",
+        "error": "#B3261E",
+    }
+
+
+@pytest.mark.parametrize("foreground, background, minimum, used_for", PAIRS)
+def test_contrast_meets_wcag_aa(foreground, background, minimum, used_for):
+    colours = read_colours()
+    ratio = contrast(colours[foreground], colours[background])
+    assert ratio >= minimum, f"{foreground} on {background} ({used_for}): {ratio:.2f}:1"
+
+
+def test_amber_is_never_text_on_white():
+    """The reason for the rule: amber on white fails even the 3:1 non-text minimum."""
+    colours = read_colours()
+    assert contrast(colours["amber"], colours["white"]) < NON_TEXT
+
+
+def test_amber_text_is_used_only_on_navy():
+    """In the site CSS, amber text or icons appear only in rules scoped to a navy surface."""
+    navy_scopes = (".site-header", ".site-footer", ".category-panel", ".surface-navy")
+    css_dir = Path(settings.BASE_DIR) / "static" / "css"
+    for name in ("base.css", "components.css"):
+        css = re.sub(r"/\*.*?\*/", "", css_dir.joinpath(name).read_text(), flags=re.S)
+        for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if re.search(r"(?<![-\w])color:\s*var\(--color-amber\)", body):
+                selectors = [s.strip() for s in selector.split(",")]
+                for sel in selectors:
+                    assert sel.startswith(navy_scopes), f"{name}: amber text in '{sel}'"

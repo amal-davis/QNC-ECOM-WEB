@@ -8,6 +8,7 @@ through `docs/INTEGRATION.md`.
 - Data model: `docs/DATA_MODEL.md`
 - Contract with the planner: `docs/INTEGRATION.md`
 - Putting it on a server: `docs/DEPLOYMENT.md`
+- Design rules and shared components: `docs/DESIGN.md` (preview at `/ui/` while `DEBUG` is on)
 
 ## Run it on your computer
 

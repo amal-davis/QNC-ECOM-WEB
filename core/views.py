@@ -3,7 +3,7 @@ import logging
 import redis
 from django.conf import settings
 from django.db import connection
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
@@ -15,6 +15,23 @@ HEALTH_TIMEOUT_SECONDS = 1
 
 def home(request):
     return render(request, "core/home.html")
+
+
+def coming_soon(request, title, **kwargs):
+    """One placeholder for every page linked from the header and footer until it is built.
+
+    Each URL passes its page title. Extra URL arguments, such as a category slug, are ignored.
+    """
+    return render(request, "pages/coming_soon.html", {"page_title": title})
+
+
+def ui_preview(request):
+    """Every shared component in every state (docs/DESIGN.md). Only when DEBUG is True."""
+    if not settings.DEBUG:
+        raise Http404
+    from core.ui_preview import preview_context
+
+    return render(request, "core/ui_preview.html", preview_context(request))
 
 
 @never_cache

@@ -1,0 +1,8 @@
+{% comment %}
+  The floating WhatsApp button, bottom right. Shown only when SiteSettings has a WhatsApp
+  number. static=True puts it in the page flow (the /ui/ preview only).
+{% endcomment %}{% if site_settings.whatsapp_url %}
+<a class="whatsapp-button{% if static %} whatsapp-button--static{% endif %}" href="{{ site_settings.whatsapp_url }}" rel="noopener">
+  {% include "includes/icon.html" with name="chat" %}<span class="whatsapp-button__label">Chat on WhatsApp</span>
+</a>
+{% endif %}

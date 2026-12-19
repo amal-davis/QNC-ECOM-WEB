@@ -1,0 +1,12 @@
+{% comment %}
+  Breadcrumb (docs/DESIGN.md, "Breadcrumb").
+
+  items  A list of {"label": ..., "url": ...}. The last item is the current page and has no url.
+{% endcomment %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    {% for item in items %}
+      <li>{% if forloop.last %}<span aria-current="page">{{ item.label }}</span>{% else %}<a href="{{ item.url }}">{{ item.label }}</a>{% endif %}</li>
+    {% endfor %}
+  </ol>
+</nav>

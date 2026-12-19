@@ -1,3 +1,69 @@
+{% load static %}{% comment %}
+  The site header (docs/DESIGN.md, "Header").
+
+  header_id   Prefix for every id in this header. Each header on a page needs its own
+              (base.html uses "site"), so ids never repeat and each menu button opens its
+              own drawer.
+  cart_count  Items in the cart. Optional; 0 until the cart is built in phase S3.
+
+  The 3D link shows only when PLANNER_ENABLED is True (PRD section 3, rule 6). It is a plain
+  path, because planner URLs cannot be reversed while the planner is off.
+{% endcomment %}{% with hid=header_id|default:"site" count=cart_count|default:0 %}
 <header class="site-header">
-  <a class="site-name" href="{% url 'home' %}">{% if site_settings.business_name %}{{ site_settings.business_name }}{% else %}Home{% endif %}</a>
+  <div class="site-header__bar container">
+    <button class="icon-button site-header__menu-button" type="button" aria-controls="{{ hid }}-drawer" aria-expanded="false" data-drawer-open>
+      {% include "includes/icon.html" with name="menu" %}<span class="visually-hidden">Menu</span>
+    </button>
+    <a class="site-header__logo" href="{% url 'home' %}">
+      <img src="{% static 'images/brand/qnc-logo-header.png' %}" width="360" height="131" alt="{% firstof site_settings.business_name 'QNC Interior' %}, home">
+    </a>
+    <form class="site-search" id="{{ hid }}-search" role="search" action="{% url 'catalog:search' %}" method="get">
+      <label class="visually-hidden" for="{{ hid }}-search-input">Search products</label>
+      <input id="{{ hid }}-search-input" type="search" name="q" placeholder="Search furniture" autocomplete="off" enterkeyhint="search">
+      <button class="site-search__submit" type="submit">{% include "includes/icon.html" with name="search" %}<span class="visually-hidden">Search</span></button>
+    </form>
+    <button class="icon-button site-header__search-button" type="button" aria-controls="{{ hid }}-search" aria-expanded="false" data-search-toggle>
+      {% include "includes/icon.html" with name="search" %}<span class="visually-hidden">Search</span>
+    </button>
+    {% if user.is_authenticated %}
+      <a class="site-header__account" href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">My account</span></a>
+    {% else %}
+      <a class="site-header__account" href="{% url 'accounts:login' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">Log in</span></a>
+    {% endif %}
+    <a class="site-header__cart" href="{% url 'cart:cart' %}">
+      {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>
+      <span class="count-badge">{{ count }}</span><span class="visually-hidden"> item{{ count|pluralize }}</span>
+    </a>
+  </div>
+
+  <nav class="site-nav" aria-label="Main">
+    <div class="container site-nav__inner">
+      <ul class="site-nav__list">{% include "includes/nav_links.html" %}</ul>
+      {% if PLANNER_ENABLED %}
+        <a class="planner-link" href="/planner/">{% include "includes/icon.html" with name="cube" %}Design your space in 3D</a>
+      {% endif %}
+    </div>
+  </nav>
+
+  <dialog class="drawer" id="{{ hid }}-drawer" aria-labelledby="{{ hid }}-drawer-title">
+    <div class="drawer__head">
+      <h2 class="drawer__title" id="{{ hid }}-drawer-title">Menu</h2>
+      <button class="icon-button" type="button" data-drawer-close>{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">Close menu</span></button>
+    </div>
+    <nav aria-label="Main">
+      <ul class="drawer__list">{% include "includes/nav_links.html" %}</ul>
+    </nav>
+    <ul class="drawer__list">
+      {% if user.is_authenticated %}
+        <li><a href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}My account</a></li>
+      {% else %}
+        <li><a href="{% url 'accounts:login' %}">{% include "includes/icon.html" with name="user" %}Log in</a></li>
+      {% endif %}
+      <li><a href="{% url 'cart:cart' %}">{% include "includes/icon.html" with name="cart" %}Cart ({{ count }} item{{ count|pluralize }})</a></li>
+    </ul>
+    {% if PLANNER_ENABLED %}
+      <a class="planner-link" href="/planner/">{% include "includes/icon.html" with name="cube" %}Design your space in 3D</a>
+    {% endif %}
+  </dialog>
 </header>
+{% endwith %}

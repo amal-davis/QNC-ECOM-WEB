@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% comment %}
-  For the 3D editor: the header and no footer. Same blocks as base.html: title, meta, extra_head,
-  content and extra_scripts.
+  For the 3D editor (INTEGRATION.md section 3): the slim header and no footer. Same blocks as
+  base.html: title, meta, extra_head, content and extra_scripts. <main> fills the rest of the
+  screen; see "For the 3D editor page" in docs/DESIGN.md.
 {% endcomment %}
 {% block body_class %}fullscreen{% endblock %}
+{% block header %}{% include "includes/header_slim.html" %}{% endblock %}
+{% block messages %}{% include "components/messages.html" %}{% endblock %}
 {% block footer %}{% endblock %}

@@ -1,0 +1,18 @@
+{% comment %}
+  Messages for success, error and information (docs/DESIGN.md, "Messages").
+  base.html shows Django's messages above the page content, so views only call
+  messages.success(), messages.error() or messages.info(). Warnings use the information style.
+  Errors are announced at once (role="alert"); the others politely (role="status").
+{% endcomment %}{% if messages %}
+<ul class="messages-region">
+  {% for message in messages %}
+    {% if message.level_tag == "success" %}
+      <li class="message message--success" role="status">{% include "includes/icon.html" with name="success" %}<p><span class="visually-hidden">Success: </span>{{ message }}</p></li>
+    {% elif message.level_tag == "error" %}
+      <li class="message message--error" role="alert">{% include "includes/icon.html" with name="error" %}<p><span class="visually-hidden">Error: </span>{{ message }}</p></li>
+    {% else %}
+      <li class="message message--info" role="status">{% include "includes/icon.html" with name="info" %}<p><span class="visually-hidden">Information: </span>{{ message }}</p></li>
+    {% endif %}
+  {% endfor %}
+</ul>
+{% endif %}

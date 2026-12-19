@@ -1,0 +1,59 @@
+/* Layout for the /ui/ component preview only (DEBUG). Never load this on a real page. */
+
+.ui-toc ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); padding: 0; list-style: none; }
+.ui-toc a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+
+.ui-section { padding-top: var(--space-7); border-top: 1px solid var(--color-line); margin-top: var(--space-7); }
+.ui-section h3 { margin-top: var(--space-6); font-size: var(--text-lg); }
+
+.ui-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.ui-stack > * + * { margin-top: var(--space-5); }
+.ui-narrow { max-width: 22rem; }
+
+.ui-columns { display: grid; gap: var(--space-6); }
+@media (min-width: 48em) {
+  .ui-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui-columns--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ui-form { max-width: 32rem; }
+
+.ui-surface { padding: var(--space-4); }
+.ui-surface.surface-navy { background: var(--color-navy); color: var(--color-white); }
+.ui-surface.surface-amber { background: var(--color-amber); color: var(--color-navy); }
+
+/* Shows the keyboard focus outline without focusing. Matches :focus-visible in base.css. */
+.ui-focus-demo :is(.btn, .text-link) { outline: var(--focus-width) solid var(--focus-color); outline-offset: 2px; }
+
+/* Full-width headers and footers shown inside the page. */
+.ui-frame { border: 1px dashed var(--color-muted); }
+.ui-frame .site-footer { margin-top: 0; }
+
+.ui-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--space-3); padding: 0; list-style: none; }
+.ui-swatches li { display: grid; gap: var(--space-1); }
+.ui-swatch { display: block; height: 3.5rem; border: 1px solid var(--color-line); }
+.ui-swatch--navy { background: var(--color-navy); }
+.ui-swatch--amber { background: var(--color-amber); }
+.ui-swatch--ink { background: var(--color-ink); }
+.ui-swatch--muted { background: var(--color-muted); }
+.ui-swatch--panel { background: var(--color-panel); }
+.ui-swatch--line { background: var(--color-line); }
+.ui-swatch--white { background: var(--color-white); }
+.ui-swatch--success { background: var(--color-success); }
+.ui-swatch--error { background: var(--color-error); }
+
+.ui-chip { margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); }
+.ui-chip--panel { background: var(--color-panel); }
+.ui-chip--navy { background: var(--color-navy); color: var(--color-white); border-color: var(--color-navy); }
+.ui-chip--amber { background: var(--color-amber); color: var(--color-navy); border-color: var(--color-amber); }
+.ui-amber-text { color: var(--color-amber); }
+
+.ui-sample-h1, .ui-sample-h2, .ui-sample-h3, .ui-sample-h4 {
+  margin: 0 0 var(--space-3);
+  font-stretch: var(--heading-stretch);
+  font-weight: var(--heading-weight);
+  line-height: var(--heading-line-height);
+}
+.ui-sample-h1 { font-size: var(--text-3xl); }
+.ui-sample-h2 { font-size: var(--text-2xl); }
+.ui-sample-h3 { font-size: var(--text-xl); }
+.ui-sample-h4 { font-size: var(--text-lg); }

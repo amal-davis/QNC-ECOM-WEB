@@ -1,0 +1,9 @@
+{% comment %}
+  The main menu links, shared by the desktop menu row and the drawer. Marks the current page.
+{% endcomment %}{% url 'catalog:steel_furniture' as u_steel %}{% url 'catalog:wooden_furniture' as u_wooden %}{% url 'catalog:sofas' as u_sofas %}{% url 'content:home_interior' as u_interior %}{% url 'catalog:shop' as u_shop %}{% url 'catalog:offers' as u_offers %}
+<li><a href="{{ u_steel }}"{% if request.path == u_steel %} aria-current="page"{% endif %}>Steel furniture</a></li>
+<li><a href="{{ u_wooden }}"{% if request.path == u_wooden %} aria-current="page"{% endif %}>Wooden furniture</a></li>
+<li><a href="{{ u_sofas }}"{% if request.path == u_sofas %} aria-current="page"{% endif %}>Sofas</a></li>
+<li><a href="{{ u_interior }}"{% if request.path == u_interior %} aria-current="page"{% endif %}>Home interior</a></li>
+<li><a href="{{ u_shop }}"{% if request.path == u_shop %} aria-current="page"{% endif %}>Shop all</a></li>
+<li><a href="{{ u_offers }}"{% if request.path == u_offers %} aria-current="page"{% endif %}>Offers</a></li>

@@ -1,0 +1,24 @@
+{% comment %}
+  Product card (docs/DESIGN.md, "Product card"). Put cards in <ul class="card-grid">, one per <li>.
+
+  name       Product name. Long names are cut to three lines on screen, not for screen readers.
+  url        Product page link.
+  price      Selling price. mrp is optional (see components/price.html).
+  image_url  Optional. Without it, a "Product photo" placeholder is shown.
+  image_alt  Alt text for the image. Blank means decorative, because the name is next to it.
+  status     "in_stock", "out_of_stock" or "made_to_order".
+  lead_days  Days for made to order.
+  heading    Heading level for the name: 2 or 3 (default 3).
+{% endcomment %}
+<article class="product-card">
+  <div class="product-card__media">
+    {% if image_url %}<img src="{{ image_url }}" alt="{{ image_alt|default:'' }}" width="600" height="600" loading="lazy">{% else %}{% include "components/image_placeholder.html" with label="Product photo" shape="square" %}{% endif %}
+  </div>
+  <div class="product-card__body">
+    {% if heading == 2 %}<h2 class="product-card__name">{% else %}<h3 class="product-card__name">{% endif %}<a class="product-card__link" href="{{ url|default:'#' }}">{{ name }}</a>{% if heading == 2 %}</h2>{% else %}</h3>{% endif %}
+    {% include "components/price.html" with price=price mrp=mrp %}
+    {% if status == "in_stock" %}<p class="stock stock--in">In stock</p>
+    {% elif status == "out_of_stock" %}<p class="stock stock--out">Out of stock</p>
+    {% elif status == "made_to_order" %}<p class="stock stock--made">Made to order{% if lead_days %}, ready in {{ lead_days }} day{{ lead_days|pluralize }}{% endif %}</p>{% endif %}
+  </div>
+</article>

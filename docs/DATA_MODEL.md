@@ -175,7 +175,9 @@ Needs a custom manager with `create_user(email, password, **extra)` and `create_
 | sort_order, is_active | int, bool | |
 | seo_title, seo_description | char 70, char 160 | Blank uses the name and intro |
 
-A data migration creates the five top categories.
+A data migration creates the five top categories, with the slugs `steel`, `wooden`, `kids`, `accessories` and `sofas`. The footer already links to them at `/shop/<slug>/` (`catalog:category`).
+
+Reserved slugs: `search` and `p` can never be category slugs, because `/shop/search/` and `/shop/p/<slug>/` are taken by search and the product page. The slug validation added in S2 must reject them.
 
 ### Material, Colour
 
