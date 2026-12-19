@@ -1,0 +1,27 @@
+{% load ui %}{% comment %}
+  Pagination (docs/DESIGN.md, "Pagination"). Shows nothing when there is only one page.
+
+  page_obj  A Django Page, from Paginator or a ListView. Required.
+
+  Links keep the other query parameters (filters, sort) and change only "page".
+  Phones show Previous, "Page 7 of 20" and Next; wider screens show the page numbers.
+{% endcomment %}{% if page_obj.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Pagination">
+  {% if page_obj.has_previous %}
+    <a class="pagination__step" href="{% querystring page=page_obj.previous_page_number %}" rel="prev">{% include "includes/icon.html" with name="arrow-left" %}Previous</a>
+  {% else %}
+    <span class="pagination__step" aria-disabled="true">{% include "includes/icon.html" with name="arrow-left" %}Previous</span>
+  {% endif %}
+  <p class="pagination__summary">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</p>
+  <ul>
+    {% for number in page_obj|elided_pages %}
+      <li>{% if number == page_obj.number %}<span class="pagination__current" aria-current="page"><span class="visually-hidden">Page </span>{{ number }}</span>{% elif number == page_obj.paginator.ELLIPSIS %}<span class="pagination__gap" aria-hidden="true">&hellip;</span>{% else %}<a href="{% querystring page=number %}"><span class="visually-hidden">Page </span>{{ number }}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% if page_obj.has_next %}
+    <a class="pagination__step" href="{% querystring page=page_obj.next_page_number %}" rel="next">Next{% include "includes/icon.html" with name="arrow-right" %}</a>
+  {% else %}
+    <span class="pagination__step" aria-disabled="true">Next{% include "includes/icon.html" with name="arrow-right" %}</span>
+  {% endif %}
+</nav>
+{% endif %}

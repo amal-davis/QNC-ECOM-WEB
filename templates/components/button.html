@@ -1,0 +1,12 @@
+{% comment %}
+  Button or link styled as a button (docs/DESIGN.md, "Buttons").
+
+  label     Visible text. Required.
+  variant   "primary" (default), "secondary" or "text".
+  href      Makes it a link. Leave out for a <button>.
+  type      For a <button>: "submit" (default) or "button".
+  disabled  True for a disabled button. A disabled link becomes plain text with aria-disabled.
+  block     True for full width.
+  icon      Optional icon name from includes/icon.html, shown after the label.
+  name, value  Optional, for a submit button.
+{% endcomment %}{% with v=variant|default:"primary" %}{% if v == "text" %}{% firstof "text-link" as base %}{% else %}{% firstof "btn btn--"|add:v as base %}{% endif %}{% if href and not disabled %}<a class="{{ base }}{% if block %} btn--block{% endif %}" href="{{ href }}">{{ label }}{% if icon %}{% include "includes/icon.html" with name=icon %}{% endif %}</a>{% elif href %}<span class="{{ base }}{% if block %} btn--block{% endif %}" aria-disabled="true">{{ label }}{% if icon %}{% include "includes/icon.html" with name=icon %}{% endif %}</span>{% else %}<button class="{{ base }}{% if block %} btn--block{% endif %}" type="{{ type|default:'submit' }}"{% if name %} name="{{ name }}"{% endif %}{% if value %} value="{{ value }}"{% endif %}{% if disabled %} disabled{% endif %}>{{ label }}{% if icon %}{% include "includes/icon.html" with name=icon %}{% endif %}</button>{% endif %}{% endwith %}

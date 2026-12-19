@@ -1,27 +1,81 @@
-{% with s=site_settings %}
+{% load static %}{% comment %}
+  The site footer (docs/DESIGN.md, "Footer"). Contact details come from SiteSettings, and
+  anything blank is hidden.
+
+  footer_id  Prefix for the ids in this footer, if a page shows more than one (/ui/ does).
+{% endcomment %}{% with s=site_settings fid=footer_id|default:"footer" %}
 <footer class="site-footer">
-  {% if s.legal_name or s.address_line1 or s.city or s.pincode %}
-    <address>
-      {% if s.legal_name %}{{ s.legal_name }}<br>{% endif %}
-      {% if s.address_line1 %}{{ s.address_line1 }}<br>{% endif %}
-      {% if s.address_line2 %}{{ s.address_line2 }}<br>{% endif %}
-      {% if s.city %}{{ s.city }}{% if s.district or s.pincode %}, {% endif %}{% endif %}{% if s.district %}{{ s.district }}{% if s.pincode %} {% endif %}{% endif %}{% if s.pincode %}{{ s.pincode }}{% endif %}
-    </address>
-  {% endif %}
-  {% if s.phone or s.whatsapp_url or s.email %}
-    <ul class="contact">
-      {% if s.phone %}<li>Phone: <a href="tel:{{ s.phone }}">{{ s.phone }}</a></li>{% endif %}
-      {% if s.whatsapp_url %}<li><a href="{{ s.whatsapp_url }}" rel="noopener">WhatsApp</a></li>{% endif %}
-      {% if s.email %}<li>Email: <a href="mailto:{{ s.email }}">{{ s.email }}</a></li>{% endif %}
-    </ul>
-  {% endif %}
-  {% if s.facebook_url or s.instagram_url or s.youtube_url %}
-    <ul class="social">
-      {% if s.facebook_url %}<li><a href="{{ s.facebook_url }}" rel="noopener">Facebook</a></li>{% endif %}
-      {% if s.instagram_url %}<li><a href="{{ s.instagram_url }}" rel="noopener">Instagram</a></li>{% endif %}
-      {% if s.youtube_url %}<li><a href="{{ s.youtube_url }}" rel="noopener">YouTube</a></li>{% endif %}
-    </ul>
-  {% endif %}
-  {% if s.gstin %}<p>GSTIN: {{ s.gstin }}</p>{% endif %}
+  <div class="container">
+    <div class="site-footer__grid">
+      <div class="site-footer__brand">
+        <a class="site-footer__logo" href="{% url 'home' %}">
+          <img src="{% static 'images/brand/qnc-logo-full.png' %}" width="440" height="196" alt="{% firstof s.business_name 'QNC Interior' %}, home" loading="lazy">
+        </a>
+      </div>
+
+      <nav class="site-footer__group" aria-labelledby="{{ fid }}-shop">
+        <h2 class="site-footer__heading" id="{{ fid }}-shop">Shop</h2>
+        <ul>
+          <li><a href="{% url 'catalog:category' 'steel' %}">Steel furniture</a></li>
+          <li><a href="{% url 'catalog:category' 'wooden' %}">Wooden furniture</a></li>
+          <li><a href="{% url 'catalog:category' 'kids' %}">Kids furniture</a></li>
+          <li><a href="{% url 'catalog:category' 'accessories' %}">Accessories</a></li>
+          <li><a href="{% url 'catalog:category' 'sofas' %}">Sofas</a></li>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__group" aria-labelledby="{{ fid }}-company">
+        <h2 class="site-footer__heading" id="{{ fid }}-company">Company</h2>
+        <ul>
+          <li><a href="{% url 'content:home_interior' %}">Home interior</a></li>
+          <li><a href="{% url 'content:about' %}">About us</a></li>
+          <li><a href="{% url 'content:careers' %}">Careers</a></li>
+          <li><a href="{% url 'content:contact' %}">Contact us</a></li>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__group" aria-labelledby="{{ fid }}-policies">
+        <h2 class="site-footer__heading" id="{{ fid }}-policies">Policies</h2>
+        <ul>
+          <li><a href="{% url 'content:privacy_policy' %}">Privacy policy</a></li>
+          <li><a href="{% url 'content:terms' %}">Terms and conditions</a></li>
+          <li><a href="{% url 'content:refund_policy' %}">Refund policy</a></li>
+          <li><a href="{% url 'content:shipping_policy' %}">Shipping policy</a></li>
+        </ul>
+      </nav>
+
+      {% if s.address_line1 or s.city or s.pincode or s.phone or s.email or s.whatsapp_url or s.facebook_url or s.instagram_url or s.youtube_url %}
+        <div class="site-footer__contact">
+          <h2 class="site-footer__heading">Get in touch</h2>
+          {% if s.address_line1 or s.city or s.pincode %}
+            <address>
+              {% if s.address_line1 %}{{ s.address_line1 }}<br>{% endif %}
+              {% if s.address_line2 %}{{ s.address_line2 }}<br>{% endif %}
+              {% if s.city %}{{ s.city }}{% if s.district or s.pincode %}, {% endif %}{% endif %}{% if s.district %}{{ s.district }}{% if s.pincode %} {% endif %}{% endif %}{% if s.pincode %}{{ s.pincode }}{% endif %}
+            </address>
+          {% endif %}
+          {% if s.phone or s.email or s.whatsapp_url %}
+            <ul>
+              {% if s.phone %}<li><a href="tel:{{ s.phone }}">{% include "includes/icon.html" with name="phone" %}<span class="visually-hidden">Phone: </span>{{ s.phone }}</a></li>{% endif %}
+              {% if s.email %}<li><a href="mailto:{{ s.email }}">{% include "includes/icon.html" with name="mail" %}<span class="visually-hidden">Email: </span>{{ s.email }}</a></li>{% endif %}
+              {% if s.whatsapp_url %}<li><a href="{{ s.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="chat" %}WhatsApp</a></li>{% endif %}
+            </ul>
+          {% endif %}
+          {% if s.facebook_url or s.instagram_url or s.youtube_url %}
+            <ul class="site-footer__social" aria-label="Social media">
+              {% if s.facebook_url %}<li><a href="{{ s.facebook_url }}" rel="noopener">Facebook</a></li>{% endif %}
+              {% if s.instagram_url %}<li><a href="{{ s.instagram_url }}" rel="noopener">Instagram</a></li>{% endif %}
+              {% if s.youtube_url %}<li><a href="{{ s.youtube_url }}" rel="noopener">YouTube</a></li>{% endif %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="site-footer__base">
+      <p>&copy; {% now "Y" %} {% firstof s.legal_name s.business_name "QNC Interior" %}</p>
+      {% if s.gstin %}<p>GSTIN: {{ s.gstin }}</p>{% endif %}
+    </div>
+  </div>
 </footer>
 {% endwith %}

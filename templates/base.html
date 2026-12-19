@@ -1,20 +1,30 @@
 {% load static %}<!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% firstof site_settings.business_name "Welcome" %}{% endblock %}</title>
   {% block meta %}{% endblock %}
-  <link rel="stylesheet" href="{% static 'core/base.css' %}">
+  <script>document.documentElement.classList.replace("no-js", "js");</script>
+  <meta name="theme-color" content="#223A52">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/brand/favicon-32.png' %}">
+  <link rel="icon" type="image/png" sizes="512x512" href="{% static 'images/brand/favicon-512.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'images/brand/favicon-180.png' %}">
+  <link rel="preload" href="{% static 'fonts/archivo/archivo-latin-wdth-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <script src="{% static 'js/site.js' %}" defer></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to main content</a>
-  {% include "includes/header.html" %}
+  {% block header %}{% include "includes/header.html" with header_id="site" %}{% endblock %}
   <main id="main" tabindex="-1">
+    {% block messages %}{% if messages %}<div class="container page-messages">{% include "components/messages.html" %}</div>{% endif %}{% endblock %}
     {% block content %}{% endblock %}
   </main>
-  {% block footer %}{% include "includes/footer.html" %}{% endblock %}
+  {% block footer %}{% include "includes/footer.html" %}{% include "includes/whatsapp_button.html" %}{% endblock %}
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

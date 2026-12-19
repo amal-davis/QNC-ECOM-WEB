@@ -1,0 +1,24 @@
+{% load static %}{% comment %}
+  The slim header for base_fullscreen.html (the 3D editor). One row, exactly
+  var(--header-slim-height) high, with no search, menu or drawer, so it has no ids.
+{% endcomment %}{% with count=cart_count|default:0 %}
+<header class="site-header site-header--slim">
+  <div class="site-header__bar container">
+    <a class="site-header__logo" href="{% url 'home' %}">
+      <img src="{% static 'images/brand/qnc-logo-header.png' %}" width="360" height="131" alt="{% firstof site_settings.business_name 'QNC Interior' %}, home">
+    </a>
+    <div class="site-header__links">
+      <a class="site-header__shop" href="{% url 'catalog:shop' %}">Shop all</a>
+      {% if user.is_authenticated %}
+        <a class="site-header__account" href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">My account</span></a>
+      {% else %}
+        <a class="site-header__account" href="{% url 'accounts:login' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">Log in</span></a>
+      {% endif %}
+      <a class="site-header__cart" href="{% url 'cart:cart' %}">
+        {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>
+        <span class="count-badge">{{ count }}</span><span class="visually-hidden"> item{{ count|pluralize }}</span>
+      </a>
+    </div>
+  </div>
+</header>
+{% endwith %}

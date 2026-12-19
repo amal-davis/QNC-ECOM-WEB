@@ -125,6 +125,8 @@ if not ADMIN_URL.endswith("/") or ADMIN_URL.startswith("/"):
 # Files. Local folders here; server.py switches default and private to S3-compatible buckets.
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Site-wide CSS, JavaScript, fonts and brand images (docs/DESIGN.md).
+STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 # Never served by Django or Nginx. Private files are only ever handed out after a permission

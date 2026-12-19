@@ -1,0 +1,14 @@
+{% load money %}{% comment %}
+  Price block (docs/DESIGN.md, "Price block"). Display only: the price itself always comes
+  from catalog.pricing.get_price (PRD section 3, rule 3).
+
+  price   The selling price, Decimal or int. Required.
+  mrp     Optional. Shown struck through, with "Save ₹…", only when it is above the price.
+  size    "large" for the product page. Leave out for cards.
+{% endcomment %}{% with save=mrp|saving:price %}
+<p class="price{% if size == 'large' %} price--large{% endif %}">
+  <span class="price__now"><span class="visually-hidden">Price </span>{{ price|inr }}</span>
+  {% if save %}<s class="price__mrp"><span class="visually-hidden">MRP </span>{{ mrp|inr }}</s>
+  <span class="price__save">Save {{ save|inr }}</span>{% endif %}
+</p>
+{% endwith %}

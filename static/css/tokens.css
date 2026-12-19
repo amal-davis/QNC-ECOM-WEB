@@ -1,0 +1,101 @@
+/* Design tokens: colours, font, spacing and sizes. The rules are in docs/DESIGN.md.
+   core/tests/test_contrast.py reads the colours from this file, so keep the
+   "--color-name: #RRGGBB;" form. */
+
+/* Archivo variable (weight 100-900, width 62-125%), from @fontsource-variable/archivo 5.3.1.
+   SIL Open Font License 1.1: see ../fonts/archivo/LICENSE.txt. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("../fonts/archivo/archivo-latin-wdth-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* The rupee sign only, cut from the Latin-ext file. Loaded only on pages that show a price. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("../fonts/archivo/archivo-rupee-wdth-normal.woff2") format("woff2");
+  unicode-range: U+20B9;
+}
+
+:root {
+  /* Colours. Amber is never text or an icon on white. */
+  --color-navy: #223A52;
+  --color-amber: #FFAF22;
+  --color-ink: #16283A;
+  --color-muted: #5B6875;
+  --color-panel: #EEF1F4;
+  --color-line: #D3DAE1;
+  --color-white: #FFFFFF;
+  --color-success: #1E7A46;
+  --color-error: #B3261E;
+
+  /* The focus outline colour. Each surface sets its own (see base.css). */
+  --focus-color: var(--color-ink);
+  --focus-width: 3px;
+
+  /* Font */
+  --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --heading-stretch: 112%;
+  --heading-weight: 650;
+  --heading-line-height: 1.1;
+  --body-weight: 400;
+  --body-line-height: 1.55;
+
+  /* Type sizes. The body never goes below 1rem (16 px). */
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: clamp(1.5rem, 1.2rem + 1.4vw, 2rem);
+  --text-3xl: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Layout */
+  --page-max-width: 80rem;
+  --page-gutter: var(--space-4);
+  --tap-size: 2.75rem; /* 44 px: the smallest button or link target. */
+
+  /* The cabinet frame (main banner and category panels only). */
+  --frame-width: 0.75rem;
+  --frame-line: 0.25rem;
+
+  /* Header heights. The 3D editor page sizes itself from --header-slim-height. */
+  --header-slim-height: 3.5rem;
+
+  /* Motion: only when something opens or closes. Set to 0ms for reduced motion. */
+  --motion-fast: 160ms;
+  --motion-medium: 220ms;
+}
+
+@media (min-width: 40em) {
+  :root {
+    --page-gutter: var(--space-5);
+    --frame-width: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-medium: 0ms;
+  }
+}

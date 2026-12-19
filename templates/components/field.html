@@ -1,0 +1,23 @@
+{% load ui %}{% comment %}
+  One form field with its label, help text and error (docs/DESIGN.md, "Form field").
+  Works for text inputs, select, textarea and checkbox.
+
+  field   A bound field, such as form.email. Required.
+
+  Optional fields say "(optional)" after the label; required fields are not marked.
+  The widget is linked to the help text and error with aria-describedby.
+{% endcomment %}{% if field|is_checkbox %}
+<div class="field field--checkbox{% if field.errors %} field--invalid{% endif %}">
+  {{ field|field_widget }}
+  <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="field__optional">(optional)</span>{% endif %}</label>
+  {% if field.help_text %}<p class="field__help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% include "includes/icon.html" with name="error" %}<span>{{ field.errors|join:" " }}</span></p>{% endif %}
+</div>
+{% else %}
+<div class="field{% if field.errors %} field--invalid{% endif %}">
+  <label class="field__label" for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required and not field.field.disabled %} <span class="field__optional">(optional)</span>{% endif %}</label>
+  {{ field|field_widget }}
+  {% if field.help_text %}<p class="field__help" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</p>{% endif %}
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% include "includes/icon.html" with name="error" %}<span>{{ field.errors|join:" " }}</span></p>{% endif %}
+</div>
+{% endif %}
