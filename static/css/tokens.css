@@ -1,0 +1,129 @@
+/* Design tokens: colours, font, spacing and sizes. The rules are in docs/DESIGN.md.
+   core/tests/test_contrast.py reads the colours from this file, so keep the
+   "--color-name: #RRGGBB;" form. */
+
+/* Archivo variable (weight 100-900, width 62-125%), from @fontsource-variable/archivo 5.3.1.
+   SIL Open Font License 1.1: see ../fonts/archivo/LICENSE.txt. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("../fonts/archivo/archivo-latin-wdth-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+    U+FEFF, U+FFFD;
+}
+
+/* The rupee sign only, cut from the Latin-ext file. Loaded only on pages that show a price. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("../fonts/archivo/archivo-rupee-wdth-normal.woff2") format("woff2");
+  unicode-range: U+20B9;
+}
+
+:root {
+  /* Colours. Amber is never text or an icon on white. */
+  --color-navy: #223A52;
+  --color-deep: #1A2E42;
+  --color-amber: #FFAF22;
+  --color-amber-hover: #FFC04D;
+  --color-ink: #16283A;
+  --color-muted: #5B6875;
+  --color-panel: #EEF1F4;
+  --color-mist: #E4E8EA;   /* The light banner slide, behind its picture */
+  --color-line: #D3DAE1;
+  --color-white: #FFFFFF;
+  --color-success: #1E7A46;
+  --color-error: #B3261E;
+
+  /* On navy only: footer links and small print, and divider lines (decorative). */
+  --color-navy-link: #DBE3EA;
+  --color-navy-small: #C3CED8;
+  --color-navy-rule: #3C5269;
+  --color-navy-line: #48607A;
+
+  /* The focus outline colour. Each surface sets its own (see base.css). */
+  --focus-color: var(--color-ink);
+  --focus-width: 3px;
+  --focus-offset: 3px;
+
+  /* Font */
+  --font-sans: "Archivo", Arial, system-ui, sans-serif;
+  --heading-stretch: 114%;
+  --heading-weight: 640;
+  --heading-line-height: 1.04;
+  --heading-tracking: -0.018em;
+  --body-weight: 400;
+  --body-line-height: 1.55;
+
+  /* Type sizes. Body text is 17 px; nothing is smaller than 14 px (the copyright line). */
+  --text-xs: 0.875rem;   /* 14 px: footer small print only */
+  --text-sm: 0.9375rem;  /* 15 px: badges, status lines, MRP */
+  --text-base: 1.0625rem; /* 17 px: body */
+  --text-md: 1rem;       /* 16 px: header, menu, footer links */
+  --text-lg: 1.125rem;   /* 18 px: lead text */
+  --text-xl: 1.3125rem;  /* 21 px: prices, picture tabs */
+  --text-2xl: clamp(1.875rem, 3.7vw, 3.125rem);  /* 30-50 px: section headings (h2) */
+  --text-3xl: clamp(2.5rem, 5.2vw, 4.75rem);     /* 40-76 px: page headings (h1) */
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+
+  /* Layout */
+  --page-max-width: 90rem;                  /* 1440 px, side padding included */
+  --page-gutter: clamp(1rem, 4.4vw, 4rem);  /* 16-64 px */
+  --section-gap: clamp(4rem, 8vw, 7rem);    /* 64-112 px above each section */
+  --tap-size: 2.75rem; /* 44 px: the smallest button or link target. */
+  --button-height: 3.25rem; /* 52 px */
+
+  /* Header heights. The site header is fixed at the top of every page (base.html).
+     --header-height     its top row: 68 px on phones, 92 px from 901 px
+     --header-space      the space it keeps at the top of the page: on phones the same 68 px;
+                         from 901 px the top row, the menu row (54 px) and its line, 147 px
+     --header-small-height  the one 64 px row it shrinks to after scrolling down (901 px up)
+     --header-fixed-height  how much of the screen it covers after scrolling: page jumps
+                         (such as /#design-3d) stop below it
+     The 3D editor page sizes itself from --header-slim-height, which is unchanged. */
+  --header-height: 4.25rem;
+  --header-space: var(--header-height);
+  --header-small-height: 4rem;
+  --header-fixed-height: var(--header-height);
+  --header-slim-height: 3.5rem;
+
+  /* Motion: opening and closing, and the slow zoom on picture hover. All become 0ms for
+     reduced motion. The home page's scroll motion (home.css) has its own timings, from the
+     approved motion design, and runs only when reduced motion is off. */
+  --motion-fast: 160ms;
+  --motion-medium: 220ms;
+  --motion-zoom: 500ms;
+}
+
+/* The one layout breakpoint is 901 px (56.3125em): below it is the phone layout. */
+@media (min-width: 56.3125em) {
+  :root {
+    --header-height: 5.75rem;
+    --header-space: calc(var(--header-height) + 3.375rem + 1px);
+    --header-fixed-height: var(--header-small-height);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-medium: 0ms;
+    --motion-zoom: 0ms;
+  }
+}
