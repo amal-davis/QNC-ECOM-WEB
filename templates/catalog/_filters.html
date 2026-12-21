@@ -1,0 +1,88 @@
+{% comment %}
+  The shop filters, "Browse by" (docs/DESIGN.md §8.5): Price, Product type and Discount.
+  One GET form for every width. It always sends to the category URL (listing.form_action);
+  the view sends one product type on to its clean URL.
+  - From 1100 px, a column at the left with no box, sticky under the header, scrolling on
+    its own (a thin scrollbar) when taller than the screen; with JavaScript a choice
+    applies at once, and a price handle when it is let go.
+  - Up to 1099 px with JavaScript, a full-height panel opened by the bar's Filter button
+    (static/js/shop.js): focus stays inside, Escape closes it, the page behind does not
+    scroll, and "Show N products" counts the matches as choices change.
+  - Without JavaScript, the same form above the products, every group open, the price as
+    two drop-downs (inside <noscript>; sent as price_min and price_max, which the view
+    turns into price=<min>-<max>), and "Apply filters".
+  Each group heading is a button (aria-expanded) that opens and closes it; shop.js keeps
+  which groups are closed for the visit. "Clear" clears one group.
+  listing  catalog.sample.Listing
+{% endcomment %}<div class="filters" id="shop-filters" data-filters aria-labelledby="shop-filters-title">
+  <form class="filters__form" method="get" action="{{ listing.form_action }}">
+    <div class="filters__head">
+      <h2 id="shop-filters-title">Browse by</h2>
+      <button class="icon-button filters__close" type="button" data-filters-close>{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">Close filters</span></button>
+    </div>
+    <div class="filters__body">
+      {% if listing.sort != "featured" %}<input type="hidden" name="sort" value="{{ listing.sort }}">{% endif %}
+      {% for group in listing.groups %}
+        <div class="filters__group" data-group="{{ group.key }}"{% if group.more and not group.extra_checked %} data-collapsed{% endif %}>
+          <div class="filters__group-head">
+            <h3 id="filter-{{ group.key }}-title"><button class="filters__toggle" type="button" aria-expanded="true" aria-controls="filter-{{ group.key }}" data-group-toggle>{{ group.label }}</button></h3>
+            {% if group.chosen %}<a class="filters__clear" href="{{ group.clear_url }}" data-group-clear>Clear<span class="visually-hidden"> {{ group.label|lower }}</span></a>{% endif %}
+          </div>
+          {% if group.kind == "price" %}
+            {% comment %}The wrapper is not called "price": that is the product card's flex price
+              line (components.css), which shrank the slider to no width.{% endcomment %}
+            <div class="filters__options filters__price" id="filter-price" data-price>
+              {% comment %}The slider: static/js/price-slider.js (design/QNC-price-slider). The
+                range inputs hold step numbers (0 to n-1) and send nothing themselves; shop.js
+                puts the slider's value in the hidden "price" field.{% endcomment %}
+              <div class="price-slider" role="group" aria-labelledby="filter-price-title" data-steps="{{ group.steps|join:',' }}"{% if group.exact_low is not None %} data-exact-lo="{{ group.exact_low }}"{% endif %}{% if group.exact_high is not None %} data-exact-hi="{{ group.exact_high }}"{% endif %} style="--ps-lo-n: {{ group.low_share }}; --ps-hi-n: {{ group.high_share }}">
+                <div class="price-slider__track">
+                  <span class="price-slider__fill" aria-hidden="true"></span>
+                  <input class="price-slider__input price-slider__input--lo" type="range" aria-label="Lowest price" min="0" max="{{ group.last_index }}" step="1" value="{{ group.low_index }}" aria-valuetext="{{ group.low_label }}">
+                  <input class="price-slider__input price-slider__input--hi" type="range" aria-label="Highest price" min="0" max="{{ group.last_index }}" step="1" value="{{ group.high_index }}" aria-valuetext="{{ group.high_label }}">
+                </div>
+                <div class="price-slider__values" aria-hidden="true">
+                  <output data-out="lo">{{ group.low_label }}</output><output data-out="hi">{{ group.high_label }}</output>
+                </div>
+              </div>
+              <input type="hidden" name="price" value="{{ group.value }}" disabled data-price-value>
+              <noscript>
+                <div class="price__selects">
+                  <label class="visually-hidden" for="price-min">Minimum price</label>
+                  <select id="price-min" name="price_min">
+                    {% for option in group.min_options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+                  </select>
+                  <span class="price__to" aria-hidden="true">to</span>
+                  <label class="visually-hidden" for="price-max">Maximum price</label>
+                  <select id="price-max" name="price_max">
+                    {% for option in group.max_options %}<option value="{{ option.value }}"{% if option.selected %} selected{% endif %}>{{ option.label }}</option>{% endfor %}
+                  </select>
+                </div>
+              </noscript>
+            </div>
+          {% else %}
+            <fieldset class="filters__options" id="filter-{{ group.key }}">
+              <legend class="visually-hidden">{{ group.label }}</legend>
+              <ul>
+                {% for option in group.options %}
+                  <li{% if option.extra %} class="is-extra"{% endif %}>
+                    <label class="filters__option">
+                      <input class="{% if group.kind == 'radio' %}radio{% else %}check{% endif %}" type="{{ group.kind }}" name="{{ group.key }}" value="{{ option.value }}"{% if option.checked %} checked{% endif %}>
+                      <span class="filters__label">{{ option.label }} <span class="filters__count">({{ option.count }}<span class="visually-hidden"> product{{ option.count|pluralize }}</span>)</span></span>
+                    </label>
+                  </li>
+                {% endfor %}
+              </ul>
+              {% if group.more %}<button class="filters__more" type="button" aria-expanded="{% if group.extra_checked %}true{% else %}false{% endif %}" data-show-all data-label-all="Show all ({{ group.more }})">{% if group.extra_checked %}Show fewer{% else %}Show all ({{ group.more }}){% endif %}</button>{% endif %}
+            </fieldset>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="filters__foot">
+      <a class="filters__clear-all" href="{{ listing.clear_url }}" data-filters-clear>Clear all</a>
+      <button class="btn btn--dark" type="submit" data-filters-apply>Apply filters</button>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-filters-status></p>
+  </form>
+</div>

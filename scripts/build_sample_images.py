@@ -8,6 +8,9 @@ designs and are never changed. This script writes resized copies named <name>-<w
 which the pages list in srcset, so phones download small files. The widths must match WIDTHS in
 core/home_sample.py. See CREDITS.txt for where the pictures come from.
 
+products/ holds the sample product pictures, set 2 (720 x 720, see products/CREDITS.txt):
+their copies are made in the same folder (products/p_bed_oak-400.jpg).
+
 room-1 to room-4 are the 3D section's room, from empty to furnished (the motion design).
 They keep their transparency (WEBP with alpha).
 """
@@ -48,6 +51,37 @@ WIDTHS = {
     "dining.jpg": (600, 900),
     "living.jpg": (600, 900),
     "showroom.jpg": (600, 1000, 1400),
+    # Sample product pictures, set 2 (720 x 720): the shop listing.
+    "products/p_alm1_grey.jpg": (400, 600),
+    "products/p_alm2_beige.jpg": (400, 600),
+    "products/p_alm2_white.jpg": (400, 600),
+    "products/p_alm3_grey.jpg": (400, 600),
+    "products/p_alm3_navy.jpg": (400, 600),
+    "products/p_bed_oak.jpg": (400, 600),
+    "products/p_bed_teak.jpg": (400, 600),
+    "products/p_bunk.jpg": (400, 600),
+    "products/p_chair_navy.jpg": (400, 600),
+    "products/p_cot_kids_navy.jpg": (400, 600),
+    "products/p_cot_steel.jpg": (400, 600),
+    "products/p_filing_grey.jpg": (400, 600),
+    "products/p_lamp_black.jpg": (400, 600),
+    "products/p_locker_navy.jpg": (400, 600),
+    "products/p_lsofa_grey.jpg": (400, 600),
+    "products/p_shelf_teak.jpg": (400, 600),
+    "products/p_side_table.jpg": (400, 600),
+    "products/p_sofa1_cream.jpg": (400, 600),
+    "products/p_sofa1_rust.jpg": (400, 600),
+    "products/p_sofa2_grey.jpg": (400, 600),
+    "products/p_sofa2_navy.jpg": (400, 600),
+    "products/p_sofa3_cream.jpg": (400, 600),
+    "products/p_sofa3_green.jpg": (400, 600),
+    "products/p_sofa3_navy.jpg": (400, 600),
+    "products/p_sofa3_rust.jpg": (400, 600),
+    "products/p_table_oak.jpg": (400, 600),
+    "products/p_table_teak6.jpg": (400, 600),
+    "products/p_tv_teak.jpg": (400, 600),
+    "products/p_velvet_green.jpg": (400, 600),
+    "products/p_velvet_navy.jpg": (400, 600),
 }
 
 JPEG_QUALITY = 82
@@ -80,7 +114,7 @@ def main(names=None) -> None:
             for width in widths:
                 save(
                     resize_to_width(source, width),
-                    SAMPLE / f"{source_path.stem}-{width}{source_path.suffix}",
+                    source_path.with_name(f"{source_path.stem}-{width}{source_path.suffix}"),
                 )
 
 

@@ -83,10 +83,10 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 |---|---|---|---|---|
 | 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Plan your space in 3D" block, WhatsApp button | S2 |
 | 2 | About Us | `/about/` | Story, showroom photos, team or values | S2 |
-| 3 | Showroom category (one template: Steel, Wooden, Sofas) | `/steel-furniture/`, `/wooden-furniture/`, `/sofas/` | Intro, sub-categories, photo and name grid, Buy Now to the product page | S2 |
+| 3 | Category pages (Steel, Wooden, Sofas, Kids, Accessories) | `/shop/<category>/`, the shop listing (page 6). The old showroom URLs `/steel-furniture/`, `/wooden-furniture/` and `/sofas/` redirect permanently (301) to `/shop/steel/`, `/shop/wooden/` and `/shop/sofas/` | See page 6. There is no separate showroom category page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
 | 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/` | Photos, details, video, planner link, enquiry form | S2 |
-| 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` | Product grid, filters, sort, pagination | S2 |
+| 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` (short sub-category slugs, such as `/shop/sofas/3-seater/`). Filters, sort and page are GET parameters | Breadcrumb, intro, product grid, filters (price, product type, discount), sort, pagination, Plan in 3D band, help section (docs/DESIGN.md section 8.5) | S2 |
 | 7 | Product | `/shop/p/<slug>/` | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now, specifications | S2 (3D in S4) |
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |

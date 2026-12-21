@@ -5,8 +5,8 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}">{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -33,6 +33,7 @@
       <li><a href="#ui-mega">Mega menu and drawer</a></li>
       <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-reviews">What our customers say</a></li>
+      <li><a href="#ui-shop">Shop listing</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -155,7 +156,7 @@
 
   <section class="ui-section" aria-labelledby="ui-cards">
     <h2 id="ui-cards">Product cards</h2>
-    <p>A saving (badge and "Save" line, no "In stock"), made to order with a long name cut to three lines, out of stock with no photo yet, and made to order with an MRP equal to the price (no saving).</p>
+    <p>A saving (the struck MRP and "N% off" in green, no "In stock"), made to order with a long name cut to three lines, out of stock with no photo yet, and made to order with an MRP equal to the price (no saving).</p>
     <ul class="card-grid">
       {% for card in cards %}
         <li>{% include "components/product_card.html" with name=card.name url="#ui-cards" price=card.price mrp=card.mrp status=card.status lead_days=card.lead_days image=card.image %}</li>
@@ -202,6 +203,10 @@
     {% include "components/pagination.html" with page_obj=page_middle %}
     <h3>Last page</h3>
     {% include "components/pagination.html" with page_obj=page_last %}
+    <h3>Page 4 of 9 ("…" never stands for one page)</h3>
+    {% include "components/pagination.html" with page_obj=page_nine_four %}
+    <h3>Page 5 of 9: the first, the last and one each side</h3>
+    {% include "components/pagination.html" with page_obj=page_nine_five %}
   </section>
 
   <section class="ui-section" aria-labelledby="ui-messages">
@@ -286,6 +291,43 @@
 <div class="ui-wide">
   {% include "home/testimonials.html" with reviews=sample_reviews section_id="ui-reviews-slider" %}
 </div>
+<div class="container page">
+  <section class="ui-section ui-shop" aria-labelledby="ui-shop">
+    <h2 id="ui-shop">Shop listing</h2>
+    <p>The parts of /shop/ and /shop/&lt;category&gt;/ (templates/catalog/, static/css/shop.css, static/js/shop.js), with sample sofas: two product types, a price from ₹12,000 (not on a step: the label shows ₹12,000, the handle sits at ₹10,000; the slider is static/js/price-slider.js and can be dragged here), 10% off and above, sorted by price. The page itself shows the filters as a sticky column from 1100 px and as a full-height panel below; here they are shown flat. Applying the filters and Show all need shop.js, which /ui/ does not load.</p>
+    <h3>Bar: the count, Filter (up to 1099 px) and Sort; then the chosen filters</h3>
+    {% include "catalog/_toolbar.html" with listing=shop.listing path="#ui-shop" sorts=shop.sorts sort_links=shop.sort_links sort_label=shop.sort_label keep_filters=shop.keep_filters %}
+    <h3>The sort list, open (the current one is bold with a tick)</h3>
+    <div class="ui-sort">
+      <ul class="sort__list">
+        {% for link in shop.sort_links %}<li><a class="sort__option" href="{{ link.url }}"{% if link.current %} aria-current="true"{% endif %}>{{ link.label }}</a></li>{% endfor %}
+      </ul>
+    </div>
+    <h3>Browse by: Price (the slider, with the amounts under it), Product type (square boxes with counts, Show all after six) and Discount (round buttons, choose one); lines, plus and minus, and Clear on the groups with a choice</h3>
+    <div class="ui-shop__filters">{% include "catalog/_filters.html" with listing=shop.listing path="#ui-shop" %}</div>
+    <h3>A closed group (plus sign); shop.js remembers closed groups for the visit</h3>
+    <div class="ui-shop__filters"><div class="filters"><div class="filters__group"><div class="filters__group-head"><h3><button class="filters__toggle" type="button" aria-expanded="false">Discount</button></h3></div></div></div></div>
+    <h3>Shop cards: material and size line, the struck MRP and "N% off" in green (sample MRPs, only while SHOW_SAMPLE_CONTENT is True), "Made to order" tag, second picture on hover from 1100 px</h3>
+    <ul class="card-grid shop-grid">
+      {% for p in shop.cards %}
+        <li>{% include "components/product_card.html" with name=p.name url="#ui-shop" price=p.price mrp=p.mrp image=p.image image2=p.image2 detail=p.detail tag=p.tag %}</li>
+      {% endfor %}
+    </ul>
+    <h3>Under the grid (21 a page, 3 columns from 1100 px): "Showing x–y of z" and the page links (on phones Previous, "Page 2 of 5" and Next)</h3>
+    <p class="shop-showing">Showing {{ shop_page.start_index }}–{{ shop_page.end_index }} of {{ shop_page.paginator.count }} products</p>
+    {% include "components/pagination.html" with page_obj=shop_page %}
+    <h3>No products match</h3>
+    {% include "catalog/_empty.html" with path="#ui-shop" other_categories=shop.other_categories %}
+    <h3>Plan in 3D band, under the grid: planner off ("Opening soon", button to Contact)</h3>
+  </section>
+</div>
+{% include "includes/planner_band.html" with cta=planner_off heading_id="ui-band-off" %}
+<div class="container page">
+  <section class="ui-section" aria-labelledby="ui-band-on-title">
+    <h3 id="ui-band-on-title">Plan in 3D band: planner on</h3>
+  </section>
+</div>
+{% include "includes/planner_band.html" with cta=planner_on heading_id="ui-band-on" %}
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-footers">
     <h2 id="ui-footers">Footers</h2>

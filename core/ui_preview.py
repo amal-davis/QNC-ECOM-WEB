@@ -168,6 +168,34 @@ def _sample_reviews():
     return sample_testimonials()
 
 
+def _shop_sample():
+    """The shop listing's parts with sample products: sofas, two product types, a price
+    from ₹12,000 (not on a step) and 10% off and above."""
+    from django.http import QueryDict
+
+    from catalog import sample
+
+    listing = sample.list_products(
+        "sofas",
+        None,
+        QueryDict("type=3-seater&type=l-shaped&price=12000-&discount=10&sort=price_asc"),
+    )
+    return {
+        "listing": listing,
+        "cards": list(listing.page.object_list)[:4],
+        "sorts": sample.SORTS,
+        "sort_links": [
+            {"label": label, "url": "#ui-shop", "current": value == "price_asc"}
+            for value, label in sample.SORTS
+        ],
+        "sort_label": "Price low to high",
+        "keep_filters": listing.keep,
+        "other_categories": [
+            {"label": label, "url": "#ui-shop"} for slug, label in sample.top_links()
+        ],
+    }
+
+
 def preview_context(request):
     # Its own auto_id, so its field ids differ from the empty form's on the same page.
     bound = PreviewForm(
@@ -189,6 +217,10 @@ def preview_context(request):
         "page_middle": paginator.page(7),
         "page_first": paginator.page(1),
         "page_last": paginator.page(20),
+        # Shop listing: 21 a page. 189 products make 9 pages; 92 make 5.
+        "page_nine_four": Paginator(range(189), 21).page(4),
+        "page_nine_five": Paginator(range(189), 21).page(5),
+        "shop_page": Paginator(range(92), 21).page(2),
         "sample_messages": [
             Message(messages.SUCCESS, "Added to your cart."),
             Message(
@@ -211,6 +243,7 @@ def preview_context(request):
         "almost_empty_settings": almost_empty_settings(),
         "showroom_image": _showroom_image(),
         "sample_reviews": _sample_reviews(),
+        "shop": _shop_sample(),
         "colours": [
             ("navy", "#223A52"),
             ("deep", "#1A2E42"),

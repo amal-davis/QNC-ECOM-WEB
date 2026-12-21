@@ -114,18 +114,22 @@ def test_every_menu_link_works(client):
     header = header_of(client)
     links = re.findall(r'<a [^>]*href="(/[^"#]*)', header)
     hrefs = sorted(set(links))
-    assert len(hrefs) >= 60
+    # 57: the Steel, Wooden and Sofas links go to the same /shop/<category>/ pages as the
+    # menus' "All ..." links, so they are counted once.
+    assert len(hrefs) >= 57
     for href in hrefs:
         assert client.get(href).status_code == 200, href
 
 
 @pytest.mark.django_db
-def test_sub_category_and_room_pages_are_being_prepared(client):
+def test_sub_category_listings_and_room_pages(client):
+    # Sub-categories are shop listings now (test_shop.py); rooms are still being prepared.
     for (category, sub), name in nav_sample.subcategories().items():
         response = client.get(f"/shop/{category}/{sub}/")
         assert response.status_code == 200, (category, sub)
         html = response.content.decode()
-        assert PLACEHOLDER_TEXT in html and f"<h1>{name}</h1>" in html, (category, sub)
+        assert f"<h1>{name}</h1>" in html, (category, sub)
+        assert "catalog/listing.html" in [t.name for t in response.templates]
     for room in ("kitchen", "bedroom", "dining", "living"):
         html = client.get(f"/home-interior/{room}/").content.decode()
         assert PLACEHOLDER_TEXT in html, room

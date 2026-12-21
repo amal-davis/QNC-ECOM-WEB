@@ -1,27 +1,27 @@
 /* Home page scroll motion (docs/DESIGN.md, "Motion"), from the approved motion design.
-   Loaded only by templates/core/home.html. No libraries.
+   Loaded only by templates/core/home.html, after static/js/motion.js, which has the shared
+   reveals (the picture door and the card set-down; window.QNCMotion).
 
    It does nothing when the visitor has asked for reduced motion or the browser has no
-   IntersectionObserver. Otherwise it marks the parts that move and adds .motion to <html>;
-   home.css hides and reveals only what is marked, and only while .motion is there. If
-   anything here fails, .motion is removed again, so every part of the page shows.
+   IntersectionObserver (QNCMotion.ok). Otherwise it marks the parts that move and starts
+   the reveals, which add .motion to <html>; motion.css and home.css hide and reveal only
+   what is marked, and only while .motion is there. If anything here fails, .motion is
+   removed again, so every part of the page shows.
 
    Each reveal plays once. The 3D section's numbers come from the page (Python works out the
    GST and total for each stage); this file only shows them. */
 (function () {
   "use strict";
 
-  var root = document.documentElement;
-  if (!window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (!("IntersectionObserver" in window)) return;
+  var motion = window.QNCMotion;
+  if (!motion || !motion.ok) return;
 
   var desktop = window.matchMedia("(min-width: 56.3125em)");
 
   try {
     start();
   } catch (error) {
-    root.classList.remove("motion", "motion-setup");
-    if (window.console) window.console.error(error);
+    motion.fail(error);
   }
 
   function clamp(value) {
@@ -29,74 +29,7 @@
   }
 
   function start() {
-    // Door pictures load early. Chrome does not load a loading="lazy" picture while it is
-    // fully clipped, so without this the door would open on an empty box. One screen before
-    // a door is reached, its pictures switch to eager loading.
-    var early = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.querySelectorAll("img").forEach(function (img) {
-            img.loading = "eager";
-          });
-          early.unobserve(entry.target);
-        });
-      },
-      { rootMargin: "100% 0px" }
-    );
-
-    // A door opens only when its pictures are ready to show, but never waits more than
-    // 1.5 seconds.
-    function ready(element) {
-      return Promise.race([
-        Promise.all(
-          Array.prototype.map.call(element.querySelectorAll("img"), function (img) {
-            return img.decode ? img.decode().catch(function () {}) : null;
-          })
-        ),
-        new Promise(function (ok) {
-          window.setTimeout(ok, 1500);
-        }),
-      ]);
-    }
-
-    // Really on screen now (the held 3D section changes the page height above Interiors).
-    function onScreen(element) {
-      var box = element.getBoundingClientRect();
-      return box.bottom > 0 && box.top < window.innerHeight;
-    }
-
-    // Reveal each marked part once, when a little of it is on screen.
-    var seen = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          var element = entry.target;
-          if (!entry.isIntersecting || !onScreen(element)) return;
-          seen.unobserve(element);
-          var open = function () {
-            element.classList.add("is-in");
-            window.setTimeout(function () {
-              element.classList.add("is-done");
-            }, 1800);
-          };
-          if (element.classList.contains("motion-door")) {
-            ready(element).then(open);
-          } else {
-            open();
-          }
-        });
-      },
-      { threshold: 0.15, rootMargin: "0px 0px -6% 0px" }
-    );
-
-    var marked = [];
-    function mark(selector, className, delay, perRow) {
-      document.querySelectorAll(selector).forEach(function (element, index) {
-        if (className) element.classList.add(className);
-        element.style.setProperty("--d", ((index % perRow) * delay).toFixed(2) + "s");
-        marked.push(element);
-      });
-    }
+    var mark = motion.mark;
     mark(".category-panels .tile", "motion-door", 0.12, 5);
     mark(".card-grid .product-card", "motion-set", 0.09, 4);
     mark(".rooms .tile", "motion-door", 0.12, 2);
@@ -115,14 +48,8 @@
       card.style.setProperty("--d", (Math.min(index, 3) * 0.09).toFixed(2) + "s");
     });
 
-    // Apply the starting states in one step, with no transition, then start watching.
-    root.classList.add("motion", "motion-setup");
-    void document.body.offsetWidth;
-    root.classList.remove("motion-setup");
-    marked.forEach(function (element) {
-      seen.observe(element);
-      if (element.classList.contains("motion-door")) early.observe(element);
-    });
+    // Apply the starting states in one step, then start watching (motion.js).
+    motion.start();
 
     var hero = document.querySelector(".hero");
     var planSection = document.querySelector("[data-plan]");

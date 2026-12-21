@@ -24,7 +24,7 @@ TOP_LINKS = [
         "key": "steel",
         "label": "Steel furniture",
         "short": [("Steel", False), (" furniture", True)],
-        "url_name": ("catalog:steel_furniture", []),
+        "url_name": ("catalog:category", ["steel"]),
         "category": "steel",
         "groups": [
             (
@@ -48,7 +48,7 @@ TOP_LINKS = [
         "key": "wooden",
         "label": "Wooden furniture",
         "short": [("Wooden", False), (" furniture", True)],
-        "url_name": ("catalog:wooden_furniture", []),
+        "url_name": ("catalog:category", ["wooden"]),
         "category": "wooden",
         "groups": [
             ("Living", ["TV units", "Coffee tables", "Shoe racks", "Bookshelves"]),
@@ -63,7 +63,7 @@ TOP_LINKS = [
         "key": "sofas",
         "label": "Sofas",
         "short": [("Sofas", False)],
-        "url_name": ("catalog:sofas", []),
+        "url_name": ("catalog:category", ["sofas"]),
         "category": "sofas",
         "groups": [
             (
@@ -139,8 +139,23 @@ ROOMS = [
 PLANNER_SHORT = [("Plan", False), (" your space", True), (" in 3D", False)]
 
 
-def subcategory_slug(name: str) -> str:
-    return slugify(name)
+# Sub-category slugs never repeat their category: /shop/sofas/3-seater/, not
+# /shop/sofas/3-seater-sofas/. Names not listed here use slugify(name). "Sofa cum beds" keeps
+# its whole name: "sofa cum bed" is the product's own name, and "cum-beds" would mean nothing.
+SHORT_SLUGS = {
+    ("steel", "Steel cots"): "cots",
+    ("sofas", "3 seater sofas"): "3-seater",
+    ("sofas", "2 seater sofas"): "2-seater",
+    ("sofas", "Single seaters"): "single-seater",
+    ("sofas", "L-shaped sofas"): "l-shaped",
+    ("sofas", "Wooden sofas"): "wooden",
+    ("sofas", "Fabric sofas"): "fabric",
+    ("sofas", "Leatherette sofas"): "leatherette",
+}
+
+
+def subcategory_slug(category: str, name: str) -> str:
+    return SHORT_SLUGS.get((category, name), slugify(name))
 
 
 def subcategories() -> dict[tuple[str, str], str]:
@@ -149,7 +164,7 @@ def subcategories() -> dict[tuple[str, str], str]:
     for top in TOP_LINKS:
         for _, names in top["groups"] or []:
             for name in names:
-                found[(top["category"], subcategory_slug(name))] = name
+                found[(top["category"], subcategory_slug(top["category"], name))] = name
     return found
 
 
@@ -208,7 +223,7 @@ def get_menu(planner_url: str) -> list[dict]:
                                 "label": name,
                                 "url": reverse(
                                     "catalog:subcategory",
-                                    args=[top["category"], subcategory_slug(name)],
+                                    args=[top["category"], subcategory_slug(top["category"], name)],
                                 ),
                             }
                             for name in names

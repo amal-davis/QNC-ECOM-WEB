@@ -225,7 +225,7 @@ The thing that is sold. Every product has at least one.
 | colour | FK Colour, null, protect | |
 | size_label | char 50, blank | |
 | price | money | Includes GST (PRD D1) |
-| mrp | money, null | Must be at least `price` |
+| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)) |
 | track_stock | bool, default True | False means made to order |
 | stock_qty | positive int, default 0 | |
 | lead_time_days | positive small int, null | Shown for made-to-order items |
@@ -233,7 +233,7 @@ The thing that is sold. Every product has at least one.
 | sort_order | int | |
 
 Indexes: `(product, is_active)`, `price`.
-Checks: `price > 0`, and `mrp` null or at least `price`.
+Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses an `mrp` lower than the price with a clear message (S2). Until S2 the shop listing uses sample MRPs in `catalog/sample.py`, shown only while `SHOW_SAMPLE_CONTENT` is True.
 
 ### ProductImage
 

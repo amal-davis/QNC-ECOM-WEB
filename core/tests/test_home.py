@@ -203,7 +203,7 @@ def test_three_slides_from_the_sample_content(client):
     assert '<h2 class="hero__title">Kitchens planned to fit your home</h2>' in hero
     # Buttons: amber on navy, navy on the amber and light slides.
     assert '<a class="btn btn--primary" href="/shop/">Shop all furniture</a>' in hero
-    assert '<a class="btn btn--dark" href="/steel-furniture/">See steel furniture</a>' in hero
+    assert '<a class="btn btn--dark" href="/shop/steel/">See steel furniture</a>' in hero
     assert '<a class="btn btn--dark" href="/home-interior/">See home interior</a>' in hero
     assert '<script src="/static/js/slider.js" defer></script>' in html
 
@@ -245,9 +245,9 @@ def test_slide_content_in_home_sample():
     slides = home_sample.SLIDES
     assert [s["name"] for s in slides] == ["Living", "Steel", "Kitchens"]
     assert [s["url_name"] for s in slides] == [
-        "catalog:shop",
-        "catalog:steel_furniture",
-        "content:home_interior",
+        ("catalog:shop", []),
+        ("catalog:category", ["steel"]),
+        ("content:home_interior", []),
     ]
     for slide in slides:
         assert set(slide) == {
@@ -364,12 +364,13 @@ def test_product_cards_match_the_design(client):
     cards = re.findall(r'<article class="product-card">.*?</article>', html, flags=re.S)
     text = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", card)).strip() for card in cards]
     assert text == [
-        "15% off Three seater fabric sofa, grey Price ₹33,999 MRP ₹39,999 Save ₹6,000",
-        "15% off Two door steel almirah with locker Price ₹15,299 MRP ₹17,999 Save ₹2,700",
+        # A discount: the struck MRP and "N% off" after the price (no badge, no Save line).
+        "Three seater fabric sofa, grey Price ₹33,999 MRP ₹39,999 15% off",
+        "Two door steel almirah with locker Price ₹15,299 MRP ₹17,999 15% off",
         "Wide lounge chair, amber velvet Price ₹11,250 In stock",
         "Four seater wooden dining set Price ₹1,24,999 Made to order, 21 days",
         "Kids single cot with two drawers Price ₹18,750 In stock",
-        "10% off Five tier open bookshelf Price ₹8,999 MRP ₹9,999 Save ₹1,000",
+        "Five tier open bookshelf Price ₹8,999 MRP ₹9,999 10% off",
         "Carved wooden sofa with cushions Price ₹86,500 Made to order, 30 days",
         "Brass floor lamp with fabric shade Price ₹4,250 Out of stock",
     ]
@@ -383,7 +384,7 @@ def test_a_discounted_product_still_shows_when_it_is_out_of_stock(client, use_co
     use_content(content)
     html = get_home(client)
     first = re.search(r'<article class="product-card">.*?</article>', html, flags=re.S).group()
-    assert "Save ₹6,000" in first and "Out of stock" in first
+    assert '<span class="price__off">15% off</span>' in first and "Out of stock" in first
 
 
 # ---------- Offer ----------

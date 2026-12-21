@@ -220,17 +220,21 @@ def test_earlier_rooms_load_just_before_the_section():
 
 
 def test_motion_needs_javascript_and_no_reduced_motion():
-    js = read("js/home.js")
-    assert 'matchMedia("(prefers-reduced-motion: reduce)").matches) return;' in js
+    shared = read("js/motion.js")
+    assert '!window.matchMedia("(prefers-reduced-motion: reduce)").matches &&' in shared
+    assert '"IntersectionObserver" in window;' in shared
     # If anything fails, .motion goes, so everything shows.
-    assert 'root.classList.remove("motion", "motion-setup");' in js
+    assert 'root.classList.remove("motion", "motion-setup");' in shared
+    js = read("js/home.js")
+    assert "if (!motion || !motion.ok) return;" in js
+    assert "motion.fail(error);" in js
 
     hiding = re.compile(
         r"opacity:\s*0[;\s]|opacity:\s*0$|clip-path:\s*inset\(0 (100%|0 0 100%)|-101%"
         r"|position:\s*sticky|320vh|animation:\s*rise"
     )
     found = 0
-    for media, selector, body in css_rules(read("css/home.css")):
+    for media, selector, body in css_rules(read("css/home.css") + read("css/motion.css")):
         if not hiding.search(body) or any(m.startswith("@keyframes") for m in media):
             continue
         found += 1
@@ -335,24 +339,24 @@ def test_one_row_header_takes_no_more_room_than_the_design():
 
 
 def test_door_pictures_load_one_screen_early():
-    js = read("js/home.js")
+    js = read("js/motion.js")
     assert 'img.loading = "eager";' in js
     assert 'rootMargin: "100% 0px" }' in js
     assert 'if (element.classList.contains("motion-door")) early.observe(element);' in js
 
 
 def test_doors_open_when_the_picture_is_decoded_or_after_1_5_seconds():
-    js = read("js/home.js")
+    js = read("js/motion.js")
     assert "return Promise.race([" in js
     assert "img.decode().catch(function () {})" in js
-    assert "window.setTimeout(ok, 1500);" in js
+    assert "window.setTimeout(resolve, 1500);" in js
     assert "ready(element).then(open);" in js
     # Other parts open at once.
     assert js.index("ready(element).then(open);") < js.index("open();", js.index("} else {"))
 
 
 def test_doors_start_only_when_really_on_screen():
-    js = read("js/home.js")
+    js = read("js/motion.js")
     assert "if (!entry.isIntersecting || !onScreen(element)) return;" in js
     assert "return box.bottom > 0 && box.top < window.innerHeight;" in js
     # The held section's height is in place before anything is watched.
@@ -362,7 +366,7 @@ def test_doors_start_only_when_really_on_screen():
 
 
 def test_door_timings_match_the_design():
-    css = read("css/home.css")
+    css = read("css/motion.css")
     assert "clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s)" in css
     assert "transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s)" in css
     js = read("js/home.js")
@@ -372,8 +376,89 @@ def test_door_timings_match_the_design():
 
 
 def test_no_animation_library():
-    for name in ["home.js", "site.js", "slider.js"]:
+    for name in ["home.js", "site.js", "slider.js", "motion.js", "shop.js"]:
         js = read(f"js/{name}")
         assert "import " not in js and "require(" not in js, name
     base = (Path(django_settings.BASE_DIR) / "templates" / "base.html").read_text()
     assert base.count("<script") == 2  # The js class switch and site.js.
+
+
+# ---------- Shared motion (motion.js and motion.css): the home page as before ----------
+
+# The home page's marks before the move to motion.js (commit 16f32fc), in order.
+HOME_MARKS = [
+    'mark(".category-panels .tile", "motion-door", 0.12, 5);',
+    'mark(".card-grid .product-card", "motion-set", 0.09, 4);',
+    'mark(".rooms .tile", "motion-door", 0.12, 2);',
+    'mark("main .section-heading", "", 0, 1);',
+    'mark(".offer", "", 0, 1);',
+    'mark(".showroom__media", "motion-door", 0, 1);',
+    'mark(".showroom", "", 0, 1);',
+    'mark(".help > *", "motion-set", 0.12, 2);',
+    'mark(".reviews__slider", "", 0, 1);',
+]
+
+
+def test_home_marks_the_same_parts_in_the_same_order():
+    js = read("js/home.js")
+    positions = [js.index(line) for line in HOME_MARKS]
+    assert positions == sorted(positions)
+    assert len(re.findall(r"\bmark\(", js)) == len(HOME_MARKS)
+    assert '".rooms > li:nth-child(even) .tile"' in js
+    assert 'classList.add("motion-door--right")' in js
+    # The marks come first, then the reveals start, then the banner and 3D section.
+    assert (
+        js.index(HOME_MARKS[-1]) < js.index("motion.start();") < js.index("setUpPlan(planSection)")
+    )
+
+
+def test_shared_engine_keeps_the_old_steps():
+    js = read("js/motion.js")
+    assert 'element.style.setProperty("--d", ((index % perRow) * delay).toFixed(2) + "s");' in js
+    assert '{ threshold: 0.15, rootMargin: "0px 0px -6% 0px" }' in js
+    assert "}, 1800);" in js
+    # Starting states in one step, with no transition, then watching.
+    setup = js.index('root.classList.add("motion", "motion-setup");')
+    assert (
+        setup
+        < js.index("void document.body.offsetWidth;")
+        < js.index('root.classList.remove("motion-setup");')
+        < js.index("seen.observe(element);")
+    )
+
+
+def test_door_and_set_down_rules_moved_whole():
+    rules = {
+        selector: " ".join(body.split())
+        for media, selector, body in css_rules(read("css/motion.css"))
+    }
+    assert rules[".motion .motion-door .pic"].startswith("clip-path: inset(0 100% 0 0)")
+    assert rules[".motion .motion-door--right .pic"] == "clip-path: inset(0 0 0 100%);"
+    assert rules[".motion .motion-door.is-in .pic"] == "clip-path: inset(0); transform: none;"
+    assert "opacity: 0;" in rules[".motion .motion-set"]
+    assert "transform: translateY(2.25rem);" in rules[".motion .motion-set"]
+    assert rules[".motion .motion-set.is-in"] == "opacity: 1; transform: none;"
+    assert ".motion-setup *,\n  .motion-setup *::after" in read("css/motion.css")
+    for media, _selector, _body in css_rules(read("css/motion.css")):
+        assert media == ["@media screen and (prefers-reduced-motion: no-preference)"]
+    # Nothing is defined twice.
+    home = read("css/home.css")
+    assert ".motion-door" not in home and ".motion-set " not in home
+    assert ".motion-setup" not in home
+
+
+@pytest.mark.django_db
+def test_home_loads_motion_before_home_js(client):
+    html = get_home(client)
+    scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
+    assert scripts == ["site", "slider", "reviews", "motion", "home"]
+    assert '<link rel="stylesheet" href="/static/css/motion.css">' in html
+    assert html.index("/static/css/home.css") < html.index("/static/css/motion.css")
+
+
+@pytest.mark.django_db
+def test_help_section_html_is_unchanged(client):
+    html = get_home(client)
+    help_section = section(html, 'aria-labelledby="home-help"')
+    assert '<h2 id="home-help">Not sure what fits?</h2>' in help_section
+    assert '<div class="help">' in help_section and '<div class="help__actions">' in help_section

@@ -1,0 +1,16 @@
+QNC sample product pictures, set 2 (30 pictures, 720 x 720 JPEG)
+
+Placeholders for development and client review only. Replace with the client's
+real product photos before launch.
+
+Rendered in Blender (Cycles) for this project. Most furniture was modelled for
+this project. Two pictures use models from the Khronos glTF Sample Assets:
+
+- p_velvet_navy.jpg, p_velvet_green.jpg: "Glam Velvet Sofa" by Wayfair LLC,
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Fabric colour changed.
+- p_chair_navy.jpg: "Sheen Chair" by Wayfair LLC, CC0. Fabric colour changed.
+
+products.json / products.csv: sample names, product types, prices and MRPs for
+these pictures. MRPs are sample values for testing the discount filter only.
+
+The -400 and -600 copies are made by scripts/build_sample_images.py.

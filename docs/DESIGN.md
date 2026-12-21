@@ -45,14 +45,14 @@ Always use the variables. Never write a hex value outside `tokens.css`.
 | `--color-navy` | #223A52 | Header, footer, the 3D block, dark buttons, links |
 | `--color-deep` | #1A2E42 | Dark button hover |
 | `--color-mist` | #E4E8EA | Behind the light banner slide while its picture loads (navy text) |
-| `--color-amber` | #FFAF22 | Primary buttons, the offer panel, discount badges, accents on navy |
+| `--color-amber` | #FFAF22 | Primary buttons, the offer panel, accents on navy |
 | `--color-amber-hover` | #FFC04D | Primary and search button hover |
 | `--color-ink` | #16283A | Text |
 | `--color-muted` | #5B6875 | Help text, MRP, stock lines, placeholders, input borders |
 | `--color-panel` | #EEF1F4 | Behind pictures while they load, empty picture boxes, messages, disabled controls |
 | `--color-line` | #D3DAE1 | Dividers on white only (decorative) |
 | `--color-white` | #FFFFFF | The page background, picture name tabs |
-| `--color-success` | #1E7A46 | "Save ₹…", success messages |
+| `--color-success` | #1E7A46 | "N% off" on cards, "Save ₹…", success messages |
 | `--color-error` | #B3261E | Field errors and error messages |
 | `--color-navy-link` | #DBE3EA | Footer links and contact details (on navy only) |
 | `--color-navy-small` | #C3CED8 | Footer copyright and GSTIN line (on navy only) |
@@ -234,7 +234,8 @@ Each component is a partial in `templates/components/`. The comment at the top o
 {% include "components/price.html" with price=variant_price mrp=variant.mrp size="large" %}
 ```
 
-- The price, then the MRP struck through on the same line when it is higher. "Save ₹6,000" goes on the next line, in green.
+- The price, then the MRP struck through in muted text on the same line when it is higher.
+- On cards, "20% off" follows on the same line in `--color-success` (the percent rounded down, shown from 1%). On the product page (`size="large"`), "Save ₹6,000" goes on the next line, in green, instead.
 - The price always comes from `catalog.pricing.get_price` (PRD section 3, rule 3). The partial only displays it.
 
 ### 7.4 Rupee filters (`{% load money %}`)
@@ -263,11 +264,12 @@ Each component is a partial in `templates/components/`. The comment at the top o
 ```
 
 - No border or box: a square picture on the panel colour, then the name (17 px, weight 500), the price block and one status line (15 px, muted).
-- With a saving of 1% or more, an amber "15% off" badge sits at the picture's top left, and the "Save ₹…" line shows.
-- The status line: "Out of stock", "Made to order, 21 days", or "In stock". "In stock" is left out when "Save ₹…" is shown, so a card never has two grey lines. Out of stock and made to order always show.
+- With a saving of 1% or more, the MRP struck through in muted text and "20% off" in `--color-success` follow the price on one line (section 7.3). No badge on the picture and no "Save ₹…" line on cards. Without an MRP the card shows the price alone.
+- The status line: "Out of stock", "Made to order, 21 days", or "In stock". "In stock" is left out when "N% off" is shown, so a card never has two grey lines. Out of stock and made to order always show.
 - Long names are cut to three lines on screen but read in full by screen readers.
 - The whole card is clickable, through the name link. The picture zooms slowly on hover.
 - `.card-grid` has 2 columns on phones and 4 from 901 px.
+- **Shop listing additions** (all optional; the home page passes none of them): `detail`, a muted 15 px line under the name such as "Fabric · 3 seater"; `tag`, a small navy-outlined tag under the price, only "Made to order" (no day count, which would be a delivery promise); `image2`, a second picture in the same box, shown over the first when a mouse is over the card from 1100 px (`@media (hover: hover)`), so nothing moves.
 - `heading=2` when the cards sit directly under the page's `h1`. Otherwise the name is an `h3`.
 
 ### 7.6 Picture tiles and category panels (`category_panels.html`)
@@ -312,7 +314,9 @@ Each component is a partial in `templates/components/`. The comment at the top o
 
 - It shows nothing when there is only one page.
 - Links keep the other query parameters, such as filters and sort.
-- Phones show Previous, "Page 7 of 20" and Next. Wider screens show the page numbers, with "…" for gaps.
+- Phones (below 640 px) show Previous, "Page 7 of 20" and Next, with no number list. Wider screens show Previous, the page numbers and Next.
+- With many pages: the first, the last and one each side of the current page, with "…" between (1 … 4 5 6 … 9). "…" never stands for a single page: page 4 of 9 shows 1 2 3 4 5 … 9.
+- Page numbers are 44 px squares with a 1 px line border and square corners; the current page is navy with white text and `aria-current="page"`. Previous and Next are 44 px high, and at the ends they show disabled (`aria-disabled="true"`, muted, no link). The links carry `rel="prev"` and `rel="next"`.
 
 ### 7.10 Messages (`messages.html`)
 
@@ -392,7 +396,7 @@ From the approved motion design (19 December 2026): the same effects, timings an
 
 - Only `transform`, `opacity` and `clip-path` animate. No animation library. **The one exception** is the header logo's width (0.25 s) when the fixed header changes size, as in the design: the header is fixed, so nothing on the page moves.
 - Nothing moves when the visitor has asked for reduced motion, and every motion rule sits inside `@media screen and (prefers-reduced-motion: no-preference)`.
-- Content is never hidden unless the motion script has started. The hidden starting states apply only under `.motion`, which `home.js` adds to `<html>` once it has marked what moves, and removes again if anything fails. Without JavaScript, everything shows and nothing holds. The banner text's rise needs only `.js`: it is a CSS animation, which always ends.
+- Content is never hidden unless the motion script has started. The hidden starting states apply only under `.motion`, which `motion.js` adds to `<html>` once the page's script has marked what moves, and removes again if anything fails. Without JavaScript, everything shows and nothing holds. The banner text's rise needs only `.js`: it is a CSS animation, which always ends.
 - **The banner slider is the one part that moves on its own** (every 6.5 seconds, section 8). It never does with reduced motion, and it has a pause button.
 - Each reveal plays once.
 - Screen readers never hear changing numbers: the moving estimate is `aria-hidden`, and a still copy with the final numbers is read once instead.
@@ -409,7 +413,7 @@ From the approved motion design (19 December 2026): the same effects, timings an
 | Offer | Home only | The picture opens, then the amber panel slides out from behind it: right on desktop, down on phones (1 s). |
 | 3D section | Home only | Four stages: the empty room with its measurements, then the sofa, then the chair and table, then everything. The steps light up and an amber line runs under each; the estimate rows join and the total counts to each stage's total with GST (₹49,560, ₹68,440, ₹93,810). On screens at least 901 px wide and 680 px high the section holds in place (320% of the screen height) while this plays; phones and short screens never hold, and the room changes as it scrolls past. Without JavaScript only the furnished room loads; the other three load just before the section is reached. |
 
-Reveals start when 15% of a part is on screen (6% above the bottom edge), and only if it is really on screen at that moment: the held 3D section makes the page taller above Interiors. **Later pages use only the picture door and the card set-down.** When the first one does, move those two from `home.js` and `home.css` into a shared file, and keep the safety rules. The showroom section keeps its own card motion wherever it is used. The held section and the other effects are for the home page only.
+Reveals start when 15% of a part is on screen (6% above the bottom edge), and only if it is really on screen at that moment: the held 3D section makes the page taller above Interiors. **Later pages use only the picture door and the card set-down.** Those two live in shared files: `static/js/motion.js` (`window.QNCMotion`: `mark`, `start`, `fail`, and `ok`, false with reduced motion or no IntersectionObserver) and `static/css/motion.css`. A page loads both, marks its parts, then calls `start()`; the home page (`home.js`) and the shop listing (`shop.js`) do. The safety rules above hold for them. The showroom section keeps its own card motion wherever it is used. The held section and the other effects are for the home page only.
 
 ### 8.3 Visit our showroom (`templates/home/showroom.html`)
 
@@ -435,6 +439,32 @@ The slider idea comes from the testimonials on the client's Karyasthar Property 
 - **Without JavaScript** the cards scroll sideways with scroll snapping, and the progress line, count and buttons stay hidden. `reviews.js` loads only when there are two or more reviews.
 - **Data and the sample rule.** Real reviews (the S2 Testimonial model, DATA_MODEL section 9: published only, added by staff with the customer's permission) come first. The six sample reviews in `core/home_sample.py` follow only while `SHOW_SAMPLE_CONTENT` is True: True in dev and staging, False in production, and production refuses to start if it is True. Every sample card carries the Sample tag. With no reviews to show, the whole section is hidden.
 - **Motion** (section 8.2): the cards are set down one after another (0.09 s apart) when the slider comes into view.
+
+### 8.5 Shop listing (`templates/catalog/listing.html`, `static/css/shop.css`, `static/js/shop.js`)
+
+PRD page 6: `/shop/`, `/shop/<category>/` and `/shop/<category>/<sub-category>/`, one template. The old `/steel-furniture/`, `/wooden-furniture/` and `/sofas/` redirect (301) to `/shop/steel/`, `/shop/wooden/` and `/shop/sofas/`. Sub-category slugs never repeat the category (`/shop/sofas/3-seater/`); "Sofa cum beds" keeps `sofa-cum-beds`. Until S2 the products come from `catalog/sample.py` (91 sample products: the first 47 with the earlier sample pictures, two each; set 2 with the pictures in `static/images/sample/products/` (720 × 720 with 400 and 600 px copies), one each, from `design/QNC-sample-products/products.json` plus more versions of the same pictures. Sofas 27, steel 25, wooden 26, kids 5, accessories 8. About half have a sample MRP, shown only while `SHOW_SAMPLE_CONTENT` is True), filtered, sorted and paged in Python by `list_products()`, which S2 swaps for a queryset.
+
+- **Top.** Breadcrumb (Home / category / sub-category; `/shop/` is Home / Shop all), the `h1` (the category or sub-category name; Kids is "Kids furniture", "Kids" in the menu) and one muted line. There is no row of sub-category chips: product types are chosen in the filters.
+- **One line over the columns** (from 1100 px): "Browse by" (`h2`, 18 px, bold) over the filter column; over the grid, "N products" at the left and the sort at the right. "N products" shows once on every page at every width: up to 1099 px it is at the left of the sticky bar.
+- **Filters ("Browse by").** Three groups, in this order: Price, Product type, Discount. One GET form, sent to the category URL. A quiet column: no box, border or background, the groups split by thin lines.
+  - **Groups** are split by 1 px lines (`--color-line`), 20 px above and below. The heading row is one button (`aria-expanded`, `aria-controls`): the name in 15 px bold, a thin minus at the right when open and a plus when closed. All open at first; `shop.js` keeps closed ones in `sessionStorage` for the visit. A small underlined "Clear" sits left of the sign only when the group has a choice; it is a link to the page without that group (in the phone panel it clears the group instead). A group with more than six options shows six and "Show all (N)" ("Show fewer" when open); it starts open when a chosen option is past the sixth.
+  - **Counts** in a group ignore that group's own choice: Product type counts follow only the price and discount, Discount counts follow only the price and the product types. So after ticking "Lockers" the other types still show how many products they would add. "Show N products" in the phone panel follows every group.
+  - **Price** (first): a slider only. Steps come from `PRICE_LADDER` (0, 1,000, 2,000, 5,000, 10,000, 15,000, 20,000, 25,000, 30,000, 40,000, 50,000, 75,000, 1,00,000, 1,50,000, 2,00,000, 3,00,000, 5,00,000): each listing uses the run from the highest step at or below its cheapest product to the lowest at or above its dearest, among the chosen product types (sample data: sofas ₹5,000–₹1,00,000, steel ₹5,000–₹25,000, wooden ₹2,000–₹1,50,000 (the ₹3,999 side table), kids ₹5,000–₹40,000, accessories ₹0–₹5,000). The slider is the tested reference in `design/QNC-price-slider/`: `static/js/price-slider.js` (loaded before `shop.js`) and its CSS in `shop.css` with our tokens. Two native range inputs ("Lowest price", "Highest price", by `aria-label`) lie on one track and move through step numbers (0 to n−1, set by the server from the URL); `data-steps` holds the rupees of each step. The inputs ignore the pointer and only their handles take it, so both can be dragged on one line, by mouse, touch or keyboard. A 2 px line (`--color-line`) inset 22 px from each side, half the 44 px touch area, so its ends meet the handle centres; the part between the handles is navy (4 px). The handles are 18 px circles with a 2 px ink ring, drawn inside the 44 px thumb, with a navy ring on keyboard focus. `touch-action: none` on the track, so dragging never scrolls the page or the panel. Under the line, the chosen amounts in rupees, the low one at the left and the high one at the right, updating while dragging (`aria-valuetext` says the same). The handles may meet on one step but never cross; the low one is lifted when it is in the upper half or nearer the mouse, so they can always be pulled apart. The slider's box is a block at the full width of the group (`.filters__price`), on desktop and in the phone panel: it must never be a flex item sized to its content, which is how the first slider ended up with no width (its box had the card's `.price` class, a flex line). The range inputs send nothing: `shop.js` writes the slider's value into a hidden `price` field. On "qnc:price-change" (a handle let go) the filters apply from 1100 px; in the phone panel "qnc:price-input" and "qnc:price-change" only update "Show N products". A group's Clear calls the slider's reset. Without JavaScript the slider is hidden. In the URL: `price=<min>-<max>`, both ends included, either open (`price=20000-`, `price=-50000`). An end left at the outer step is open. Any whole number works: an amount that is not on a step (`price=12000-`) is used exactly. Its handle sits at the nearest step, and the server puts the amount in `data-exact-lo` or `data-exact-hi`, so the label shows it ("₹12,000") and the URL keeps it until that handle is moved. Values that are not two whole numbers around a hyphen, both ends open, or a low end above the high end are ignored. The chip says "₹20,000 to ₹50,000", "From ₹20,000" or "Up to ₹50,000".
+  - **Product type:** square 18 px boxes (1 px ink line; ticked, navy with a white tick), rows 36 px, the whole row clickable, the name in 14 px and the count in muted text: "Lockers (2)". On a category or sub-category page the options are the category's sub-categories; on `/shop/` the categories. One type ticked goes to its clean URL (`/shop/steel/lockers/`, or `/shop/sofas/` from `/shop/`), keeping the price, discount and sort and dropping the page number (302 from the form). That page shows its box ticked and is indexable. Two or more stay on the category URL with `type=<slug>` repeated (`/shop/steel/?type=lockers&type=cots`): noindex, canonical to the category page. On `/shop/steel/lockers/`, ticking a second type gives `/shop/steel/?type=lockers&type=<new>`; unticking the last goes back to the category page. A `type` parameter on a sub-category URL, and unknown types, are ignored. The breadcrumb and `h1` follow the clean URL.
+  - **Discount:** round 18 px radio buttons (choose one; chosen, a navy dot): "10% and above" to "40% and above", each with a count; only options with at least one product show, and the group is hidden when nothing on the page has a discount of 10% or more. URL: `discount=10`, `20`, `30` or `40`; anything else is ignored. The chip says "20% off and above". Discount = floor((MRP − price) / MRP × 100), only when the MRP is above the price.
+  - Old parameters (`material`, `colour`, `size`, `availability`) are ignored, and a page with only those stays indexable.
+  - **From 1100 px:** a 260 px column at the left, sticky under the header. When it is taller than the screen it scrolls on its own with a thin scrollbar (`scrollbar-width: thin`, a 6 px thumb), shown only when needed. With JavaScript a tick applies at once, and a handle when it is let go.
+  - **Up to 1099 px:** the bar under the header (it sticks while the products scroll) has the count, "Filter (N)" and "Sort". "Filter" opens the same three groups as a full-height panel (`role="dialog"`, `aria-modal`): a header with "Browse by" and a 44 px close button, the groups scrolling between it and a fixed footer with "Clear all" and "Show N products" (navy, the rest of the width). Focus stays in it, Escape closes it and returns focus, and the page behind does not scroll. Choices only update "Show N products" (from the products' values in `#shop-filter-data`, read out politely); tapping it applies them, and the server picks the URL by the rules above. Below 400 px the Filter icon goes and the count is 15 px, so the bar fits on one line at 320 px; if it ever does not, the buttons wrap under the count.
+  - **Without JavaScript:** the same form above the products, every group open with no plus or minus. The price is two drop-downs inside `<noscript>` (they send `price_min` and `price_max`; the view redirects with a 302 to `price=<min>-<max>`), with "Clear all" and "Apply filters" under the groups.
+- **Chosen filters** show above the products as chips with a cross: removing one keeps the others and the sort, and goes back to page 1. "Clear all" keeps the sort.
+- **Sort:** Featured, Price low to high, Price high to low, Newest. With JavaScript: "Sort: Featured" as bold text with a chevron (`aria-expanded`), opening a list of four links that keep the filters; the current one is bold with a tick (`aria-current`). From 1100 px a small list under it; up to 1099 px the button says "Sort" and the list is a small panel from the bottom with 48 px rows. Escape, the close button or a click outside closes it. Without JavaScript: a select with a Sort button. The filter form keeps the sort.
+- **Grid.** The product card (section 7.5) with `detail`, `tag`, `image2` and, for a discount, `mrp` (the struck MRP and "N% off"). 2 columns on phones, 3 from 700 px, and 3 beside the filter column from 1100 px at every width (no fourth column). Pictures are square with width and height, so nothing shifts while loading. Cards link to `#` until the product page exists. 21 a page (3 columns × 7 rows). Under the grid, when there is more than one page, "Showing 22–42 of 92 products" in muted text, then the pagination (section 7.9); filters and sort stay in its links. A page number past the last shows the last page. Page 2 onwards is indexable with its own canonical (`?page=2`) unless filters or a sort are chosen.
+- **Empty state.** "No products match these filters", "Clear filters", and links to the other categories.
+- **Under the grid:** the Plan in 3D band (`includes/planner_band.html`, navy, words and links from `core/planner_cta.py`: "Opening soon" and a Contact button while the planner is off), then "Not sure what fits?" (`includes/help.html`, shared with the home page).
+- **SEO.** A title and meta description per category and sub-category. The canonical URL leaves out filters and sort; `?page=N` alone keeps a self canonical with the page. Any filter or sort adds `noindex, follow`. Breadcrumb JSON-LD.
+- **No invented claims:** no ratings, reviews, bestseller or "New" tags, EMI text or delivery promises. Sample MRPs (and so discounts) show only while `SHOW_SAMPLE_CONTENT` is True, never in production; a real MRP must be a price really charged before (DATA_MODEL.md).
+- **Motion** (section 8.2): the cards are set down, 0.09 s apart.
+- **GitHub Pages preview:** numbered pages are built as `page/N/`; filters and sort need the server, so a note above the filters says "Filters work on the full site." It never shows on Django.
 
 ## 9. Content rules
 
