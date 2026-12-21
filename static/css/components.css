@@ -301,6 +301,19 @@ a:hover .zoom .pic,
   .category-panels > li:first-child .tile { height: 100%; aspect-ratio: auto; }
 }
 
+/* Small phones, below 400 px: smaller labels on one line, so the white tab covers at most a
+   quarter of the picture. Measured with Archivo (weight 600, width 108%): "Wooden furniture"
+   is the longest, and from 340 px it fits the small tile at 14 px. Below 340 px it needs
+   13 px (133 px wide in a 140 px tile at 320 px), the one size step lowered there. */
+@media (max-width: 24.99em) { /* below 400 px */
+  .category-panels .tile__tag { max-width: 100%; padding: 6px 10px; font-size: clamp(14px, 3.9vw, 16px); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .category-panels > li:first-child .tile__tag { font-size: clamp(16px, 4.5vw, 18px); }
+  .category-panels .tile:hover .tile__tag { text-underline-offset: 3px; }
+}
+@media (max-width: 21.24em) { /* below 340 px */
+  .category-panels > li:not(:first-child) .tile__tag { font-size: 13px; }
+}
+
 /* ---------- Section heading ---------- */
 
 .section-heading {

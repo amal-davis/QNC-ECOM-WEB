@@ -144,7 +144,7 @@ Use one `h1` per page, then `h2` for sections. Do not skip heading levels for si
 
 ### Drawer (`templates/includes/drawer_body.html`; up to 1099 px)
 
-- **Tiles:** four in one row (`repeat(4, minmax(0, 1fr))`, 8 px apart), all the same size: a 22 px icon centred at the top and a short label under it, 6 px apart, padding 12 px 4 px, at least 72 px high, on the panel colour with square corners. Labels stay on one line (13 px, weight 560, line height 1.2, `white-space: nowrap`; the one place smaller than 14 px). Screen readers hear the full name, which contains the visible word:
+- **Tiles:** four in one row (`repeat(4, minmax(0, 1fr))`, 8 px apart), all the same size: a 22 px icon centred at the top and a short label under it, 6 px apart, padding 12 px 4 px, at least 72 px high, on the panel colour with square corners. Labels stay on one line (13 px, weight 560, line height 1.2, `white-space: nowrap`; one of the two places smaller than 14 px, with the category panel labels below 340 px, 7.6). Screen readers hear the full name, which contains the visible word:
   - **Offers**;
   - **3D plan** ("Plan in 3D", `aria-label`; the planner rule);
   - **Showroom** ("Visit Showroom"; to `/#visit`, the home page's showroom section; hidden when SiteSettings has no address, because the section is hidden then);
@@ -281,6 +281,7 @@ Each component is a partial in `templates/components/`. The comment at the top o
 - **Category panels** are five tiles. `panels` is a list of `name`, `url` and `image`. The first is the large one.
   - **Desktop:** the first is tall on the left (1.22 : 1 : 1 columns), with two columns of two beside it, 10 px apart.
   - **Phones:** the first full width on top, then two columns, 8 px apart.
+  - **Small phones, below 400 px:** the labels stay on one line (`white-space: nowrap`, never cut or shortened), weight 600, line height 1.2, padding 6 px 10 px: `clamp(14px, 3.9vw, 16px)`, and `clamp(16px, 4.5vw, 18px)` on the large first tile. Below 340 px the small tiles' labels are 13 px, because "Wooden furniture" (the longest name, measured with Archivo) is 1.7 px too wide for a 140 px tile at 14 px; with the drawer tiles this is the second place smaller than 14 px. The tab stays under a quarter of the picture's height (24% at 320 px), and the hover underline sits 3 px under the text. From 400 px up nothing changes.
 - The picture inside a tile is decorative (`alt=""`), because the tab names the link.
 
 ### 7.7 Section heading (`section_heading.html`)
