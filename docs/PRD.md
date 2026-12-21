@@ -121,9 +121,9 @@ Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is 
 | Kitchen | `/planner/?room=kitchen` |
 | Living | `/planner/?room=living` |
 | Bedroom | `/planner/?room=bedroom` |
-| Dining | `/planner/` with no room, because the planner has no dining room type **[D9]** |
+| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** |
 
-The `?room=` parameter is not in the contract yet. See `DATA_MODEL.md` section 12.
+The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` and `dining`; the planner ignores unknown values. Akhil agreed to them on 21 December 2026.
 
 ---
 
@@ -287,7 +287,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | D6 | Courier API? | Client | No. Manual tracking details | Week 5 |
 | D7 | WhatsApp order messages? | Client | No. Chat button only | Week 5 |
 | D8 | GST rates and HSN or SAC codes for every product and interior item | Client's CA | None. Placeholder rates are for staging only | Week 4 |
-| D9 | What should the Dining page link to? | Client and Akhil | The planner's start page | Week 2 |
+| D9 | What should the Dining page link to? | Client and Akhil | `/planner/?room=dining`. Akhil confirmed on 21 December 2026 that the planner supports it (free placement, as for living) | Week 2 |
 | D10 | How long are CVs kept? | Client | 180 days | Week 4 |
 | D11 | Refund and cancellation terms | Client | None. Razorpay needs a published policy | Week 6 |
 | D12 | Who issues credit notes for refunds after invoicing? | Client's CA | The client's accountant, outside the website | Week 5 |
