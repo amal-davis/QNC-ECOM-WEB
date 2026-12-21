@@ -1,8 +1,0 @@
-{% comment %}
-  A plain panel-coloured box until real photos arrive (docs/DESIGN.md, "Image placeholder").
-
-  label       Short text, such as "Product photo". Required.
-  shape       "square", "wide" (16:9), "fill" (fills its parent) or blank for 4:3.
-  decorative  True inside a link whose text already names the thing (category panels), so
-              screen readers do not read the label as part of the link.
-{% endcomment %}{% if decorative %}<div class="ph{% if shape %} ph--{{ shape }}{% endif %}" aria-hidden="true">{{ label }}</div>{% else %}<div class="ph{% if shape %} ph--{{ shape }}{% endif %}" role="img" aria-label="{{ label }}"><span aria-hidden="true">{{ label }}</span></div>{% endif %}

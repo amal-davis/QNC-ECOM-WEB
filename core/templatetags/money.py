@@ -3,12 +3,13 @@
     {% load money %}
     {{ product.price|inr }}          124999 -> ₹1,24,999, 1499.50 -> ₹1,499.50
     {{ mrp|saving:price|inr }}       the amount saved, or "" if there is no saving
+    {{ mrp|percent_off:price }}      whole percent off, rounded down: 15 for 39999 -> 33999
 
 Display only: these filters never calculate a price or tax (PRD section 3, rules 2 and 3).
 Floats are rejected, as in core.tax, because they cannot hold paise exactly.
 """
 
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django import template
 
@@ -76,3 +77,14 @@ def saving(mrp, price) -> Decimal | str:
     if mrp is None or price is None or mrp <= price:
         return ""
     return mrp - price
+
+
+@register.filter
+def percent_off(mrp, price) -> int | str:
+    """The saving as a whole percent of the MRP, rounded down so it never overstates the
+    discount. "" when there is no saving, or when it is under 1%."""
+    amount = saving(mrp, price)
+    if amount == "":
+        return ""
+    percent = int((amount * 100 / to_decimal(mrp)).to_integral_value(rounding=ROUND_DOWN))
+    return percent or ""

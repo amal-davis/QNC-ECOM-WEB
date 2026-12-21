@@ -1,0 +1,39 @@
+{% comment %}
+  "Visit our showroom" (docs/DESIGN.md, "Visit our showroom"), from the approved showroom
+  section design. On the home page between "Interiors, room by room" and "Not sure what
+  fits?"; the Contact page will reuse it.
+
+  s            The SiteSettings row: address, opening hours and phone. Its address_lines,
+               phone_url and directions_url properties (core/models.py) build the text and
+               links. With no address at all, the whole section is hidden.
+  image        The picture dict (core.home_sample.showroom_image until the client sends a photo
+               of the real showroom). Its alt text stays empty: the heading says what it is.
+  section_id   The section's id prefix (default "showroom"). /ui/ shows two copies. Without
+               it the section also gets id="visit", the drawer's "Visit showroom" target.
+
+  Blank lines are hidden, and so is each button without its detail: "Get directions" needs
+  the address, "Call the showroom" the phone. No map here: the map is on the Contact page.
+  The picture is a mouse-only shortcut to the directions, hidden from keyboards and screen
+  readers, because the "Get directions" button does the same.
+  Motion (static/js/home.js): the picture opens like a door and the card fades in and rises
+  0.25 s later. Without JavaScript or with reduced motion, everything simply shows.
+{% endcomment %}{% with sid=section_id|default:"showroom" lines=s.address_lines %}{% if lines %}
+<section class="container section showroom-wrap"{% if not section_id %} id="visit"{% endif %} aria-labelledby="{{ sid }}-title">
+  <div class="showroom">
+    <a class="showroom__media" href="{{ s.directions_url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 69vw, 985px" decorative=True label="Showroom photo" %}</a>
+    <div class="showroom__card surface-navy">
+      <h2 id="{{ sid }}-title">Visit our showroom</h2>
+      <p class="showroom__lead">Sit on the sofas, open the almirahs and see the finishes before you order.</p>
+      <dl class="showroom__facts">
+        <div><dt>{% include "includes/icon.html" with name="pin" %}Address</dt><dd>{% for line in lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>
+        {% if s.opening_hours %}<div><dt>{% include "includes/icon.html" with name="clock" %}Opening hours</dt><dd>{{ s.opening_hours }}</dd></div>{% endif %}
+        {% if s.phone_url %}<div><dt>{% include "includes/icon.html" with name="phone" %}Phone</dt><dd>{{ s.phone }}</dd></div>{% endif %}
+      </dl>
+      <div class="showroom__actions">
+        <a class="btn btn--primary" href="{{ s.directions_url }}" target="_blank" rel="noopener">Get directions<span class="visually-hidden"> (opens Google Maps in a new tab)</span></a>
+        {% if s.phone_url %}<a class="btn btn--secondary" href="{{ s.phone_url }}">Call the showroom</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}{% endwith %}

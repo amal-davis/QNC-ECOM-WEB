@@ -37,12 +37,15 @@ class PreviewForm(forms.Form):
 
 
 def sample_cards():
+    from core.home_sample import picture
+
     return [
         {
-            "name": "Two-door steel wardrobe",
-            "price": Decimal("18499"),
-            "mrp": Decimal("22999"),
+            "name": "Two door steel almirah with locker",
+            "price": Decimal("15299"),
+            "mrp": Decimal("17999"),
             "status": "in_stock",
+            "image": picture("p_almirah.jpg"),
         },
         {
             "name": LONG_NAME,
@@ -50,26 +53,47 @@ def sample_cards():
             "mrp": Decimal("149999"),
             "status": "made_to_order",
             "lead_days": 21,
+            "image": picture("p_shelf.jpg"),
         },
-        {"name": "Teak dining chair", "price": Decimal("1499.50"), "status": "out_of_stock"},
         {
-            "name": "Single-seat sofa",
+            "name": "Teak dining chair",
+            "price": Decimal("1499.50"),
+            "status": "out_of_stock",
+            "image": None,
+        },
+        {
+            "name": "Single seat sofa",
             "price": Decimal("12500"),
             "mrp": Decimal("12500"),
             "status": "made_to_order",
             "lead_days": 1,
+            "image": picture("p_chair.jpg"),
         },
     ]
 
 
 def sample_panels():
+    from core.home_sample import picture
+
     shop = "catalog:category"
     return [
-        {"name": "Steel furniture", "url": reverse(shop, args=["steel"])},
-        {"name": "Wooden furniture", "url": reverse(shop, args=["wooden"])},
-        {"name": "Sofas", "url": reverse(shop, args=["sofas"])},
-        {"name": "Kids furniture", "url": reverse(shop, args=["kids"])},
-        {"name": "Accessories", "url": reverse(shop, args=["accessories"])},
+        {"name": "Sofas", "url": reverse(shop, args=["sofas"]), "image": picture("c_sofas.jpg")},
+        {
+            "name": "Steel furniture",
+            "url": reverse(shop, args=["steel"]),
+            "image": picture("c_steel.jpg"),
+        },
+        {
+            "name": "Wooden furniture",
+            "url": reverse(shop, args=["wooden"]),
+            "image": picture("c_wooden.jpg"),
+        },
+        {"name": "Kids", "url": reverse(shop, args=["kids"]), "image": None},
+        {
+            "name": "Accessories",
+            "url": reverse(shop, args=["accessories"]),
+            "image": picture("c_acc.jpg"),
+        },
     ]
 
 
@@ -84,12 +108,64 @@ def sample_site_settings():
         district="Sample district",
         pincode="100001",
         phone="+910000000000",
+        opening_hours="Sample days and hours",
         whatsapp_number="+910000000000",
         email="hello@example.com",
         facebook_url="https://example.com/facebook",
         instagram_url="https://example.com/instagram",
         youtube_url="https://example.com/youtube",
+        gstin="32AAAAA0000A1ZB",
     )
+
+
+def _planner_sample():
+    from core.home_sample import get_home_content
+
+    return get_home_content()["planner"]
+
+
+def _showroom_image():
+    from core.home_sample import showroom_image
+
+    return showroom_image()
+
+
+def _picture(name, alt=""):
+    from core.home_sample import picture
+
+    return picture(name, alt)
+
+
+def planner_states():
+    """Both states of core.planner_cta. The "on" links point inside /ui/, so no page links to
+    /planner/ while the planner is off."""
+    from core.planner_cta import planner_cta
+
+    on = planner_cta(True)
+    on = {**on, "nav_url": "#ui-plan-on", "button_url": "#ui-plan-on"}
+    return on, planner_cta(False)
+
+
+def almost_empty_settings():
+    """An unsaved row with only a phone number: one contact line, the rest hidden."""
+    return SiteSettings(phone="+910000000000")
+
+
+def address_only_settings():
+    """An unsaved row with an address and nothing else: no hours, no phone."""
+    return SiteSettings(business_name="Sample business", city="Sample city", pincode="100001")
+
+
+def _banner_slides():
+    from core.home_sample import get_home_content
+
+    return get_home_content()["slides"]
+
+
+def _sample_reviews():
+    from core.home_sample import sample_testimonials
+
+    return sample_testimonials()
 
 
 def preview_context(request):
@@ -124,10 +200,22 @@ def preview_context(request):
         "signed_in_user": SimpleNamespace(is_authenticated=True),
         "signed_out_user": SimpleNamespace(is_authenticated=False),
         "filled_settings": sample_site_settings(),
+        "planner_on": planner_states()[0],
+        "planner_off": planner_states()[1],
+        "planner_sample": _planner_sample(),
+        "banner_slides": _banner_slides(),
+        "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
+        "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
+        "address_only_settings": address_only_settings(),
+        "almost_empty_settings": almost_empty_settings(),
+        "showroom_image": _showroom_image(),
+        "sample_reviews": _sample_reviews(),
         "colours": [
             ("navy", "#223A52"),
+            ("deep", "#1A2E42"),
             ("amber", "#FFAF22"),
+            ("amber-hover", "#FFC04D"),
             ("ink", "#16283A"),
             ("muted", "#5B6875"),
             ("panel", "#EEF1F4"),
@@ -135,5 +223,9 @@ def preview_context(request):
             ("white", "#FFFFFF"),
             ("success", "#1E7A46"),
             ("error", "#B3261E"),
+            ("navy-link", "#DBE3EA"),
+            ("navy-small", "#C3CED8"),
+            ("navy-rule", "#3C5269"),
+            ("navy-line", "#48607A"),
         ],
     }

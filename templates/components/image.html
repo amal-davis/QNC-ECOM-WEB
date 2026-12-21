@@ -1,0 +1,16 @@
+{% comment %}
+  One picture (docs/DESIGN.md, "Image"). It fills its box: the box sets the shape and the
+  picture is cropped to fit (object-fit: cover).
+
+  image     A dict from the page's data: url, srcset, width, height, alt, and optionally
+            phone (another dict like it, for a different picture on small screens; its media
+            sets which screens, default "(max-width: 56.25em)"). Blank shows a
+            panel-coloured box with the label instead.
+  sizes     How wide the picture is shown, for srcset, such as "(max-width: 900px) 50vw, 25vw".
+  priority  True for the first large picture on a page: it loads first. All others load
+            lazily.
+  decorative  True inside a link whose text already names the thing (tiles, product cards):
+            the alt is left empty so it is not read twice.
+  label     Text for the empty box, such as "Product photo".
+  class     Extra classes for the <img>.
+{% endcomment %}{% if image %}{% if image.phone %}<picture><source media="{{ image.phone.media|default:'(max-width: 56.25em)' }}" srcset="{{ image.phone.srcset }}" sizes="100vw" width="{{ image.phone.width }}" height="{{ image.phone.height }}">{% endif %}<img class="pic{% if class %} {{ class }}{% endif %}" src="{{ image.url }}" srcset="{{ image.srcset }}" sizes="{{ sizes|default:'100vw' }}" width="{{ image.width }}" height="{{ image.height }}" alt="{% if not decorative %}{{ image.alt }}{% endif %}"{% if priority %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">{% if image.phone %}</picture>{% endif %}{% else %}<div class="pic-empty"{% if decorative %} aria-hidden="true"{% else %} role="img" aria-label="{{ label|default:'Photo' }}"{% endif %}><span aria-hidden="true">{{ label|default:"Photo" }}</span></div>{% endif %}

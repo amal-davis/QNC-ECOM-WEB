@@ -14,7 +14,10 @@ HEALTH_TIMEOUT_SECONDS = 1
 
 
 def home(request):
-    return render(request, "core/home.html")
+    from core import home_sample
+
+    # The 3D section always shows; core.planner_cta decides its label and links.
+    return render(request, "core/home.html", home_sample.get_home_content())
 
 
 def coming_soon(request, title, **kwargs):
@@ -23,6 +26,17 @@ def coming_soon(request, title, **kwargs):
     Each URL passes its page title. Extra URL arguments, such as a category slug, are ignored.
     """
     return render(request, "pages/coming_soon.html", {"page_title": title})
+
+
+def interior_room(request, room):
+    """/home-interior/<room>/ (PRD page 5): kitchen, bedroom, dining and living, from the
+    sample menu until S2. Any other room is a 404."""
+    from core.nav_sample import rooms
+
+    name = rooms().get(room)
+    if name is None:
+        raise Http404
+    return coming_soon(request, title=name)
 
 
 def ui_preview(request):

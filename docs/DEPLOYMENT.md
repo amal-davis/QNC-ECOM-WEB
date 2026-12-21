@@ -402,6 +402,7 @@ BACKUP_S3_BUCKET=store-staging-backups
 
 PLANNER_ENABLED=False
 SELLER_STATE_CODE=32
+SHOW_SAMPLE_CONTENT=True          # staging only; production refuses to start if True
 ```
 
 Remove the `#` comments, and any line you left empty. Don't add `MYSQL_ROOT_PASSWORD` or

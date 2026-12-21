@@ -1,0 +1,54 @@
+{% comment %}
+  Home banner (docs/DESIGN.md, "Banner"), from the approved slider design. Each slide is a
+  picture that fills the slide, with the heading, text and button over it at the top left, on
+  every screen size.
+
+  slides     A list of {title, text, button, url, theme, name, image}. Required. theme is navy,
+             amber or light; name is the short name in the controls; image is the wide
+             picture with the tall one as image.phone (below 600 px).
+  preview    True on /ui/: every heading is an h2 (the page has its own h1).
+
+  The first slide's title is the page's h1, later ones h2. With one slide it is a plain
+  banner: no controls and no dragging. With two or more, static/js/slider.js shows the
+  controls over the picture (numbered lines and the pause, previous and next buttons), changes
+  slides by itself every 6.5 seconds, and opens them like a door when dragged. Without
+  JavaScript only the first slide shows (the others are hidden) and the controls stay hidden.
+  The first picture loads first; slider.js loads the others once the page has loaded.
+{% endcomment %}
+{% with many=slides|length|add:"-1" total=slides|length %}
+<section class="hero" aria-label="Featured"{% if many %} aria-roledescription="carousel" data-slider{% endif %}>
+  <div class="hero__slides" data-slider-track>
+    {% for slide in slides %}
+      <div class="hero__slide hero__slide--{{ slide.theme|default:'navy' }}{% if forloop.first %} is-on is-entering{% endif %}"{% if many %} role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ total }}" data-slide{% endif %}>
+        <div class="hero__copy container">
+          <div class="hero__words">
+            {% if forloop.first and not preview %}<h1 class="hero__title">{{ slide.title }}</h1>{% else %}<h2 class="hero__title">{{ slide.title }}</h2>{% endif %}
+            <p class="hero__text">{{ slide.text }}</p>
+            {% if slide.theme == "amber" or slide.theme == "light" %}{% include "components/button.html" with label=slide.button href=slide.url variant="dark" %}{% else %}{% include "components/button.html" with label=slide.button href=slide.url %}{% endif %}
+          </div>
+        </div>
+        <div class="hero__media">
+          {% include "components/image.html" with image=slide.image sizes="(max-width: 70em) 1175px, 105vw" priority=forloop.first label="Banner photo" %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if many %}
+    <div class="hero__controls" data-slider-controls hidden>
+      <div class="hero__controls-inner container">
+        <ol class="hero__marks">
+          {% for slide in slides %}
+            <li class="hero__mark{% if forloop.first %} is-now{% endif %}"><button type="button" aria-label="Slide {{ forloop.counter }}: {{ slide.name }}" data-slider-goto="{{ forloop.counter0 }}"><b>{{ forloop.counter|stringformat:"02d" }}</b><span>{{ slide.name }}</span><i></i></button></li>
+          {% endfor %}
+        </ol>
+        <div class="hero__buttons">
+          <button class="hero__round hero__pause" type="button" aria-label="Pause slides" data-slider-pause><svg class="hero__icon hero__icon--pause" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg><svg class="hero__icon hero__icon--play" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z"/></svg></button>
+          <button class="hero__round" type="button" aria-label="Previous slide" data-slider-prev><svg class="hero__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
+          <button class="hero__round" type="button" aria-label="Next slide" data-slider-next><svg class="hero__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-slider-say></p>
+  {% endif %}
+</section>
+{% endwith %}

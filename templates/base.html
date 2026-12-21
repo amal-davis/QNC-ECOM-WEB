@@ -19,7 +19,7 @@
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to main content</a>
-  {% block header %}{% include "includes/header.html" with header_id="site" %}{% endblock %}
+  {% block header %}{% include "includes/header.html" with header_id="site" fixed=True %}{% endblock %}
   <main id="main" tabindex="-1">
     {% block messages %}{% if messages %}<div class="container page-messages">{% include "components/messages.html" %}</div>{% endif %}{% endblock %}
     {% block content %}{% endblock %}

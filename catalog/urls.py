@@ -19,7 +19,10 @@ urlpatterns = [
     # category slugs (DATA_MODEL.md section 4).
     path("shop/", coming_soon, {"title": "Shop all"}, name="shop"),
     path("shop/search/", coming_soon, {"title": "Search results"}, name="search"),
+    path("shop/p/<slug:slug>/", coming_soon, {"title": "Product"}, name="product"),
     path("shop/<slug:slug>/", views.category, name="category"),
-    # Offers (page 9).
+    path("shop/<slug:slug>/<slug:sub>/", views.subcategory, name="subcategory"),
+    # Offers (pages 9 and 10).
     path("offers/", coming_soon, {"title": "Offers"}, name="offers"),
+    path("offers/<slug:slug>/", coming_soon, {"title": "Offer"}, name="offer"),
 ]

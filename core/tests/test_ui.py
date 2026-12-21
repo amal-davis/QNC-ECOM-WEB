@@ -108,7 +108,7 @@ def test_shop_categories(client, slug):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", ["/shop/chairs/", "/shop/p/", "/shop/p/some-product/"])
+@pytest.mark.parametrize("path", ["/shop/chairs/", "/shop/p/", "/offers/a/b/"])
 def test_other_shop_slugs_are_404(client, path):
     assert client.get(path).status_code == 404
 
@@ -142,20 +142,30 @@ def test_every_internal_link_works(client, path):
 @pytest.mark.django_db
 def test_header_links(client):
     html = client.get("/").content.decode()
+    nav = html[
+        html.index('<nav class="site-nav"') : html.index(
+            "</nav>", html.index('<nav class="site-nav"')
+        )
+    ]
     for label in [
         "Steel furniture",
         "Wooden furniture",
         "Sofas",
+        "Kids",
+        "Accessories",
         "Home interior",
-        "Shop all",
         "Offers",
-        "Log in",
-        "Cart",
     ]:
-        assert f">{label}<" in html or f"{label}</span>" in html, label
+        assert f'<span class="nav-full">{label}</span>' in nav, label
+    # "Shop all" left the top row; it is inside the panels and on the home page.
+    assert '<span class="nav-full">Shop all' not in nav
+    for label in ["Log in", "Cart"]:
+        assert f"{label}</span>" in html, label
     assert 'action="/shop/search/"' in html
     assert 'name="q"' in html
-    assert "My account" not in html
+    # Signed out, the drawer's "My account" tile goes to the Log in page.
+    assert '<a href="/accounts/login/"><svg' in html
+    assert 'href="/account/"' not in html
 
 
 @pytest.mark.django_db
@@ -171,24 +181,89 @@ def test_header_shows_my_account_when_signed_in(client, django_user_model):
 @pytest.mark.django_db
 def test_current_page_is_marked_in_the_menu(client):
     html = client.get("/sofas/").content.decode()
-    assert '<a href="/sofas/" aria-current="page">Sofas</a>' in html
+    assert (
+        '<a class="site-nav__link" href="/sofas/" aria-current="page"><span class="nav-full">'
+        "Sofas</span>"
+    ) in html
+
+
+PAGES_TO_SCAN = [
+    "/",
+    *LINKED_PAGES.values(),
+    "/shop/sofas/",
+    "/shop/p/three-seater-fabric-sofa-grey/",
+    "/offers/steel-almirahs/",
+    "/no-such-page/",
+]
 
 
 @pytest.mark.django_db
-def test_3d_link_hidden_when_planner_disabled(client, settings):
+@pytest.mark.parametrize("path", ["/", "/about/", "/no-such-page/"])
+def test_3d_link_with_the_planner_off_goes_to_the_home_section(client, settings, path):
     settings.PLANNER_ENABLED = False
-    html = client.get("/").content.decode()
-    assert "Design your space in 3D" not in html
+    html = client.get(path).content.decode()
+    header = html[: html.index("</header>")]
+    # The menu row, the Home interior panel, the drawer tile and the drawer accordion.
+    assert header.count('<a class="planner-link" href="/#design-3d">') == 1
+    assert header.count('href="/#design-3d"') == 4
+    assert '<span class="nav-full">Plan your space in 3D</span>' in header
     assert "/planner/" not in html
 
 
 @pytest.mark.django_db
-def test_3d_link_shown_when_planner_enabled(client, settings):
-    # Only the context processor's flag changes; the planner app itself is not loaded here.
+@pytest.mark.parametrize("path", ["/", "/about/"])
+def test_3d_link_with_the_planner_on_goes_to_the_planner(client, settings, path):
+    # Only the setting changes; the planner app itself is not loaded here.
     settings.PLANNER_ENABLED = True
-    html = client.get("/").content.decode()
-    assert html.count('<a class="planner-link" href="/planner/">') == 2  # Menu row and drawer.
-    assert "Design your space in 3D" in html
+    html = client.get(path).content.decode()
+    header = html[: html.index("</header>")]
+    assert header.count('<a class="planner-link" href="/planner/">') == 1
+    assert header.count('href="/planner/"') == 4
+    assert "#design-3d" not in html.split("<main")[0]
+
+
+@pytest.mark.django_db
+def test_with_the_planner_off_no_page_links_to_the_planner(client, settings):
+    settings.PLANNER_ENABLED = False
+    for path in PAGES_TO_SCAN:
+        hrefs = parse(client.get(path).content.decode()).hrefs
+        assert not [h for h in hrefs if "/planner" in h], path
+    # And its URLs are still not there.
+    for path in ["/planner/", "/planner/?room=kitchen", "/api/planner/"]:
+        assert client.get(path).status_code == 404, path
+
+
+def test_drawer_closes_before_going_to_a_part_of_the_page(settings):
+    """site.js: a drawer link to the current page's #section closes the drawer first."""
+    from pathlib import Path
+
+    js = Path(settings.BASE_DIR, "static", "js", "site.js").read_text()
+    assert "link.pathname !== window.location.pathname" in js
+    assert "pendingHash = link.hash;" in js
+    assert js.index("closeDrawer(dialog);", js.index("pendingHash = link.hash;")) > 0
+
+
+def test_planner_cta_is_decided_in_one_place(settings):
+    from core.planner_cta import planner_cta
+
+    settings.PLANNER_ENABLED = False
+    assert planner_cta() == {
+        "enabled": False,
+        "nav_url": "/#design-3d",
+        "label": "Opening soon",
+        "button_label": "Plan your room with us",
+        "button_url": "/contact/",
+        "note": "Until the planner opens, send us your room size and we will plan it with you.",
+    }
+    settings.PLANNER_ENABLED = True
+    assert planner_cta() == {
+        "enabled": True,
+        "nav_url": "/planner/",
+        "label": "",
+        "button_label": "Start designing",
+        "button_url": "/planner/",
+        "note": "",
+    }
 
 
 @pytest.mark.django_db
@@ -209,8 +284,20 @@ def test_footer_links_and_blank_details_hidden(client):
     ]:
         assert f'href="{path}"' in footer
     assert "qnc-logo-full" in footer
-    for hidden in ["Get in touch", "tel:", "mailto:", "wa.me", "Facebook", "whatsapp-button"]:
+    # The design's footer wording.
+    for label in ["Kids", "Offers", "About", "Contact", "Shipping", "Refunds", "Privacy", "Terms"]:
+        assert f">{label}</a>" in footer, label
+    for hidden in [
+        'id="footer-contact"',
+        "tel:",
+        "mailto:",
+        "wa.me",
+        "whatsapp-button",
+        'target="_blank"',
+    ]:
         assert hidden not in html
+    # The social icons always show; blank ones are not links (core/tests/test_footer.py).
+    assert "Facebook (link coming soon)" in footer
 
 
 @pytest.mark.django_db
@@ -224,13 +311,16 @@ def test_footer_and_whatsapp_button_show_filled_details(client, django_capture_o
             address_line1="1 Main Road",
             city="Kochi",
             pincode="682001",
+            gstin="32AAAAA0000A1ZB",
         )
     html = client.get("/").content.decode()
-    assert "Get in touch" in html
+    footer = html[html.index('<footer class="site-footer">') :]
+    assert "Contact us" in footer
+    assert "1 Main Road" in footer and "GSTIN: 32AAAAA0000A1ZB" in footer
     assert 'href="tel:+914840000000"' in html
     assert 'href="mailto:shop@example.com"' in html
-    assert ">YouTube<" in html
-    assert "Instagram" not in html
+    assert "QNC Interior on YouTube (opens in a new tab)" in footer
+    assert "Instagram (link coming soon)" in footer
     assert '<a class="whatsapp-button" href="https://wa.me/919400000000"' in html
 
 
@@ -304,10 +394,14 @@ def test_ui_preview_works_when_debug_is_true(client, settings):
     assert response.status_code == 200
     html = response.content.decode()
     for text in [
-        "Design your space in 3D",
+        "Plan your space in 3D",
+        "Opening soon",
+        "Plan your room with us",
+        "Start designing",
         "Three-door steel wardrobe with full-length mirror",
-        "Made to order, ready in 21 days",
-        "Made to order, ready in 1 day",
+        "Made to order, 21 days",
+        "Made to order, 1 day",
+        "15% off",
         "Out of stock",
         "In stock",
         "Save ₹25,000",
@@ -315,11 +409,20 @@ def test_ui_preview_works_when_debug_is_true(client, settings):
         "This field is required.",
         "Page 7 of 20",
         "Product photo",
-        "Category photo",
+        "Images and picture tiles",
+        "/static/images/sample/p_sofa3-400.jpg 400w",
         "Chat on WhatsApp",
         "Added to your cart.",
     ]:
         assert text in html, text
+
+
+@pytest.mark.django_db
+def test_ui_preview_has_no_planner_link(client, settings):
+    settings.DEBUG = True
+    settings.PLANNER_ENABLED = False
+    hrefs = parse(client.get("/ui/").content.decode()).hrefs
+    assert not [h for h in hrefs if "/planner" in h]
 
 
 @pytest.mark.django_db
@@ -330,11 +433,11 @@ def test_ui_preview_ids_are_unique_and_each_button_has_its_own_target(client, se
     repeated = [name for name, count in Counter(page.ids).items() if count > 1]
     assert repeated == []
 
-    # Four full headers: the page's own and three samples. Each menu button opens its own drawer.
-    assert len(page.drawer_buttons) == 4
-    assert len(set(page.drawer_buttons)) == 4
+    # Five full headers: the page's own and four samples. Each menu button opens its own drawer.
+    assert len(page.drawer_buttons) == 5
+    assert len(set(page.drawer_buttons)) == 5
     assert sorted(page.drawer_buttons) == sorted(page.dialogs)
-    assert len(set(page.search_buttons)) == 4
+    assert len(set(page.search_buttons)) == 5
     assert set(page.search_buttons) <= set(page.forms)
 
     # Every id that a label, aria-* attribute or button points to exists.

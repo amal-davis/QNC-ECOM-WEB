@@ -22,6 +22,9 @@ ALLOWED_HOSTS = []
 # Owned by the store and read by the planner (INTEGRATION.md section 10).
 PLANNER_ENABLED = env.bool("PLANNER_ENABLED", default=False)
 SELLER_STATE_CODE = env("SELLER_STATE_CODE", default="32")
+# Sample content that must never reach real customers, such as the home page's sample
+# reviews. True in dev and staging (by default), always False in production (prod.py).
+SHOW_SAMPLE_CONTENT = env.bool("SHOW_SAMPLE_CONTENT", default=False)
 
 INSTALLED_APPS = [
     # Unfold must come before django.contrib.admin.

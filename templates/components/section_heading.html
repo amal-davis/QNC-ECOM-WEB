@@ -1,16 +1,18 @@
 {% comment %}
-  Section heading with an optional "View all" link (docs/DESIGN.md, "Section heading").
+  Section heading with an optional "View all" link at the right (docs/DESIGN.md,
+  "Section heading").
 
   title           Heading text. Required.
   level           1, 2 (default) or 3.
   heading_id      Optional id, for aria-labelledby on the section.
   intro           Optional line of text under the heading.
   view_all_url    Optional link.
-  view_all_label  Link text, default "View all". Make it specific when there are several on
-                  a page, such as "View all sofas".
+  view_all_label  Link text, default "View all".
+  view_all_hidden Optional words read only by screen readers after the label, when several
+                  links on a page share it, such as " featured furniture".
 {% endcomment %}
 <div class="section-heading">
   {% if level == 1 %}<h1{% if heading_id %} id="{{ heading_id }}"{% endif %}>{{ title }}</h1>{% elif level == 3 %}<h3{% if heading_id %} id="{{ heading_id }}"{% endif %}>{{ title }}</h3>{% else %}<h2{% if heading_id %} id="{{ heading_id }}"{% endif %}>{{ title }}</h2>{% endif %}
-  {% if view_all_url %}<a class="text-link" href="{{ view_all_url }}">{{ view_all_label|default:"View all" }}{% include "includes/icon.html" with name="arrow-right" %}</a>{% endif %}
+  {% if view_all_url %}<a class="section-heading__link" href="{{ view_all_url }}">{{ view_all_label|default:"View all" }}{% if view_all_hidden %}<span class="visually-hidden">{{ view_all_hidden }}</span>{% endif %}</a>{% endif %}
   {% if intro %}<p class="section-heading__intro">{{ intro }}</p>{% endif %}
 </div>

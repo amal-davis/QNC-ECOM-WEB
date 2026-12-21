@@ -69,7 +69,7 @@ Anything not listed in sections 4 and 5 is a change request.
 3. **One source for price.** Only `catalog.pricing.get_price(variant)` returns a selling price.
 4. **The server decides money.** Never trust a price, total or discount sent by the browser.
 5. **Payment is confirmed by Razorpay, not by the browser.** See PAY-03.
-6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, every planner link and 3D view is hidden and nothing errors.
+6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, no page links to `/planner/`, every 3D view is hidden, and nothing errors. `/planner/` and `/api/planner/` return 404. Two things stay, pointing to the store instead: the home page's "Plan your space in 3D" section (id `design-3d`), with an "Opening soon" label and a "Plan your room with us" button to the Contact page; and the "Plan your space in 3D" link in the header and phone menu, which goes to that section (`/#design-3d`). `core/planner_cta.py` is the one place that decides these labels and links.
 7. **Orders are history.** Price, tax, title and address are copied onto the order. Later product edits never change an old order.
 8. **Private files stay private.** CVs, invoices and receipts are never on a public or CDN URL.
 
@@ -81,12 +81,12 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 
 | # | Page | URL | Main content | Data phase |
 |---|---|---|---|---|
-| 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Design your space in 3D" block, WhatsApp button | S2 |
+| 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Plan your space in 3D" block, WhatsApp button | S2 |
 | 2 | About Us | `/about/` | Story, showroom photos, team or values | S2 |
 | 3 | Showroom category (one template: Steel, Wooden, Sofas) | `/steel-furniture/`, `/wooden-furniture/`, `/sofas/` | Intro, sub-categories, photo and name grid, Buy Now to the product page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
 | 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/` | Photos, details, video, planner link, enquiry form | S2 |
-| 6 | Shop listing | `/shop/`, `/shop/<category>/` | Product grid, filters, sort, pagination | S2 |
+| 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` | Product grid, filters, sort, pagination | S2 |
 | 7 | Product | `/shop/p/<slug>/` | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now, specifications | S2 (3D in S4) |
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
@@ -115,13 +115,14 @@ Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is 
 
 ### Planner links
 
-| From | Link |
-|---|---|
-| Home | `/planner/` |
-| Kitchen | `/planner/?room=kitchen` |
-| Living | `/planner/?room=living` |
-| Bedroom | `/planner/?room=bedroom` |
-| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** |
+| From | Link (planner on) | Planner off |
+|---|---|---|
+| Header and phone menu, "Plan your space in 3D" | `/planner/` | `/#design-3d` (the home page section) |
+| Home, "Plan your space in 3D" section | `/planner/` ("Start designing") | `/contact/` ("Plan your room with us") |
+| Kitchen | `/planner/?room=kitchen` | Hidden |
+| Living | `/planner/?room=living` | Hidden |
+| Bedroom | `/planner/?room=bedroom` | Hidden |
+| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** | Hidden |
 
 The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` and `dining`; the planner ignores unknown values. Akhil agreed to them on 21 December 2026.
 

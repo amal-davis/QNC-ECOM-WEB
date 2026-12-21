@@ -1,5 +1,5 @@
 /* Shared components. Each one has a template in templates/components/ and an entry in
-   docs/DESIGN.md. Square corners, no card shadows, no gradients. */
+   docs/DESIGN.md. Square corners, no shadows, no gradients. */
 
 /* ---------- Buttons ---------- */
 
@@ -8,11 +8,11 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: var(--tap-size);
-  padding: var(--space-2) var(--space-5);
-  border: 2px solid transparent;
+  min-height: var(--button-height);
+  padding: 0 1.625rem; /* 26 px */
+  border: 0;
   border-radius: 0;
-  font-weight: 600;
+  font-weight: 620;
   line-height: 1.25;
   text-align: center;
   text-decoration: none;
@@ -21,35 +21,28 @@
 .btn--block { display: flex; width: 100%; }
 
 /* Primary: amber background, navy text. One per view. */
-.btn--primary {
-  background: var(--color-amber);
-  border-color: var(--color-amber);
-  color: var(--color-navy);
-}
-.btn--primary:hover { border-color: var(--color-navy); text-decoration: none; }
+.btn--primary { background: var(--color-amber); color: var(--color-navy); }
+.btn--primary:hover { background: var(--color-amber-hover); }
 
-/* Secondary: white with a navy border. */
-.btn--secondary {
-  background: var(--color-white);
-  border-color: var(--color-navy);
-  color: var(--color-navy);
-}
-.btn--secondary:hover { background: var(--color-panel); text-decoration: none; }
+/* Dark: navy background, white text. For the main action on amber or white. */
+.btn--dark { background: var(--color-navy); color: var(--color-white); }
+.btn--dark:hover { background: var(--color-deep); }
 
-/* On a navy surface the secondary button is an outline in white. */
-.surface-navy .btn--secondary {
-  background: transparent;
-  border-color: var(--color-white);
-  color: var(--color-white);
-}
-.surface-navy .btn--secondary:hover { background: rgb(255 255 255 / 0.1); }
+/* Secondary: a thin outline in the text colour, so it works on white, navy and amber. */
+.btn--secondary { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; color: var(--color-ink); }
+.btn--secondary:hover { background: var(--color-panel); }
+.surface-navy .btn--secondary { color: var(--color-white); }
+.surface-navy .btn--secondary:hover { background: var(--color-deep); }
+.surface-amber .btn--secondary { color: var(--color-navy); }
+.surface-amber .btn--secondary:hover { background: var(--color-amber-hover); }
 
 /* Disabled: a <button disabled>, or a <span aria-disabled="true"> in place of a link. */
 .btn:disabled,
 .btn[aria-disabled="true"],
-.surface-navy .btn--secondary:disabled {
+.surface-navy .btn--secondary:disabled,
+.surface-amber .btn--secondary:disabled {
   background: var(--color-panel);
-  border-color: var(--color-line);
+  box-shadow: none;
   color: var(--color-muted);
   cursor: not-allowed;
 }
@@ -108,7 +101,7 @@
 .field textarea {
   display: block;
   width: 100%;
-  min-height: var(--tap-size);
+  min-height: 3rem;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-muted);
   border-radius: 0;
@@ -120,7 +113,7 @@
 .field select {
   appearance: none;
   padding-right: 2.5rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316283A' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316283A' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-position: right 0.75rem center;
   background-repeat: no-repeat;
   background-size: 1.125rem;
@@ -160,83 +153,84 @@
 
 /* ---------- Price block ---------- */
 
+/* The price and the struck-through MRP on one line, "Save ₹…" on the next. */
 .price {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--space-2);
+  gap: 0.125rem 0.625rem;
   margin: 0;
 }
-.price__now { color: var(--color-ink); font-size: var(--text-lg); font-weight: 700; }
-.price__mrp { color: var(--color-muted); font-size: var(--text-sm); }
-.price__save { color: var(--color-success); font-size: var(--text-sm); font-weight: 600; }
+.price__now { color: var(--color-ink); font-size: 1.1875rem; font-weight: 660; }
+.price__mrp { color: var(--color-muted); font-size: var(--text-sm); font-weight: 400; }
+.price__save { margin: 0; color: var(--color-success); font-size: var(--text-sm); font-weight: 560; }
 .price--large .price__now { font-size: var(--text-2xl); font-stretch: var(--heading-stretch); }
 .price--large .price__mrp,
 .price--large .price__save { font-size: var(--text-base); }
 
-/* ---------- Image placeholder (until real photos arrive) ---------- */
+@media (min-width: 56.3125em) {
+  .price__now { font-size: var(--text-xl); }
+  .price__mrp { font-size: var(--text-md); }
+}
 
-.ph {
+/* ---------- Image (components/image.html) ---------- */
+
+/* Every picture fills its box. The box sets the shape; the picture is cropped to fit. */
+.pic { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* No picture yet: a panel-coloured box with the label. */
+.pic-empty {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  aspect-ratio: var(--ph-ratio, 4 / 3);
+  height: 100%;
+  min-height: 6rem;
   padding: var(--space-3);
   background: var(--color-panel);
   color: var(--color-muted);
   font-size: var(--text-sm);
   text-align: center;
 }
-.ph--square { --ph-ratio: 1 / 1; }
-.ph--wide { --ph-ratio: 16 / 9; }
-.ph--fill { aspect-ratio: auto; height: 100%; min-height: 10rem; }
+
+/* A slow zoom on hover, for picture links (product cards and picture tiles). */
+.zoom { display: block; overflow: hidden; background: var(--color-panel); }
+.zoom .pic { transition: transform var(--motion-zoom); }
+a:hover .zoom .pic,
+.zoom:hover .pic,
+.product-card:hover .zoom .pic { transform: scale(1.035); }
 
 /* ---------- Product card ---------- */
 
 .card-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
+  gap: clamp(1.75rem, 3vw, 2.75rem) clamp(0.75rem, 1.6vw, 1.5rem);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-@media (min-width: 40em) { .card-grid { gap: var(--space-4); } }
-@media (min-width: 48em) { .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 64em) { .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-5); } }
+@media (min-width: 56.3125em) { .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-.product-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  border: 1px solid var(--color-line);
-  background: var(--color-white);
-}
-.product-card:hover { border-color: var(--color-navy); }
+.product-card { position: relative; }
 .product-card:has(.product-card__link:focus-visible) {
   outline: var(--focus-width) solid var(--focus-color);
-  outline-offset: 2px;
+  outline-offset: var(--focus-offset);
 }
-.product-card__media img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; }
+.product-card__media { aspect-ratio: 1 / 1; }
 
-.product-card__body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-}
+/* The discount badge, top left of the picture. */
+.product-card__badge { position: absolute; z-index: 1; top: 0; left: 0; }
 
 .product-card__name {
   display: -webkit-box;
-  margin: 0;
+  margin: 0.875rem 0 0;
   overflow: hidden;
-  font-size: var(--text-base);
+  font-size: var(--text-md);
   font-stretch: 100%;
-  font-weight: 600;
-  line-height: 1.3;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -246,87 +240,78 @@
 .product-card__link::after { content: ""; position: absolute; inset: 0; }
 .product-card:hover .product-card__link { text-decoration: underline; }
 
-.product-card .price { margin-top: auto; }
+.product-card .price { margin-top: 0.375rem; }
 
-.stock {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--text-sm);
-}
-.stock::before { content: ""; flex: 0 0 0.625rem; height: 0.625rem; background: currentColor; }
-.stock--in { color: var(--color-success); }
-.stock--out { color: var(--color-muted); }
-.stock--made { color: var(--color-navy); }
+.stock { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 
-/* ---------- The cabinet frame and category panels ---------- */
-
-/* A thick navy frame with thin amber lines between square panels, like cabinet doors.
-   Only for the main banner and the category panels. */
-.frame {
-  border: var(--frame-width) solid var(--color-navy);
-  background: var(--color-amber);
-  padding: var(--frame-line);
+@media (min-width: 56.3125em) {
+  .product-card__name { font-size: var(--text-base); }
 }
 
+/* ---------- Picture tiles and category panels ---------- */
+
+/* A picture link with its name on a white tab at the bottom left. */
+.tile { position: relative; display: block; overflow: hidden; background: var(--color-panel); color: var(--color-ink); text-decoration: none; }
+.tile .zoom { height: 100%; }
+.tile__tag {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 0.5625rem 1rem 0 0;
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-stretch: 108%;
+  font-weight: 620;
+  line-height: 1.3;
+}
+.tile:hover .tile__tag {
+  text-decoration: underline;
+  text-decoration-color: var(--color-amber);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+/* Category panels: five tiles. Phones: two columns, the first full width on top.
+   Desktop: the first is tall on the left, then two columns of two. */
 .category-panels {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--frame-line);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.category-panels > li { display: flex; min-width: 0; }
+.category-panels > li { min-width: 0; }
+.category-panels .tile { aspect-ratio: 1 / 0.86; }
 .category-panels > li:first-child { grid-column: 1 / -1; }
+.category-panels > li:first-child .tile { aspect-ratio: 1.2; }
 
-.category-panel {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  background: var(--color-navy);
-  color: var(--color-white);
-  text-decoration: none;
+@media (min-width: 56.3125em) {
+  .tile__tag { padding: 0.75rem 1.375rem 0.125rem 0; font-size: var(--text-xl); }
+
+  .category-panels {
+    grid-template-columns: 1.22fr 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.625rem;
+    aspect-ratio: 1312 / 700;
+  }
+  .category-panels > li:first-child { grid-column: auto; grid-row: span 2; }
+  .category-panels .tile,
+  .category-panels > li:first-child .tile { height: 100%; aspect-ratio: auto; }
 }
-.category-panel__media { flex: 1; }
-.category-panel__media .ph,
-.category-panel__media img { height: 100%; }
-.category-panel__media img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 
-.category-panel__name {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  font-size: var(--text-base);
-  font-stretch: var(--heading-stretch);
-  font-weight: var(--heading-weight);
-  line-height: var(--heading-line-height);
+/* Small phones, below 400 px: smaller labels on one line, so the white tab covers at most a
+   quarter of the picture. Measured with Archivo (weight 600, width 108%): "Wooden furniture"
+   is the longest, and from 340 px it fits the small tile at 14 px. Below 340 px it needs
+   13 px (133 px wide in a 140 px tile at 320 px), the one size step lowered there. */
+@media (max-width: 24.99em) { /* below 400 px */
+  .category-panels .tile__tag { max-width: 100%; padding: 6px 10px; font-size: clamp(14px, 3.9vw, 16px); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .category-panels > li:first-child .tile__tag { font-size: clamp(16px, 4.5vw, 18px); }
+  .category-panels .tile:hover .tile__tag { text-underline-offset: 3px; }
 }
-.category-panel__name svg { width: 1.25rem; height: 1.25rem; color: var(--color-amber); }
-.category-panel--large .category-panel__name { padding: var(--space-4); font-size: var(--text-xl); }
-
-.category-panel:hover .category-panel__name,
-.category-panel:focus-visible .category-panel__name {
-  background: var(--color-amber);
-  color: var(--color-navy);
-}
-.category-panel:hover .category-panel__name svg,
-.category-panel:focus-visible .category-panel__name svg { color: var(--color-navy); }
-/* Inside the frame the outline sits on the panel, so it never hides behind the frame. */
-.category-panel:focus-visible { outline: 4px solid var(--color-ink); outline-offset: -4px; }
-
-@media (min-width: 48em) {
-  .category-panels { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .category-panels > li:first-child { grid-column: 1 / span 2; grid-row: 1 / span 2; }
-  /* The large panel's photo grows to fill both rows. */
-  .category-panel--large .category-panel__media { display: flex; flex-direction: column; }
-  .category-panel--large .category-panel__media > * { flex: 1 1 auto; height: auto; min-height: 12rem; aspect-ratio: auto; }
-  .category-panel__name { padding: var(--space-3) var(--space-4); font-size: var(--text-lg); }
-  .category-panel--large .category-panel__name { font-size: var(--text-2xl); }
+@media (max-width: 21.24em) { /* below 340 px */
+  .category-panels > li:not(:first-child) .tile__tag { font-size: 13px; }
 }
 
 /* ---------- Section heading ---------- */
@@ -336,11 +321,26 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-1) var(--space-4);
-  margin-bottom: var(--space-5);
+  gap: var(--space-1) var(--space-5);
+  margin-bottom: clamp(1.375rem, 2.6vw, 2.25rem);
 }
 .section-heading > :is(h1, h2, h3) { margin: 0; }
 .section-heading__intro { flex-basis: 100%; margin: 0; color: var(--color-muted); }
+
+/* "Shop all", "View all": ink text with an amber line under it. */
+.section-heading__link {
+  padding-bottom: 3px;
+  border-bottom: 2px solid var(--color-amber);
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.section-heading__link:hover { border-bottom-color: var(--color-ink); }
+
+@media (min-width: 56.3125em) {
+  .section-heading { align-items: end; }
+}
 
 /* ---------- Breadcrumb ---------- */
 
@@ -366,12 +366,12 @@
 
 .badge {
   display: inline-block;
-  padding: 0.125rem var(--space-2);
+  padding: 0.3125rem 0.6875rem; /* 5 px 11 px */
   background: var(--color-panel);
   color: var(--color-ink);
   font-size: var(--text-sm);
-  font-weight: 600;
-  line-height: 1.4;
+  font-weight: 640;
+  line-height: var(--body-line-height);
   vertical-align: middle;
 }
 .badge--navy { background: var(--color-navy); color: var(--color-white); }

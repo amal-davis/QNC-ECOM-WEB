@@ -1,0 +1,48 @@
+{% comment %}
+  The menu drawer's contents (docs/DESIGN.md, "Drawer"), for phones and tablets up to
+  1099 px. Used inside the header's <dialog>, and open in the page on /ui/.
+
+  hid       The header's id prefix: accordion panels are <hid>-acc-<key>.
+  count     Items in the cart.
+  open_key  The category shown open from the start (/ui/ only).
+
+  Top: four shortcut tiles with short labels on one line (Offers, 3D plan, Showroom, Account;
+  screen readers hear Offers, "Plan in 3D", "Visit Showroom", "My Account"); Showroom
+  goes to the home page's showroom section (/#visit) and is hidden when SiteSettings has no
+  address, because the section is hidden then too. Then the top links as an accordion: one
+  category open at a time ("Shop all …" first, then each group), Offers a plain link. Then
+  Cart, and the phone and WhatsApp links from SiteSettings, each hidden when blank.
+{% endcomment %}{% url 'catalog:offers' as offers_url %}
+<ul class="drawer-tiles">
+  <li><a href="{{ offers_url }}">{% include "includes/icon.html" with name="tag" %}<span class="drawer-tiles__label">Offers</span></a></li>
+  <li><a href="{{ planner_cta.nav_url }}" aria-label="Plan in 3D">{% include "includes/icon.html" with name="cube" %}<span class="drawer-tiles__label">3D plan</span></a></li>
+  {% if site_settings.address_lines %}<li><a href="{% url 'home' %}#visit">{% include "includes/icon.html" with name="pin" %}<span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>{% endif %}
+  <li><a href="{% if user.is_authenticated %}{% url 'accounts:account' %}{% else %}{% url 'accounts:login' %}{% endif %}">{% include "includes/icon.html" with name="user" %}<span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
+</ul>
+<nav aria-label="Main">
+  <ul class="drawer-menu" data-accordion-group>
+    {% for item in main_menu %}
+      <li>
+        {% if item.groups %}
+          <button class="drawer-menu__button" type="button" aria-expanded="{% if open_key == item.key %}true{% else %}false{% endif %}" aria-controls="{{ hid }}-acc-{{ item.key }}" data-accordion>{{ item.label }}{% include "includes/icon.html" with name="chevron-down" %}</button>
+          <div class="drawer-menu__panel" id="{{ hid }}-acc-{{ item.key }}"{% if open_key != item.key %} hidden{% endif %}>
+            <a class="drawer-menu__all" href="{{ item.all_url }}"{% if request.path == item.all_url %} aria-current="page"{% endif %}>{{ item.all_label }}</a>
+            {% for group in item.groups %}
+              {% if group.heading %}<p class="drawer-menu__heading" id="{{ hid }}-acc-{{ item.key }}-{{ forloop.counter }}">{{ group.heading }}</p>{% endif %}
+              <ul{% if group.heading %} aria-labelledby="{{ hid }}-acc-{{ item.key }}-{{ forloop.counter }}"{% endif %}>
+                {% for link in group.links %}<li><a href="{{ link.url }}"{% if request.path == link.url %} aria-current="page"{% endif %}>{{ link.label }}</a></li>{% endfor %}
+              </ul>
+            {% endfor %}
+          </div>
+        {% else %}
+          <a class="drawer-menu__link" href="{{ item.url }}"{% if request.path == item.url %} aria-current="page"{% endif %}>{{ item.label }}</a>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+</nav>
+<ul class="drawer__list">
+  <li><a href="{% url 'cart:cart' %}">{% include "includes/icon.html" with name="cart" %}Cart ({{ count }} item{{ count|pluralize }})</a></li>
+  {% if site_settings.phone_url %}<li><a href="{{ site_settings.phone_url }}">{% include "includes/icon.html" with name="phone" %}<span><span class="visually-hidden">Call </span>{{ site_settings.phone }}</span></a></li>{% endif %}
+  {% if site_settings.whatsapp_url %}<li><a href="{{ site_settings.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="chat" %}Chat on WhatsApp</a></li>{% endif %}
+</ul>

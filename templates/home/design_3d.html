@@ -1,0 +1,63 @@
+{% load money %}{% comment %}
+  "Plan your space in 3D" (docs/DESIGN.md, "The home page" and "Motion"). It always shows on
+  the home page. Its label, button and note come from cta (core.planner_cta), so this template
+  never checks PLANNER_ENABLED itself.
+
+  cta          planner_cta: on, "Start designing" to /planner/; off, an "Opening soon" label,
+               "Plan your room with us" to Contact, and a note under the button.
+  planner      Optional {image, stages, estimate} from the page's data. Without it, the steps
+               show alone.
+  section_id   The section's id (default "design-3d", the header link's target). /ui/ shows
+               two copies, so it passes its own.
+  after_offer  True straight after the amber offer panel: no gap between them.
+
+  Without JavaScript (or with reduced motion) it is a still section: the furnished room
+  (room-4) and the full estimate. With motion, static/js/home.js adds the earlier rooms from
+  the <template> just before the section is reached, and shows each stage's numbers from the
+  JSON below as the visitor scrolls. The numbers come from Python (core.home_sample).
+{% endcomment %}{% with sid=section_id|default:"design-3d" %}
+<section class="plan surface-navy{% if after_offer %} plan--after-offer{% endif %}" id="{{ sid }}" aria-labelledby="{{ sid }}-title"{% if planner.stages and planner.estimate.stages %} data-plan{% endif %}>
+  <div class="container plan__inner">
+    <div class="plan__text">
+      {% if cta.label %}<p class="plan__label">{% include "components/badge.html" with text=cta.label tone="amber" %}</p>{% endif %}
+      <h2 id="{{ sid }}-title">Plan your space in 3D</h2>
+      <p class="plan__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
+      <ol class="plan__steps">
+        <li>Enter your room size</li>
+        <li>Place furniture and choose finishes</li>
+        <li>Get a quotation with GST and book online</li>
+      </ol>
+      {% include "components/button.html" with label=cta.button_label href=cta.button_url %}
+      {% if cta.note %}<p class="plan__note">{{ cta.note }}</p>{% endif %}
+    </div>
+    {% if planner.image or planner.estimate %}
+      <div class="plan__stage">
+        {% if planner.image %}
+          <div class="plan__room">
+            {% if planner.stages %}
+              <template data-plan-rooms>
+                {% for room in planner.stages %}<div class="plan__layer" data-room="{{ forloop.counter }}">{% include "components/image.html" with image=room sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" decorative=True %}</div>{% endfor %}
+                <svg class="plan__dims" viewBox="0 0 1400 1200" aria-hidden="true" focusable="false"><path d="M78 842 786 1136M64 866 92 818M772 1160 800 1112M822 1138 1291 806M808 1112 836 1164M1277 780 1305 832"/><text x="384" y="1052" transform="rotate(22.5 384 1052)">4.4 m</text><text x="1062" y="1046" transform="rotate(-35 1062 1046)">3.8 m</text></svg>
+              </template>
+            {% endif %}
+            <div class="plan__layer" data-room="4">{% include "components/image.html" with image=planner.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" label="Room plan" %}</div>
+          </div>
+        {% endif %}
+        {% if planner.estimate %}
+          <div class="estimate">
+            <h3 class="estimate__title">Sample estimate</h3>
+            <dl>
+              {% for line in planner.estimate.lines %}
+                <div data-estimate-line><dt>{{ line.label }}</dt><dd>{{ line.amount|inr }}</dd></div>
+              {% endfor %}
+              <div><dt>GST {{ planner.estimate.gst_rate|floatformat:"-2" }}%</dt><dd data-estimate-gst>{{ planner.estimate.gst|inr }}</dd></div>
+              <div class="estimate__total"><dt>Total</dt><dd data-estimate-total>{{ planner.estimate.total|inr }}</dd></div>
+            </dl>
+          </div>
+          {% if planner.estimate.stages %}{% with stages_id=sid|add:"-stages" %}{{ planner.estimate.stages|json_script:stages_id }}{% endwith %}{% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}

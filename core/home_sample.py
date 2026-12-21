@@ -1,0 +1,432 @@
+"""SAMPLE CONTENT FOR THE HOME PAGE. Phase S2 replaces this file with real data.
+
+Everything below is invented sample data for layout only: names, prices, offers, dates and
+the estimate. None of it is a real product, price or offer of the business. It is not marked
+on the page, except the sample reviews, which carry a "Sample" tag and show only while
+SHOW_SAMPLE_CONTENT is True (see SAMPLE_TESTIMONIALS below).
+
+The pictures are sample pictures from the approved home page design, in
+static/images/sample/ (see CREDITS.txt there). They stay until the client sends real photos.
+Every picture path on the home page comes from this file.
+
+S2 replaces get_home_content() with queries for banners, categories, featured products, the
+current offer, the planner block and room pages, returning the same keys. core.views.home
+only calls this function, and each section of the page disappears when its value is empty.
+"""
+
+from decimal import Decimal
+
+from django.conf import settings
+from django.templatetags.static import static
+from django.urls import reverse
+
+from core.tax import CodeType, calculate_gst
+from core.templatetags.money import inr
+
+SAMPLE_DIR = "images/sample/"
+
+# The full size of each sample picture, and the smaller widths that
+# scripts/build_sample_images.py makes (named <name>-<width>.<ext>).
+PICTURES = {
+    "slide-1.jpg": (2200, 1050, (800, 1200, 1600)),
+    "slide-2.jpg": (2200, 1050, (800, 1200, 1600)),
+    "slide-3.jpg": (2200, 1050, (800, 1200, 1600)),
+    "slide-1-tall.jpg": (900, 1600, (450, 600)),
+    "slide-2-tall.jpg": (900, 1600, (450, 600)),
+    "slide-3-tall.jpg": (900, 1600, (450, 600)),
+    "c_sofas.jpg": (1300, 1100, (600, 900)),
+    "c_steel.jpg": (1100, 820, (400, 700)),
+    "c_wooden.jpg": (1100, 820, (400, 700)),
+    "c_kids.jpg": (1100, 820, (400, 700)),
+    "c_acc.jpg": (1100, 820, (400, 700)),
+    "p_sofa3.jpg": (900, 900, (400, 600)),
+    "p_almirah.jpg": (900, 900, (400, 600)),
+    "p_chair.jpg": (900, 900, (400, 600)),
+    "p_table.jpg": (900, 900, (400, 600)),
+    "p_cot.jpg": (900, 900, (400, 600)),
+    "p_shelf.jpg": (900, 900, (400, 600)),
+    "p_leather.jpg": (900, 900, (400, 600)),
+    "p_lamp.jpg": (900, 900, (400, 600)),
+    "room-1.webp": (1400, 1200, (600, 1000)),
+    "room-2.webp": (1400, 1200, (600, 1000)),
+    "room-3.webp": (1400, 1200, (600, 1000)),
+    "room-4.webp": (1400, 1200, (600, 1000)),
+    "kitchen.jpg": (1300, 1000, (600, 900)),
+    "bedroom.jpg": (1300, 1000, (600, 900)),
+    "dining.jpg": (1300, 1000, (600, 900)),
+    "living.jpg": (1452, 840, (600, 900)),
+    "showroom.jpg": (2000, 1150, (600, 1000, 1400)),
+}
+
+
+def picture(name: str, alt: str = "") -> dict:
+    """A picture dict for components/image.html: url, srcset, width, height and alt."""
+    width, height, smaller = PICTURES[name]
+    stem, ext = name.rsplit(".", 1)
+    files = [(f"{stem}-{w}.{ext}", w) for w in smaller]
+    files.append((name, width))
+    return {
+        "url": static(SAMPLE_DIR + name),
+        "srcset": ", ".join(f"{static(SAMPLE_DIR + f)} {w}w" for f, w in files),
+        "width": width,
+        "height": height,
+        "alt": alt,
+    }
+
+
+def get_home_content() -> dict:
+    return {
+        "slides": _slides(),
+        "ranges": _ranges(),
+        "products": _products(),
+        "offer": _offer(),
+        "planner": _planner(),
+        "rooms": _rooms(),
+        "showroom_image": showroom_image(),
+        "testimonials": testimonials(),
+    }
+
+
+# The banner slides, from the approved slider design. theme sets the colours: "navy" (white
+# text, amber button), "amber" or "light" (navy text, navy button). name is the short name
+# under the slide's line in the controls (shown from 901 px). wide is the picture from 600 px;
+# tall is the phone picture (below 600 px), with clear wall at the top for the text.
+SLIDES = [
+    {
+        "title": "Furniture and interiors for the whole home",
+        "text": "Order sofas, steel and wooden furniture online, or plan a complete room with us.",
+        "button": "Shop all furniture",
+        "url_name": "catalog:shop",
+        "theme": "navy",
+        "name": "Living",
+        "wide": "slide-1.jpg",
+        "tall": "slide-1-tall.jpg",
+        "alt": "Living room with a cream sofa, an amber armchair and a wooden sideboard",
+    },
+    {
+        "title": "Steel almirahs for every room",
+        "text": "Two and three door almirahs, lockers and storage, in colours that suit your home.",
+        "button": "See steel furniture",
+        "url_name": "catalog:steel_furniture",
+        "theme": "amber",
+        "name": "Steel",
+        "wide": "slide-2.jpg",
+        "tall": "slide-2-tall.jpg",
+        "alt": "Navy and white steel almirahs against an amber wall",
+    },
+    {
+        "title": "Kitchens planned to fit your home",
+        "text": "Cabinets, worktops and finishes, measured for your room.",
+        "button": "See home interior",
+        "url_name": "content:home_interior",
+        "theme": "light",
+        "name": "Kitchens",
+        "wide": "slide-3.jpg",
+        "tall": "slide-3-tall.jpg",
+        "alt": "Kitchen with navy base units, wooden wall units and an island",
+    },
+]
+
+# Below 600 px (37.4375em) the slides use the tall pictures.
+TALL_MEDIA = "(max-width: 37.4375em)"
+
+
+def _slides():
+    """The banner slides. With one slide the banner is plain: no controls, no dragging."""
+    slides = []
+    for slide in SLIDES:
+        image = picture(slide["wide"], slide["alt"])
+        image["phone"] = {**picture(slide["tall"]), "media": TALL_MEDIA}
+        slides.append(
+            {
+                "title": slide["title"],
+                "text": slide["text"],
+                "button": slide["button"],
+                "url": reverse(slide["url_name"]),
+                "theme": slide["theme"],
+                "name": slide["name"],
+                "image": image,
+            }
+        )
+    return slides
+
+
+def _ranges():
+    """Shop by range. The first panel is the large one."""
+    shop = "catalog:category"
+    return [
+        {"name": "Sofas", "url": reverse(shop, args=["sofas"]), "image": picture("c_sofas.jpg")},
+        {
+            "name": "Steel furniture",
+            "url": reverse(shop, args=["steel"]),
+            "image": picture("c_steel.jpg"),
+        },
+        {
+            "name": "Wooden furniture",
+            "url": reverse(shop, args=["wooden"]),
+            "image": picture("c_wooden.jpg"),
+        },
+        {"name": "Kids", "url": reverse(shop, args=["kids"]), "image": picture("c_kids.jpg")},
+        {
+            "name": "Accessories",
+            "url": reverse(shop, args=["accessories"]),
+            "image": picture("c_acc.jpg"),
+        },
+    ]
+
+
+def _product(slug, name, price, image, status="in_stock", mrp=None, lead_days=None):
+    return {
+        "name": name,
+        "url": reverse("catalog:product", args=[slug]),
+        "price": Decimal(price),
+        "mrp": Decimal(mrp) if mrp else None,
+        "status": status,
+        "lead_days": lead_days,
+        # The name is next to the picture, so the picture needs no alt text of its own.
+        "image": picture(image),
+    }
+
+
+def _products():
+    return [
+        _product(
+            "three-seater-fabric-sofa-grey",
+            "Three seater fabric sofa, grey",
+            "33999",
+            "p_sofa3.jpg",
+            mrp="39999",
+        ),
+        _product(
+            "two-door-steel-almirah-with-locker",
+            "Two door steel almirah with locker",
+            "15299",
+            "p_almirah.jpg",
+            mrp="17999",
+        ),
+        _product(
+            "wide-lounge-chair-amber-velvet",
+            "Wide lounge chair, amber velvet",
+            "11250",
+            "p_chair.jpg",
+        ),
+        _product(
+            "four-seater-wooden-dining-set",
+            "Four seater wooden dining set",
+            "124999",
+            "p_table.jpg",
+            status="made_to_order",
+            lead_days=21,
+        ),
+        _product(
+            "kids-single-cot-with-two-drawers",
+            "Kids single cot with two drawers",
+            "18750",
+            "p_cot.jpg",
+        ),
+        _product(
+            "five-tier-open-bookshelf",
+            "Five tier open bookshelf",
+            "8999",
+            "p_shelf.jpg",
+            mrp="9999",
+        ),
+        _product(
+            "carved-wooden-sofa-with-cushions",
+            "Carved wooden sofa with cushions",
+            "86500",
+            "p_leather.jpg",
+            status="made_to_order",
+            lead_days=30,
+        ),
+        _product(
+            "brass-floor-lamp-with-fabric-shade",
+            "Brass floor lamp with fabric shade",
+            "4250",
+            "p_lamp.jpg",
+            status="out_of_stock",
+        ),
+    ]
+
+
+def _offer():
+    """The offer block: one offer, its picture beside the amber panel."""
+    return {
+        "title": "15% off steel almirahs",
+        "text": "Every two and three door model, until 31 January 2027. The discount is "
+        "already in the price.",
+        "button": "See the offer",
+        "url": reverse("catalog:offer", args=["steel-almirahs"]),
+        "image": picture("c_steel.jpg", "Navy steel almirah against an amber wall"),
+    }
+
+
+# The 3D section's stages, as the visitor scrolls: how many estimate lines are added at each
+# stage (empty room, sofa, sofa chair and table, everything). The room picture for stage N is
+# room-N.webp.
+PLANNER_STAGE_LINES = (0, 1, 3, 4)
+
+
+def _planner():
+    """The 3D section's room pictures and sample estimate. The section itself always shows;
+    its label, button and links come from core.planner_cta.
+
+    GST comes from core.tax.calculate_gst (PRD section 3, rule 2), for the full estimate and
+    for each stage. static/js/home.js only shows these numbers and never works out tax."""
+    lines = [
+        ("Curved sofa", Decimal("42000"), "9401"),
+        ("Lounge chair", Decimal("9500"), "9401"),
+        ("Coffee table", Decimal("6500"), "9403"),
+        ("Shelf, sideboard, lamp", Decimal("21500"), "9403"),
+    ]
+    gst_rate = Decimal("18")
+    stages = []
+    for count in PLANNER_STAGE_LINES:
+        result = _sample_gst(lines[:count], gst_rate)
+        stages.append(
+            {
+                "lines": count,
+                "gst": inr(result["gst"]),
+                "total": inr(result["total"]),
+                "total_value": int(result["total"]),
+            }
+        )
+    final = _sample_gst(lines, gst_rate)
+    alt = "3D view of a living room planned with a sofa, armchair, shelf and coffee table"
+    return {
+        "image": picture("room-4.webp", alt),
+        # The room as it fills up. Shown only with JavaScript, as the visitor scrolls.
+        "stages": [picture(f"room-{n}.webp") for n in (1, 2, 3)],
+        "estimate": {
+            "lines": [{"label": label, "amount": amount} for label, amount, _ in lines],
+            "gst_rate": gst_rate,
+            "gst": final["gst"],
+            "total": final["total"],
+            "stages": stages,
+        },
+    }
+
+
+def _sample_gst(lines, gst_rate):
+    """GST on sample estimate lines (prices before tax), in the seller's own state."""
+    if not lines:
+        return {"gst": Decimal("0"), "total": Decimal("0")}
+    result = calculate_gst(
+        [
+            {
+                "unit_price": amount,
+                "quantity": 1,
+                "hsn_code": hsn,
+                "code_type": CodeType.HSN,
+                "gst_rate": gst_rate,
+                "price_includes_tax": False,
+            }
+            for _, amount, hsn in lines
+        ],
+        settings.SELLER_STATE_CODE,
+    )
+    return {"gst": result.tax_total, "total": result.total}
+
+
+def _rooms():
+    """Interiors, room by room. All link to the Home interior page until the room pages
+    exist."""
+    interior = reverse("content:home_interior")
+    return [
+        {"name": "Kitchen", "url": interior, "image": picture("kitchen.jpg")},
+        {"name": "Bedroom", "url": interior, "image": picture("bedroom.jpg")},
+        {"name": "Dining", "url": interior, "image": picture("dining.jpg")},
+        {"name": "Living room", "url": interior, "image": picture("living.jpg")},
+    ]
+
+
+def showroom_image():
+    """The "Visit our showroom" picture: a sample until the client sends a photo of the real
+    showroom. Its alt text is empty, because the section heading already says what it is.
+    The address, hours and phone come from SiteSettings, not from here."""
+    return picture("showroom.jpg")
+
+
+# SAMPLE REVIEWS: invented placeholders for layout only, never real customers. Each is marked
+# is_sample, shows a "Sample" tag on the page, and appears only while SHOW_SAMPLE_CONTENT is
+# True (dev and staging; production refuses it). S2 adds the real reviews (Testimonial,
+# DATA_MODEL.md section 9), added by staff only with the customer's permission.
+SAMPLE_TESTIMONIALS = [
+    (
+        "Anjali R.",
+        "Three seater fabric sofa",
+        "Thrissur",
+        5,
+        "The sofa looked exactly like the photos and the fabric feels good. Delivery was on the "
+        "day they told us, and they set it up in our living room.",
+    ),
+    (
+        "Mohammed S.",
+        "Two door steel almirah",
+        "Kozhikode",
+        5,
+        "Strong almirah with a proper locker. The staff helped us pick a colour that matched our "
+        "bedroom.",
+    ),
+    (
+        "Divya and Sanjay",
+        "Modular kitchen",
+        "Kochi",
+        5,
+        "They measured our kitchen, showed us the design first and explained every cost before "
+        "starting. The kitchen was finished as planned.",
+    ),
+    (
+        "Joseph K.",
+        "Teak dining set",
+        "Kottayam",
+        4,
+        "Good quality wood and finish. It took a little longer than expected because it was made "
+        "to order, but they kept us informed.",
+    ),
+    (
+        "Fathima N.",
+        "Kids cot with drawers",
+        "Malappuram",
+        5,
+        "The drawers are very useful and the edges are smooth, which matters with small children.",
+    ),
+    (
+        "Rajesh P.",
+        "Bedroom interior",
+        "Thiruvananthapuram",
+        4,
+        "We visited the showroom first and saw the finishes in person. The wardrobe and bed came "
+        "out well.",
+    ),
+]
+
+
+def sample_testimonials() -> list[dict]:
+    return [
+        {
+            "name": name,
+            "initial": name[0],
+            "product": product,
+            "town": town,
+            "rating": rating,
+            "stars": [n <= rating for n in range(1, 6)],
+            "text": text,
+            "is_sample": True,
+        }
+        for name, product, town, rating, text in SAMPLE_TESTIMONIALS
+    ]
+
+
+def real_testimonials() -> list[dict]:
+    """Published real reviews, in the same shape. None until S2 adds Testimonial."""
+    return []
+
+
+def testimonials() -> list[dict]:
+    """Real reviews, then the samples while SHOW_SAMPLE_CONTENT is True. With the setting
+    False (production) and no real reviews, this is empty and the section is hidden."""
+    reviews = real_testimonials()
+    if settings.SHOW_SAMPLE_CONTENT:
+        reviews = reviews + sample_testimonials()
+    return reviews

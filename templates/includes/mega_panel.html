@@ -1,0 +1,27 @@
+{% comment %}
+  One mega menu panel (docs/DESIGN.md, "Mega menu"): the group columns at the left, each
+  with a bold heading (if it has one) and its links, and the feature picture with its
+  "Shop all …" link at the right.
+
+  item      One entry of main_menu (core.nav_sample).
+  panel_id  The panel's id, named by its chevron button's aria-controls.
+  static    True shows it open, in the page flow (the /ui/ preview only). Otherwise it is
+            hidden until static/js/site.js opens it.
+{% endcomment %}<div class="mega{% if static %} mega--static{% endif %}" id="{{ panel_id }}"{% if not static %} hidden{% endif %} data-mega-panel>
+  <div class="container mega__inner">
+    <div class="mega__groups">
+      {% for group in item.groups %}
+        <div class="mega__group">
+          {% if group.heading %}<p class="mega__heading" id="{{ panel_id }}-{{ forloop.counter }}">{{ group.heading }}</p>{% endif %}
+          <ul{% if group.heading %} aria-labelledby="{{ panel_id }}-{{ forloop.counter }}"{% endif %}>
+            {% for link in group.links %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+    <a class="mega__feature" href="{{ item.all_url }}">
+      <span class="mega__picture">{% include "components/image.html" with image=item.image sizes="(max-width: 90em) 24vw, 330px" decorative=True label="Photo" %}</span>
+      <span class="mega__all">{{ item.all_label }}{% include "includes/icon.html" with name="arrow-right" %}</span>
+    </a>
+  </div>
+</div>
