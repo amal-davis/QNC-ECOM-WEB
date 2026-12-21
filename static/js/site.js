@@ -313,8 +313,37 @@
       window.requestAnimationFrame(update);
     }
 
+    setUpHeaderSpace(header, form);
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
+  /* The space before the fixed header (.site-header-space) is always as high as the full
+     header, measured, so the page starts right under it at every width, whatever the menu
+     row and fonts make of it. --header-space in tokens.css is the fallback until the first
+     measurement (and without ResizeObserver). Measured when the header changes size
+     (ResizeObserver: width changes, fonts, growing back from the one-row size) and again
+     once the web fonts are ready. Never while it is the one-row size or the phone search
+     row is open: the space keeps the full height, so the page does not move. A width change
+     while it is small drops the old figure until it grows back. */
+  function setUpHeaderSpace(header, form) {
+    var root = document.documentElement;
+    var lastWidth = 0;
+
+    function measure() {
+      var box = header.getBoundingClientRect();
+      var widthChanged = Math.abs(box.width - lastWidth) > 0.5;
+      lastWidth = box.width;
+      if (header.classList.contains("is-small") || (form && form.classList.contains("is-open"))) {
+        if (widthChanged) root.style.removeProperty("--header-space");
+        return;
+      }
+      if (box.height > 0) root.style.setProperty("--header-space", box.height + "px");
+    }
+
+    measure();
+    if ("ResizeObserver" in window) new window.ResizeObserver(measure).observe(header);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   }
 
   document.querySelectorAll("[data-drawer-open]").forEach(setUpDrawer);

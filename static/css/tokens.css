@@ -92,7 +92,9 @@
   /* Header heights. The site header is fixed at the top of every page (base.html).
      --header-height     its top row: 68 px on phones, 92 px from 901 px
      --header-space      the space it keeps at the top of the page: on phones the same 68 px;
-                         from 901 px the top row, the menu row (54 px) and its line, 147 px
+                         from 901 px the top row, the menu row (54 px) and its line, 147 px.
+                         These are fallbacks: static/js/site.js measures the full header
+                         and sets the real height on <html>
      --header-small-height  the one 64 px row it shrinks to after scrolling down (901 px up)
      --header-fixed-height  how much of the screen it covers after scrolling: page jumps
                          (such as /#design-3d) stop below it
