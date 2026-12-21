@@ -37,7 +37,7 @@ things with exactly these names.
 | `/srv/store` | That user's home: code, Python packages, backups | `deploy/systemd/*`, `deploy/nginx/store-staging.conf`, `deploy/common.sh` |
 | `YOUR-GITHUB-ACCOUNT` | The GitHub account or organisation that owns the repositories | This guide |
 | `QNC-ECOM-WEB` | This repository | This guide |
-| `PLANNER-REPO` | Akhil's planner repository | This guide, `requirements-planner.txt` |
+| `COMMIT-HASH` | The full planner commit hash Akhil gives with each release | `requirements-planner.txt` |
 | `you@example.com` | Your email, for Let's Encrypt expiry notices | This guide |
 
 To list every place in the code: `grep -rn "staging.example.com\|/srv/store" deploy/`.
@@ -306,6 +306,27 @@ Create three buckets. Names below are examples.
 "Block all public access" for this bucket only, then add a bucket policy allowing
 `s3:GetObject` for everyone on `arn:aws:s3:::store-staging-public/*`. If you put a CDN in
 front, set `S3_PUBLIC_DOMAIN` to its domain.
+
+**Public bucket CORS (needed by the 3D planner).** The planner's editor fetches `.glb` models
+from the bucket, or from its CDN domain, so the bucket must allow `GET` and `HEAD` from the
+site's own address. Without this rule no model loads. On Amazon S3, in the bucket's
+**Permissions → Cross-origin resource sharing (CORS)**:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://staging.example.com"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+Add the production address (`https://` and the production domain) to `AllowedOrigins` when
+production is set up. On other providers, set the same rule in their CORS settings. If a CDN
+sits in front, make it pass on the `Origin` request header and the CORS response headers, or
+it will cache a response without them.
 
 **Private bucket: block all public access.** These files are personal data. Only signed
 links, made by the site after a permission check and valid for 5 minutes, may open them.
@@ -674,19 +695,28 @@ every subdomain serves HTTPS. Preload is very hard to undo.
 
 ## Installing the planner
 
-When Akhil tags a release (C9 in `docs/INTEGRATION.md`), pin it in a file called
+When Akhil makes a release (C9 in `docs/INTEGRATION.md`), pin it in a file called
 `requirements-planner.txt` at the top of this repository, with one line:
 
 ```
-planner @ git+ssh://git@github.com-planner/YOUR-GITHUB-ACCOUNT/PLANNER-REPO.git@v0.1.0
+qnc-planner @ git+ssh://git@github.com-planner/SoftversesITSolutions/QNC_3D_planner.git@COMMIT-HASH#subdirectory=backend
 ```
 
 - `github.com-planner` makes pip use the planner deploy key from step 7.
-- `planner` must be the package name in the planner's `pyproject.toml`. Check with Akhil.
-- Pin a tag or, safer, a full commit hash: a tag can be moved later, a commit can't.
+- The planner repository is `SoftversesITSolutions/QNC_3D_planner`. The package is in its
+  `backend/` folder. Its distribution name is `qnc-planner`; Python imports it as `planner`.
+- Pin the full commit hash Akhil gives with each release, never the tag: a tag can be moved
+  later, a commit can't.
+- The planner's `pyproject.toml` gives version ranges (such as `Django>=5.2,<5.3`), so it
+  installs alongside the exact pins in `requirements.txt`.
 
 Commit the file to `develop`, set `PLANNER_ENABLED=True` in `/etc/store/store.env`, and deploy.
 The deploy script installs the file when it exists. Planner migrations run with the store's.
+
+**Node.js 22 LTS (from week 4).** The planner's bulk 3D import runs Node tools (the glTF
+validator and compression) from a Celery task, so the server will need Node.js 22 LTS. Not
+needed before then: until week 4 Akhil processes the models on his own machine. Install it
+when Akhil's release needs it, and confirm the install method with him first.
 
 ## Logs
 

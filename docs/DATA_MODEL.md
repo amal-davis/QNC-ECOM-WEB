@@ -540,7 +540,7 @@ Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review o
 | C5 | The contract covers the booking advance but not the balance | `amount_due` means "payable now". `order_paid` fires on the first payment only. Add a signal `payment_received(order, payment)` for every payment. An online balance payment can come later through the same pay page |
 | C6 | "Exactly once" depends on what receivers do | Receivers of `order_paid` do database work only and use `transaction.on_commit` for the rest (section 8) |
 | C7 | The contract requires a webhook to verify payment. A missed webhook would leave a paid order unpaid | Allow confirmation by webhook **or** by our server's own check with the Razorpay API. The browser callback alone still never counts |
-| C8 | Interior pages need to open the right room | The planner accepts `/planner/?room=kitchen`, `living` or `bedroom`, and ignores unknown values |
+| C8 | Interior pages need to open the right room | **Agreed by Akhil 2026-12-21.** The planner accepts `/planner/?room=kitchen`, `living`, `bedroom` or `dining`, and ignores unknown values. To be recorded in `INTEGRATION.md` C8 |
 | C9 | The first real merge is in week 9 | **Agreed, moved earlier, 2026-12-17.** Stub `v0.1.0` by the end of week 2. See `INTEGRATION.md` C9 |
 | C10 | A single `planner.urls` included at both `/planner/` and `/api/planner/` would put every route under both prefixes | **Agreed 2026-12-17.** Separate `planner.urls` and `planner.api_urls`. See `INTEGRATION.md` C10 |
 
