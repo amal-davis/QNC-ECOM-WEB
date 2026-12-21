@@ -140,6 +140,22 @@ The store runs without the planner. With `PLANNER_ENABLED=False` (the default), 
 and `/api/planner/` return 404 and nothing imports the planner. To try it, install the
 `planner` package and set `PLANNER_ENABLED=True` in `.env`.
 
+## Design preview on GitHub Pages
+
+A static copy of the pages, for showing the design to the client, is published at
+https://amal-davis.github.io/QNC-ECOM-WEB/ from the `gh-pages` branch. It has no server:
+search, sign-in, the cart, forms and the admin do not work there, and every page says so.
+It is public and carries a noindex tag.
+
+To update it, with MySQL and Redis running, build into a folder outside the project:
+
+```powershell
+.venv\Scripts\python scripts\build_pages.py ..\pages_site
+```
+
+Then publish that folder as the only content of the `gh-pages` branch (it never holds the
+project's code). GitHub Pages serves it a minute or two later.
+
 ## Start again with an empty database
 
 This deletes all local data in MySQL and Redis:
