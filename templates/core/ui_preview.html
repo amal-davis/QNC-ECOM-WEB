@@ -28,7 +28,7 @@
       <li><a href="#ui-pagination">Pagination</a></li>
       <li><a href="#ui-messages">Messages</a></li>
       <li><a href="#ui-images">Images and picture tiles</a></li>
-      <li><a href="#ui-design-3d">Design your space in 3D</a></li>
+      <li><a href="#ui-design-3d">Plan your space in 3D</a></li>
       <li><a href="#ui-motion">Motion</a></li>
       <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-footers">Footers</a></li>
@@ -218,7 +218,7 @@
   </section>
 
   <section class="ui-section" aria-labelledby="ui-design-3d">
-    <h2 id="ui-design-3d">Design your space in 3D</h2>
+    <h2 id="ui-design-3d">Plan your space in 3D</h2>
     <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
     <p>Here the section stands still, as it does without JavaScript or with reduced motion: the furnished room and the full estimate. On the home page it moves with the scroll (see Motion below).</p>
   </section>
@@ -264,9 +264,12 @@
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-footers">
     <h2 id="ui-footers">Footers</h2>
-    <h3>All contact details filled in (sample data)</h3>
+    <p>Four columns from 901 px; on phones the logo, Contact us, then Shop and Company side by side. Blank contact lines and a blank GSTIN are hidden. The four social icons always show: a blank one is a plain icon, not a link.</p>
+    <h3>Everything filled in (sample data)</h3>
     <div class="ui-frame">{% include "includes/footer.html" with site_settings=filled_settings footer_id="ui-footer-filled" %}</div>
-    <h3>Contact details blank: they are hidden</h3>
+    <h3>Almost empty: only a phone number, no social links and no GSTIN</h3>
+    <div class="ui-frame">{% include "includes/footer.html" with site_settings=almost_empty_settings footer_id="ui-footer-almost" %}</div>
+    <h3>Empty: no contact details, so the Contact us column goes and the others widen</h3>
     <div class="ui-frame">{% include "includes/footer.html" with site_settings=empty_settings footer_id="ui-footer-empty" %}</div>
     <h3>WhatsApp button (floats at the bottom right when the number is filled in)</h3>
     {% include "includes/whatsapp_button.html" with site_settings=filled_settings static=True %}

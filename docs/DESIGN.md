@@ -120,10 +120,10 @@ Use one `h1` per page, then `h2` for sections. Do not skip heading levels for si
 
 - **Fixed on every page.** `base.html` includes the header with `fixed=True`: it stays at the top of the screen, and an empty `.site-header-space` before it keeps the full header's height (`--header-space`: 68 px on phones, 147 px on desktop), so the page never moves when the header changes size. Without JavaScript it is an ordinary header at the top of the page.
 - **It shrinks after scrolling down** (`site.js`): past 150 px it becomes one row; within 50 px of the top it returns to full size. The two points stop it flickering. On phones only a thin line appears under it; the phone header is 68 px either way.
-- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Design your space in 3D" (pushed to the right beside the icons with `margin-left: auto`, as in the design), the search button, Log in and Cart (icons only, 16 px apart; the words are hidden but read by screen readers). From 1100 px the six menu links and the 3D link sit in the row, `clamp(14px, 1.9vw, 30px)` apart, never wrapping: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
+- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Plan your space in 3D" (pushed to the right beside the icons with `margin-left: auto`, as in the design), the search button, Log in and Cart (icons only, 16 px apart; the words are hidden but read by screen readers). From 1100 px the six menu links and the 3D link sit in the row, `clamp(14px, 1.9vw, 30px)` apart, never wrapping: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
 - **Page jumps** (`/#design-3d`, the skip link, any `#id`) stop below the header: `scroll-padding-top` is `--header-fixed-height` (64 px on desktop, 68 px on phones).
 - **Desktop (901 px and up), full size, row 1, 92 px high:** logo (176 px wide), a white search box up to 640 px wide with an amber search button, then "Log in" (or "My account") and "Cart" with their icons at the right.
-- **Desktop, row 2, 54 px high**, under a thin line: Steel furniture, Wooden furniture, Sofas, Home interior, Shop all, Offers, and "Design your space in 3D" in amber text at the right. It always shows. Hover and the current page get a 3 px amber line underneath.
+- **Desktop, row 2, 54 px high**, under a thin line: Steel furniture, Wooden furniture, Sofas, Home interior, Shop all, Offers, and "Plan your space in 3D" in amber text at the right. It always shows. Hover and the current page get a 3 px amber line underneath.
 - **Phones (below 901 px), 68 px high:** menu button, logo (118 px wide), then the search button beside the cart, at the right. The search button opens a search row under the header. The menu button opens the drawer.
 - **The drawer** is a modal `<dialog>`. It traps focus while open, closes with Escape, its close button or a click outside, and returns focus to the menu button. The page behind it does not scroll. Its 3D link is an amber block, because amber text cannot go on white.
 - **Without JavaScript,** the menu links show in the header and the search box is always visible.
@@ -138,13 +138,18 @@ Used by `base_fullscreen.html`. It is one row exactly `--header-slim-height` (56
 
 ### Footer (`templates/includes/footer.html`, navy)
 
-- **Desktop:** four columns (1.6 : 1 : 1 : 1). The full logo (230 px wide), with the contact details under it, then:
-  - **Shop:** Steel furniture, Wooden furniture, Sofas, Kids and Accessories, at `/shop/<slug>/`;
-  - **Company:** About, Home interior, Careers and Contact;
-  - **Policies:** Shipping, Refunds, Privacy and Terms.
-- **Phones:** the logo and contact details across the top, then two columns.
-- Under a thin line: "© year business name", and "GSTIN: …" when it is filled in.
-- The contact details are the address, phone, email, WhatsApp and social links from `SiteSettings`. Anything blank is hidden, and the whole block is hidden if all of it is blank.
+On every page built on `base.html`; the 3D editor's page (`base_fullscreen.html`) has none. Rebuilt 21 December 2026.
+
+- **From 901 px, four columns** (1.5 : 1 : 1 : 1.5):
+  - the full logo (230 px wide), the line "Furniture and home interiors, Kerala", and the social icons;
+  - **Shop:** Steel furniture, Wooden furniture, Sofas, Kids and Accessories (at `/shop/<slug>/`), and Offers;
+  - **Company:** About, Home interior, Plan your space in 3D (`planner_cta.nav_url`, the header's rule: `/#design-3d` while the planner is off), Careers and Contact;
+  - **Contact us:** the address (`address_lines`, the same helper as "Visit our showroom"), phone (`tel:`, `phone_url`), email (`mailto:`), WhatsApp (`wa.me`, showing the number) and opening hours, each with an 18 px amber icon (pin, phone, mail, chat, clock).
+- **Bottom bar**, under a thin `--color-navy-rule` line: "© year business name" and "GSTIN: …" at the left, Privacy, Terms, Refunds and Shipping on one line at the right, on every screen size (14 px, `--color-navy-small`).
+- **Up to 900 px:** the logo, line and social icons; Contact us, full width; Shop and Company side by side; then the bottom bar with the policy links first, on one line at the right, and the copyright under them at the left.
+- **Blank details:** each contact line and the GSTIN is hidden when blank. With no contact details at all, the Contact us column goes and the other three widen (1.6 : 1 : 1).
+- **Social icons:** Facebook, Instagram, YouTube and WhatsApp, in that order (`SiteSettings.social_links`), 44 px circles, 14 px apart and 24 px under the short line, with a 1.5 px white outline and a white icon; hover and keyboard focus fill them amber with a navy icon. Filled in, each opens in a new tab (`rel="noopener"`), labelled for screen readers "QNC Interior on Instagram (opens in a new tab)". **They always show:** a blank one is a plain icon that is not a link and gets no hover ("Instagram (link coming soon)" for screen readers). The shapes are the official ones from Simple Icons (CC0), inline in `icon.html`, one colour, never loaded from another site.
+- **Tap areas:** every footer link and icon is at least 44 px tall. Long email addresses wrap, so nothing scrolls sideways at 360 px.
 - Headings are white, links are `--color-navy-link` and turn white with an underline on hover.
 - Context: `footer_id` prefixes the footer's ids (default `"footer"`).
 
@@ -300,6 +305,7 @@ In views, call `messages.success()`, `messages.error()` or `messages.info()`. `b
 ```
 
 - Simple line icons drawn for this project, 1.8 stroke with square ends: menu, search, close, cart (a bag), user, chevron-left, chevron-right, arrow-right, arrow-left, chat, phone, mail, pin, clock, success, error and info. Pin and clock come from the approved showroom section design.
+- Brand shapes, filled in one colour: facebook, instagram, youtube and whatsapp, from Simple Icons 13.21.0 (CC0 1.0). Use them only to link to the business's own pages.
 - Do not copy icons or brand logos from other sites.
 
 ### 7.12 Image (`image.html`)
@@ -335,7 +341,7 @@ In order, each section disappearing when its data is empty:
 2. **Shop by range:** category panels (7.6), with "Shop all".
 3. **Featured furniture:** eight product cards (7.5), with "View all".
 4. **Offer:** full width. The picture (1.25 parts) beside the amber panel (1 part) with the title, one line of text and a dark button. On phones the picture is on top.
-5. **Design your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room (`room-4.webp`, furnished) with a white "Sample estimate" box at its bottom right: four items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. With motion, the room furnishes itself as the page scrolls (section 8.2). The estimate's GST and total, for the full estimate and for each stage, are worked out in Python with `core.tax.calculate_gst` (PRD rule 2) and passed to the page as JSON; JavaScript only shows them.
+5. **Plan your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room (`room-4.webp`, furnished) with a white "Sample estimate" box at its bottom right: four items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. With motion, the room furnishes itself as the page scrolls (section 8.2). The estimate's GST and total, for the full estimate and for each stage, are worked out in Python with `core.tax.calculate_gst` (PRD rule 2) and passed to the page as JSON; JavaScript only shows them.
 6. **Interiors, room by room:** four tiles (wide, narrow, narrow, wide on desktop; one column on phones), with "Home interior". Each links to the Home interior page until the room pages exist.
 7. **Visit our showroom** (`templates/home/showroom.html`, section 8.3). Hidden when SiteSettings has no address.
 8. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
@@ -396,7 +402,7 @@ From the approved showroom section design (21 December 2026). On the home page b
 - Do not invent reviews, ratings, customer numbers, warranties or awards.
 - Do not promise delivery times or free delivery unless the client gives the rule.
 - Sample content until S2 lives in one Python file per page, such as `core/home_sample.py`, marked as sample data in the code and not on the page. Never write sample products, prices, offers or picture paths into a template.
-- A section with no data disappears completely, heading included. The exceptions on the home page are "Design your space in 3D" and the help section, which always show.
+- A section with no data disappears completely, heading included. The exceptions on the home page are "Plan your space in 3D" and the help section, which always show.
 - Placeholder pages use `pages/coming_soon.html` ("This page is being prepared."), with `noindex`, until each page is built.
 - Store URLs never start with `/planner/` or `/api/planner/`. These belong to the planner.
 - Shop category slugs can never be `search` or `p` (DATA_MODEL section 4).

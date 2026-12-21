@@ -146,6 +146,11 @@ def planner_states():
     return on, planner_cta(False)
 
 
+def almost_empty_settings():
+    """An unsaved row with only a phone number: one contact line, the rest hidden."""
+    return SiteSettings(phone="+910000000000")
+
+
 def address_only_settings():
     """An unsaved row with an address and nothing else: no hours, no phone."""
     return SiteSettings(business_name="Sample business", city="Sample city", pincode="100001")
@@ -197,6 +202,7 @@ def preview_context(request):
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
         "address_only_settings": address_only_settings(),
+        "almost_empty_settings": almost_empty_settings(),
         "showroom_image": _showroom_image(),
         "colours": [
             ("navy", "#223A52"),

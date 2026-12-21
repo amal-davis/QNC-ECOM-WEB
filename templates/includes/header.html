@@ -6,7 +6,7 @@
               own drawer.
   cart_count  Items in the cart. Optional; 0 until the cart is built in phase S3. The count
               shows only when it is above 0; screen readers always hear it.
-  planner_cta From the site context processor (core.planner_cta). "Design your space in 3D"
+  planner_cta From the site context processor (core.planner_cta). "Plan your space in 3D"
               always shows: to /planner/ when the planner is on, otherwise to the home page's
               section (/#design-3d). In the drawer, a link to a part of the current page closes
               the drawer first (static/js/site.js).
@@ -44,7 +44,7 @@
     </a>
     <nav class="site-nav" aria-label="Main">
       <ul class="site-nav__list">{% include "includes/nav_links.html" %}</ul>
-      <a class="planner-link" href="{{ planner_cta.nav_url }}">Design your space in 3D</a>
+      <a class="planner-link" href="{{ planner_cta.nav_url }}">Plan your space in 3D</a>
     </nav>
   </div>
 
@@ -64,7 +64,7 @@
       {% endif %}
       <li><a href="{% url 'cart:cart' %}">{% include "includes/icon.html" with name="cart" %}Cart ({{ count }} item{{ count|pluralize }})</a></li>
     </ul>
-    <a class="planner-link" href="{{ planner_cta.nav_url }}">Design your space in 3D</a>
+    <a class="planner-link" href="{{ planner_cta.nav_url }}">Plan your space in 3D</a>
   </dialog>
 </header>
 {% endwith %}

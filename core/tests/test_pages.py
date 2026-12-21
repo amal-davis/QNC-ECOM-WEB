@@ -23,8 +23,10 @@ def test_home_page_works_with_an_empty_settings_row(client):
     assert html.count("<h1") == 1
     assert "<title>QNC Interior | Furniture and home interiors</title>" in html
     # Blank values are hidden: no empty links, labels or address block.
-    for hidden in ["tel:", "mailto:", "wa.me", "GSTIN", "<address>", "Facebook", "Phone:"]:
+    for hidden in ["tel:", "mailto:", "wa.me", "GSTIN", "<address", "Phone:", 'target="_blank"']:
         assert hidden not in html
+    # The social icons always show; blank ones are plain icons, not links.
+    assert "Facebook (link coming soon)" in html
 
 
 @pytest.mark.django_db
@@ -48,10 +50,10 @@ def test_home_page_shows_filled_settings(client, django_capture_on_commit_callba
     assert 'href="tel:+914840000000"' in html
     assert 'href="https://wa.me/919400000000"' in html
     assert 'href="mailto:shop@example.com"' in html
-    assert "Instagram" in html
-    assert "Facebook" not in html
+    assert "Test Furniture on Instagram (opens in a new tab)" in html
+    assert "Facebook (link coming soon)" in html
     assert "GSTIN: 32AABCT1234C1Z5" in html
-    assert "Kochi, 682001" in html
+    assert "Kochi, Kerala 682001" in html
 
 
 @pytest.mark.django_db

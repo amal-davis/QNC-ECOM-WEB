@@ -190,7 +190,7 @@ def test_3d_link_with_the_planner_off_goes_to_the_home_section(client, settings,
     settings.PLANNER_ENABLED = False
     html = client.get(path).content.decode()
     # The menu row and the phone drawer.
-    assert html.count('<a class="planner-link" href="/#design-3d">Design your space in 3D</a>') == 2
+    assert html.count('<a class="planner-link" href="/#design-3d">Plan your space in 3D</a>') == 2
     assert "/planner/" not in html
 
 
@@ -200,7 +200,7 @@ def test_3d_link_with_the_planner_on_goes_to_the_planner(client, settings, path)
     # Only the setting changes; the planner app itself is not loaded here.
     settings.PLANNER_ENABLED = True
     html = client.get(path).content.decode()
-    assert html.count('<a class="planner-link" href="/planner/">Design your space in 3D</a>') == 2
+    assert html.count('<a class="planner-link" href="/planner/">Plan your space in 3D</a>') == 2
     assert "#design-3d" not in html.split("<main")[0]
 
 
@@ -267,10 +267,19 @@ def test_footer_links_and_blank_details_hidden(client):
         assert f'href="{path}"' in footer
     assert "qnc-logo-full" in footer
     # The design's footer wording.
-    for label in ["Kids", "About", "Contact", "Shipping", "Refunds", "Privacy", "Terms"]:
+    for label in ["Kids", "Offers", "About", "Contact", "Shipping", "Refunds", "Privacy", "Terms"]:
         assert f">{label}</a>" in footer, label
-    for hidden in ["Contact details", "tel:", "mailto:", "wa.me", "Facebook", "whatsapp-button"]:
+    for hidden in [
+        'id="footer-contact"',
+        "tel:",
+        "mailto:",
+        "wa.me",
+        "whatsapp-button",
+        'target="_blank"',
+    ]:
         assert hidden not in html
+    # The social icons always show; blank ones are not links (core/tests/test_footer.py).
+    assert "Facebook (link coming soon)" in footer
 
 
 @pytest.mark.django_db
@@ -288,12 +297,12 @@ def test_footer_and_whatsapp_button_show_filled_details(client, django_capture_o
         )
     html = client.get("/").content.decode()
     footer = html[html.index('<footer class="site-footer">') :]
-    assert "Contact details" in footer
+    assert "Contact us" in footer
     assert "1 Main Road" in footer and "GSTIN: 32AAAAA0000A1ZB" in footer
     assert 'href="tel:+914840000000"' in html
     assert 'href="mailto:shop@example.com"' in html
-    assert ">YouTube<" in html
-    assert "Instagram" not in html
+    assert "QNC Interior on YouTube (opens in a new tab)" in footer
+    assert "Instagram (link coming soon)" in footer
     assert '<a class="whatsapp-button" href="https://wa.me/919400000000"' in html
 
 
@@ -367,7 +376,7 @@ def test_ui_preview_works_when_debug_is_true(client, settings):
     assert response.status_code == 200
     html = response.content.decode()
     for text in [
-        "Design your space in 3D",
+        "Plan your space in 3D",
         "Opening soon",
         "Plan your room with us",
         "Start designing",

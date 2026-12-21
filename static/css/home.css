@@ -151,7 +151,7 @@ h1.hero__title + .hero__text { max-width: 46em; }
   .offer__media .pic { height: 100%; min-height: 26.25rem; aspect-ratio: auto; }
 }
 
-/* ---------- Design your space in 3D (navy) ---------- */
+/* ---------- Plan your space in 3D (navy) ---------- */
 
 .plan { margin-top: var(--section-gap); background: var(--color-navy); color: var(--color-white); }
 /* Straight after the offer, the navy block meets the amber one with no gap. */

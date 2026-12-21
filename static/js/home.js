@@ -143,7 +143,7 @@
     frame();
   }
 
-  /* ---------- Design your space in 3D ---------- */
+  /* ---------- Plan your space in 3D ---------- */
 
   function setUpPlan(plan) {
     var stagesScript = document.getElementById(plan.id + "-stages");

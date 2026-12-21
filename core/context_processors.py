@@ -10,7 +10,7 @@ def site(request):
         # Loaded only if a template uses it.
         "site_settings": SimpleLazyObject(SiteSettings.load),
         "PLANNER_ENABLED": settings.PLANNER_ENABLED,
-        # The "Design your space in 3D" label, button and links (core.planner_cta). Lazy, so
+        # The "Plan your space in 3D" label, button and links (core.planner_cta). Lazy, so
         # pages that do not use it (and URL setups without "home") never build it.
         "planner_cta": SimpleLazyObject(planner_cta),
     }

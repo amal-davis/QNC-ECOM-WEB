@@ -69,7 +69,7 @@ Anything not listed in sections 4 and 5 is a change request.
 3. **One source for price.** Only `catalog.pricing.get_price(variant)` returns a selling price.
 4. **The server decides money.** Never trust a price, total or discount sent by the browser.
 5. **Payment is confirmed by Razorpay, not by the browser.** See PAY-03.
-6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, no page links to `/planner/`, every 3D view is hidden, and nothing errors. `/planner/` and `/api/planner/` return 404. Two things stay, pointing to the store instead: the home page's "Design your space in 3D" section (id `design-3d`), with an "Opening soon" label and a "Plan your room with us" button to the Contact page; and the "Design your space in 3D" link in the header and phone menu, which goes to that section (`/#design-3d`). `core/planner_cta.py` is the one place that decides these labels and links.
+6. **The store runs without the planner.** When `PLANNER_ENABLED` is False, no page links to `/planner/`, every 3D view is hidden, and nothing errors. `/planner/` and `/api/planner/` return 404. Two things stay, pointing to the store instead: the home page's "Plan your space in 3D" section (id `design-3d`), with an "Opening soon" label and a "Plan your room with us" button to the Contact page; and the "Plan your space in 3D" link in the header and phone menu, which goes to that section (`/#design-3d`). `core/planner_cta.py` is the one place that decides these labels and links.
 7. **Orders are history.** Price, tax, title and address are copied onto the order. Later product edits never change an old order.
 8. **Private files stay private.** CVs, invoices and receipts are never on a public or CDN URL.
 
@@ -81,7 +81,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 
 | # | Page | URL | Main content | Data phase |
 |---|---|---|---|---|
-| 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Design your space in 3D" block, WhatsApp button | S2 |
+| 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Plan your space in 3D" block, WhatsApp button | S2 |
 | 2 | About Us | `/about/` | Story, showroom photos, team or values | S2 |
 | 3 | Showroom category (one template: Steel, Wooden, Sofas) | `/steel-furniture/`, `/wooden-furniture/`, `/sofas/` | Intro, sub-categories, photo and name grid, Buy Now to the product page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
@@ -117,8 +117,8 @@ Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is 
 
 | From | Link (planner on) | Planner off |
 |---|---|---|
-| Header and phone menu, "Design your space in 3D" | `/planner/` | `/#design-3d` (the home page section) |
-| Home, "Design your space in 3D" section | `/planner/` ("Start designing") | `/contact/` ("Plan your room with us") |
+| Header and phone menu, "Plan your space in 3D" | `/planner/` | `/#design-3d` (the home page section) |
+| Home, "Plan your space in 3D" section | `/planner/` ("Start designing") | `/contact/` ("Plan your room with us") |
 | Kitchen | `/planner/?room=kitchen` | Hidden |
 | Living | `/planner/?room=living` | Hidden |
 | Bedroom | `/planner/?room=bedroom` | Hidden |

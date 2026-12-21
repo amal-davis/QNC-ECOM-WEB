@@ -398,7 +398,7 @@ def test_product_and_offer_placeholder_pages(client, path):
     assert "This page is being prepared." in response.content.decode()
 
 
-# ---------- Design your space in 3D ----------
+# ---------- Plan your space in 3D ----------
 
 STEPS = [
     "Enter your room size",
@@ -410,7 +410,7 @@ NOTE = "Until the planner opens, send us your room size and we will plan it with
 
 def check_section_design(plan):
     """The parts that are the same with the planner on and off."""
-    assert '<h2 id="design-3d-title">Design your space in 3D</h2>' in plan
+    assert '<h2 id="design-3d-title">Plan your space in 3D</h2>' in plan
     assert (
         "Plan a kitchen, living room or bedroom at home and know the cost before you order." in plan
     )

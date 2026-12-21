@@ -1,4 +1,4 @@
-"""The one place that decides the "Design your space in 3D" label, button and links.
+"""The one place that decides the "Plan your space in 3D" label, button and links.
 
 Based only on settings.PLANNER_ENABLED (PRD section 3, rule 6):
 

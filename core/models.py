@@ -152,6 +152,19 @@ class SiteSettings(TimeStampedModel):
         return f"https://wa.me/{digits}" if digits else ""
 
     @property
+    def social_links(self) -> list[tuple[str, str, str]]:
+        """The footer's social icons, in order: (icon name, label, URL or "" if blank).
+
+        All four are always listed: the footer shows a blank one as a plain icon, not a link.
+        """
+        return [
+            ("facebook", "Facebook", self.facebook_url),
+            ("instagram", "Instagram", self.instagram_url),
+            ("youtube", "YouTube", self.youtube_url),
+            ("whatsapp", "WhatsApp", self.whatsapp_url),
+        ]
+
+    @property
     def address_lines(self) -> list[str]:
         """The showroom address on one or two lines, with blank parts left out.
 

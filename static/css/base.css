@@ -543,6 +543,9 @@ body.fullscreen .messages-region {
 }
 
 /* ---------- Footer ---------- */
+/* Phones: logo and social icons, Contact us, then Shop and Company side by side, then the
+   policy links and the copyright. From 901 px: four columns and the bottom bar in one row.
+   Every link and icon is at least 44 px tall (--tap-size). */
 
 .site-footer {
   background: var(--color-navy);
@@ -552,51 +555,90 @@ body.fullscreen .messages-region {
 }
 .site-footer a { color: var(--color-navy-link); text-decoration: none; }
 .site-footer a:hover { color: var(--color-white); text-decoration: underline; text-underline-offset: 4px; }
+.site-footer ul { margin: 0; padding: 0; list-style: none; }
 
 .site-footer__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.25rem;
+  grid-template-areas: "brand brand" "contact contact" "shop company";
+  gap: 2.25rem 1.5rem;
   padding-block: 3.75rem 2.5rem;
 }
-.site-footer__brand { grid-column: 1 / -1; }
+.site-footer__brand { grid-area: brand; }
+.site-footer__group--shop { grid-area: shop; }
+.site-footer__group--company { grid-area: company; }
+.site-footer__contact { grid-area: contact; }
+.site-footer__grid > * { min-width: 0; }
+
 .site-footer__logo { display: inline-block; }
 .site-footer__logo img { width: 14.375rem; height: auto; } /* 230 px */
+.site-footer__tagline { margin: var(--space-3) 0 0; color: var(--color-navy-link); }
+
+/* Social icons: 44 px round buttons, white outline and icon; amber fill on hover and focus. */
+/* .site-footer in front, so the general ".site-footer ul" rule cannot remove the margin. */
+.site-footer .site-footer__social { display: flex; flex-wrap: wrap; gap: 0.875rem; margin-top: var(--space-5); } /* 14 px apart, 24 px under the line */
+.social-icon {
+  display: grid;
+  place-items: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  border: 1.5px solid var(--color-white);
+  border-radius: 50%;
+  color: var(--color-white);
+}
+.site-footer a.social-icon { color: var(--color-white); }
+.site-footer a.social-icon:hover,
+.site-footer a.social-icon:focus-visible { border-color: var(--color-amber); background: var(--color-amber); color: var(--color-navy); text-decoration: none; }
+.social-icon svg { width: 1.25rem; height: 1.25rem; }
 
 .site-footer__heading {
-  margin-bottom: 0.625rem;
+  margin-bottom: 0.25rem;
   color: var(--color-white);
   font-size: var(--text-base);
   font-stretch: 100%;
   font-weight: 620;
   letter-spacing: 0;
 }
+.site-footer__group a { display: flex; align-items: center; min-height: var(--tap-size); }
 
-.site-footer ul { margin: 0; padding: 0; list-style: none; }
-.site-footer__group a { display: block; padding: 0.375rem 0; }
+/* Contact us: a small amber icon beside each line. */
+.site-footer__contact address { font-style: normal; color: var(--color-navy-link); }
+.site-footer__contact li { display: grid; grid-template-columns: 1.125rem minmax(0, 1fr); gap: 0 0.75rem; align-items: start; }
+.site-footer__contact li > span { padding-block: 0.6875rem; overflow-wrap: anywhere; } /* text lines: 11 px above and below, as a link's 44 px */
+.site-footer__contact li > a { overflow-wrap: anywhere; }
+.site-footer__contact svg { width: 1.125rem; height: 1.125rem; margin-top: 0.8125rem; color: var(--color-amber); }
 
-/* Contact details, under the logo. Each line shows only when it is filled in. */
-.site-footer__contact { margin-top: var(--space-5); color: var(--color-navy-link); }
-.site-footer__contact address { margin-bottom: var(--space-2); }
-.site-footer__contact li a { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0.375rem 0; }
-.site-footer__contact svg { width: 1.125rem; height: 1.125rem; }
-.site-footer__social { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
-
+/* The bottom bar, under a thin line. Phones: policy links first, then the copyright. */
 .site-footer__base {
-  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-6);
-  padding-top: 1.25rem;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: 1.25rem 1.5rem;
   border-top: 1px solid var(--color-navy-rule);
   color: var(--color-navy-small);
   font-size: var(--text-xs);
 }
 .site-footer__base p { margin: 0; }
+.site-footer__legal { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
+/* The policy links: always one line, at the right (four short words fit at 360 px). */
+.site-footer__policies { order: -1; margin-left: auto; }
+.site-footer__policies ul { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 0 var(--space-4); white-space: nowrap; }
+.site-footer__policies a { display: flex; align-items: center; min-height: var(--tap-size); }
 
 @media (min-width: 56.3125em) {
-  .site-footer__grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
-  .site-footer__brand { grid-column: auto; }
+  .site-footer__grid {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+    grid-template-areas: "brand shop company contact";
+    gap: 2.25rem;
+  }
+  /* No contact details: three columns, wider. */
+  .site-footer__grid--no-contact {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "brand shop company";
+  }
+  .site-footer__base { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); padding-block: 0.5rem; }
+  .site-footer__policies { order: 0; }
+  .site-footer__policies ul { gap: 0 var(--space-5); }
 }
 
 /* ---------- Floating WhatsApp button ---------- */

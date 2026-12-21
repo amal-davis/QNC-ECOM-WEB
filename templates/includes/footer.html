@@ -1,78 +1,89 @@
 {% load static %}{% comment %}
-  The site footer (docs/DESIGN.md, "Footer"). The logo with the contact details under it,
-  then Shop, Company and Policies, then the copyright line with the GSTIN. Contact details
-  come from SiteSettings, and anything blank is hidden.
+  The site footer (docs/DESIGN.md, "Footer"), on every page built on base.html. The 3D
+  editor's page (base_fullscreen.html) has no footer.
+
+  From 901 px, four columns: the logo, short line and social icons; Shop; Company; Contact us.
+  Up to 900 px: the logo and social icons, Contact us, then Shop and Company side by side.
+  Under a thin line: the copyright and GSTIN, and the policy links (first, on phones).
+
+  Everything comes from SiteSettings. Blank contact lines and a blank GSTIN are hidden; with
+  no contact details at all, the Contact us column goes and the others widen. The address
+  uses the same helper as "Visit our showroom" (SiteSettings.address_lines), and the phone
+  link the same tel: helper (phone_url).
+
+  The four social icons always show. Filled in, each is a link that opens in a new tab;
+  blank, it is a plain icon that is not a link ("link coming soon" for screen readers).
 
   footer_id  Prefix for the ids in this footer, if a page shows more than one (/ui/ does).
-{% endcomment %}{% with s=site_settings fid=footer_id|default:"footer" %}
+{% endcomment %}{% with s=site_settings fid=footer_id|default:"footer" brand=site_settings.business_name|default:"QNC Interior" lines=site_settings.address_lines %}
 <footer class="site-footer">
-  <div class="container site-footer__grid">
-    <div class="site-footer__brand">
-      <a class="site-footer__logo" href="{% url 'home' %}">
-        <img src="{% static 'images/brand/qnc-logo-full.png' %}" width="440" height="196" alt="{% firstof s.business_name 'QNC Interior' %}, Quality Never Compromise, home" loading="lazy">
-      </a>
-      {% if s.address_line1 or s.city or s.pincode or s.phone or s.email or s.whatsapp_url or s.facebook_url or s.instagram_url or s.youtube_url %}
-        <div class="site-footer__contact">
-          <h2 class="visually-hidden" id="{{ fid }}-contact">Contact details</h2>
-          {% if s.address_line1 or s.city or s.pincode %}
-            <address>
-              {% if s.address_line1 %}{{ s.address_line1 }}<br>{% endif %}
-              {% if s.address_line2 %}{{ s.address_line2 }}<br>{% endif %}
-              {% if s.city %}{{ s.city }}{% if s.district or s.pincode %}, {% endif %}{% endif %}{% if s.district %}{{ s.district }}{% if s.pincode %} {% endif %}{% endif %}{% if s.pincode %}{{ s.pincode }}{% endif %}
-            </address>
-          {% endif %}
-          {% if s.phone or s.email or s.whatsapp_url %}
+  <div class="container">
+    <div class="site-footer__grid{% if not lines and not s.phone_url and not s.email and not s.whatsapp_url and not s.opening_hours %} site-footer__grid--no-contact{% endif %}">
+      <div class="site-footer__brand">
+        <a class="site-footer__logo" href="{% url 'home' %}">
+          <img src="{% static 'images/brand/qnc-logo-full.png' %}" width="440" height="196" alt="{{ brand }}, Quality Never Compromise, home" loading="lazy">
+        </a>
+        <p class="site-footer__tagline">Furniture and home interiors, Kerala</p>
+        <ul class="site-footer__social" aria-label="Social media">
+          {% for key, label, url in s.social_links %}
+            <li>{% if url %}<a class="social-icon" href="{{ url }}" target="_blank" rel="noopener">{% include "includes/icon.html" with name=key %}<span class="visually-hidden">{{ brand }} on {{ label }} (opens in a new tab)</span></a>{% else %}<span class="social-icon social-icon--off">{% include "includes/icon.html" with name=key %}<span class="visually-hidden">{{ label }} (link coming soon)</span></span>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <nav class="site-footer__group site-footer__group--shop" aria-labelledby="{{ fid }}-shop">
+        <h2 class="site-footer__heading" id="{{ fid }}-shop">Shop</h2>
+        <ul>
+          <li><a href="{% url 'catalog:category' 'steel' %}">Steel furniture</a></li>
+          <li><a href="{% url 'catalog:category' 'wooden' %}">Wooden furniture</a></li>
+          <li><a href="{% url 'catalog:category' 'sofas' %}">Sofas</a></li>
+          <li><a href="{% url 'catalog:category' 'kids' %}">Kids</a></li>
+          <li><a href="{% url 'catalog:category' 'accessories' %}">Accessories</a></li>
+          <li><a href="{% url 'catalog:offers' %}">Offers</a></li>
+        </ul>
+      </nav>
+
+      <nav class="site-footer__group site-footer__group--company" aria-labelledby="{{ fid }}-company">
+        <h2 class="site-footer__heading" id="{{ fid }}-company">Company</h2>
+        <ul>
+          <li><a href="{% url 'content:about' %}">About</a></li>
+          <li><a href="{% url 'content:home_interior' %}">Home interior</a></li>
+          <li><a href="{{ planner_cta.nav_url }}">Plan your space in 3D</a></li>
+          <li><a href="{% url 'content:careers' %}">Careers</a></li>
+          <li><a href="{% url 'content:contact' %}">Contact</a></li>
+        </ul>
+      </nav>
+
+      {% if lines or s.phone_url or s.email or s.whatsapp_url or s.opening_hours %}
+        <div class="site-footer__group site-footer__contact">
+          <h2 class="site-footer__heading" id="{{ fid }}-contact">Contact us</h2>
+          <address aria-labelledby="{{ fid }}-contact">
             <ul>
-              {% if s.phone %}<li><a href="tel:{{ s.phone }}">{% include "includes/icon.html" with name="phone" %}<span class="visually-hidden">Phone: </span>{{ s.phone }}</a></li>{% endif %}
-              {% if s.email %}<li><a href="mailto:{{ s.email }}">{% include "includes/icon.html" with name="mail" %}<span class="visually-hidden">Email: </span>{{ s.email }}</a></li>{% endif %}
-              {% if s.whatsapp_url %}<li><a href="{{ s.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="chat" %}WhatsApp</a></li>{% endif %}
+              {% if lines %}<li>{% include "includes/icon.html" with name="pin" %}<span><span class="visually-hidden">Address: </span>{% for line in lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</span></li>{% endif %}
+              {% if s.phone_url %}<li>{% include "includes/icon.html" with name="phone" %}<a href="{{ s.phone_url }}"><span class="visually-hidden">Phone: </span>{{ s.phone }}</a></li>{% endif %}
+              {% if s.email %}<li>{% include "includes/icon.html" with name="mail" %}<a href="mailto:{{ s.email }}"><span class="visually-hidden">Email: </span>{{ s.email }}</a></li>{% endif %}
+              {% if s.whatsapp_url %}<li>{% include "includes/icon.html" with name="chat" %}<a href="{{ s.whatsapp_url }}" rel="noopener"><span class="visually-hidden">WhatsApp: </span>{{ s.whatsapp_number }}</a></li>{% endif %}
+              {% if s.opening_hours %}<li>{% include "includes/icon.html" with name="clock" %}<span><span class="visually-hidden">Opening hours: </span>{{ s.opening_hours }}</span></li>{% endif %}
             </ul>
-          {% endif %}
-          {% if s.facebook_url or s.instagram_url or s.youtube_url %}
-            <ul class="site-footer__social" aria-label="Social media">
-              {% if s.facebook_url %}<li><a href="{{ s.facebook_url }}" rel="noopener">Facebook</a></li>{% endif %}
-              {% if s.instagram_url %}<li><a href="{{ s.instagram_url }}" rel="noopener">Instagram</a></li>{% endif %}
-              {% if s.youtube_url %}<li><a href="{{ s.youtube_url }}" rel="noopener">YouTube</a></li>{% endif %}
-            </ul>
-          {% endif %}
+          </address>
         </div>
       {% endif %}
     </div>
 
-    <nav class="site-footer__group" aria-labelledby="{{ fid }}-shop">
-      <h2 class="site-footer__heading" id="{{ fid }}-shop">Shop</h2>
-      <ul>
-        <li><a href="{% url 'catalog:category' 'steel' %}">Steel furniture</a></li>
-        <li><a href="{% url 'catalog:category' 'wooden' %}">Wooden furniture</a></li>
-        <li><a href="{% url 'catalog:category' 'sofas' %}">Sofas</a></li>
-        <li><a href="{% url 'catalog:category' 'kids' %}">Kids</a></li>
-        <li><a href="{% url 'catalog:category' 'accessories' %}">Accessories</a></li>
-      </ul>
-    </nav>
-
-    <nav class="site-footer__group" aria-labelledby="{{ fid }}-company">
-      <h2 class="site-footer__heading" id="{{ fid }}-company">Company</h2>
-      <ul>
-        <li><a href="{% url 'content:about' %}">About</a></li>
-        <li><a href="{% url 'content:home_interior' %}">Home interior</a></li>
-        <li><a href="{% url 'content:careers' %}">Careers</a></li>
-        <li><a href="{% url 'content:contact' %}">Contact</a></li>
-      </ul>
-    </nav>
-
-    <nav class="site-footer__group" aria-labelledby="{{ fid }}-policies">
-      <h2 class="site-footer__heading" id="{{ fid }}-policies">Policies</h2>
-      <ul>
-        <li><a href="{% url 'content:shipping_policy' %}">Shipping</a></li>
-        <li><a href="{% url 'content:refund_policy' %}">Refunds</a></li>
-        <li><a href="{% url 'content:privacy_policy' %}">Privacy</a></li>
-        <li><a href="{% url 'content:terms' %}">Terms</a></li>
-      </ul>
-    </nav>
-
     <div class="site-footer__base">
-      <p>&copy; {% now "Y" %} {% firstof s.legal_name s.business_name "QNC Interior" %}</p>
-      {% if s.gstin %}<p>GSTIN: {{ s.gstin }}</p>{% endif %}
+      <div class="site-footer__legal">
+        <p>&copy; {% now "Y" %} {{ brand }}</p>
+        {% if s.gstin %}<p>GSTIN: {{ s.gstin }}</p>{% endif %}
+      </div>
+      <nav class="site-footer__policies" aria-labelledby="{{ fid }}-policies">
+        <h2 class="visually-hidden" id="{{ fid }}-policies">Policies</h2>
+        <ul>
+          <li><a href="{% url 'content:privacy_policy' %}">Privacy</a></li>
+          <li><a href="{% url 'content:terms' %}">Terms</a></li>
+          <li><a href="{% url 'content:refund_policy' %}">Refunds</a></li>
+          <li><a href="{% url 'content:shipping_policy' %}">Shipping</a></li>
+        </ul>
+      </nav>
     </div>
   </div>
 </footer>

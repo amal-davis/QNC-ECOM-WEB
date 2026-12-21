@@ -1,5 +1,5 @@
 {% load money %}{% comment %}
-  "Design your space in 3D" (docs/DESIGN.md, "The home page" and "Motion"). It always shows on
+  "Plan your space in 3D" (docs/DESIGN.md, "The home page" and "Motion"). It always shows on
   the home page. Its label, button and note come from cta (core.planner_cta), so this template
   never checks PLANNER_ENABLED itself.
 
@@ -20,7 +20,7 @@
   <div class="container plan__inner">
     <div class="plan__text">
       {% if cta.label %}<p class="plan__label">{% include "components/badge.html" with text=cta.label tone="amber" %}</p>{% endif %}
-      <h2 id="{{ sid }}-title">Design your space in 3D</h2>
+      <h2 id="{{ sid }}-title">Plan your space in 3D</h2>
       <p class="plan__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
       <ol class="plan__steps">
         <li>Enter your room size</li>
