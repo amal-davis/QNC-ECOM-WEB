@@ -49,6 +49,11 @@ def get_home(client, query=""):
     return response.content.decode()
 
 
+def main_of(html):
+    """The page's <main>: the header's mega menu has pictures of its own."""
+    return html[html.index("<main") : html.index("</main>")]
+
+
 def section(html, marker):
     """The HTML of the <section> that contains marker."""
     start = html.rindex("<section", 0, html.index(marker) + len("<section"))
@@ -132,7 +137,7 @@ def test_page_with_no_data_at_all(client, use_content, settings):
     for marker in SECTIONS.values():
         assert marker not in html
     assert "slider.js" not in html
-    assert "/static/images/sample/" not in html
+    assert "/static/images/sample/" not in main_of(html)
     assert html.count("<h1") == 1
     # Two sections always show: the 3D section (its steps, without the picture and estimate)
     # and the help section.
@@ -157,6 +162,8 @@ def test_one_banner_is_plain_with_no_controls_or_dragging(client, use_content):
     )
     assert '<a class="btn btn--primary" href="/shop/">Shop all furniture</a>' in html
     assert len(slide_tags(html)) == 1
+    # The review slider has its own controls and live region: leave it out here.
+    html = html.replace(section(html, 'id="home-reviews"'), "")
     for slider_only in (
         "data-slider",  # data-slider, -controls, -say and the buttons' hooks
         "data-slide ",
@@ -266,7 +273,7 @@ def img_tags(html):
 @pytest.mark.django_db
 def test_banner_picture_loads_first_and_the_rest_lazily(client, settings):
     settings.PLANNER_ENABLED = True
-    images = img_tags(get_home(client))
+    images = img_tags(main_of(get_home(client)))
     pictures = [tag for tag in images if "/static/images/sample/" in tag]
     assert 'fetchpriority="high"' in pictures[0] and "slide-1.jpg" in pictures[0]
     assert "loading=" not in pictures[0]
@@ -280,14 +287,16 @@ def test_banner_picture_loads_first_and_the_rest_lazily(client, settings):
 @pytest.mark.django_db
 def test_every_picture_has_a_size_and_a_srcset(client, settings):
     settings.PLANNER_ENABLED = True
-    page = get_home(client)
+    page = main_of(get_home(client))
     # The 3D section's <template> holds the earlier rooms and the room's measurements; they
     # are checked below and in test_motion.py.
     template = re.search(r"<template data-plan-rooms>(.*?)</template>", page, re.S).group(1)
     html = page.replace(template, "")
     for tag in re.findall(r"<(?:img|svg|source) [^>]*>", html):
         if "aria-hidden" in tag and tag.startswith("<svg"):
-            assert 'width="24" height="24"' in tag  # Icons.
+            # Icons; the review stars are 20 px.
+            size = '"20" height="20"' if "reviews__star" in tag else '"24" height="24"'
+            assert f"width={size}" in tag
             continue
         assert re.search(r'width="\d+"', tag) and re.search(r'height="\d+"', tag), tag
     pictures = [tag for tag in img_tags(html) if "/static/images/sample/" in tag]
@@ -525,11 +534,28 @@ def test_every_room_links_to_home_interior(client):
 
 
 @pytest.mark.django_db
-def test_no_invented_claims(client, settings, django_capture_on_commit_callbacks):
+@pytest.mark.parametrize("show_samples", [True, False])
+def test_no_invented_claims(client, settings, django_capture_on_commit_callbacks, show_samples):
+    """Reviews, ratings and stars only inside "What our customers say", and there only as
+    real reviews or with the Sample tag. With SHOW_SAMPLE_CONTENT False (production) and no
+    real reviews, none at all."""
     settings.PLANNER_ENABLED = True
+    settings.SHOW_SAMPLE_CONTENT = show_samples
     with django_capture_on_commit_callbacks(execute=True):
         fill_settings(whatsapp_number="+91 94000 00000")
-    text = re.sub(r"<[^>]+>", " ", get_home(client)).lower()
+    html = get_home(client)
+    marker = 'id="home-reviews"'
+    if show_samples:
+        reviews = section(html, marker)
+        cards = reviews.split('<div class="reviews__card"')[1:]
+        assert len(cards) == 6
+        for card in cards:  # Every card is a marked sample (no real reviews until S2).
+            assert '<span class="reviews__tag">Sample</span>' in card
+        html = html.replace(reviews, "")
+    else:
+        assert marker not in html
+    assert "reviews__star" not in html
+    text = re.sub(r"<[^>]+>", " ", html).lower()
     for word in [
         "review",
         "rating",

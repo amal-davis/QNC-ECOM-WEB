@@ -7,7 +7,7 @@ Every page built from S1 onwards follows this file. The approved home page desig
 Real pictures carry the page. Navy and amber are used in large, flat blocks: the header, the footer, the 3D block, the offer panel. Everything else is white, with generous space between sections.
 
 - Corners are square everywhere: no `border-radius`. **The one exception** is the banner slider's round pause, previous and next buttons, as in the slider design.
-- No shadows, no gradients and no borders around cards. (The one-row header's 1 px line underneath is drawn with `box-shadow`, as in the design: it is a line, not a shadow. **The one gradient** is the dark fade at the bottom of the banner pictures, which keeps the white slider controls readable.)
+- No shadows, no gradients and no borders around cards. (The review cards in "What our customers say" are the one card with a border: a 1 px line round the light panel, section 8.4. The one-row header's 1 px line underneath is drawn with `box-shadow`, as in the design: it is a line, not a shadow. **The one gradient** is the dark fade at the bottom of the banner pictures, which keeps the white slider controls readable.)
 - Pictures fill their box edge to edge and are cropped to fit (`object-fit: cover`). Names sit on a white tab at the bottom left of a picture, or under it on product cards.
 - Motion follows section 8.2. In short: opening and closing (the drawer, the search row), a slow 3.5% zoom when the pointer is over a picture link, and the approved scroll motion. Later pages may use only the picture door and card set-down reveals; everything else, including the held 3D section, is for the home page only. Only `transform`, `opacity` and `clip-path` ever animate (the header logo's width is the one exception), and nothing moves for `prefers-reduced-motion`.
 - Design for phones first, from 360 px, then the one layout breakpoint at **901 px** (`56.3125em`). Nothing may scroll sideways at 360 px.
@@ -61,7 +61,7 @@ Always use the variables. Never write a hex value outside `tokens.css`.
 
 Rules:
 
-- **Amber is never text or an icon on white.** Its contrast on white is about 1.8:1. Use amber as a background with navy text, as an accent (text, number or line) on navy, or as a decorative line under a link on white.
+- **Amber is never text or an icon on white.** Its contrast on white is about 1.8:1. Use amber as a background with navy text, as an accent (text, number or line) on navy, or as a decorative line under a link on white. Two approved uses on the light panel in the review cards (section 8.4): the large quote mark, which is decorative and hidden from screen readers, and the stars, filled amber inside a 1.5 px navy outline, so the navy outline carries the 3:1 contrast.
 - The page background is white.
 - `--color-line`, `--color-navy-rule` and `--color-navy-line` are too faint for anything that must be seen. Input borders use `--color-muted`.
 - Muted text is never used on navy.
@@ -120,17 +120,39 @@ Use one `h1` per page, then `h2` for sections. Do not skip heading levels for si
 
 - **Fixed on every page.** `base.html` includes the header with `fixed=True`: it stays at the top of the screen, and an empty `.site-header-space` before it keeps the full header's height (`--header-space`: 68 px on phones, 147 px on desktop), so the page never moves when the header changes size. Without JavaScript it is an ordinary header at the top of the page.
 - **It shrinks after scrolling down** (`site.js`): past 150 px it becomes one row; within 50 px of the top it returns to full size. The two points stop it flickering. On phones only a thin line appears under it; the phone header is 68 px either way.
-- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Plan your space in 3D" (pushed to the right beside the icons with `margin-left: auto`, as in the design), the search button, Log in and Cart (icons only, 16 px apart; the words are hidden but read by screen readers). From 1100 px the six menu links and the 3D link sit in the row, `clamp(14px, 1.9vw, 30px)` apart, never wrapping: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
+- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Plan your space in 3D" (pushed to the right beside the icons with `margin-left: auto`, as in the design), the search button, Log in and Cart (icons only, 16 px apart; the words are hidden but read by screen readers). From 1100 px the seven menu links and the 3D link sit in the row with **short names** (Steel, Wooden, Sofas, Kids, Accessories, Interiors, Offers, "Plan in 3D"; the rest of each full name is in a visually hidden span, so screen readers hear the full name, and no `title` attribute is used), `clamp(8px, 1vw, 30px)` apart, never wrapping, and open the mega menu: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
 - **Page jumps** (`/#design-3d`, the skip link, any `#id`) stop below the header: `scroll-padding-top` is `--header-fixed-height` (64 px on desktop, 68 px on phones).
-- **Desktop (901 px and up), full size, row 1, 92 px high:** logo (176 px wide), a white search box up to 640 px wide with an amber search button, then "Log in" (or "My account") and "Cart" with their icons at the right.
-- **Desktop, row 2, 54 px high**, under a thin line: Steel furniture, Wooden furniture, Sofas, Home interior, Shop all, Offers, and "Plan your space in 3D" in amber text at the right. It always shows. Hover and the current page get a 3 px amber line underneath.
+- **Desktop (901 px and up), full size, row 1, 92 px high:** logo (176 px wide), a white search box up to 640 px wide with an amber search button, then "Log in" (or "My account") and "Cart" with their icons at the right. From 901 to 1099 px (with JavaScript) this is the whole header: the menu button sits before the logo and opens the drawer, and `--header-space` is 92 px.
+- **Desktop from 1100 px, row 2, 54 px high**, under a thin line: Steel furniture, Wooden furniture, Sofas, Kids, Accessories, Home interior and Offers, `clamp(14px, 1.5vw, 40px)` apart, and "Plan your space in 3D" in amber text at the right. Each link with a panel is followed by its chevron button. Hover, the current page and the open panel's link get a 3 px amber line underneath. Without JavaScript the row shows at every width, without chevrons or panels.
 - **Phones (below 901 px), 68 px high:** menu button, logo (118 px wide), then the search button beside the cart, at the right. The search button opens a search row under the header. The menu button opens the drawer.
-- **The drawer** is a modal `<dialog>`. It traps focus while open, closes with Escape, its close button or a click outside, and returns focus to the menu button. The page behind it does not scroll. Its 3D link is an amber block, because amber text cannot go on white.
+- **The drawer** is a modal `<dialog>` (up to 1099 px; its contents are in "Drawer" below). It traps focus while open, closes with Escape, its close button or a click outside, and returns focus to the menu button. The page behind it does not scroll (`html.has-drawer`).
 - **Without JavaScript,** the menu links show in the header and the search box is always visible.
 - **The 3D link** always shows, in the menu row and the drawer. Where it goes comes from `planner_cta` (section 8.1): `/planner/` when `PLANNER_ENABLED` is True, otherwise the home page's section, `/#design-3d`, from any page. In the drawer, a link to a part of the current page closes the drawer first and then moves the page and focus there (`site.js`). `/planner/` is a plain path, because planner URLs cannot be reversed while the planner is off.
 - The cart count shows only when it is above 0. Screen readers always hear it ("Cart, 0 items").
 - The current page's menu link gets `aria-current="page"`.
 - Context: `cart_count` sets the count (0 until the cart is built in S3). `header_id` prefixes every id in the header. `base.html` uses `"site"`. **Any page that shows another header must give it a different `header_id`**, so ids never repeat and each menu button opens its own drawer.
+
+### Mega menu (`templates/includes/nav_links.html`, `mega_panel.html`; from 1100 px)
+
+- **Data:** `core/nav_sample.py` (sample data until S2, when it comes from Category: `menu_group` and `menu_order`, DATA_MODEL.md section 4). `get_menu()` gives each top link its full and short names, its link, and for a panel its groups, feature picture and "Shop all …" link. Templates get it as `main_menu`. Offers has no panel.
+- **Links:** sub-categories go to `/shop/<category>/<sub-category>/`, rooms to `/home-interior/<room>/` (kitchen, bedroom, dining, living); both show the "being prepared" page until S2, and other slugs are 404. "Plan your space in 3D" in the Home interior panel follows the planner rule (`planner_cta.nav_url`); "Book a consultation" goes to Contact.
+- **Panel:** white, the full page width, hanging from the header's bottom edge (also under the one-row header), with a thin `--color-line` line at the top and a soft shadow under it (the one shadow in the design, to lift the panel off the page). Inside, at the 1440 px content width: the group columns at the left (each with a bold heading, if it has one, and links 36 px high), and the feature picture (4:3, a quarter of the width) with its "Shop all …" link and arrow at the right. Link hovers get an amber underline (decorative, on white).
+- **Opening:** hover a top link for 120 ms, or press its chevron (24 × 44 px, `aria-expanded`, `aria-controls`). It closes 250 ms after the pointer leaves the link and panel, so a diagonal move into the panel keeps it open. Moving to another top link switches panels at once. The panel fades in and slides down 8 px over 0.2 s (no motion with reduced motion). A light navy shade covers the page; clicking it closes the panel. Only one panel is open at a time.
+- **Keyboard:** Tab reaches each top link and then its chevron; Enter on the chevron opens the panel and Tab moves through its links in order. Escape closes it and returns focus to the chevron; tabbing out of the panel closes it. Focusing a top link alone does not open its panel, so tabbing along the row does not flash panels open.
+- **Touch** (from 1100 px): the first tap on a top link opens its panel, the second follows the link.
+- Pictures in closed panels are lazy and hidden, so they load only when a panel opens.
+
+### Drawer (`templates/includes/drawer_body.html`; up to 1099 px)
+
+- **Tiles:** four in one row (`repeat(4, minmax(0, 1fr))`, 8 px apart), all the same size: a 22 px icon centred at the top and a short label under it, 6 px apart, padding 12 px 4 px, at least 72 px high, on the panel colour with square corners. Labels stay on one line (13 px, weight 560, line height 1.2, `white-space: nowrap`; the one place smaller than 14 px). Screen readers hear the full name, which contains the visible word:
+  - **Offers**;
+  - **3D plan** ("Plan in 3D", `aria-label`; the planner rule);
+  - **Showroom** ("Visit Showroom"; to `/#visit`, the home page's showroom section; hidden when SiteSettings has no address, because the section is hidden then);
+  - **Account** ("My Account"; the Log in page when signed out).
+- **Fit:** measured with Archivo at 13 px, "Showroom" is 67 px wide. The drawer is `min(24rem, 88vw)` (384 px at most), so a quarter of it holds the label from a 419 px screen. **Below 419 px** the tiles are two rows of two, with the icon at the left and the label at the right on one line (at least 48 px high).
+- **Menu:** the top links as an accordion. Tapping a category opens it below, with "Shop all …" first, then each group heading and its links in one column. One category open at a time; rows at least 48 px high; the chevron turns when open. Offers is a plain link.
+- **Bottom:** Cart, then the phone (`tel:`) and "Chat on WhatsApp" from SiteSettings, each hidden when blank.
+- Nothing scrolls sideways at 360 px: long names wrap.
 
 ### Slim header (`templates/includes/header_slim.html`)
 
@@ -305,6 +327,7 @@ In views, call `messages.success()`, `messages.error()` or `messages.info()`. `b
 ```
 
 - Simple line icons drawn for this project, 1.8 stroke with square ends: menu, search, close, cart (a bag), user, chevron-left, chevron-right, arrow-right, arrow-left, chat, phone, mail, pin, clock, success, error and info. Pin and clock come from the approved showroom section design.
+- Also chevron-down, tag (offers) and cube (3D), drawn for the menu.
 - Brand shapes, filled in one colour: facebook, instagram, youtube and whatsapp, from Simple Icons 13.21.0 (CC0 1.0). Use them only to link to the business's own pages.
 - Do not copy icons or brand logos from other sites.
 
@@ -344,7 +367,8 @@ In order, each section disappearing when its data is empty:
 5. **Plan your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room (`room-4.webp`, furnished) with a white "Sample estimate" box at its bottom right: four items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. With motion, the room furnishes itself as the page scrolls (section 8.2). The estimate's GST and total, for the full estimate and for each stage, are worked out in Python with `core.tax.calculate_gst` (PRD rule 2) and passed to the page as JSON; JavaScript only shows them.
 6. **Interiors, room by room:** four tiles (wide, narrow, narrow, wide on desktop; one column on phones), with "Home interior". Each links to the Home interior page until the room pages exist.
 7. **Visit our showroom** (`templates/home/showroom.html`, section 8.3). Hidden when SiteSettings has no address.
-8. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
+8. **What our customers say** (`templates/home/testimonials.html`, section 8.4). Hidden when there are no reviews to show.
+9. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
 
 ### 8.1 The planner on and off (`core/planner_cta.py`)
 
@@ -377,7 +401,7 @@ From the approved motion design (19 December 2026): the same effects, timings an
 | Effect | Where | What it does |
 |---|---|---|
 | Picture door | Range panels (0.12 s apart), interior tiles (two at a time; the second and fourth open from the right) | The picture opens sideways from one edge (`clip-path`, 0.9 s) while settling from 112% zoom (1.3 s). The link and its white tab are never clipped. The hover zoom starts once it has opened. Chrome does not load a lazy picture while it is fully clipped, so one screen before a door is reached its pictures switch to `loading="eager"`, and the door opens only once they are decoded (`img.decode()`), waiting at most 1.5 s. |
-| Card set-down | Product cards (0.09 s apart, four per row), the help section's two halves (0.12 s apart) | Rises 36 px and fades in (0.5 s, 0.7 s). |
+| Card set-down | Product cards (0.09 s apart, four per row), the review cards (0.09 s apart, at most three), the help section's two halves (0.12 s apart) | Rises 36 px and fades in (0.5 s, 0.7 s). |
 | Banner | Home only | The slider (section 8): each new slide opens like a door (`clip-path`, 0.95 s) while its picture settles from 110% zoom (1.4 s), and its heading, text and button rise 28 px and fade in (0.8 s, 0.1 s and 0.2 s later); slide 1 rises in when the page opens. On desktop the picture moves at 18% of the scroll (`--slow`, set by `home.js`). |
 | Section link line | Home only | The amber line under "Shop all", "View all" and "Home interior" draws from the left (0.7 s, after 0.3 s). |
 | Visit our showroom | Home (and later Contact) | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |
@@ -388,7 +412,7 @@ Reveals start when 15% of a part is on screen (6% above the bottom edge), and on
 
 ### 8.3 Visit our showroom (`templates/home/showroom.html`)
 
-From the approved showroom section design (21 December 2026). On the home page between "Interiors, room by room" and "Not sure what fits?"; the Contact page will reuse the same template (`s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
+From the approved showroom section design (21 December 2026). On the home page between "Interiors, room by room" and "What our customers say"; the Contact page will reuse the same template (`s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
 
 - **Layout.** From 901 px: a 12-column grid. The picture covers columns 1 to 9 (shape 2000 × 1150); the navy card covers columns 8 to 12, over the picture's right edge, its bottom hanging 32–56 px below the picture. Up to 900 px: the picture (shape 1.35, centred at 40% 50%), then the card pulled 44 px up over it, 14 px in from each side.
 - **Card.** Heading "Visit our showroom" (30–44 px), the lead "Sit on the sofas, open the almirahs and see the finishes before you order." in navy-link, then a definition list between navy lines: an amber icon, the label (`dt`, 14 px, navy-small) and the value (`dd`, white). Then "Get directions" (primary) and "Call the showroom" (secondary, white outline). Up to 900 px each button grows to fill the row, so it is full width when both do not fit side by side.
@@ -397,11 +421,25 @@ From the approved showroom section design (21 December 2026). On the home page b
 - **Picture.** `core.home_sample.showroom_image()` (`showroom.jpg`, a sample until the client sends a real showroom photo), lazy, with width, height and srcset (600, 1000, 1400, 2000). Its alt text is empty: the heading says what it is. It is also a mouse-only link to the directions, hidden from the keyboard and screen readers, because the button does the same.
 - **Motion** (section 8.2): the picture opens like a door; the card fades in and rises 40 px (0.6 s, 0.8 s), 0.25 s later.
 
+### 8.4 What our customers say (`templates/home/testimonials.html`, `static/js/reviews.js`)
+
+The slider idea comes from the testimonials on the client's Karyasthar Property Care page (behaviour and layout only, not its text or code). On the home page between "Visit our showroom" and "Not sure what fits?".
+
+- **Heading** "What our customers say". Under it, only while sample reviews are showing, a muted 15 px note with a navy info icon: "Reviews marked Sample are placeholders. Real customer reviews will appear here."
+- **Card.** The light panel (#EEF1F4) with a 1 px line border, square corners and 32 px padding, no shadow. Top row: a large amber quote mark (decorative, hidden from screen readers) at the left, and for sample reviews a "Sample" tag at the right (navy text on white, 1 px navy border, 14 px). Five 20 px stars: filled stars amber inside a 1.5 px navy outline, empty stars the navy outline only; screen readers hear "Rated N out of 5". The review in a `blockquote`, italic, 17 px, cut to 6 lines on screen (screen readers read it all). A line, then a 44 px navy circle with the first letter of the name in white, the name in bold, and under it what they bought and their town in muted 15 px text. All cards are as tall as the tallest one, so nothing shifts as the slider moves.
+- **Cards in view.** 3 from 1100 px, 2 from 700 px (a breakpoint used only here), and below 700 px one card with 12% of the next showing. 24 px apart.
+- **Controls** under the cards: a 2 px progress line (navy fill on the line colour, at most 320 px; it fills to the last card in view out of all), the count ("1–3 / 6", "1–2 / 6", and "1 / 6" on phones), and at the right two 48 px round outlined navy buttons, Previous and Next, faded (35%) and disabled at the start and end.
+- **Movement.** One card at a time with a 0.5 s slide. Never automatic. Drag with the mouse or a finger; letting go snaps to the nearest card. Dragging never selects text, and up and down scrolling on phones keeps working (`touch-action: pan-y`). Left and Right arrow keys work when the slider has focus. With reduced motion the cards jump straight to place.
+- **Access.** A focusable region labelled "Customer reviews"; each card a group labelled "N of M"; cards out of view are `inert`. A change made by the visitor is announced politely ("Reviews 2 to 4 of 6").
+- **Without JavaScript** the cards scroll sideways with scroll snapping, and the progress line, count and buttons stay hidden. `reviews.js` loads only when there are two or more reviews.
+- **Data and the sample rule.** Real reviews (the S2 Testimonial model, DATA_MODEL section 9: published only, added by staff with the customer's permission) come first. The six sample reviews in `core/home_sample.py` follow only while `SHOW_SAMPLE_CONTENT` is True: True in dev and staging, False in production, and production refuses to start if it is True. Every sample card carries the Sample tag. With no reviews to show, the whole section is hidden.
+- **Motion** (section 8.2): the cards are set down one after another (0.09 s apart) when the slider comes into view.
+
 ## 9. Content rules
 
-- Do not invent reviews, ratings, customer numbers, warranties or awards.
+- Do not invent reviews, ratings, customer numbers, warranties or awards. The one place for reviews and stars is "What our customers say" (section 8.4): real reviews given with the customer's permission, or sample reviews that carry a visible "Sample" tag and never reach production (`SHOW_SAMPLE_CONTENT`).
 - Do not promise delivery times or free delivery unless the client gives the rule.
-- Sample content until S2 lives in one Python file per page, such as `core/home_sample.py`, marked as sample data in the code and not on the page. Never write sample products, prices, offers or picture paths into a template.
+- Sample content until S2 lives in one Python file per page, such as `core/home_sample.py`, marked as sample data in the code and not on the page (except sample reviews, which are marked on the page). Never write sample products, prices, offers or picture paths into a template.
 - A section with no data disappears completely, heading included. The exceptions on the home page are "Plan your space in 3D" and the help section, which always show.
 - Placeholder pages use `pages/coming_soon.html` ("This page is being prepared."), with `noindex`, until each page is built.
 - Store URLs never start with `/planner/` or `/api/planner/`. These belong to the planner.

@@ -1,9 +1,20 @@
 {% comment %}
-  The main menu links, shared by the desktop menu row and the drawer. Marks the current page.
-{% endcomment %}{% url 'catalog:steel_furniture' as u_steel %}{% url 'catalog:wooden_furniture' as u_wooden %}{% url 'catalog:sofas' as u_sofas %}{% url 'content:home_interior' as u_interior %}{% url 'catalog:shop' as u_shop %}{% url 'catalog:offers' as u_offers %}
-<li><a href="{{ u_steel }}"{% if request.path == u_steel %} aria-current="page"{% endif %}>Steel furniture</a></li>
-<li><a href="{{ u_wooden }}"{% if request.path == u_wooden %} aria-current="page"{% endif %}>Wooden furniture</a></li>
-<li><a href="{{ u_sofas }}"{% if request.path == u_sofas %} aria-current="page"{% endif %}>Sofas</a></li>
-<li><a href="{{ u_interior }}"{% if request.path == u_interior %} aria-current="page"{% endif %}>Home interior</a></li>
-<li><a href="{{ u_shop }}"{% if request.path == u_shop %} aria-current="page"{% endif %}>Shop all</a></li>
-<li><a href="{{ u_offers }}"{% if request.path == u_offers %} aria-current="page"{% endif %}>Offers</a></li>
+  The header's main links and their mega menu panels (docs/DESIGN.md, "Mega menu"). The
+  links come from main_menu (core.nav_sample until S2). Marks the current page.
+
+  hid   The header's id prefix: each panel's id is <hid>-mega-<key>.
+
+  Each top link shows its full name in the full header and its short name in the one-row
+  header (CSS shows one of the two); the short name keeps the rest of the full name in a
+  visually hidden span, so screen readers always hear the full name. A top link with a
+  panel is followed by a 24 x 44 px chevron button (aria-expanded, aria-controls), then
+  the panel itself, so Tab moves from the button into the panel's links. The chevrons and
+  panels need JavaScript and 1100 px (static/js/site.js); without them the links simply go
+  to their pages.
+{% endcomment %}{% for item in main_menu %}
+<li class="site-nav__item"{% if item.groups %} data-mega{% endif %}>
+  <a class="site-nav__link" href="{{ item.url }}"{% if request.path == item.url %} aria-current="page"{% endif %}><span class="nav-full">{{ item.label }}</span><span class="nav-short">{% for part in item.short %}{% if part.hidden %}<span class="visually-hidden">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% endfor %}</span></a>
+  {% if item.groups %}<button class="mega-toggle" type="button" aria-expanded="false" aria-controls="{{ hid }}-mega-{{ item.key }}" data-mega-toggle>{% include "includes/icon.html" with name="chevron-down" %}<span class="visually-hidden">{{ item.label }} menu</span></button>
+  {% include "includes/mega_panel.html" with item=item panel_id=hid|add:"-mega-"|add:item.key %}{% endif %}
+</li>
+{% endfor %}

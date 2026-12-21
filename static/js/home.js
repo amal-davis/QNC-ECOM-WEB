@@ -108,6 +108,12 @@
     mark(".showroom__media", "motion-door", 0, 1);
     mark(".showroom", "", 0, 1);
     mark(".help > *", "motion-set", 0.12, 2);
+    // Reviews: the cards rise in one after another (0.09 s apart) when the slider comes
+    // into view. The slider is watched, not each card, because cards out of view are clipped.
+    mark(".reviews__slider", "", 0, 1);
+    document.querySelectorAll(".reviews__card").forEach(function (card, index) {
+      card.style.setProperty("--d", (Math.min(index, 3) * 0.09).toFixed(2) + "s");
+    });
 
     // Apply the starting states in one step, with no transition, then start watching.
     root.classList.add("motion", "motion-setup");

@@ -162,6 +162,12 @@ def _banner_slides():
     return get_home_content()["slides"]
 
 
+def _sample_reviews():
+    from core.home_sample import sample_testimonials
+
+    return sample_testimonials()
+
+
 def preview_context(request):
     # Its own auto_id, so its field ids differ from the empty form's on the same page.
     bound = PreviewForm(
@@ -204,6 +210,7 @@ def preview_context(request):
         "address_only_settings": address_only_settings(),
         "almost_empty_settings": almost_empty_settings(),
         "showroom_image": _showroom_image(),
+        "sample_reviews": _sample_reviews(),
         "colours": [
             ("navy", "#223A52"),
             ("deep", "#1A2E42"),

@@ -75,6 +75,8 @@
 
 {% include "home/showroom.html" with s=site_settings image=showroom_image %}
 
+{% include "home/testimonials.html" with reviews=testimonials %}
+
 <section class="container section" aria-labelledby="home-help">
   <div class="help">
     <div class="help__text">
@@ -94,4 +96,5 @@
 </section>
 {% endblock %}
 {% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>{% endif %}
+{% if testimonials|length > 1 %}<script src="{% static 'js/reviews.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/home.js' %}" defer></script>{% endblock %}

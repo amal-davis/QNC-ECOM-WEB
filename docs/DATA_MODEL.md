@@ -174,6 +174,8 @@ Needs a custom manager with `create_user(email, password, **extra)` and `create_
 | intro, image, banner_image | text, image, image | |
 | show_in_showroom | bool | True for Steel, Wooden and Sofas |
 | sort_order, is_active | int, bool | |
+| menu_group | char 60, blank | For sub-categories: the heading they sit under in the header's mega menu and the phone drawer, such as "Storage" or "By size". Blank puts them in a group with no heading. Added for S2 (the S1 menu uses `core/nav_sample.py`) |
+| menu_order | int, default 0 | Order within the mega menu: groups take the lowest `menu_order` of their sub-categories, and links follow it within a group |
 | seo_title, seo_description | char 70, char 160 | Blank uses the name and intro |
 
 A data migration creates the five top categories, with the slugs `steel`, `wooden`, `kids`, `accessories` and `sofas`. The footer already links to them at `/shop/<slug>/` (`catalog:category`).
@@ -498,6 +500,12 @@ Offline payments recorded by staff go through the same service as step 4.
 `kind` (`contact`, `product`, `interior`), `name`, `phone`, `email`, `message`, `product` (FK, null, set null), `room`, `page_url`, `status` (`new`, `contacted`, `closed`), `staff_note`, `consent_at`. Index on `(status, created_at)`.
 
 Planner leads live in the planner's own tables, not here.
+
+### Testimonial (phase S2)
+
+`customer_name` (char 80), `product_or_service` (char 120, such as "Three seater fabric sofa" or "Modular kitchen"), `town` (char 80), `rating` (small int, 1 to 5, checked), `text` (text), `is_published` (bool, default False), `sort_order` (int), `consent_at` (datetime: when the customer agreed to publication; required before `is_published` can be True). Shown in the home page's "What our customers say" slider, published only, ordered by `sort_order`.
+
+Staff add only real reviews, with the customer's permission. Never invented or edited reviews: the S1 sample reviews live in `core/home_sample.py`, are marked Sample on the page, and show only while `SHOW_SAMPLE_CONTENT` is True, which production refuses.
 
 ---
 

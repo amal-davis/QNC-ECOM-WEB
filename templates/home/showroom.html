@@ -8,7 +8,8 @@
                links. With no address at all, the whole section is hidden.
   image        The picture dict (core.home_sample.showroom_image until the client sends a photo
                of the real showroom). Its alt text stays empty: the heading says what it is.
-  section_id   The section's id prefix (default "showroom"). /ui/ shows two copies.
+  section_id   The section's id prefix (default "showroom"). /ui/ shows two copies. Without
+               it the section also gets id="visit", the drawer's "Visit showroom" target.
 
   Blank lines are hidden, and so is each button without its detail: "Get directions" needs
   the address, "Call the showroom" the phone. No map here: the map is on the Contact page.
@@ -17,7 +18,7 @@
   Motion (static/js/home.js): the picture opens like a door and the card fades in and rises
   0.25 s later. Without JavaScript or with reduced motion, everything simply shows.
 {% endcomment %}{% with sid=section_id|default:"showroom" lines=s.address_lines %}{% if lines %}
-<section class="container section showroom-wrap" aria-labelledby="{{ sid }}-title">
+<section class="container section showroom-wrap"{% if not section_id %} id="visit"{% endif %} aria-labelledby="{{ sid }}-title">
   <div class="showroom">
     <a class="showroom__media" href="{{ s.directions_url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 69vw, 985px" decorative=True label="Showroom photo" %}</a>
     <div class="showroom__card surface-navy">

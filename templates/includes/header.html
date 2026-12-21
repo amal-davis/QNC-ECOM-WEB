@@ -15,6 +15,10 @@
               space before it keeps the page from moving when it changes size. Without
               JavaScript it is an ordinary header.
   small       True shows the one-row size from the start (/ui/ only).
+
+  The menu: includes/nav_links.html (the links, short names in the one-row header, and the
+  mega menu panels, from 1100 px) and includes/drawer_body.html (the drawer, up to 1099 px).
+  Both read main_menu (core.nav_sample until S2).
 {% endcomment %}{% with hid=header_id|default:"site" count=cart_count|default:0 %}
 {% if fixed %}<div class="site-header-space"></div>{% endif %}
 <header class="site-header{% if fixed %} site-header--fixed{% endif %}{% if small %} is-small{% endif %}"{% if fixed %} data-header-fixed{% endif %}>
@@ -43,8 +47,8 @@
       {% if count %}<span class="count-badge">{{ count }}</span>{% endif %}<span class="visually-hidden">, {{ count }} item{{ count|pluralize }}</span>
     </a>
     <nav class="site-nav" aria-label="Main">
-      <ul class="site-nav__list">{% include "includes/nav_links.html" %}</ul>
-      <a class="planner-link" href="{{ planner_cta.nav_url }}">Plan your space in 3D</a>
+      <ul class="site-nav__list">{% include "includes/nav_links.html" with hid=hid %}</ul>
+      <a class="planner-link" href="{{ planner_cta.nav_url }}"><span class="nav-full">Plan your space in 3D</span><span class="nav-short">{% for part in planner_short %}{% if part.hidden %}<span class="visually-hidden">{{ part.text }}</span>{% else %}{{ part.text }}{% endif %}{% endfor %}</span></a>
     </nav>
   </div>
 
@@ -53,18 +57,7 @@
       <h2 class="drawer__title" id="{{ hid }}-drawer-title">Menu</h2>
       <button class="icon-button" type="button" data-drawer-close>{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">Close menu</span></button>
     </div>
-    <nav aria-label="Main">
-      <ul class="drawer__list">{% include "includes/nav_links.html" %}</ul>
-    </nav>
-    <ul class="drawer__list">
-      {% if user.is_authenticated %}
-        <li><a href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}My account</a></li>
-      {% else %}
-        <li><a href="{% url 'accounts:login' %}">{% include "includes/icon.html" with name="user" %}Log in</a></li>
-      {% endif %}
-      <li><a href="{% url 'cart:cart' %}">{% include "includes/icon.html" with name="cart" %}Cart ({{ count }} item{{ count|pluralize }})</a></li>
-    </ul>
-    <a class="planner-link" href="{{ planner_cta.nav_url }}">Plan your space in 3D</a>
+    {% include "includes/drawer_body.html" with hid=hid count=count %}
   </dialog>
 </header>
 {% endwith %}

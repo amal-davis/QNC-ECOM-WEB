@@ -17,3 +17,14 @@ def category(request, slug):
     if slug not in SHOP_CATEGORIES:
         raise Http404
     return coming_soon(request, title=SHOP_CATEGORIES[slug])
+
+
+def subcategory(request, slug, sub):
+    """/shop/<category>/<sub-category>/. Until S2, only the sample menu's sub-categories
+    (core.nav_sample) exist; any other pair is a 404."""
+    from core.nav_sample import subcategories
+
+    name = subcategories().get((slug, sub))
+    if name is None:
+        raise Http404
+    return coming_soon(request, title=name)

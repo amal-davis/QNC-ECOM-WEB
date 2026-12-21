@@ -2,7 +2,8 @@
 
 Everything below is invented sample data for layout only: names, prices, offers, dates and
 the estimate. None of it is a real product, price or offer of the business. It is not marked
-on the page.
+on the page, except the sample reviews, which carry a "Sample" tag and show only while
+SHOW_SAMPLE_CONTENT is True (see SAMPLE_TESTIMONIALS below).
 
 The pictures are sample pictures from the approved home page design, in
 static/images/sample/ (see CREDITS.txt there). They stay until the client sends real photos.
@@ -82,6 +83,7 @@ def get_home_content() -> dict:
         "planner": _planner(),
         "rooms": _rooms(),
         "showroom_image": showroom_image(),
+        "testimonials": testimonials(),
     }
 
 
@@ -343,3 +345,88 @@ def showroom_image():
     showroom. Its alt text is empty, because the section heading already says what it is.
     The address, hours and phone come from SiteSettings, not from here."""
     return picture("showroom.jpg")
+
+
+# SAMPLE REVIEWS: invented placeholders for layout only, never real customers. Each is marked
+# is_sample, shows a "Sample" tag on the page, and appears only while SHOW_SAMPLE_CONTENT is
+# True (dev and staging; production refuses it). S2 adds the real reviews (Testimonial,
+# DATA_MODEL.md section 9), added by staff only with the customer's permission.
+SAMPLE_TESTIMONIALS = [
+    (
+        "Anjali R.",
+        "Three seater fabric sofa",
+        "Thrissur",
+        5,
+        "The sofa looked exactly like the photos and the fabric feels good. Delivery was on the "
+        "day they told us, and they set it up in our living room.",
+    ),
+    (
+        "Mohammed S.",
+        "Two door steel almirah",
+        "Kozhikode",
+        5,
+        "Strong almirah with a proper locker. The staff helped us pick a colour that matched our "
+        "bedroom.",
+    ),
+    (
+        "Divya and Sanjay",
+        "Modular kitchen",
+        "Kochi",
+        5,
+        "They measured our kitchen, showed us the design first and explained every cost before "
+        "starting. The kitchen was finished as planned.",
+    ),
+    (
+        "Joseph K.",
+        "Teak dining set",
+        "Kottayam",
+        4,
+        "Good quality wood and finish. It took a little longer than expected because it was made "
+        "to order, but they kept us informed.",
+    ),
+    (
+        "Fathima N.",
+        "Kids cot with drawers",
+        "Malappuram",
+        5,
+        "The drawers are very useful and the edges are smooth, which matters with small children.",
+    ),
+    (
+        "Rajesh P.",
+        "Bedroom interior",
+        "Thiruvananthapuram",
+        4,
+        "We visited the showroom first and saw the finishes in person. The wardrobe and bed came "
+        "out well.",
+    ),
+]
+
+
+def sample_testimonials() -> list[dict]:
+    return [
+        {
+            "name": name,
+            "initial": name[0],
+            "product": product,
+            "town": town,
+            "rating": rating,
+            "stars": [n <= rating for n in range(1, 6)],
+            "text": text,
+            "is_sample": True,
+        }
+        for name, product, town, rating, text in SAMPLE_TESTIMONIALS
+    ]
+
+
+def real_testimonials() -> list[dict]:
+    """Published real reviews, in the same shape. None until S2 adds Testimonial."""
+    return []
+
+
+def testimonials() -> list[dict]:
+    """Real reviews, then the samples while SHOW_SAMPLE_CONTENT is True. With the setting
+    False (production) and no real reviews, this is empty and the section is hidden."""
+    reviews = real_testimonials()
+    if settings.SHOW_SAMPLE_CONTENT:
+        reviews = reviews + sample_testimonials()
+    return reviews

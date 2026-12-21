@@ -142,20 +142,30 @@ def test_every_internal_link_works(client, path):
 @pytest.mark.django_db
 def test_header_links(client):
     html = client.get("/").content.decode()
+    nav = html[
+        html.index('<nav class="site-nav"') : html.index(
+            "</nav>", html.index('<nav class="site-nav"')
+        )
+    ]
     for label in [
         "Steel furniture",
         "Wooden furniture",
         "Sofas",
+        "Kids",
+        "Accessories",
         "Home interior",
-        "Shop all",
         "Offers",
-        "Log in",
-        "Cart",
     ]:
-        assert f">{label}<" in html or f"{label}</span>" in html, label
+        assert f'<span class="nav-full">{label}</span>' in nav, label
+    # "Shop all" left the top row; it is inside the panels and on the home page.
+    assert '<span class="nav-full">Shop all' not in nav
+    for label in ["Log in", "Cart"]:
+        assert f"{label}</span>" in html, label
     assert 'action="/shop/search/"' in html
     assert 'name="q"' in html
-    assert "My account" not in html
+    # Signed out, the drawer's "My account" tile goes to the Log in page.
+    assert '<a href="/accounts/login/"><svg' in html
+    assert 'href="/account/"' not in html
 
 
 @pytest.mark.django_db
@@ -171,7 +181,10 @@ def test_header_shows_my_account_when_signed_in(client, django_user_model):
 @pytest.mark.django_db
 def test_current_page_is_marked_in_the_menu(client):
     html = client.get("/sofas/").content.decode()
-    assert '<a href="/sofas/" aria-current="page">Sofas</a>' in html
+    assert (
+        '<a class="site-nav__link" href="/sofas/" aria-current="page"><span class="nav-full">'
+        "Sofas</span>"
+    ) in html
 
 
 PAGES_TO_SCAN = [
@@ -189,8 +202,11 @@ PAGES_TO_SCAN = [
 def test_3d_link_with_the_planner_off_goes_to_the_home_section(client, settings, path):
     settings.PLANNER_ENABLED = False
     html = client.get(path).content.decode()
-    # The menu row and the phone drawer.
-    assert html.count('<a class="planner-link" href="/#design-3d">Plan your space in 3D</a>') == 2
+    header = html[: html.index("</header>")]
+    # The menu row, the Home interior panel, the drawer tile and the drawer accordion.
+    assert header.count('<a class="planner-link" href="/#design-3d">') == 1
+    assert header.count('href="/#design-3d"') == 4
+    assert '<span class="nav-full">Plan your space in 3D</span>' in header
     assert "/planner/" not in html
 
 
@@ -200,7 +216,9 @@ def test_3d_link_with_the_planner_on_goes_to_the_planner(client, settings, path)
     # Only the setting changes; the planner app itself is not loaded here.
     settings.PLANNER_ENABLED = True
     html = client.get(path).content.decode()
-    assert html.count('<a class="planner-link" href="/planner/">Plan your space in 3D</a>') == 2
+    header = html[: html.index("</header>")]
+    assert header.count('<a class="planner-link" href="/planner/">') == 1
+    assert header.count('href="/planner/"') == 4
     assert "#design-3d" not in html.split("<main")[0]
 
 

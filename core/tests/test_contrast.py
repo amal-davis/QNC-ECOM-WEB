@@ -121,6 +121,9 @@ def test_amber_text_is_used_only_on_navy():
         ".surface-navy",
         ".plan",
     )
+    # The approved exception (docs/DESIGN.md, "Colours"): the review cards' large quote mark,
+    # which is decorative and hidden from screen readers (checked in test_testimonials.py).
+    decorative = {".reviews__quote"}
     css_dir = Path(settings.BASE_DIR) / "static" / "css"
     for name in ("base.css", "components.css", "home.css"):
         css = re.sub(r"/\*.*?\*/", "", css_dir.joinpath(name).read_text(), flags=re.S)
@@ -128,4 +131,6 @@ def test_amber_text_is_used_only_on_navy():
             if re.search(r"(?<![-\w])color:\s*var\(--color-amber\)", body):
                 selectors = [s.strip() for s in selector.split(",")]
                 for sel in selectors:
+                    if sel in decorative:
+                        continue
                     assert sel.startswith(navy_scopes), f"{name}: amber text in '{sel}'"

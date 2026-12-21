@@ -104,7 +104,11 @@ def test_hidden_without_an_address(client, fill):
     fill(phone=FULL["phone"], opening_hours=FULL["opening_hours"], business_name="QNC")
     html = get_home(client)
     assert "Visit our showroom" not in html
-    assert "showroom" not in html.split("<main", 1)[1].split("</main>", 1)[0]
+    main = html.split("<main", 1)[1].split("</main>", 1)[0]
+    # A sample review mentions the showroom: leave the reviews section out.
+    if 'id="home-reviews"' in main:
+        main = main.replace(section(main, 'id="home-reviews"'), "")
+    assert "showroom" not in main
 
 
 @pytest.mark.django_db

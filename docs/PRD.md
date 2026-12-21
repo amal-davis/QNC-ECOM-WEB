@@ -86,7 +86,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 3 | Showroom category (one template: Steel, Wooden, Sofas) | `/steel-furniture/`, `/wooden-furniture/`, `/sofas/` | Intro, sub-categories, photo and name grid, Buy Now to the product page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
 | 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/` | Photos, details, video, planner link, enquiry form | S2 |
-| 6 | Shop listing | `/shop/`, `/shop/<category>/` | Product grid, filters, sort, pagination | S2 |
+| 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` | Product grid, filters, sort, pagination | S2 |
 | 7 | Product | `/shop/p/<slug>/` | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now, specifications | S2 (3D in S4) |
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |

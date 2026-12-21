@@ -6,7 +6,7 @@
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -30,7 +30,9 @@
       <li><a href="#ui-images">Images and picture tiles</a></li>
       <li><a href="#ui-design-3d">Plan your space in 3D</a></li>
       <li><a href="#ui-motion">Motion</a></li>
+      <li><a href="#ui-mega">Mega menu and drawer</a></li>
       <li><a href="#ui-showroom">Visit our showroom</a></li>
+      <li><a href="#ui-reviews">What our customers say</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -248,6 +250,20 @@
   {% include "home/design_3d.html" with cta=planner_on planner=planner_sample section_id="ui-plan-on" %}
 </div>
 <div class="container page">
+  <section class="ui-section" aria-labelledby="ui-mega">
+    <h2 id="ui-mega">Mega menu and drawer</h2>
+    <p>From 1100 px, hovering a top link for 120 ms (or pressing its chevron button) opens its panel under the header, over a light navy shade. Up to 1099 px the menu button opens the drawer, with the top links as an accordion. Both read core/nav_sample.py. Here both stand open in the page: the Steel furniture panel, and the drawer with Steel furniture open.</p>
+  </section>
+</div>
+<div class="ui-wide">
+  <p class="container ui-caption">Mega menu panel, open (Steel furniture).</p>
+  <div class="ui-mega">{% include "includes/mega_panel.html" with item=main_menu.0 panel_id="ui-mega-steel" static=True %}</div>
+  <p class="container ui-caption">Home interior panel: rooms and "Plan your room".</p>
+  <div class="ui-mega">{% include "includes/mega_panel.html" with item=main_menu.5 panel_id="ui-mega-interior" static=True %}</div>
+</div>
+<div class="container page">
+  <p class="ui-caption">Drawer, open, with Steel furniture open (the sample phone and WhatsApp details are filled in).</p>
+  <div class="ui-drawer">{% include "includes/drawer_body.html" with hid="ui-drawer" count=0 open_key="steel" site_settings=filled_settings %}</div>
   <section class="ui-section" aria-labelledby="ui-showroom">
     <h2 id="ui-showroom">Visit our showroom</h2>
     <p>The home page section (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
@@ -260,6 +276,15 @@
   {% include "home/showroom.html" with s=address_only_settings image=showroom_image section_id="ui-showroom-address" %}
   <p class="container ui-caption">Empty settings: no address, so the section is hidden and nothing shows here.</p>
   {% include "home/showroom.html" with s=empty_settings image=showroom_image section_id="ui-showroom-empty" %}
+</div>
+<div class="container page">
+  <section class="ui-section" aria-labelledby="ui-reviews">
+    <h2 id="ui-reviews">What our customers say</h2>
+    <p>The home page review slider (templates/home/testimonials.html, static/js/reviews.js) with the six sample reviews. Each carries the Sample tag, and the note shows under the heading. 3 cards from 1100 px, 2 from 700 px, 1 and part of the next below. Previous is disabled at the start and Next at the end; drag, or focus the slider and use the Left and Right arrow keys. Sample reviews show only while SHOW_SAMPLE_CONTENT is True, never in production. With no reviews the section is hidden.</p>
+  </section>
+</div>
+<div class="ui-wide">
+  {% include "home/testimonials.html" with reviews=sample_reviews section_id="ui-reviews-slider" %}
 </div>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-footers">

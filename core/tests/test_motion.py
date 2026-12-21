@@ -294,13 +294,14 @@ def test_one_row_header_shows_the_links_from_1100_px():
     # 901 to 1099 px: the menu button, not the links.
     assert "display: none" in rules[(desktop, ".site-header.is-small .site-nav__list")]
     # From 1100 px: the links in one row, the design's gap, no menu button.
+    # (Gaps measured with Archivo so seven short links fit at 1100 px: test_mega_menu.py.)
     assert (
-        "display: flex; flex-wrap: nowrap; gap: 0 clamp(14px, 1.9vw, 30px)"
+        "display: flex; flex-wrap: nowrap; gap: 0 clamp(8px, 1vw, 30px)"
         in rules[(links, ".site-header.is-small .site-nav__list")]
     )
     assert "display: none" in rules[(links, ".js .site-header.is-small .site-header__menu-button")]
     # 15 px links below 1240 px, 16 px and "Log in" from 1240 px.
-    small_links = ".site-header.is-small .site-nav__list a,\n  .site-header.is-small .planner-link"
+    small_links = ".site-header.is-small .site-nav__link,\n  .site-header.is-small .planner-link"
     assert "font-size: 15px" in rules[(desktop, small_links)]
     assert "font-size: var(--text-md)" in rules[(wide, small_links)]
     assert (
@@ -316,7 +317,7 @@ def test_one_row_header_takes_no_more_room_than_the_design():
     desktop = "@media (min-width: 56.3125em)"
     assert "column-gap: 16px" in rules[(desktop, ".site-header.is-small .site-header__bar")]
     nav = rules[(desktop, ".site-header.is-small .site-nav")]
-    assert "gap: 0 clamp(14px, 1.9vw, 30px)" in nav
+    assert "gap: 0 clamp(8px, 1vw, 30px)" in nav
     assert "margin-inline: calc(clamp(16px, 3vw, 44px) - 16px)" in nav
     assert "white-space: nowrap" in nav
     icons = rules[
