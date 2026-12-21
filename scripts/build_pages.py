@@ -8,7 +8,9 @@ It renders every page reachable from the home page (and /ui/) with Django's test
 dev settings, using the local database's SiteSettings, and writes each as
 <path>/index.html, plus 404.html. It copies static/ and rewrites root links such as
 /shop/ and /static/... to start with --base, the Pages project path. Every page gets a
-noindex tag and a "Design preview" bar, because a Pages site is public.
+noindex tag and a "Design preview" note under the footer, because a Pages site is public.
+Nothing is added above the header: it is fixed, so anything there would show as a gap
+under it.
 
 A preview only: there is no server behind it, so search, login, the cart, forms and the
 admin do not work, and pages not built yet show the coming-soon page or the 404 page.
@@ -34,10 +36,11 @@ from django.test import Client  # noqa: E402
 
 START = ["/", "/ui/"]
 SKIP_PREFIXES = ("/static/", "/media/", "/admin", "/planner/", "/api/", "/healthz/")
-BANNER = (
-    '<div style="background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;'
+# Under the footer, never above the header (see the docstring).
+NOTICE = (
+    '<p style="margin:0;background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;'
     'padding:6px 12px;text-align:center">Design preview with sample content. '
-    "Search, sign-in, the cart and forms do not work here.</div>"
+    "Search, sign-in, the cart and forms do not work here.</p>"
 )
 
 
@@ -65,7 +68,7 @@ def rewrite(html, base):
 def finish(html, base):
     html = rewrite(html, base)
     html = html.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">', 1)
-    html = re.sub(r"(<body[^>]*>)", r"\1" + BANNER, html, count=1)
+    html = html.replace("</footer>", "</footer>" + NOTICE, 1)
     return html
 
 

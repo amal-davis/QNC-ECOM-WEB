@@ -147,14 +147,22 @@ https://amal-davis.github.io/QNC-ECOM-WEB/ from the `gh-pages` branch. It has no
 search, sign-in, the cart, forms and the admin do not work there, and every page says so.
 It is public and carries a noindex tag.
 
-To update it, with MySQL and Redis running, build into a folder outside the project:
+Two scripts make the copy. Run either with MySQL and Redis running, into a folder outside
+the project:
+
+- `scripts\export_static.py ..\pages_home`: the home page only, with relative paths, so it
+  works under any folder. It copies only the static files the page uses and refuses private
+  files (`.env`, CLAUDE.md, PDFs, `private_media`, admin, docs).
+- `scripts\build_pages.py ..\pages_site`: every page reachable from the home page and
+  `/ui/`, for the `/QNC-ECOM-WEB/` path.
 
 ```powershell
-.venv\Scripts\python scripts\build_pages.py ..\pages_site
+.venv\Scripts\python scripts\export_static.py ..\pages_home
 ```
 
-Then publish that folder as the only content of the `gh-pages` branch (it never holds the
-project's code). GitHub Pages serves it a minute or two later.
+Both add `<meta name="robots" content="noindex, nofollow">`. Then publish the folder as the
+only content of the `gh-pages` branch (it never holds the project's code). GitHub Pages
+serves it a minute or two later.
 
 ## Start again with an empty database
 
