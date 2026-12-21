@@ -108,6 +108,7 @@ def sample_site_settings():
         district="Sample district",
         pincode="100001",
         phone="+910000000000",
+        opening_hours="Sample days and hours",
         whatsapp_number="+910000000000",
         email="hello@example.com",
         facebook_url="https://example.com/facebook",
@@ -121,6 +122,12 @@ def _planner_sample():
     from core.home_sample import get_home_content
 
     return get_home_content()["planner"]
+
+
+def _showroom_image():
+    from core.home_sample import showroom_image
+
+    return showroom_image()
 
 
 def _picture(name, alt=""):
@@ -137,6 +144,11 @@ def planner_states():
     on = planner_cta(True)
     on = {**on, "nav_url": "#ui-plan-on", "button_url": "#ui-plan-on"}
     return on, planner_cta(False)
+
+
+def address_only_settings():
+    """An unsaved row with an address and nothing else: no hours, no phone."""
+    return SiteSettings(business_name="Sample business", city="Sample city", pincode="100001")
 
 
 def _banner_slides():
@@ -184,6 +196,8 @@ def preview_context(request):
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
+        "address_only_settings": address_only_settings(),
+        "showroom_image": _showroom_image(),
         "colours": [
             ("navy", "#223A52"),
             ("deep", "#1A2E42"),

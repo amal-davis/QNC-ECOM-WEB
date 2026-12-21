@@ -30,6 +30,7 @@
       <li><a href="#ui-images">Images and picture tiles</a></li>
       <li><a href="#ui-design-3d">Design your space in 3D</a></li>
       <li><a href="#ui-motion">Motion</a></li>
+      <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -245,6 +246,20 @@
   {% include "home/design_3d.html" with cta=planner_off planner=planner_sample section_id="ui-plan-off" %}
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>
   {% include "home/design_3d.html" with cta=planner_on planner=planner_sample section_id="ui-plan-on" %}
+</div>
+<div class="container page">
+  <section class="ui-section" aria-labelledby="ui-showroom">
+    <h2 id="ui-showroom">Visit our showroom</h2>
+    <p>The home page section (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
+  </section>
+</div>
+<div class="ui-wide">
+  <p class="container ui-caption">All details filled in (sample data).</p>
+  {% include "home/showroom.html" with s=filled_settings image=showroom_image section_id="ui-showroom-full" %}
+  <p class="container ui-caption">Address only: no opening hours and no phone, so no "Call the showroom".</p>
+  {% include "home/showroom.html" with s=address_only_settings image=showroom_image section_id="ui-showroom-address" %}
+  <p class="container ui-caption">Empty settings: no address, so the section is hidden and nothing shows here.</p>
+  {% include "home/showroom.html" with s=empty_settings image=showroom_image section_id="ui-showroom-empty" %}
 </div>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-footers">

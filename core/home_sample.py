@@ -54,6 +54,7 @@ PICTURES = {
     "bedroom.jpg": (1300, 1000, (600, 900)),
     "dining.jpg": (1300, 1000, (600, 900)),
     "living.jpg": (1452, 840, (600, 900)),
+    "showroom.jpg": (2000, 1150, (600, 1000, 1400)),
 }
 
 
@@ -80,6 +81,7 @@ def get_home_content() -> dict:
         "offer": _offer(),
         "planner": _planner(),
         "rooms": _rooms(),
+        "showroom_image": showroom_image(),
     }
 
 
@@ -334,3 +336,10 @@ def _rooms():
         {"name": "Dining", "url": interior, "image": picture("dining.jpg")},
         {"name": "Living room", "url": interior, "image": picture("living.jpg")},
     ]
+
+
+def showroom_image():
+    """The "Visit our showroom" picture: a sample until the client sends a photo of the real
+    showroom. Its alt text is empty, because the section heading already says what it is.
+    The address, hours and phone come from SiteSettings, not from here."""
+    return picture("showroom.jpg")

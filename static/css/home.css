@@ -240,6 +240,52 @@ h1.hero__title + .hero__text { max-width: 46em; }
   .rooms .tile { height: clamp(16.25rem, 30vw, 27.5rem); aspect-ratio: auto; }
 }
 
+/* ---------- Visit our showroom (templates/home/showroom.html) ----------
+   From the approved showroom design (design/showroom/). Phones: the picture, then the navy
+   card pulled 44 px up over it, 14 px in from each side. From 901 px: the picture covers
+   columns 1 to 9 and the card columns 8 to 12, over the picture and hanging below it. */
+
+.showroom { display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; }
+.showroom__media { display: block; overflow: hidden; background: var(--color-panel); }
+.showroom__media .pic { height: auto; aspect-ratio: 1.35; object-position: 40% 50%; }
+
+.showroom__card {
+  position: relative;
+  z-index: 1;
+  margin: -2.75rem 0.875rem 0; /* -44 px, 14 px */
+  padding: 1.5rem 1.25rem 1.625rem; /* 24 px 20 px 26 px */
+  background: var(--color-navy);
+  color: var(--color-white);
+}
+.showroom h2 { margin: 0; font-size: clamp(1.875rem, 3.2vw, 2.75rem); } /* 30-44 px */
+.showroom__lead { max-width: 30em; margin: 0.75rem 0 0; color: var(--color-navy-link); }
+
+.showroom__facts { margin: 1.5rem 0 1.75rem; border-top: 1px solid var(--color-navy-line); }
+/* The icon sits in a 28 px column, 12 px from the label and text. */
+.showroom__facts div { position: relative; padding: 0.8125rem 0 0.8125rem 2.5rem; border-bottom: 1px solid var(--color-navy-line); }
+.showroom__facts dt { color: var(--color-navy-small); font-size: var(--text-xs); font-weight: 560; }
+.surface-navy .showroom__facts dt svg { position: absolute; top: 0.9375rem; left: 0; width: 1.25rem; height: 1.25rem; color: var(--color-amber); }
+.showroom__facts dd { margin: 0; }
+
+/* Side by side when both fit, otherwise each full width. */
+.showroom__actions { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.showroom__actions .btn { flex: 1 1 9.375rem; } /* 150 px */
+
+@media (min-width: 56.3125em) {
+  .showroom { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .showroom__media { grid-column: 1 / 10; grid-row: 1; }
+  .showroom__media .pic { aspect-ratio: 2000 / 1150; object-position: 50% 50%; }
+  .showroom__card {
+    grid-column: 8 / 13;
+    grid-row: 1;
+    margin: 0 0 clamp(-3.5rem, -4vw, -2rem); /* hangs 32-56 px below the picture */
+    padding: clamp(1.75rem, 3vw, 2.75rem); /* 28-44 px */
+  }
+  .showroom__actions .btn { flex: 0 0 auto; }
+  /* Room for the hanging card before the next section. */
+  .showroom-wrap { padding-bottom: clamp(2rem, 4vw, 3.5rem); } /* 32-56 px */
+}
+
 /* ---------- Help: "Not sure what fits?" ---------- */
 
 .help { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-5); padding-bottom: var(--section-gap); }
@@ -333,6 +379,17 @@ h1.hero__title + .hero__text { max-width: 46em; }
     transition: transform 1s cubic-bezier(0.65, 0, 0.15, 1);
   }
   .motion .offer.is-in .offer__text { transform: none; }
+
+  /* Visit our showroom: the picture opens like a door (above), and the navy card fades in
+     and rises 40 px, starting 0.25 s later. */
+  .motion .showroom__card {
+    opacity: 0;
+    transform: translateY(2.5rem);
+    transition:
+      opacity 0.6s 0.25s,
+      transform 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) 0.25s;
+  }
+  .motion .showroom.is-in .showroom__card { opacity: 1; transform: none; }
 
   /* 3D section: the room furnishes itself as the visitor scrolls. home.js sets data-step
      (1 to 4) and the numbers; each step shows its own room over the earlier ones. */

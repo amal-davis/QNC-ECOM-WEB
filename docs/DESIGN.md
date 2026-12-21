@@ -299,7 +299,7 @@ In views, call `messages.success()`, `messages.error()` or `messages.info()`. `b
 {% include "includes/icon.html" with name="cart" %}
 ```
 
-- Simple line icons drawn for this project, 1.8 stroke with square ends: menu, search, close, cart (a bag), user, chevron-left, chevron-right, arrow-right, arrow-left, chat, phone, mail, success, error and info.
+- Simple line icons drawn for this project, 1.8 stroke with square ends: menu, search, close, cart (a bag), user, chevron-left, chevron-right, arrow-right, arrow-left, chat, phone, mail, pin, clock, success, error and info. Pin and clock come from the approved showroom section design.
 - Do not copy icons or brand logos from other sites.
 
 ### 7.12 Image (`image.html`)
@@ -337,7 +337,8 @@ In order, each section disappearing when its data is empty:
 4. **Offer:** full width. The picture (1.25 parts) beside the amber panel (1 part) with the title, one line of text and a dark button. On phones the picture is on top.
 5. **Design your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room (`room-4.webp`, furnished) with a white "Sample estimate" box at its bottom right: four items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. With motion, the room furnishes itself as the page scrolls (section 8.2). The estimate's GST and total, for the full estimate and for each stage, are worked out in Python with `core.tax.calculate_gst` (PRD rule 2) and passed to the page as JSON; JavaScript only shows them.
 6. **Interiors, room by room:** four tiles (wide, narrow, narrow, wide on desktop; one column on phones), with "Home interior". Each links to the Home interior page until the room pages exist.
-7. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
+7. **Visit our showroom** (`templates/home/showroom.html`, section 8.3). Hidden when SiteSettings has no address.
+8. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
 
 ### 8.1 The planner on and off (`core/planner_cta.py`)
 
@@ -373,10 +374,22 @@ From the approved motion design (19 December 2026): the same effects, timings an
 | Card set-down | Product cards (0.09 s apart, four per row), the help section's two halves (0.12 s apart) | Rises 36 px and fades in (0.5 s, 0.7 s). |
 | Banner | Home only | The slider (section 8): each new slide opens like a door (`clip-path`, 0.95 s) while its picture settles from 110% zoom (1.4 s), and its heading, text and button rise 28 px and fade in (0.8 s, 0.1 s and 0.2 s later); slide 1 rises in when the page opens. On desktop the picture moves at 18% of the scroll (`--slow`, set by `home.js`). |
 | Section link line | Home only | The amber line under "Shop all", "View all" and "Home interior" draws from the left (0.7 s, after 0.3 s). |
+| Visit our showroom | Home (and later Contact) | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |
 | Offer | Home only | The picture opens, then the amber panel slides out from behind it: right on desktop, down on phones (1 s). |
 | 3D section | Home only | Four stages: the empty room with its measurements, then the sofa, then the chair and table, then everything. The steps light up and an amber line runs under each; the estimate rows join and the total counts to each stage's total with GST (₹49,560, ₹68,440, ₹93,810). On screens at least 901 px wide and 680 px high the section holds in place (320% of the screen height) while this plays; phones and short screens never hold, and the room changes as it scrolls past. Without JavaScript only the furnished room loads; the other three load just before the section is reached. |
 
-Reveals start when 15% of a part is on screen (6% above the bottom edge), and only if it is really on screen at that moment: the held 3D section makes the page taller above Interiors. **Later pages use only the picture door and the card set-down.** When the first one does, move those two from `home.js` and `home.css` into a shared file, and keep the safety rules. The held section and the other effects are for the home page only.
+Reveals start when 15% of a part is on screen (6% above the bottom edge), and only if it is really on screen at that moment: the held 3D section makes the page taller above Interiors. **Later pages use only the picture door and the card set-down.** When the first one does, move those two from `home.js` and `home.css` into a shared file, and keep the safety rules. The showroom section keeps its own card motion wherever it is used. The held section and the other effects are for the home page only.
+
+### 8.3 Visit our showroom (`templates/home/showroom.html`)
+
+From the approved showroom section design (21 December 2026). On the home page between "Interiors, room by room" and "Not sure what fits?"; the Contact page will reuse the same template (`s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
+
+- **Layout.** From 901 px: a 12-column grid. The picture covers columns 1 to 9 (shape 2000 × 1150); the navy card covers columns 8 to 12, over the picture's right edge, its bottom hanging 32–56 px below the picture. Up to 900 px: the picture (shape 1.35, centred at 40% 50%), then the card pulled 44 px up over it, 14 px in from each side.
+- **Card.** Heading "Visit our showroom" (30–44 px), the lead "Sit on the sofas, open the almirahs and see the finishes before you order." in navy-link, then a definition list between navy lines: an amber icon, the label (`dt`, 14 px, navy-small) and the value (`dd`, white). Then "Get directions" (primary) and "Call the showroom" (secondary, white outline). Up to 900 px each button grows to fill the row, so it is full width when both do not fit side by side.
+- **Data: SiteSettings only, never sample data.** Address: `address_lines` (street on line 1; town, district if different, the seller's state and PIN on line 2). Opening hours: `opening_hours` (optional). Phone: `phone`, shown as text; "Call the showroom" uses `phone_url` (`tel:` with digits and a leading +). "Get directions" uses `directions_url`: a Google Maps search for the business name and full address, URL-encoded in Python, opening in a new tab. No map is embedded here; the map is on the Contact page.
+- **Blank details.** A blank line is hidden. No phone: no Phone line and no "Call the showroom". No address at all: the whole section is hidden.
+- **Picture.** `core.home_sample.showroom_image()` (`showroom.jpg`, a sample until the client sends a real showroom photo), lazy, with width, height and srcset (600, 1000, 1400, 2000). Its alt text is empty: the heading says what it is. It is also a mouse-only link to the directions, hidden from the keyboard and screen readers, because the button does the same.
+- **Motion** (section 8.2): the picture opens like a door; the card fades in and rises 40 px (0.6 s, 0.8 s), 0.25 s later.
 
 ## 9. Content rules
 

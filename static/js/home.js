@@ -105,6 +105,8 @@
     });
     mark("main .section-heading", "", 0, 1);
     mark(".offer", "", 0, 1);
+    mark(".showroom__media", "motion-door", 0, 1);
+    mark(".showroom", "", 0, 1);
     mark(".help > *", "motion-set", 0.12, 2);
 
     // Apply the starting states in one step, with no transition, then start watching.

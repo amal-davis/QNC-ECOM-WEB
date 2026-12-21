@@ -70,3 +70,4 @@
 .ui-wide { margin-top: var(--space-7); }
 .ui-caption { margin: var(--space-5) auto var(--space-3); font-weight: 600; }
 .ui-wide .plan { margin-top: 0; }
+.ui-wide .showroom-wrap { padding-top: 0; }

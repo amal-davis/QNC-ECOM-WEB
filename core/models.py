@@ -1,5 +1,6 @@
 import logging
 import re
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.core.cache import cache
@@ -7,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator, RegexValidator
 from django.db import models, transaction
 
+from core.states import STATES
 from core.tax import CodeType, code_error, gst_rate_error
 
 logger = logging.getLogger(__name__)
@@ -83,6 +85,12 @@ class SiteSettings(TimeStampedModel):
     )
 
     phone = models.CharField(max_length=15)
+    opening_hours = models.CharField(
+        max_length=120,
+        blank=True,
+        help_text="Shown on the home page and Contact page, such as "
+        '"Monday to Saturday, 9:30 am to 8 pm". Leave blank to hide it.',
+    )
     whatsapp_number = models.CharField(max_length=15, blank=True)
     email = models.EmailField()
     map_embed_url = models.URLField(max_length=1000, blank=True)
@@ -142,6 +150,47 @@ class SiteSettings(TimeStampedModel):
         """A wa.me chat link, or "" if no WhatsApp number is set."""
         digits = "".join(c for c in self.whatsapp_number if c.isdigit())
         return f"https://wa.me/{digits}" if digits else ""
+
+    @property
+    def address_lines(self) -> list[str]:
+        """The showroom address on one or two lines, with blank parts left out.
+
+        Line 1 is the street address; line 2 is the town, district, state and PIN code. The
+        state is the seller's state (SELLER_STATE_CODE). Returns [] if no address is filled in.
+        """
+        street = ", ".join(part for part in (self.address_line1, self.address_line2) if part)
+        places = [self.city]
+        if self.district and self.district.casefold() != self.city.casefold():
+            places.append(self.district)
+        places = [part for part in places if part]
+        if not (street or places or self.pincode):
+            return []
+        places.append(STATES.get(settings.SELLER_STATE_CODE, ""))
+        town = ", ".join(part for part in places if part)
+        if self.pincode:
+            town = f"{town} {self.pincode}" if town else self.pincode
+        return [line for line in (street, town) if line]
+
+    @property
+    def phone_url(self) -> str:
+        """A tel: link for the phone number (digits and a leading +), or "" if none is set."""
+        number = self.phone.strip()
+        digits = "".join(c for c in number if c.isdigit())
+        if not digits:
+            return ""
+        return f"tel:{'+' if number.startswith('+') else ''}{digits}"
+
+    @property
+    def directions_url(self) -> str:
+        """A Google Maps search for the business name and full address, or "" with no address.
+
+        Uses Google's documented search URL (api=1), with the query URL-encoded.
+        """
+        lines = self.address_lines
+        if not lines:
+            return ""
+        query = ", ".join(part for part in (self.business_name, *lines) if part)
+        return "https://www.google.com/maps/search/?" + urlencode({"api": "1", "query": query})
 
     @classmethod
     def load(cls) -> "SiteSettings":

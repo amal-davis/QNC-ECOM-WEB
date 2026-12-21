@@ -110,6 +110,7 @@ class SiteSettingsForm(forms.ModelForm):
             "district",
             "pincode",
             "phone",
+            "opening_hours",
             "whatsapp_number",
             "email",
             "map_embed_url",
@@ -135,7 +136,18 @@ class SiteSettingsAdmin(ModelAdmin):
             "Address",
             {"fields": ("address_line1", "address_line2", "city", "district", "pincode")},
         ),
-        ("Contact", {"fields": ("phone", "whatsapp_number", "email", "map_embed_url")}),
+        (
+            "Contact",
+            {
+                "fields": (
+                    "phone",
+                    "opening_hours",
+                    "whatsapp_number",
+                    "email",
+                    "map_embed_url",
+                )
+            },
+        ),
         ("Social media", {"fields": ("facebook_url", "instagram_url", "youtube_url")}),
         (
             "Alert emails",

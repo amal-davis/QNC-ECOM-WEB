@@ -1,6 +1,7 @@
 """Build the smaller sample pictures in static/images/sample/ from the full-size ones.
 
 Run from the project folder:  .venv\\Scripts\\python scripts\\build_sample_images.py
+To build one picture only, add its name:  ... build_sample_images.py showroom.jpg
 
 The full-size pictures (slide-1.jpg, c_sofas.jpg and so on) come from the approved home page
 designs and are never changed. This script writes resized copies named <name>-<width>.<ext>,
@@ -46,6 +47,7 @@ WIDTHS = {
     "bedroom.jpg": (600, 900),
     "dining.jpg": (600, 900),
     "living.jpg": (600, 900),
+    "showroom.jpg": (600, 1000, 1400),
 }
 
 JPEG_QUALITY = 82
@@ -67,8 +69,11 @@ def save(image: Image.Image, path: Path) -> None:
     print(f"{path.name}: {image.width} x {image.height}, {path.stat().st_size:,} bytes")
 
 
-def main() -> None:
+def main(names=None) -> None:
+    """Build every picture's smaller copies, or only those of the names given."""
     for name, widths in WIDTHS.items():
+        if names and name not in names:
+            continue
         source_path = SAMPLE / name
         with Image.open(source_path) as source:
             source.load()
@@ -80,4 +85,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(sys.argv[1:])
