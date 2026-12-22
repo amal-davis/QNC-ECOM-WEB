@@ -67,6 +67,12 @@ docker compose up -d --wait
 Both are reachable from your computer only: MySQL on port 3306 and Redis on port **6380**
 (not 6379, so it doesn't clash with another Redis such as Memurai).
 
+**If another MySQL already uses port 3306** (for example Homebrew MySQL on a Mac, or MySQL
+installed on Windows), Docker can't publish MySQL's port, Django reaches the other MySQL
+instead, and you see `1045 Access denied`. Set `DB_PORT=3307` in `.env`. Django and the
+Docker port mapping in `docker-compose.yml` (`127.0.0.1:${DB_PORT}:3306`) both read it, so
+nothing else changes. Then run `docker compose up -d --wait` again to apply the new port.
+
 ### 4. Create the tables and an admin login
 
 ```powershell
