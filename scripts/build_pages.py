@@ -21,7 +21,8 @@ no-JavaScript ?variant= form needs the server. Add to cart only shows its panel.
 
 Cart: /cart/ shows the sample cart (cart.sample), and every other page's header an empty
 cart. Add to cart only shows its panel, and the cart's buttons change the page only: there
-is no server to keep the cart.
+is no server to keep the cart. The coupon row says "Coupons work on the full site." instead
+of its form.
 
 Shop listings: the numbered pages (?page=N) are built as <path>page/N/ and their links
 rewritten to match. Filters and sort need the server, so on Pages they show the unfiltered
@@ -55,6 +56,11 @@ NOTICE = (
     'padding:6px 12px;text-align:center">Design preview with sample content. '
     "Search, sign-in, the cart and forms do not work here.</p>"
 )
+
+
+# In place of the cart's coupon form, Pages only.
+COUPON = re.compile(r'<details class="coupon".*?</details>', re.S)
+COUPON_NOTE = '<p class="coupon__note">Coupons work on the full site.</p>'
 
 
 # Above the shop filters, Pages only.
@@ -103,6 +109,7 @@ def finish(html, base, path="/"):
     html = html.replace(
         '<div class="filters__body">', FILTERS_NOTE + '\n    <div class="filters__body">', 1
     )
+    html = COUPON.sub(COUPON_NOTE, html)
     html = rewrite(html, base)
     html = html.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">', 1)
     html = html.replace("</footer>", "</footer>" + NOTICE, 1)

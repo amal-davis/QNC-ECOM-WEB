@@ -1,15 +1,12 @@
-{% load money %}{% comment %}
-  The order summary (docs/DESIGN.md, "Cart"): sticky under the header from 901 px. No coupon
-  field (PRD section 2: offers apply automatically). Delivery is worked out at checkout
-  (CHK-06, PRD D3), so no charge or "free delivery" shows here.
-{% endcomment %}<aside class="cart-summary" aria-labelledby="summary-title">
+{% comment %}
+  The order summary panel (docs/DESIGN.md §8.7): sticky under the header from 901 px.
+  _totals.html (the rows, the total and GST) and _coupon.html are also what the server sends
+  back to static/js/cart.js after a change, so the page and the reply always match.
+  Delivery is worked out at checkout (CHK-06, PRD D3): no charge or "free delivery" here.
+{% endcomment %}<aside class="cart-panel cart-summary" aria-labelledby="summary-title">
   <h2 class="cart-summary__title" id="summary-title">Order summary</h2>
-  <dl class="cart-summary__rows">
-    <div class="cart-summary__row"><dt>Subtotal <span class="cart-summary__items" data-cart-items>({{ item_count }} item{{ item_count|pluralize }})</span></dt><dd data-cart-subtotal>{{ subtotal|inr }}</dd></div>
-    <div class="cart-summary__row"><dt>Delivery</dt><dd class="cart-summary__muted">Calculated at checkout</dd></div>
-    <div class="cart-summary__row cart-summary__total"><dt>Total</dt><dd data-cart-total>{{ total|inr }}</dd></div>
-  </dl>
-  <p class="cart-summary__tax">Includes GST of <span data-cart-gst-total>{{ gst_total|inr }}</span></p>
-  <a class="btn btn--dark btn--block cart-summary__checkout" href="{% url 'cart:checkout' %}" data-cart-checkout>Checkout</a>
+  <div class="cart-summary__numbers" data-cart-totals-box>{% include "cart/_totals.html" %}</div>
+  {% if coupons_on %}<div class="cart-summary__coupon" data-cart-coupon-box>{% include "cart/_coupon.html" %}</div>{% endif %}
+  <a class="cart-summary__checkout" href="{% url 'cart:checkout' %}" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true">{% include "includes/icon.html" with name="arrow-right" %}</span></a>
   <a class="cart-summary__continue" href="{% url 'catalog:shop' %}">Continue shopping</a>
 </aside>

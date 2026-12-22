@@ -5,8 +5,8 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -352,18 +352,25 @@
 
   <section class="ui-section" aria-labelledby="ui-cart">
     <h2 id="ui-cart">Cart</h2>
-    <p>/cart/ (templates/cart/cart.html, static/css/cart.css, static/js/cart.js), on the session cart until S3. Phones: the lines stacked, then the summary. From 901 px the lines on the left and the summary on the right, sticky under the header. Each line: picture and name (to the product, with its variant), the variant, "Made to order" where it applies, the unit price with MRP and % off, the quantity (1 to 10), the line total and Remove. Every amount, and "Includes GST of ₹x", comes from core.tax.calculate_gst (placeholder HSN codes and rates while sample content shows; the real ones come from the CA). Delivery is worked out at checkout. No coupon field: offers apply automatically. Below, the first two sample lines, the notice a removed line leaves (with Undo), and their summary.</p>
+    <p>/cart/ (templates/cart/, static/css/cart.css, static/js/cart.js), on the session cart until S3. On the light panel background: the items panel, and from 901 px the order summary beside it (about 62% and 38%, 24 px apart; the summary sticky under the header) with the help links under it; on phones one column, the panels reaching the screen edges. Each line: the picture (120 px; 88 px on phones) with the SKU under it, the name, the variant and material, "Made to order" where it applies, the line price at the right (the unit price, MRP and % off under it when the quantity is above 1 or there is a saving), then Remove and the square stepper (a typed 0 removes the line). Every amount comes from core.tax.calculate_gst; the coupon's discount and its split across the lines from cart.coupons (sample codes SAMPLE10 and SAMPLE500, while sample content shows). Below: the sample cart with SAMPLE10 applied, just after the sofa was added (the message at the top, the sofa's line lit for 1.5 s; no highlight with reduced motion), then a refused add, a refused code, the phone bar and the empty cart's picks.</p>
     {% with c=cart_preview %}
-    <div class="ui-frame">
-      <div class="cart">
-        <div class="cart__items"><ul class="cart-lines" aria-label="Sample cart lines">{% for line in c.lines %}{% include "cart/_line.html" with line=line max_quantity=c.max_quantity %}{% endfor %}{% include "cart/_removed.html" with removed=c.removed %}</ul></div>
-        {% include "cart/_summary.html" with item_count=c.item_count subtotal=c.subtotal total=c.total gst_total=c.gst_total %}
+    <div class="ui-frame cart-body"><div class="cart-page">
+      <div class="cart-layout">
+        <section class="cart-panel cart-items" aria-labelledby="ui-cart-items"><h3 class="cart-items__title" id="ui-cart-items">Your cart <span class="cart-items__count">({{ c.item_count }} items)</span></h3>
+          {% include "cart/_notice.html" with notice=c.notice %}
+          <ul class="cart-lines" aria-label="Sample cart lines">{% for line in c.lines %}{% include "cart/_line.html" with line=line max_quantity=c.max_quantity added_sku=c.added_sku %}{% endfor %}{% include "cart/_removed.html" with removed=c.removed_sample %}</ul>
+        </section>
+        <div class="cart-side">{% include "cart/_summary.html" with item_count=c.item_count subtotal=c.subtotal total=c.total gst_total=c.gst_total coupon=c.coupon discount=c.discount coupons_on=True coupon_message=None %}{% include "cart/_help.html" %}</div>
       </div>
-    </div>
-    <h3>Phone cart bar (fixed at the bottom on phones, once the summary's Checkout button has scrolled away; shown here in place)</h3>
+    </div></div>
+    <h3>A refused add (from "Picked for your cart"): its reason at the top of the items panel</h3>
+    <div class="ui-frame cart-body"><div class="cart-panel">{% include "cart/_notice.html" with notice=c.refused_notice %}</div></div>
+    <h3>A refused code</h3>
+    <div class="ui-frame">{% include "cart/_coupon.html" with coupon="" coupon_message=c.refused cid="ui-coupon-refused" %}</div>
+    <h3>Phone cart bar (fixed at the bottom on phones, once the summary's checkout button has scrolled away; shown here in place)</h3>
     {% include "cart/_bar.html" with static=True total=c.total %}
-    <h3>Empty cart (also /cart/?state=empty)</h3>
-    <div class="ui-frame">{% include "cart/_empty.html" with lines=None empty_cards=c.empty_cards %}</div>
+    <h3>Empty cart (also /cart/?state=empty): the message in the items panel, then "Picked for your cart" with featured products</h3>
+    <div class="ui-frame">{% include "cart/_empty.html" with lines=None %}{% include "cart/_picks.html" with picks=c.empty_picks %}</div>
     {% endwith %}
   </section>
 </div>

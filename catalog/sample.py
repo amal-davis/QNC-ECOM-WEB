@@ -2045,7 +2045,30 @@ def product_page(slug) -> ProductPage | None:
     )
 
 
+def rail_card(product) -> dict | None:
+    """A card for a row with an icon button ("You may also like", "Picked for your cart"):
+    add_sku (the default variant) for a product with one variant, choose_url (its page) for one
+    with options. None when its default variant cannot be bought: such products stay out."""
+    page = product_page(product.slug)
+    if not page.default.available:
+        return None
+    card = _card(product)
+    if page.option_label or len(page.variants) > 1:
+        card["choose_url"] = card["url"]
+    else:
+        card["add_sku"] = page.default.sku
+    return card
+
+
 def related_products(product, limit=RELATED_LIMIT) -> list[dict]:
-    """Up to `limit` other products from the same sub-category, in Featured order, as cards."""
+    """Up to `limit` other products from the same sub-category, in Featured order, as cards
+    with an icon button. Products that cannot be bought are left out."""
     same = [p for p in sample_products() if p.sub == product.sub and p.category == product.category]
-    return [_card(p) for p in same if p.slug != product.slug][:limit]
+    cards = []
+    for other in same:
+        card = rail_card(other) if other.slug != product.slug else None
+        if card:
+            cards.append(card)
+        if len(cards) == limit:
+            break
+    return cards

@@ -27,13 +27,12 @@
      link and the buy bar's price, puts ?variant=<sku> in the URL without reloading, and
      announces the new price. The data comes from #product-variants (the server's).
    - Quantity: one less and one more, from 1 to 10.
-   - Add to cart: sends the variant and quantity to /cart/add/ (the session cart) in the
-     background, then shows "Added to cart" and the server's new count in the header
+   - Add to cart (the buy block, and the round Add buttons in "You may also like"): sends the
+     variant and quantity to /cart/add/ (the session cart) in the background, then shows "Added to cart" and the server's new count in the header
      (window.QNCCart in site.js). A refused variant shows the server's reason under the
      button. With no server behind the page (the GitHub Pages preview) it shows the panel
      only.
-   - "You may also like": Previous and Next (one card per click, disabled at the ends), mouse
-     drag and the Left and Right arrow keys, only when the cards do not all fit.
+   - "You may also like": the slider is static/js/rail.js.
    - Phones: the buy bar shows once the main Add to cart button has scrolled up out of
      view, and hides when it comes back or while the footer is on screen. */
 (function () {
@@ -81,109 +80,11 @@
     }
   }
 
-  /* A row that scrolls sideways can also be dragged with the mouse. Touch screens scroll it
-     natively. A drag never counts as a click on what is under the pointer. */
-  function dragScroll(list) {
-    var start = null;
-    var moved = false;
-    var swallow = false;
-
-    list.addEventListener("pointerdown", function (event) {
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
-      if (list.scrollWidth <= list.clientWidth + 1) return;
-      start = { x: event.clientX, left: list.scrollLeft, id: event.pointerId };
-      moved = false;
-    });
-    list.addEventListener("pointermove", function (event) {
-      if (!start) return;
-      var dx = event.clientX - start.x;
-      if (!moved && Math.abs(dx) > 5) {
-        moved = true;
-        list.classList.add("is-dragging");
-        try {
-          list.setPointerCapture(start.id);
-        } catch (error) {
-          /* The pointer is already gone. */
-        }
-      }
-      if (moved) list.scrollLeft = start.left - dx;
-    });
-    var end = function () {
-      if (!start) return;
-      start = null;
-      if (!moved) return;
-      list.classList.remove("is-dragging");
-      swallow = true;
-      window.setTimeout(function () {
-        swallow = false;
-      }, 0);
-    };
-    list.addEventListener("pointerup", end);
-    list.addEventListener("pointercancel", end);
-    list.addEventListener(
-      "click",
-      function (event) {
-        if (!swallow) return;
-        event.preventDefault();
-        event.stopPropagation();
-        swallow = false;
-      },
-      true
-    );
-    list.addEventListener("dragstart", function (event) {
-      event.preventDefault();
-    });
-  }
-
-  /* Scrolls `list` sideways just enough to show `item` whole. */
-  function scrollIntoRow(list, item, smooth) {
-    var box = list.getBoundingClientRect();
-    var rect = item.getBoundingClientRect();
-    var left = list.scrollLeft;
-    if (rect.left < box.left) {
-      left += rect.left - box.left;
-    } else if (rect.right > box.right) {
-      left += rect.right - box.right;
-    } else {
-      return;
-    }
-    list.scrollTo({ left: left, behavior: smooth ? behaviour() : "auto" });
-  }
-
-  /* Previous and Next for a sideways row: hidden when everything fits, disabled at the
-     ends. `size` gives the distance of one step. Returns the update function. */
-  function rowButtons(list, previous, next, size, onUpdate) {
-    var update = function () {
-      var room = list.scrollWidth - list.clientWidth;
-      var sliding = room > 1;
-      previous.hidden = !sliding;
-      next.hidden = !sliding;
-      previous.disabled = list.scrollLeft <= 1;
-      next.disabled = list.scrollLeft >= room - 1;
-      if (onUpdate) onUpdate(sliding);
-    };
-    [previous, next].forEach(function (button, index) {
-      button.addEventListener("click", function () {
-        list.scrollBy({ left: (index ? 1 : -1) * size(), behavior: behaviour() });
-      });
-    });
-    var waiting = false;
-    list.addEventListener(
-      "scroll",
-      function () {
-        if (waiting) return;
-        waiting = true;
-        window.requestAnimationFrame(function () {
-          waiting = false;
-          update();
-        });
-      },
-      { passive: true }
-    );
-    window.addEventListener("resize", update);
-    update();
-    return update;
-  }
+  /* Sideways rows (the thumbnails): mouse drag, Previous and Next (static/js/rail.js). */
+  var row = window.QNCRow;
+  var dragScroll = row.dragScroll;
+  var scrollIntoRow = row.scrollIntoRow;
+  var rowButtons = row.rowButtons;
 
   /* ---------- Gallery ---------- */
 
@@ -949,20 +850,23 @@
     buyError.hidden = !message;
   }
 
-  function addToCart(from) {
-    if (sending || !buy) return;
+  // `form` is the buy block's form, or a "You may also like" card's (components/card_action).
+  function addToCart(from, form) {
+    form = form || buy;
+    var mainForm = form === buy;
+    if (sending || !form) return;
     returnTo = from;
     showRefused("");
-    if (quantity) quantity.value = String(readQuantity());
+    if (mainForm && quantity) quantity.value = String(readQuantity());
     if (!window.fetch || !window.FormData) {
       showAdded("");
       return;
     }
     sending = true;
     window
-      .fetch(buy.action, {
+      .fetch(form.action, {
         method: "POST",
-        body: new FormData(buy),
+        body: new FormData(form),
         credentials: "same-origin",
         headers: { Accept: "application/json" },
       })
@@ -985,9 +889,12 @@
           // A note only when the quantity was limited to 10.
           var note = result.answer.message || "";
           showAdded(/the most for one item/.test(note) ? note : "");
-        } else {
+        } else if (mainForm) {
           showRefused(result.answer.message);
           if (buyError) buyError.focus();
+        } else {
+          // A card's refusal: send the form itself, so the page shows the server's reason.
+          form.submit();
         }
       })
       .catch(function () {
@@ -1002,6 +909,13 @@
       addToCart(addButton);
     });
   }
+  // "You may also like": the round Add buttons add in the background too; the visitor stays.
+  document.querySelectorAll("[data-rail] [data-card-add]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      addToCart(form.querySelector("button"), form);
+    });
+  });
   if (added) {
     added.querySelector("[data-added-close]").addEventListener("click", closeAdded);
     added.addEventListener("keydown", function (event) {
@@ -1047,44 +961,5 @@
     bar.querySelector("[data-bar-add]").addEventListener("click", function (event) {
       addToCart(event.currentTarget);
     });
-  }
-
-  /* ---------- You may also like ---------- */
-
-  var related = document.querySelector("[data-rail]");
-  var rail = related && related.querySelector("[data-rail-list]");
-  var railButtons = related && related.querySelector("[data-rail-buttons]");
-  if (rail && railButtons) {
-    var slider = rail.parentNode;
-    var cardStep = function () {
-      var first = rail.firstElementChild;
-      var gap = parseFloat(window.getComputedStyle(rail).columnGap) || 0;
-      return first ? first.getBoundingClientRect().width + gap : rail.clientWidth;
-    };
-    // The buttons beside the row (from 901 px) sit level with the middle of the pictures.
-    var placeButtons = function (sliding) {
-      railButtons.hidden = !sliding;
-      related.classList.toggle("is-sliding", sliding);
-      var media = rail.querySelector(".product-card__media");
-      if (media) {
-        var middle =
-          media.getBoundingClientRect().top -
-          slider.getBoundingClientRect().top +
-          media.offsetHeight / 2;
-        slider.style.setProperty("--rail-middle", middle + "px");
-      }
-    };
-    var previous = railButtons.querySelector('[data-rail-step="-1"]');
-    var next = railButtons.querySelector('[data-rail-step="1"]');
-    var updateRail = rowButtons(rail, previous, next, cardStep, placeButtons);
-    rail.addEventListener("keydown", function (event) {
-      if (railButtons.hidden) return;
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      event.preventDefault();
-      var step = event.key === "ArrowRight" ? 1 : -1;
-      rail.scrollBy({ left: step * cardStep(), behavior: behaviour() });
-    });
-    dragScroll(rail);
-    window.addEventListener("load", updateRail);
   }
 })();

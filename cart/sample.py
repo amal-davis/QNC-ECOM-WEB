@@ -39,3 +39,13 @@ def sample_tax(product) -> tuple[str, str, Decimal]:
     if product.sub in LIGHTING:
         return "9405", "hsn", SAMPLE_RATE
     return "9403", "hsn", SAMPLE_RATE
+
+
+# Sample coupon codes (a change request, pending client confirmation: PRD section 2). The real
+# coupon model, admin and limits come in S3. While SHOW_SAMPLE_CONTENT is False there are none.
+# percent: a share of the subtotal, rounded down to whole rupees; amount: whole rupees off.
+# minimum: the subtotal (GST included, before the discount) the order must reach.
+SAMPLE_COUPONS = {
+    "SAMPLE10": {"percent": 10, "amount": 0, "minimum": 20000},
+    "SAMPLE500": {"percent": 0, "amount": 500, "minimum": 0},
+}

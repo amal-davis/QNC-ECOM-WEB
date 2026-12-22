@@ -1,0 +1,11 @@
+{% load money %}{% comment %}
+  The summary's numbers: Products (N) and the subtotal; the coupon and its discount (green,
+  only when one is applied); Delivery; a 2 px line; Total including GST (28 px) and the GST.
+  All from cart.views.summary (core.tax.calculate_gst and cart.coupons).
+{% endcomment %}<dl class="cart-totals">
+  <div class="cart-totals__row"><dt>Products <span data-cart-items>({{ item_count }})</span></dt><dd data-cart-subtotal>{{ subtotal|inr }}</dd></div>
+  {% if coupon %}<div class="cart-totals__row cart-totals__discount"><dt>Coupon ({{ coupon }})</dt><dd data-cart-discount>−{{ discount|inr }}</dd></div>{% endif %}
+  <div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt><dd>Calculated at checkout</dd></div>
+  <div class="cart-totals__row cart-totals__grand"><dt>Total including GST</dt><dd data-cart-total>{{ total|inr }}</dd></div>
+</dl>
+<p class="cart-totals__tax">Includes GST of <span data-cart-gst-total>{{ gst_total|inr }}</span></p>

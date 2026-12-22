@@ -46,11 +46,18 @@ This PRD covers A and B, plus the places where C plugs in. All three run in one 
 
 Sections 4 and 5 of this document.
 
+**Change request, pending client confirmation: coupon codes** (asked for on 22 December 2026). A customer can enter one coupon code in the cart. S1 shows it on the cart page with two sample codes only, while sample content shows (docs/DESIGN.md §8.7); the discount and its effect on GST follow the coupon allocation rule in docs/DATA_MODEL.md. S3 work, once the client confirms:
+
+- a coupon model: code, percentage or fixed amount, minimum order, start and end;
+- admin to add, change and switch off coupons;
+- limits: total uses, uses per customer, which products or categories it covers, and how it works with offers;
+- the coupon on the order and the GST invoice (each line's share of the discount);
+- refunds and cancellations of discounted orders (how much is refunded per line).
+
 ### Out of scope (store track)
 
 - 3D editor, 3D catalogue, designs, estimates, quotations, planner leads (part C)
 - Cash on delivery, EMI plans outside what Razorpay offers, wallets, loyalty points
-- Coupon codes (offers apply automatically)
 - Product reviews and ratings, wishlist, product comparison
 - Courier API integration **[D6]**, WhatsApp API messages **[D7]**
 - Multiple languages, multiple currencies, multiple sellers

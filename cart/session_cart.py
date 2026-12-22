@@ -1,8 +1,8 @@
 """The S1 cart, kept in the visitor's session (no models until S3: docs/DATA_MODEL.md, "cart").
 
 The session holds only SKUs and quantities, never prices (CHK-03): request.session["cart"] is
-{"items": [[sku, quantity], ...], "opened": bool}. Prices come from catalog.sample (S2:
-catalog.pricing.get_price) each time the cart is shown.
+{"items": [[sku, quantity], ...], "opened": bool, "coupon": code or ""}. Prices come from
+catalog.sample (S2: catalog.pricing.get_price) each time the cart is shown.
 
 The whole cart works only while SHOW_SAMPLE_CONTENT is True: the products are samples and
 their tax codes are placeholders (cart.sample). With it False the cart is always empty and
@@ -83,13 +83,17 @@ def parse_quantity(value) -> int | None:
 def _data(session) -> dict:
     data = session.get(SESSION_KEY)
     if not isinstance(data, dict):
-        data = {"items": [], "opened": False}
+        data = {"items": [], "opened": False, "coupon": ""}
     items = [
         [str(sku), int(qty)]
         for sku, qty in data.get("items", [])
         if isinstance(qty, int) and 1 <= qty <= MAX_QUANTITY
     ]
-    return {"items": items[:MAX_LINES], "opened": bool(data.get("opened"))}
+    return {
+        "items": items[:MAX_LINES],
+        "opened": bool(data.get("opened")),
+        "coupon": str(data.get("coupon") or ""),
+    }
 
 
 def _save(session, data) -> None:
@@ -199,7 +203,8 @@ def add(session, sku, quantity) -> Result:
 
 
 def set_quantity(session, sku, quantity) -> Result:
-    """Sets a line's quantity, kept from 1 to MAX_QUANTITY. Unknown lines are ignored."""
+    """Sets a line's quantity, kept from 1 to MAX_QUANTITY; 0 removes the line (use remove()
+    for that, which gives Undo). Unknown lines are ignored."""
     data = _data(session)
     line = next((item for item in data["items"] if item[0] == sku), None)
     if line is None:
@@ -243,6 +248,21 @@ def clear(session) -> None:
     data = _data(session)
     data["items"] = []
     data["opened"] = True
+    data["coupon"] = ""
+    _save(session, data)
+
+
+def coupon(session) -> str:
+    """The coupon code on the cart, or "". cart.coupons checks it against the cart."""
+    if not enabled() or session is None:
+        return ""
+    return _data(session)["coupon"]
+
+
+def set_coupon(session, code) -> None:
+    """One coupon at a time: a new code replaces the old one; "" removes it."""
+    data = _data(session)
+    data["coupon"] = code
     _save(session, data)
 
 

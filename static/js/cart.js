@@ -1,32 +1,40 @@
-/* Cart page (docs/DESIGN.md, "Cart"). Without this script every button is a form that
-   reloads the page.
+/* Cart page (docs/DESIGN.md §8.7). Without this script every button is a form that reloads
+   the page.
 
    Money: no maths here. Each line carries core.tax.calculate_gst's line total and GST in paise
-   for quantities 1 to 10 (data-cart-totals and data-cart-gst, from the server). A quantity
-   change picks the matching numbers; the subtotal, total and GST are their sums (GST is
-   rounded per line, so the sums equal calculate_gst over the whole cart).
+   for quantities 1 to 10 (data-cart-totals and data-cart-gst, from the server).
+   - A line's own total always changes at once, from those numbers.
+   - Without a coupon, the summary changes at once too: its numbers are the lines' sums (GST
+     is rounded per line, so the sums equal calculate_gst over the whole cart).
+   - With a coupon, the summary is dimmed until the server answers: the discount and its split
+     across the lines are worked out only on the server (cart.coupons).
+   Every change is the page's own form, sent in the background; the server answers with the
+   new summary (the same partials as the page), which replaces the one shown. With no server
+   behind the page (the GitHub Pages preview, where there are no coupons) only the page
+   changes.
 
-   - Quantity (1 to 10), Remove, Undo and Clear cart change the page at once, announce the
-     change, update the header count (window.QNCCart in site.js) and send the same form in
-     the background, so a reload shows the same cart. With no server behind the page (the
-     GitHub Pages preview) only the page changes.
+   - Quantity (1 to 10; a typed 0 removes the line), Remove, Undo and Clear cart, announced
+     politely, and the header count (window.QNCCart in site.js).
    - Remove puts "<name> removed. Undo" in place of the line. Removing the last line shows the
      empty cart.
-   - Phones: the bar with the total and Checkout shows once the summary's Checkout button has
+   - The coupon: Apply and Remove without reloading; the server's message shows under the box.
+   - Phones: the bar with the total and Checkout shows once the summary's checkout button has
      scrolled up out of view, and hides when it comes back or while the footer is on screen. */
 (function () {
   "use strict";
 
-  var cart = document.querySelector("[data-cart]");
-  var list = cart && cart.querySelector("[data-cart-lines]");
+  var layout = document.querySelector("[data-cart]");
+  var list = layout && layout.querySelector("[data-cart-lines]");
   if (!list) return;
 
   var root = document.documentElement;
   var MAX = 10;
   var announce = document.querySelector("[data-cart-announce]");
-  var empty = document.querySelector("[data-cart-empty]");
-  var summary = cart.querySelector(".cart-summary");
-  var clearForm = cart.querySelector("[data-cart-clear]");
+  var empty = layout.querySelector("[data-cart-empty]");
+  var side = layout.querySelector("[data-cart-side]");
+  var totalsBox = layout.querySelector("[data-cart-totals-box]");
+  var couponBox = layout.querySelector("[data-cart-coupon-box]");
+  var clearForm = layout.querySelector("[data-cart-clear]");
   var bar = document.querySelector("[data-cart-bar]");
 
   /* ---------- Rupees, as core/templatetags/money.py inr shows them ---------- */
@@ -54,11 +62,11 @@
     var input = line.querySelector("[data-cart-qty-input]");
     var value = parseInt(input.value, 10);
     if (isNaN(value)) value = 1;
-    return Math.min(MAX, Math.max(1, value));
+    return Math.min(MAX, Math.max(0, value));
   }
 
-  function items(count) {
-    return "(" + count + " item" + (count === 1 ? "" : "s") + ")";
+  function hasCoupon() {
+    return Boolean(totalsBox && totalsBox.querySelector("[data-cart-discount]"));
   }
 
   function setAll(selector, text) {
@@ -67,7 +75,15 @@
     });
   }
 
-  /* ---------- The summary ---------- */
+  function say(text) {
+    if (!announce || !text) return;
+    announce.textContent = "";
+    window.setTimeout(function () {
+      announce.textContent = text;
+    }, 60);
+  }
+
+  /* ---------- The page from the lines ---------- */
 
   function refresh() {
     var lines = liveLines();
@@ -75,45 +91,69 @@
     var gst = 0;
     var count = 0;
     lines.forEach(function (line) {
-      var quantity = quantityOf(line);
+      var quantity = Math.max(1, quantityOf(line));
       var lineTotal = numbers(line, "data-cart-totals")[quantity - 1];
       total += lineTotal;
       gst += numbers(line, "data-cart-gst")[quantity - 1];
       count += quantity;
       line.querySelector("[data-cart-line-total]").textContent = rupees(lineTotal);
+      var unit = line.querySelector("[data-cart-unit]");
+      if (unit) unit.hidden = quantity <= 1 && !line.hasAttribute("data-cart-saving");
       line.querySelectorAll("[data-cart-step]").forEach(function (button) {
         var step = Number(button.getAttribute("data-cart-step"));
         button.disabled = step < 0 ? quantity <= 1 : quantity >= MAX;
       });
     });
-    setAll("[data-cart-subtotal]", rupees(total));
-    setAll("[data-cart-total]", rupees(total));
-    setAll("[data-cart-bar-total]", rupees(total));
-    setAll("[data-cart-gst-total]", rupees(gst));
-    setAll("[data-cart-items]", items(count));
-    setAll("[data-cart-count]", items(count));
+    setAll("[data-cart-count]", "(" + count + " item" + (count === 1 ? "" : "s") + ")");
     document.querySelectorAll("[data-cart-count]").forEach(function (heading) {
       heading.hidden = count === 0;
     });
     if (window.QNCCart) window.QNCCart.set(count);
 
+    if (hasCoupon()) {
+      // The server works out the discount: wait for its summary.
+      if (totalsBox) totalsBox.classList.add("is-busy");
+    } else {
+      setAll("[data-cart-items]", "(" + count + ")");
+      setAll("[data-cart-subtotal]", rupees(total));
+      setAll("[data-cart-total]", rupees(total));
+      setAll("[data-cart-bar-total]", rupees(total));
+      setAll("[data-cart-gst-total]", rupees(gst));
+    }
+
     var none = lines.length === 0;
-    if (summary) summary.hidden = none;
+    layout.classList.toggle("is-empty", none);
+    if (side) side.hidden = none;
     if (clearForm) clearForm.hidden = none;
     if (empty) empty.hidden = !none;
     if (none) showBar(false);
     return count;
   }
 
-  /* ---------- Sending a change in the background ---------- */
+  /* ---------- Sending a change; the server's summary ---------- */
 
-  function send(form, values) {
-    if (!window.fetch || !window.FormData) return;
+  function useSummary(answer, couponToo) {
+    var summary = answer && answer.summary;
+    if (!summary) return;
+    if (totalsBox) {
+      totalsBox.innerHTML = summary.totals;
+      totalsBox.classList.remove("is-busy");
+    }
+    if (couponBox && (couponToo || summary.dropped)) {
+      couponBox.innerHTML = summary.coupon;
+      wireCoupon();
+    }
+    setAll("[data-cart-bar-total]", summary.total);
+    if (summary.dropped) say(summary.dropped);
+  }
+
+  function send(form, values, couponToo) {
+    if (!window.fetch || !window.FormData) return Promise.resolve(null);
     var data = new FormData(form);
     Object.keys(values || {}).forEach(function (key) {
       data.set(key, values[key]);
     });
-    window
+    return window
       .fetch(form.action, {
         method: "POST",
         body: data,
@@ -128,45 +168,48 @@
         if (answer && typeof answer.count === "number" && window.QNCCart) {
           window.QNCCart.set(answer.count);
         }
+        useSummary(answer, couponToo);
+        return answer;
       })
       .catch(function () {
         // No server (the GitHub Pages preview): the page has already changed.
+        if (totalsBox) totalsBox.classList.remove("is-busy");
+        return null;
       });
-  }
-
-  function say(text) {
-    if (!announce) return;
-    announce.textContent = "";
-    window.setTimeout(function () {
-      announce.textContent = text;
-    }, 60);
   }
 
   /* ---------- Quantity ---------- */
 
   function changeQuantity(line, quantity) {
-    var form = line.querySelector("[data-cart-qty]");
-    var input = line.querySelector("[data-cart-qty-input]");
-    quantity = Math.min(MAX, Math.max(1, quantity));
-    input.value = String(quantity);
+    quantity = Math.min(MAX, quantity);
+    if (quantity <= 0) {
+      removeLine(line);
+      return;
+    }
+    line.querySelector("[data-cart-qty-input]").value = String(quantity);
+    line.setAttribute("data-cart-last", String(quantity));
     refresh();
     say(
       line.getAttribute("data-cart-name") +
         ": " +
         quantity +
-        ". Total " +
+        ". " +
         line.querySelector("[data-cart-line-total]").textContent +
         "."
     );
-    send(form, { quantity: String(quantity), step: "0" });
+    send(line.querySelector("[data-cart-qty]"), { quantity: String(quantity), step: "0" });
   }
 
   /* ---------- Remove and Undo ---------- */
 
   function removeLine(line) {
     var name = line.getAttribute("data-cart-name");
-    var quantity = quantityOf(line);
+    // Undo brings back the last quantity above 0 (a typed 0 is what removed it).
+    var input = line.querySelector("[data-cart-qty-input]");
+    var quantity = quantityOf(line) || Number(line.getAttribute("data-cart-last")) || 1;
+    input.value = String(quantity);
     var position = liveLines().indexOf(line);
+
     var notice = document.createElement("li");
     notice.className = "cart-line cart-line--removed";
     var box = document.createElement("div");
@@ -190,7 +233,8 @@
     var count = refresh();
     say(name + " removed." + (count === 0 ? " Your cart is empty." : ""));
     undo.focus();
-    send(line.querySelector("[data-cart-remove]"));
+    var removeForm = line.querySelector("[data-cart-remove]");
+    send(removeForm);
 
     undo.addEventListener("click", function () {
       notice.remove();
@@ -198,12 +242,45 @@
       refresh();
       say(name + " is back in your cart.");
       line.querySelector("[data-cart-link]").focus();
-      send(line.querySelector("[data-cart-remove]"), {
+      send(removeForm, {
         action: "restore",
         quantity: String(quantity),
         position: String(position),
       });
     });
+  }
+
+  /* ---------- The coupon ---------- */
+
+  function wireCoupon() {
+    if (!couponBox) return;
+    var apply = couponBox.querySelector("[data-coupon-form]");
+    var remove = couponBox.querySelector("[data-coupon-remove]");
+    if (apply) {
+      apply.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (totalsBox) totalsBox.classList.add("is-busy");
+        send(apply, {}, true).then(function (answer) {
+          if (!answer) return;
+          var message = couponBox.querySelector(".coupon__message");
+          if (message) say(message.textContent);
+          var field = couponBox.querySelector(".coupon__input");
+          if (!answer.ok && field) field.focus();
+        });
+      });
+    }
+    if (remove) {
+      remove.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (totalsBox) totalsBox.classList.add("is-busy");
+        send(remove, {}, true).then(function (answer) {
+          if (!answer) return;
+          say(answer.message);
+          var field = couponBox.querySelector(".coupon__input");
+          if (field) field.focus();
+        });
+      });
+    }
   }
 
   /* ---------- Wiring ---------- */
@@ -214,7 +291,8 @@
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var step = event.submitter ? Number(event.submitter.value) || 0 : 0;
-      changeQuantity(line, quantityOf(line) + step);
+      // One less stops at 1; only a typed 0 removes the line.
+      changeQuantity(line, step ? Math.max(1, quantityOf(line) + step) : quantityOf(line));
     });
     input.addEventListener("change", function () {
       changeQuantity(line, quantityOf(line));
@@ -224,6 +302,7 @@
       removeLine(line);
     });
   });
+  wireCoupon();
 
   if (clearForm) {
     clearForm.addEventListener("submit", function (event) {
@@ -243,7 +322,7 @@
 
   var phone = window.matchMedia("(max-width: 56.25em)");
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var checkout = cart.querySelector("[data-cart-checkout]");
+  var checkout = layout.querySelector("[data-cart-checkout]");
   var buttonGone = false;
   var footerShown = false;
 

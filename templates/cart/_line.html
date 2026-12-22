@@ -1,30 +1,42 @@
 {% load money %}{% comment %}
-  One cart line (docs/DESIGN.md, "Cart"). `line` from cart.views.cart_lines_context.
+  One cart line (docs/DESIGN.md §8.7). `line` from cart.views.line_views.
+  - Left: the picture (120 px from 901 px, 88 px on phones) to the product with its variant,
+    and the SKU on a light tag under it.
+  - Middle: the name, the variant and material, "Made to order" where it applies.
+  - Right (under the name on phones): the line price, and under it the unit price with the
+    MRP and % off when the quantity is above 1 or there is a saving (data-cart-unit).
+  - Under the text, at the right: Remove, then the stepper (1 to 10; a typed 0 removes).
   data-cart-totals and data-cart-gst: calculate_gst's line total and GST in paise for
   quantities 1 to 10, so static/js/cart.js never works out money itself.
-{% endcomment %}<li class="cart-line" data-cart-line="{{ line.sku }}" data-cart-name="{{ line.name }}" data-cart-totals="{{ line.totals }}" data-cart-gst="{{ line.gst }}">
-  <a class="cart-line__media" href="{{ line.url }}" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=line.image sizes="(max-width: 56.25em) 6.5rem, 9rem" decorative=True %}</a>
-  <div class="cart-line__body">
+  is-added: the line just added or increased (added_sku), lit for 1.5 s.
+{% endcomment %}<li class="cart-line{% if added_sku and line.sku == added_sku %} is-added{% endif %}" data-cart-line="{{ line.sku }}" data-cart-name="{{ line.name }}" data-cart-totals="{{ line.totals }}" data-cart-gst="{{ line.gst }}" data-cart-last="{{ line.quantity }}"{% if line.has_saving %} data-cart-saving{% endif %}>
+  <div class="cart-line__media">
+    <a class="cart-line__picture" href="{{ line.url }}" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=line.image sizes="(max-width: 56.25em) 88px, 120px" decorative=True %}</a>
+    <p class="cart-line__sku"><span class="visually-hidden">Item number </span>{{ line.sku }}</p>
+  </div>
+  <div class="cart-line__info">
     <h2 class="cart-line__name"><a href="{{ line.url }}" data-cart-link>{{ line.name }}</a></h2>
-    {% if line.label %}<p class="cart-line__variant">{{ line.label }}</p>{% endif %}
+    <p class="cart-line__variant">{% if line.label %}{{ line.label }} · {% endif %}{{ line.material }}</p>
     {% if line.made_to_order %}<p class="cart-line__tag">Made to order</p>{% endif %}
-    <div class="cart-line__price">{% include "components/price.html" with price=line.price mrp=line.mrp %}</div>
-    <div class="cart-line__controls">
-      <form class="cart-qty" method="post" action="{% url 'cart:cart' %}" data-cart-qty>
-        {% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="{{ line.sku }}">
-        <label class="visually-hidden" for="qty-{{ line.sku }}">Quantity of {{ line.name }}</label>
-        <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
-        <div class="qty__box">
-          <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-{{ line.sku }}" data-cart-step="-1"{% if line.quantity <= 1 %} disabled{% endif %}><span aria-hidden="true">−</span><span class="visually-hidden">One less {{ line.name }}</span></button>
-          <input class="qty__input" id="qty-{{ line.sku }}" name="quantity" type="number" inputmode="numeric" min="1" max="{{ max_quantity }}" step="1" value="{{ line.quantity }}" data-cart-qty-input>
-          <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-{{ line.sku }}" data-cart-step="1"{% if line.quantity >= max_quantity %} disabled{% endif %}><span aria-hidden="true">+</span><span class="visually-hidden">One more {{ line.name }}</span></button>
-        </div>
-      </form>
-      <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>{{ line.line_total|inr }}</span></p>
-    </div>
+  </div>
+  <div class="cart-line__money">
+    <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>{{ line.line_total|inr }}</span></p>
+    <div class="cart-line__unit"{% if line.quantity <= 1 and not line.has_saving %} hidden{% endif %} data-cart-unit>{% include "components/price.html" with price=line.price mrp=line.mrp %}<span class="cart-line__each">each</span></div>
+  </div>
+  <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="{% url 'cart:cart' %}" data-cart-remove>
       {% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="{{ line.sku }}">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> {{ line.name }}</span></button>
+    </form>
+    <form class="cart-qty" method="post" action="{% url 'cart:cart' %}" data-cart-qty>
+      {% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="{{ line.sku }}">
+      <label class="visually-hidden" for="qty-{{ line.sku }}">Quantity of {{ line.name }} (0 removes it)</label>
+      <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
+      <div class="qty__box">
+        <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-{{ line.sku }}" data-cart-step="-1"{% if line.quantity <= 1 %} disabled{% endif %}><span aria-hidden="true">−</span><span class="visually-hidden">One less {{ line.name }}</span></button>
+        <input class="qty__input" id="qty-{{ line.sku }}" name="quantity" type="number" inputmode="numeric" min="0" max="{{ max_quantity }}" step="1" value="{{ line.quantity }}" data-cart-qty-input>
+        <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-{{ line.sku }}" data-cart-step="1"{% if line.quantity >= max_quantity %} disabled{% endif %}><span aria-hidden="true">+</span><span class="visually-hidden">One more {{ line.name }}</span></button>
+      </div>
     </form>
   </div>
 </li>

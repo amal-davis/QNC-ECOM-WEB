@@ -10,7 +10,8 @@
   static/js/product.js adds: the picture fade and thumbnail slider, the hover zoom, the
   full-screen viewer with pinch and double-tap zoom, the variant choice without reloading
   (price, size line, status, Dimensions, WhatsApp link and URL), the quantity buttons, the
-  "Added to cart" panel, the related products slider and the phone's sticky buy bar.
+  "Added to cart" panel and the phone's sticky buy bar. static/js/rail.js: the related
+  products slider and the thumbnails' row helpers.
 {% endcomment %}
 {% block title %}{{ item.name }} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="description" content="{{ meta_description }}">
@@ -22,7 +23,7 @@
   <meta property="og:image" content="{{ og_image }}">
   <script type="application/ld+json">{{ product_json|safe }}</script>
   <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
 {% block content %}
 <div class="container product-top">
   {% include "components/breadcrumb.html" with items=crumbs %}
@@ -41,4 +42,4 @@
 {{ variant_data|json_script:"product-variants" }}
 {% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/motion.js' %}" defer></script>
-<script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
+<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}

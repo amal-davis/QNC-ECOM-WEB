@@ -1,0 +1,33 @@
+{% load money %}{% comment %}
+  "Apply coupon code" (docs/DESIGN.md §8.7): sample codes only, while SHOW_SAMPLE_CONTENT is
+  True (cart.sample.SAMPLE_COUPONS); the real coupons come in S3. A <details> row that opens
+  (plus, or minus when open): a text box and Apply on one row, then the message. An applied
+  code shows as a chip with Remove. One coupon at a time.
+  coupon_message  {"kind": "success", "error" or "info", "text"}: the last change's message.
+  cid             The id prefix (default "coupon"); /ui/ shows the panel twice.
+{% endcomment %}{% with cid=cid|default:"coupon" %}<details class="coupon"{% if coupon or coupon_message %} open{% endif %} data-coupon>
+  <summary class="coupon__toggle">Apply coupon code<span class="coupon__sign" aria-hidden="true"></span></summary>
+  <div class="coupon__body">
+    <form class="coupon__form" method="post" action="{% url 'cart:cart' %}" data-coupon-form>
+      {% csrf_token %}<input type="hidden" name="action" value="coupon">
+      <label class="visually-hidden" for="{{ cid }}-code">Coupon code</label>
+      <input class="coupon__input" id="{{ cid }}-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="30"{% if coupon_message.kind == "error" %} aria-invalid="true" aria-describedby="{{ cid }}-message"{% endif %}>
+      <button class="btn btn--dark coupon__apply" type="submit">Apply</button>
+    </form>
+    {% if coupon_message.kind == "error" %}
+      <p class="coupon__message coupon__message--error" id="{{ cid }}-message" role="alert">{{ coupon_message.text }}</p>
+    {% elif coupon_message.kind == "info" and not coupon %}
+      <p class="coupon__message" role="status">{{ coupon_message.text }}</p>
+    {% endif %}
+    {% if coupon %}
+    <div class="coupon__applied">
+      <form class="coupon__chip" method="post" action="{% url 'cart:cart' %}" data-coupon-remove>
+        {% csrf_token %}<input type="hidden" name="action" value="coupon_remove">
+        <span class="coupon__code">{% include "includes/icon.html" with name="tag" %}{{ coupon }}</span>
+        <button class="cart-link" type="submit">Remove<span class="visually-hidden"> coupon {{ coupon }}</span></button>
+      </form>
+      <p class="coupon__message coupon__message--success" role="status">{% if coupon_message.kind == "success" %}{{ coupon_message.text }}{% else %}{{ coupon }} applied. You save {{ discount|inr }}.{% endif %}</p>
+    </div>
+    {% endif %}
+  </div>
+</details>{% endwith %}

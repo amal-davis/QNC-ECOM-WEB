@@ -1,0 +1,25 @@
+{% comment %}
+  "Picked for your cart" (docs/DESIGN.md §8.7): up to 12 products from cart.views.picks (the
+  cart's sub-categories first, then its categories, never one already in the cart; featured
+  products when the cart is empty), in the product page's slider (static/css/rail.css,
+  static/js/rail.js): 4 in view from 901 px, 3 from 701 px, 2 and a slice from 400 px, 1 and a
+  half below 400 px.
+  Each card has the round icon button (components/card_action.html): add the default variant
+  (a form to /cart/add/ that comes back to this page, with a message and the line
+  highlighted) or, for a product with options, choose options on its page. Hidden when empty.
+{% endcomment %}{% if picks %}
+<section class="container section related picks" aria-labelledby="picks-title" data-rail>
+  <div class="section-heading"><h2 id="picks-title">Picked for your cart</h2></div>
+  <div class="related__slider">
+    <ul class="rail" id="picks-list" data-rail-list>
+      {% for p in picks %}
+        <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp image=p.image detail=p.detail tag=p.tag add_sku=p.add_sku choose_url=p.choose_url action_from="cart" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" %}</li>
+      {% endfor %}
+    </ul>
+    <div class="related__buttons" hidden data-rail-buttons>
+      <button class="related__button related__button--prev" type="button" data-rail-step="-1" aria-controls="picks-list" disabled>{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous products</span></button>
+      <button class="related__button related__button--next" type="button" data-rail-step="1" aria-controls="picks-list">{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next products</span></button>
+    </div>
+  </div>
+</section>
+{% endif %}

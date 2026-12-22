@@ -1,49 +1,64 @@
 {% extends "base.html" %}{% load static %}
 {% comment %}
-  Cart page (PRD page 11, docs/DESIGN.md "Cart"): /cart/, from cart.views.cart. Until S3 the
-  cart is kept in the session (cart.session_cart) and the products come from catalog.sample.
+  Cart page (PRD page 11, docs/DESIGN.md §8.7 "Cart"): /cart/, from cart.views.cart. Until S3
+  the cart is kept in the session (cart.session_cart) and the products come from
+  catalog.sample.
 
-  Every number (line totals, subtotal, total, GST) comes from core.tax.calculate_gst on the
-  server. Each line also carries calculate_gst's results for quantities 1 to 10
-  (data-cart-totals and data-cart-gst, in paise), so static/js/cart.js only picks and adds them.
+  On a light panel background: the items panel, and beside it (from 901 px; under it on
+  phones) the order summary panel, sticky under the header, with a small panel of help links
+  under it. Then "Picked for your cart", a slider of related products.
 
-  Without JavaScript the quantity buttons, Remove, Undo and Clear cart are small POST forms
-  that reload the page. static/js/cart.js does the same in the background, updates the page
-  and the header count at once, puts Undo in place of a removed line and shows the phone's
-  bar once the summary's Checkout button has scrolled out of view.
+  Every amount comes from the server: line totals, subtotal, total and GST from
+  core.tax.calculate_gst, a coupon's discount from cart.coupons. Each line also carries
+  calculate_gst's line total and GST for quantities 1 to 10 (data-cart-totals and
+  data-cart-gst, in paise).
+
+  Without JavaScript the quantity buttons, Remove, Undo, Clear cart and the coupon are small
+  POST forms that reload the page. static/js/cart.js does the same in the background: a line
+  changes at once, the summary at once without a coupon and from the server's reply with one,
+  Undo takes the place of a removed line, and the phone's bar shows once the summary's
+  checkout button has scrolled away. static/js/rail.js runs the slider.
 {% endcomment %}
 {% block title %}Cart | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
+{% block body_class %}cart-body{% endblock %}
 {% block content %}
-<div class="container cart-page">
-  {% include "components/breadcrumb.html" with items=crumbs %}
-  <h1 class="cart-page__title">Your cart{% if lines %} <span class="cart-page__count" data-cart-count>({{ item_count }} item{{ item_count|pluralize }})</span>{% endif %}</h1>
-  <p class="visually-hidden" aria-live="polite" data-cart-announce></p>
-
-  {% if lines or removed %}
-  <div class="cart" data-cart>
-    <div class="cart__items">
-      <ul class="cart-lines" aria-label="Items in your cart" data-cart-lines>
-        {% for line in lines %}
-          {% if removed and removed.position == forloop.counter0 %}{% include "cart/_removed.html" %}{% endif %}
-          {% include "cart/_line.html" %}
-        {% endfor %}
-        {% if removed and removed.position >= lines|length %}{% include "cart/_removed.html" %}{% endif %}
-      </ul>
-      {% if can_clear and lines %}
-      <form class="cart__clear" method="post" action="{% url 'cart:cart' %}" data-cart-clear>
-        {% csrf_token %}<input type="hidden" name="action" value="clear">
-        <button class="cart-link" type="submit">Clear cart</button>
-      </form>
+<div class="cart-page">
+  <div class="container">
+    {% include "components/breadcrumb.html" with items=crumbs %}
+    <p class="visually-hidden" aria-live="polite" data-cart-announce></p>
+    <div class="cart-layout{% if not lines %} is-empty{% endif %}" data-cart>
+      <section class="cart-panel cart-items" aria-labelledby="cart-title">
+        <h1 class="cart-items__title" id="cart-title">Your cart{% if lines %} <span class="cart-items__count" data-cart-count>({{ item_count }} item{{ item_count|pluralize }})</span>{% endif %}</h1>
+        {% if notice %}{% include "cart/_notice.html" %}{% endif %}
+        {% if lines or removed %}
+        <ul class="cart-lines" aria-label="Items in your cart" data-cart-lines>
+          {% for line in lines %}
+            {% if removed and removed.position == forloop.counter0 %}{% include "cart/_removed.html" %}{% endif %}
+            {% include "cart/_line.html" %}
+          {% endfor %}
+          {% if removed and removed.position >= lines|length %}{% include "cart/_removed.html" %}{% endif %}
+        </ul>
+        {% endif %}
+        {% if can_clear and lines %}
+        <form class="cart__clear" method="post" action="{% url 'cart:cart' %}" data-cart-clear>
+          {% csrf_token %}<input type="hidden" name="action" value="clear">
+          <button class="cart-link" type="submit">Clear cart</button>
+        </form>
+        {% endif %}
+        {% include "cart/_empty.html" %}
+      </section>
+      {% if lines %}
+      <div class="cart-side" data-cart-side>
+        {% include "cart/_summary.html" %}
+        {% include "cart/_help.html" %}
+      </div>
       {% endif %}
     </div>
-    {% if lines %}{% include "cart/_summary.html" %}{% endif %}
   </div>
-  {% endif %}
-
-  {% include "cart/_empty.html" %}
+  {% include "cart/_picks.html" %}
 </div>
 {% if lines %}{% include "cart/_bar.html" %}{% endif %}
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/cart.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/cart.js' %}" defer></script>{% endblock %}

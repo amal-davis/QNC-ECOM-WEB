@@ -1,9 +1,10 @@
 {% comment %}
   "You may also like" (docs/DESIGN.md "Product page"): up to 8 other products from the same
-  sub-category, as product cards in a slider. "View all" goes to the sub-category page.
-  4 cards in view from 901 px, 3 from 701 px, 2 and a slice of the third on phones.
+  sub-category that can be bought, as product cards with the round icon button (add, or
+  choose options), in a slider. "View all" goes to the sub-category page. 4 cards in view
+  from 901 px, 3 from 701 px, 2 and a slice from 400 px, 1 and a half below 400 px.
 
-  Without JavaScript the row scrolls sideways by itself. static/js/product.js adds Previous
+  Without JavaScript the row scrolls sideways by itself. static/js/rail.js adds Previous
   and Next (one card per click, disabled at the ends; beside the row from 901 px, under it
   at the right on phones), mouse drag, and the Left and Right arrow keys. When every card
   fits in view the buttons stay hidden and the row does not slide. Hidden with no products.
@@ -17,7 +18,7 @@
   <div class="related__slider">
     <ul class="rail" id="{{ rid }}-list" data-rail-list>
       {% for p in related %}
-        <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp image=p.image detail=p.detail tag=p.tag sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" %}</li>
+        <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp image=p.image detail=p.detail tag=p.tag add_sku=p.add_sku choose_url=p.choose_url sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" %}</li>
       {% endfor %}
     </ul>
     <div class="related__buttons" hidden data-rail-buttons>

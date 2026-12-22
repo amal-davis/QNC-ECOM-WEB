@@ -197,20 +197,34 @@ def _shop_sample():
 
 
 def _cart_sample():
-    """The cart page's parts: the first two sample lines, a removed line's notice, the
-    summary for those two lines, and the empty cart's cards."""
+    """The cart page's parts: the sample cart with SAMPLE10 applied, a removed line's
+    notice, the message and lit line after an add, a refused add, a refused code's message,
+    and the empty cart's picks (featured products)."""
     from cart.session_cart import sample_lines
-    from cart.views import cart_lines_context, empty_cards
+    from cart.views import page_context, picks, summary
 
-    lines = sample_lines()[:2]
-    context = cart_lines_context(lines)
-    context["removed"] = {
+    lines = sample_lines()
+    context = page_context(lines, summary(lines, "SAMPLE10"))
+    context["refused"] = {"kind": "error", "text": "This code isn't valid."}
+    context["empty_picks"] = picks([])
+    sofa = lines[2]
+    context["notice"] = {
+        "kind": "success",
+        "text": f"{sofa.page.product.name} added to your cart.",
+        "sku": sofa.variant.sku,
+    }
+    context["added_sku"] = sofa.variant.sku
+    context["refused_notice"] = {
+        "kind": "error",
+        "text": "Sorry, Brass floor lamp with fabric shade is out of stock, so it was not added.",
+        "sku": "",
+    }
+    context["removed_sample"] = {
         "sku": "",
         "quantity": 1,
         "position": 2,
-        "name": "Teak wood dining chairs",
+        "name": "Five tier open bookshelf",
     }
-    context["empty_cards"] = empty_cards()
     return context
 
 

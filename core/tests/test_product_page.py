@@ -61,11 +61,17 @@ def skus(slug):
 
 
 def css():
-    return (STATIC / "css" / "product.css").read_text(encoding="utf-8")
+    """product.css, then rail.css (the related slider, shared with the cart page)."""
+    return "\n".join(
+        (STATIC / "css" / name).read_text(encoding="utf-8") for name in ("product.css", "rail.css")
+    )
 
 
 def js():
-    return (STATIC / "js" / "product.js").read_text(encoding="utf-8")
+    """product.js, then rail.js (the row helpers and the related slider)."""
+    return "\n".join(
+        (STATIC / "js" / name).read_text(encoding="utf-8") for name in ("product.js", "rail.js")
+    )
 
 
 # ---------- URL ----------
@@ -538,8 +544,9 @@ def test_add_to_cart_is_sent_to_the_session_cart():
     cart_part = site[site.index("Cart count") : site.index("window.QNCCart")]
     assert "sessionStorage" not in cart_part
     add = js()[js().index("function addToCart(") : js().index("if (buy) {")]
-    assert ".fetch(buy.action, {" in add and 'method: "POST"' in add
-    assert "body: new FormData(buy)" in add and 'headers: { Accept: "application/json" }' in add
+    assert ".fetch(form.action, {" in add and 'method: "POST"' in add
+    assert "form = form || buy;" in add  # the buy block, or a related card's Add button
+    assert "body: new FormData(form)" in add and 'headers: { Accept: "application/json" }' in add
     assert "window.QNCCart.set(result.answer.count)" in add
     # No cart answer (the GitHub Pages preview): the panel only.
     assert "return null; // Not the cart's answer" in add and 'showAdded("")' in add
@@ -1159,7 +1166,48 @@ def test_related_cards_per_view():
         "@media (min-width: 56.3125em) { .rail { grid-auto-columns: "
         "calc((100% - 3 * var(--rail-gap)) / 4); } }" in rules
     )  # 4 from 901 px
-    assert 43.8125 * 16 == 701 and 56.3125 * 16 == 901
+    assert (
+        "@media (max-width: 24.9375em) { .rail { grid-auto-columns: "
+        "calc((100% - var(--rail-gap)) / 1.5); } }" in rules
+    )  # 1 and a half below 400 px
+    assert 43.8125 * 16 == 701 and 56.3125 * 16 == 901 and 24.9375 * 16 == 399
+
+
+def test_related_leaves_out_what_cannot_be_bought():
+    for product in sample.sample_products():
+        for card in sample.related_products(product):
+            assert sample.product_page(card["url"].strip("/").split("/")[-1]).default.available
+    lamp_sub = sample.get_product(LAMP)
+    others = [p for p in sample.sample_products() if p.sub == lamp_sub.sub and p.slug != LAMP]
+    assert others and all(
+        "/product/" + LAMP + "/" not in [c["url"] for c in sample.related_products(p)]
+        for p in others
+    )
+
+
+@pytest.mark.django_db
+def test_related_cards_have_the_icon_button(client):
+    html = client.get("/product/two-door-steel-almirah-with-locker/").content.decode()
+    section = html[html.index('<section class="container section related"') :]
+    section = section[: section.index("</section>")]
+    cards = re.findall(r'<article class="product-card">.*?</article>', section, re.S)
+    assert cards
+    for card in cards:
+        name = re.search(r'class="product-card__link" href="[^"]+">([^<]+)</a>', card)[1]
+        assert '<div class="product-card__body">' in card
+        if "card-action__button--add" in card:
+            assert f'aria-label="Add {name} to cart"' in card
+            assert '<form class="card-action" method="post" action="/cart/add/" data-card-add>' in (
+                card
+            )
+            assert 'name="from"' not in card  # adds from a product page go to the cart page
+        else:
+            assert f'aria-label="Choose options for {name}"' in card
+    # No full-width button left in the row.
+    assert "btn " not in section.split('<div class="related__buttons"')[0].split("<ul")[1]
+    script = js()
+    assert 'document.querySelectorAll("[data-rail] [data-card-add]").forEach(' in script
+    assert 'addToCart(form.querySelector("button"), form);' in script
 
 
 def test_related_buttons_place_and_behaviour():

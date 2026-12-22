@@ -1,0 +1,5 @@
+{% comment %}
+  After Add to cart without JavaScript (from "Picked for your cart", or a product page), at
+  the top of the items panel: "<name> added to your cart." (role="status"), or the reason it
+  was refused (role="alert"). notice: {"kind": "success" or "error", "text", "sku"}.
+{% endcomment %}{% if notice.kind == "error" %}<p class="cart-notice cart-notice--error" role="alert">{% include "includes/icon.html" with name="error" %}<span>{{ notice.text }}</span></p>{% else %}<p class="cart-notice" role="status">{% include "includes/icon.html" with name="success" %}<span>{{ notice.text }}</span></p>{% endif %}

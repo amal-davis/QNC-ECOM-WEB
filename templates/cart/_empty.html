@@ -1,15 +1,9 @@
 {% comment %}
-  The empty cart (docs/DESIGN.md, "Cart"): a short message, Browse products and up to four
-  product cards. Hidden while the cart has lines; static/js/cart.js shows it when the last
-  line is removed.
-{% endcomment %}<section class="cart-empty" aria-labelledby="cart-empty-title"{% if lines %} hidden{% endif %} data-cart-empty>
-  <h2 class="cart-empty__title" id="cart-empty-title">Your cart is empty</h2>
+  The empty cart (docs/DESIGN.md §8.7), inside the items panel: a short message and Browse
+  products. "Picked for your cart" under the panels then shows featured products. Hidden
+  while the cart has lines; static/js/cart.js shows it when the last line is removed.
+{% endcomment %}<div class="cart-empty"{% if lines %} hidden{% endif %} data-cart-empty>
+  <p class="cart-empty__title">Your cart is empty</p>
   <p class="cart-empty__text">Find sofas, beds, almirahs and more in our shop.</p>
   <a class="btn btn--dark cart-empty__browse" href="{% url 'catalog:shop' %}">Browse products</a>
-  {% if empty_cards %}
-  <h2 class="cart-empty__more">You may like</h2>
-  <ul class="card-grid cart-empty__cards">
-    {% for card in empty_cards %}<li>{% include "components/product_card.html" with name=card.name url=card.url price=card.price mrp=card.mrp image=card.image image2=card.image2 detail=card.detail tag=card.tag heading=3 %}</li>{% endfor %}
-  </ul>
-  {% endif %}
-</section>
+</div>
