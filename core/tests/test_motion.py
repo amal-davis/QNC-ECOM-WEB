@@ -51,7 +51,7 @@ def css_rules(css):
 @pytest.mark.django_db
 @pytest.mark.parametrize("path", ["/", *LINKED_PAGES.values(), "/no-such-page/"])
 def test_every_page_has_the_fixed_header(client, path):
-    html = client.get(path).content.decode()
+    html = client.get(path, follow=True).content.decode()  # /account/ goes to log in first
     assert html.count("data-header-fixed") == 1
     assert (
         '<div class="site-header-space"></div>\n'

@@ -1,0 +1,81 @@
+/* Log in, register and password reset (templates/accounts/, docs/DESIGN.md §8.8). A centred
+   white panel, at most 440 px, on the panel colour; the same layout on every screen, full
+   width with 16 px inside on phones. */
+
+.account-body main { background: var(--color-panel); }
+
+.account-page { padding: var(--space-5) 0 var(--space-7); }
+.account-panel {
+  max-width: 27.5rem; /* 440 px */
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-4); /* 16 px at the sides on phones */
+  background: var(--color-white);
+}
+@media (min-width: 30em) {
+  .account-page { padding: var(--space-7) var(--page-gutter) var(--space-8); }
+  .account-panel { padding: var(--space-6); border: 1px solid var(--color-line); }
+}
+
+.account-panel__logo { display: block; width: 9rem; margin: 0 auto var(--space-5); }
+.account-panel__logo img { display: block; width: 100%; height: auto; }
+.account-panel__title { margin: 0 0 var(--space-4); font-size: 1.75rem; line-height: 1.2; }
+.account-panel__lead { margin: 0 0 var(--space-5); color: var(--color-muted); }
+.account-panel__switch { margin: var(--space-5) 0 0; text-align: center; }
+.account-panel__switch a,
+.account-form__aside a,
+.account-form__terms a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  font-weight: 600;
+}
+
+.account-form { margin: 0; }
+.account-form__aside { margin: calc(-1 * var(--space-4)) 0 var(--space-3); }
+.account-form__terms { margin: 0 0 var(--space-4); color: var(--color-muted); font-size: var(--text-sm); }
+.account-form__terms a { min-height: 0; padding-block: 0.6rem; font-weight: 400; }
+.account-form__submit { margin-top: var(--space-1); }
+
+/* The error summary. */
+.form-errors {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--color-error);
+  background: var(--color-panel);
+}
+.form-errors:focus { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.form-errors__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--color-error);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.form-errors__title svg { width: 1.25rem; height: 1.25rem; }
+.form-errors__list { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); }
+.form-errors__list a { color: var(--color-error); font-weight: 600; }
+
+/* The password box with Show / Hide inside it at the right. */
+.password { position: relative; }
+.field .password input { padding-right: 5rem; }
+.password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.125rem;
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--color-navy);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.password__toggle:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: -2px; }
+.no-js .password__toggle { display: none; }
+.no-js .field .password input { padding-right: var(--space-3); }

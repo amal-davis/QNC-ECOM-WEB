@@ -400,6 +400,9 @@ BACKUP_S3_ACCESS_KEY_ID=          # backup key
 BACKUP_S3_SECRET_ACCESS_KEY=
 BACKUP_S3_BUCKET=store-staging-backups
 
+EMAIL_URL=smtp+tls://SMTP-USER:SMTP-PASSWORD@smtp.example.com:587   # password reset emails
+DEFAULT_FROM_EMAIL=QNC Interior <no-reply@staging.example.com>
+
 PLANNER_ENABLED=False
 SELLER_STATE_CODE=32
 SHOW_SAMPLE_CONTENT=True          # staging only; production refuses to start if True
@@ -508,6 +511,16 @@ replaces the file).
 
 The upload limit (25 MB) is set in one place: `client_max_body_size` in
 `deploy/nginx/store-staging.conf`.
+
+**The visitor's IP address.** The login, register and password reset limits (PRD ACC-06) count
+tries per IP address. Behind Nginx, Django reads the address **only** from the `X-Real-IP`
+header (`TRUST_X_REAL_IP` in `config/settings/server.py`), never from `X-Forwarded-For`.
+`store-proxy.conf` sets `proxy_set_header X-Real-IP $remote_addr;` for the app, which replaces
+any `X-Real-IP` a browser sends, so a visitor cannot choose their own address. Keep that line
+in every `location` that passes requests to Gunicorn, and do not put another proxy or CDN in
+front of Nginx without changing this rule first (with a CDN, `$remote_addr` would be the CDN's
+address). Gunicorn listens only on its Unix socket, so no request reaches Django without
+passing Nginx.
 
 ## 14. Check that it works
 

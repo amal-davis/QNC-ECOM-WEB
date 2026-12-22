@@ -85,6 +85,7 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 | C10 | Separate page and API URL files | S0 merge | **Agreed** | 2026-12-17 |
 | C9 | Stub planner release | End of week 2 | **Agreed, moved earlier** | 2026-12-17 |
 | C8 | Room parameter in planner links | Week 4 | **Agreed, with dining added** | 2026-12-21 |
+| C11 | Login next parameter | Login pages | **Agreed** (Akhil's request) | 2026-12-22 |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
 | C5 | Balance payments | S3 | Proposed | |
@@ -165,6 +166,13 @@ The planner provides two URL files, so page routes and API routes don't appear u
 
 Both are included only when `PLANNER_ENABLED` is True. This replaces the single `planner.urls` in section 4.
 
+### C11. Login next parameter
+
+The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/login/`) with `next` set to where they were, URL-encoded, for example `next=%2Fplanner%2F%3Froom%3Dkitchen%26restore%3Ddraft` for `/planner/?room=kitchen&restore=draft`.
+
+- Login and register keep the whole `next` value, including its query string, and send the person there once they are logged in. Register carries `next` through to the logged-in redirect.
+- Only same-site paths are allowed (PRD ACC-02), checked with Django's `url_has_allowed_host_and_scheme`: no other hosts, no protocol-relative `//host`, no `javascript:`. Anything else falls back to the home page.
+
 ---
 
 ## Change log
@@ -174,3 +182,4 @@ Both are included only when `PLANNER_ENABLED` is True. This replaces the single 
 | 2026-12-17 | First version: base contract, with C1 to C10 proposed | |
 | 2026-12-17 | C1, C9 and C10 agreed. C2 agreed with a fixed unit list and `code_type`. C9 moved to the end of week 2 | Akhil, by message |
 | 2026-12-21 | C8 agreed, with `dining` added (free placement, as for living) | Akhil, by message |
+| 2026-12-22 | C11 added at Akhil's request | Akhil, by message |

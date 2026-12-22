@@ -84,8 +84,13 @@ def test_url_names_match_the_prd(name, path):
     assert reverse(name) == path
 
 
+# Linked pages that are built: the account pages (core/tests/test_account_pages.py). /account/
+# asks for a log in first, then shows its placeholder with Log out.
+BUILT = {"/accounts/login/", "/account/"}
+
+
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", LINKED_PAGES.values())
+@pytest.mark.parametrize("path", [p for p in LINKED_PAGES.values() if p not in BUILT])
 def test_linked_pages_show_the_placeholder(client, path):
     response = client.get(path)
     assert response.status_code == 200

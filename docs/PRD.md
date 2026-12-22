@@ -102,9 +102,9 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary | S3 |
 | 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button | S3 |
 | 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state | S3 |
-| 15 | Login | `/accounts/login/` | Email and password, supports `?next=` | S3 |
-| 16 | Register | `/accounts/register/` | Name, email, phone, password, supports `?next=` | S3 |
-| 17 | Forgot and reset password | `/accounts/password/...` | Request, sent, new password, done | S3 |
+| 15 | Login | `/accounts/login/` | Email and password, supports `?next=`. Built in S1 (docs/DESIGN.md §8.8) | S1 |
+| 16 | Register | `/accounts/register/` | Name, email, phone, password, supports `?next=`. Built in S1 | S1 |
+| 17 | Forgot and reset password | `/accounts/password/reset/...` | Request, sent, new password, done. Built in S1 | S1 |
 | 18 | My account | `/account/` | Summary, recent orders, link to saved 3D designs | S3 |
 | 19 | Profile | `/account/profile/` | Name, phone, password change | S3 |
 | 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default | S3 |
@@ -140,11 +140,11 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 ### 5.1 Accounts (ACC)
 
 - **ACC-01** Register with name, email, phone and password. Email is the login and is unique regardless of capital letters.
-- **ACC-02** Log in with email and password. `?next=` returns the customer to where they were. Only same-site paths are accepted in `next`.
+- **ACC-02** Log in with email and password. `?next=` returns the customer to where they were. Only same-site paths are accepted in `next`. Login and register keep the whole `next` value, including its query string (for example `next=/planner/?room=kitchen&restore=draft`, URL-encoded; INTEGRATION.md C11), checked with Django's `url_has_allowed_host_and_scheme`: no other hosts, no protocol-relative `//`, no `javascript:`; anything else falls back to the home page. Register keeps `next` through to the logged-in redirect. Tests: a `next` with two query parameters kept exactly; an encoded `next`; an external URL refused; `//evil.example` refused; register keeping `next` through to the logged-in redirect.
 - **ACC-03** Reset a forgotten password by emailed link. The page shows the same message whether or not the email exists.
 - **ACC-04** A guest's cart is merged into their account cart on login. Quantities are added, up to available stock.
 - **ACC-05** Save several addresses, with one default. State is chosen from a fixed list, because it decides the GST type.
-- **ACC-06** Login, registration and reset are rate-limited by IP address and by email.
+- **ACC-06** Login, registration and reset are rate-limited by IP address and by email. Limits: 5 failed log ins per email and 20 per IP address in 15 minutes; 10 registrations per IP address an hour; 3 reset requests per email and 10 per IP address an hour (over the limit the reset page looks the same and nothing is sent). Behind Nginx the IP address comes only from `X-Real-IP`, set by Nginx (docs/DEPLOYMENT.md).
 - **ACC-07** A customer can only open their own orders, addresses and documents. Another customer's UUID returns 404.
 - **ACC-08** On an account deletion request, staff anonymise the profile and delete addresses. Orders and tax documents are kept.
 

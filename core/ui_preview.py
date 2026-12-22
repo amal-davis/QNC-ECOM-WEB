@@ -228,6 +228,30 @@ def _cart_sample():
     return context
 
 
+def _account_sample():
+    """The account pages' forms (docs/DESIGN.md §8.8), each with its own field ids: log in,
+    log in after a wrong password, register with errors, and the new password form."""
+    from django.forms.utils import ErrorDict
+
+    from accounts.forms import WRONG, LoginForm, NewPasswordForm, RegisterForm
+    from accounts.models import User
+
+    wrong = LoginForm(data={"username": "name@example.com"}, auto_id="ui-wrong-%s")
+    wrong._errors, wrong.cleaned_data = ErrorDict(), {}
+    wrong.add_error(None, WRONG)
+    register = RegisterForm(
+        data={"full_name": "Asha Menon", "email": "asha@", "phone": "12345", "password": "1234"},
+        auto_id="ui-register-%s",
+    )
+    register.is_valid()
+    return {
+        "login": LoginForm(auto_id="ui-login-%s"),
+        "wrong": wrong,
+        "register": register,
+        "new_password": NewPasswordForm(User(email="name@example.com"), auto_id="ui-new-%s"),
+    }
+
+
 def preview_context(request):
     from catalog.views import product_context
 
@@ -277,6 +301,7 @@ def preview_context(request):
         ),
         "colour_family": product_context(request, "three-seater-fabric-sofa-cream")["family"],
         "cart_preview": _cart_sample(),
+        "account_preview": _account_sample(),
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
         "address_only_settings": address_only_settings(),

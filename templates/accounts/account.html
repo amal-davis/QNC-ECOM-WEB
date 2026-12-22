@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% comment %}/account/ until S3 (PRD page 18): a placeholder with Log out (a POST form).{% endcomment %}
+{% block title %}My account | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <div class="container page">
+    <div class="coming-soon">
+      <h1>My account</h1>
+      <p>You are logged in as {{ user.email }}. Your orders, addresses and saved designs will show here.</p>
+      <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="btn btn--secondary" type="submit">Log out</button></form>
+    </div>
+  </div>
+{% endblock %}

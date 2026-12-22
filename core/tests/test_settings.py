@@ -22,6 +22,8 @@ SERVER_ENV = {
     "S3_SECRET_ACCESS_KEY": "test-secret",
     "S3_PUBLIC_BUCKET": "public-bucket",
     "S3_PRIVATE_BUCKET": "private-bucket",
+    "EMAIL_URL": "smtp+tls://user:pass@smtp.example.com:587",
+    "DEFAULT_FROM_EMAIL": "Shop <no-reply@example.com>",
 }
 
 
@@ -174,3 +176,22 @@ def test_servers_are_https_only_behind_nginx(name):
 def test_hsts_time_comes_from_the_environment():
     env = SERVER_ENV | {"SECURE_HSTS_SECONDS": "86400"}
     assert load_json("staging", "s.SECURE_HSTS_SECONDS", **env) == 86400
+
+
+@pytest.mark.parametrize("name", ["staging", "prod"])
+def test_servers_read_the_ip_only_from_x_real_ip_and_send_email_by_smtp(name):
+    expression = "[s.TRUST_X_REAL_IP, s.EMAIL_BACKEND, s.EMAIL_HOST, s.DEFAULT_FROM_EMAIL]"
+    assert load_json(name, expression, **SERVER_ENV) == [
+        True,
+        "django.core.mail.backends.smtp.EmailBackend",
+        "smtp.example.com",
+        "Shop <no-reply@example.com>",
+    ]
+
+
+def test_dev_reads_remote_addr_and_prints_email():
+    expression = "[s.TRUST_X_REAL_IP, s.EMAIL_BACKEND]"
+    assert load_json("dev", expression) == [
+        False,
+        "django.core.mail.backends.console.EmailBackend",
+    ]
