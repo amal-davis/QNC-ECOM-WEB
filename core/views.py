@@ -1,6 +1,5 @@
 import logging
 
-import redis
 from django.conf import settings
 from django.db import connection
 from django.http import Http404, JsonResponse
@@ -72,6 +71,11 @@ def _database_ok() -> bool:
 
 def _redis_ok() -> bool:
     """Ping Redis directly, not through the cache, which hides Redis errors."""
+    # Imported here, not at the top: under the autoreloader a module-level "import redis"
+    # races with django_redis importing redis.connection in another thread, and redis 8.2.1
+    # then fails with "partially initialized module 'redis.connection'".
+    import redis
+
     for url in dict.fromkeys([settings.REDIS_CACHE_URL, settings.CELERY_BROKER_URL]):
         client = redis.Redis.from_url(
             url,
