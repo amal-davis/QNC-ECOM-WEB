@@ -153,7 +153,8 @@
 
 /* ---------- Price block ---------- */
 
-/* The price and the struck-through MRP on one line, "Save ₹…" on the next. */
+/* The price, the struck-through MRP and "N% off" on one line, on cards and (larger) on the
+   product page. */
 .price {
   display: flex;
   flex-wrap: wrap;
@@ -163,10 +164,11 @@
 }
 .price__now { color: var(--color-ink); font-size: 1.1875rem; font-weight: 660; }
 .price__mrp { color: var(--color-muted); font-size: var(--text-sm); font-weight: 400; }
-.price__save { margin: 0; color: var(--color-success); font-size: var(--text-sm); font-weight: 560; }
+/* "20% off" after the struck MRP, on the same line. */
+.price__off { color: var(--color-success); font-size: var(--text-sm); font-weight: 600; }
 .price--large .price__now { font-size: var(--text-2xl); font-stretch: var(--heading-stretch); }
 .price--large .price__mrp,
-.price--large .price__save { font-size: var(--text-base); }
+.price--large .price__off { font-size: var(--text-base); }
 
 @media (min-width: 56.3125em) {
   .price__now { font-size: var(--text-xl); }
@@ -219,8 +221,6 @@ a:hover .zoom .pic,
 }
 .product-card__media { aspect-ratio: 1 / 1; }
 
-/* The discount badge, top left of the picture. */
-.product-card__badge { position: absolute; z-index: 1; top: 0; left: 0; }
 
 .product-card__name {
   display: -webkit-box;
@@ -243,6 +243,31 @@ a:hover .zoom .pic,
 .product-card .price { margin-top: 0.375rem; }
 
 .stock { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+
+/* Shop listing additions (all optional): the material and size line, a small tag, and a
+   second picture that shows over the first when a mouse is over the card, from 1100 px. */
+.product-card__detail {
+  margin: 0.25rem 0 0;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.product-card__tag {
+  display: inline-block;
+  margin: 0.5rem 0 0;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--color-navy);
+  color: var(--color-navy);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.product-card__media { position: relative; }
+.product-card__media .product-card__alt { position: absolute; inset: 0; opacity: 0; transition: opacity var(--motion-medium); }
+@media (hover: hover) and (min-width: 68.75em) {
+  .product-card:hover .product-card__alt { opacity: 1; }
+}
 
 @media (min-width: 56.3125em) {
   .product-card__name { font-size: var(--text-base); }
@@ -412,6 +437,9 @@ a:hover .zoom .pic,
   color: var(--color-navy);
   text-decoration: none;
 }
+/* Page numbers: 44 px squares. */
+.pagination ul a,
+.pagination__current { width: var(--tap-size); height: var(--tap-size); padding: 0; }
 .pagination a:hover { border-color: var(--color-navy); }
 .pagination__current { background: var(--color-navy); border-color: var(--color-navy); color: var(--color-white); font-weight: 700; }
 .pagination__step[aria-disabled="true"] { color: var(--color-muted); background: var(--color-panel); }
@@ -447,3 +475,24 @@ a:hover .zoom .pic,
 /* ---------- Placeholder page ---------- */
 
 .coming-soon { max-width: 40rem; }
+
+/* ---------- Help: "Not sure what fits?" (includes/help.html: home and shop pages) ---------- */
+
+.help { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-5); padding-bottom: var(--section-gap); }
+.help h2 { margin: 0; }
+.help__text p { max-width: 36em; margin: 0.75rem 0 0; color: var(--color-muted); font-size: var(--text-lg); }
+.help__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+@media (min-width: 56.3125em) {
+  .help { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+/* ---------- Plan in 3D band (includes/planner_band.html, below the shop grid) ---------- */
+
+.planner-band { display: grid; gap: var(--space-4); align-items: center; padding: var(--space-6) clamp(1.25rem, 4vw, 3rem); background: var(--color-navy); color: var(--color-white); }
+.planner-band h2 { margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.125rem); }
+.planner-band p { max-width: 40em; margin: 0.5rem 0 0; color: var(--color-navy-link); }
+.planner-band p.planner-band__label { margin: 0 0 var(--space-2); }
+@media (min-width: 56.3125em) {
+  .planner-band { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-6); }
+}

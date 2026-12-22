@@ -388,31 +388,17 @@ h1.hero__title + .hero__text { max-width: 46em; }
   .reviews__slider { --per-view: 3; }
 }
 
-/* ---------- Help: "Not sure what fits?" ---------- */
-
-.help { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: var(--space-5); padding-bottom: var(--section-gap); }
-.help h2 { margin: 0; }
-.help__text p { max-width: 36em; margin: 0.75rem 0 0; color: var(--color-muted); font-size: var(--text-lg); }
-.help__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-
-@media (min-width: 56.3125em) {
-  .help { grid-template-columns: minmax(0, 1fr) auto; }
-}
-
 /* ---------- Motion (docs/DESIGN.md, "Motion") ----------
    From the approved motion design: same effects, timings and order. Everything here needs
    screen media and no reduced-motion request. The banner text needs only the .js class (set
    in base.html before the page shows); a CSS animation always ends, so it never leaves the
-   text hidden. Everything else needs .motion, which static/js/home.js adds to <html> once it
+   text hidden. Everything else needs .motion, which static/js/motion.js adds to <html> once it
    has started, and removes again if anything fails. So without JavaScript, with reduced
    motion, or if the script fails, every part of the page simply shows, nothing is hidden and
    the 3D section does not hold. Only transform, opacity and clip-path change. */
 
 @media screen and (prefers-reduced-motion: no-preference) {
   html.motion { scroll-behavior: smooth; }
-  /* home.js sets the starting states in one step, without playing them backwards. */
-  .motion-setup *,
-  .motion-setup *::after { transition: none !important; }
 
   /* Banner (slider design): the entering slide's heading, text and button rise in, one
      after another. The current line fills over 6.5 seconds: when it is full, slider.js opens
@@ -426,28 +412,7 @@ h1.hero__title + .hero__text { max-width: 46em; }
   @keyframes rise { from { opacity: 0; transform: translateY(1.75rem); } }
   @keyframes hero-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-  /* Range and interior pictures open sideways, like a wardrobe door. The link itself is never
-     clipped, so it is always there to be found and focused. */
-  .motion .motion-door .pic {
-    clip-path: inset(0 100% 0 0);
-    transform: scale(1.12);
-    transition:
-      clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s),
-      transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
-  }
-  .motion .motion-door--right .pic { clip-path: inset(0 0 0 100%); }
-  .motion .motion-door.is-in .pic { clip-path: inset(0); transform: none; }
-  .motion .motion-door.is-done:hover .pic { transform: scale(1.035); transition: transform var(--motion-zoom); }
-
-  /* Product cards (and the help section's two halves) are set down one after another. */
-  .motion .motion-set {
-    opacity: 0;
-    transform: translateY(2.25rem);
-    transition:
-      opacity 0.5s ease var(--d, 0s),
-      transform 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0s);
-  }
-  .motion .motion-set.is-in { opacity: 1; transform: none; }
+  /* The picture door and the card set-down are in motion.css, shared with the shop listing. */
 
   /* Reviews: the cards are set down one after another, like the product cards. */
   .motion .reviews__slider .reviews__card {

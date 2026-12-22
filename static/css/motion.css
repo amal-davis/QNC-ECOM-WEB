@@ -1,0 +1,35 @@
+/* Shared scroll reveals (docs/DESIGN.md, "Motion"): the picture door and the card set-down.
+   Loaded with static/js/motion.js by the home page and the shop listing. Everything here
+   needs screen media, no reduced-motion request, and .motion on <html>, which motion.js adds
+   once it has started and removes again if anything fails. So without JavaScript, with
+   reduced motion, or if the script fails, everything simply shows. Only transform, opacity
+   and clip-path change. */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* motion.js sets the starting states in one step, without playing them backwards. */
+  .motion-setup *,
+  .motion-setup *::after { transition: none !important; }
+
+  /* Pictures open sideways, like a wardrobe door. The link itself is never clipped, so it is
+     always there to be found and focused. */
+  .motion .motion-door .pic {
+    clip-path: inset(0 100% 0 0);
+    transform: scale(1.12);
+    transition:
+      clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s),
+      transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+  }
+  .motion .motion-door--right .pic { clip-path: inset(0 0 0 100%); }
+  .motion .motion-door.is-in .pic { clip-path: inset(0); transform: none; }
+  .motion .motion-door.is-done:hover .pic { transform: scale(1.035); transition: transform var(--motion-zoom); }
+
+  /* Product cards (and the help section's two halves) are set down one after another. */
+  .motion .motion-set {
+    opacity: 0;
+    transform: translateY(2.25rem);
+    transition:
+      opacity 0.5s ease var(--d, 0s),
+      transform 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0s);
+  }
+  .motion .motion-set.is-in { opacity: 1; transform: none; }
+}
