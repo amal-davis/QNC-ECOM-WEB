@@ -6,6 +6,8 @@ Based only on settings.PLANNER_ENABLED (PRD section 3, rule 6):
 - Off: the section stays on the home page with an "Opening soon" label. Its button goes to
        the Contact page, and the header and menu link go to the section (/#design-3d).
        Nothing links to /planner/.
+- The product page's "Plan this in your room" link (product_label, product_url): to
+  /planner/ when on; hidden when off (both blank).
 
 /planner/ is a plain path, because planner URLs cannot be reversed while the planner is off.
 Templates get the result as planner_cta from core.context_processors.site.
@@ -30,6 +32,8 @@ def planner_cta(enabled: bool | None = None) -> dict:
             "button_label": "Start designing",
             "button_url": PLANNER_URL,
             "note": "",
+            "product_label": "Plan this in your room",
+            "product_url": PLANNER_URL,
         }
     return {
         "enabled": False,
@@ -38,4 +42,6 @@ def planner_cta(enabled: bool | None = None) -> dict:
         "button_label": "Plan your room with us",
         "button_url": reverse("content:contact"),
         "note": "Until the planner opens, send us your room size and we will plan it with you.",
+        "product_label": "",
+        "product_url": "",
     }

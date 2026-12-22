@@ -42,7 +42,7 @@
   </ul>
 </nav>
 <ul class="drawer__list">
-  <li><a href="{% url 'cart:cart' %}">{% include "includes/icon.html" with name="cart" %}Cart ({{ count }} item{{ count|pluralize }})</a></li>
+  <li><a href="{% url 'cart:cart' %}">{% include "includes/icon.html" with name="cart" %}<span data-cart-text>Cart ({{ count }} item{{ count|pluralize }})</span></a></li>
   {% if site_settings.phone_url %}<li><a href="{{ site_settings.phone_url }}">{% include "includes/icon.html" with name="phone" %}<span><span class="visually-hidden">Call </span>{{ site_settings.phone }}</span></a></li>{% endif %}
   {% if site_settings.whatsapp_url %}<li><a href="{{ site_settings.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="chat" %}Chat on WhatsApp</a></li>{% endif %}
 </ul>

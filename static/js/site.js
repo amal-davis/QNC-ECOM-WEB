@@ -346,6 +346,56 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   }
 
+  /* ---------- Cart count, UI only until the cart is built (S3) ----------
+     The product page's "Add to cart" (product.js) adds to a count kept in sessionStorage,
+     so it lasts for this visit in this browser only, and every header shows it. Nothing is
+     sent to the server. window.QNCCart.get() and .set(n). */
+
+  var CART_KEY = "qnc-cart-preview";
+
+  function getCartCount() {
+    try {
+      return parseInt(window.sessionStorage.getItem(CART_KEY), 10) || 0;
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function showCartCount(count) {
+    var items = count + " item" + (count === 1 ? "" : "s");
+    document.querySelectorAll(".site-header__cart").forEach(function (link) {
+      var badge = link.querySelector(".count-badge");
+      if (count < 1) {
+        if (badge) badge.remove();
+      } else {
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.className = "count-badge";
+          link.insertBefore(badge, link.querySelector(".visually-hidden"));
+        }
+        badge.textContent = String(count);
+      }
+      var hidden = link.querySelectorAll(".visually-hidden");
+      if (hidden.length) hidden[hidden.length - 1].textContent = ", " + items;
+    });
+    document.querySelectorAll("[data-cart-text]").forEach(function (text) {
+      text.textContent = "Cart (" + items + ")";
+    });
+  }
+
+  window.QNCCart = {
+    get: getCartCount,
+    set: function (count) {
+      try {
+        window.sessionStorage.setItem(CART_KEY, String(count));
+      } catch (error) {
+        // Private browsing without storage: the count still shows on this page.
+      }
+      showCartCount(count);
+    },
+  };
+  if (getCartCount() > 0) showCartCount(getCartCount());
+
   document.querySelectorAll("[data-drawer-open]").forEach(setUpDrawer);
   document.querySelectorAll("[data-accordion-group]").forEach(setUpAccordion);
   document.querySelectorAll("[data-mega]").forEach(setUpMegaItem);

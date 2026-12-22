@@ -1,4 +1,5 @@
-"""SAMPLE SHOP DATA for the listing pages (/shop/, /shop/<category>/, /shop/<category>/<sub>/).
+"""SAMPLE SHOP DATA for the listing pages (/shop/, /shop/<category>/, /shop/<category>/<sub>/)
+and the product page (/product/<slug>/, see "The product page" at the end).
 Phase S2 replaces it.
 
 Invented products for layout only: names, prices and pictures are placeholders, never real
@@ -488,7 +489,7 @@ SAMPLE_PRODUCTS_DATA = [
         True,
     ),
     (
-        "Teak wood dining chairs, set of two",
+        "Teak wood dining chairs",
         "wooden",
         "Dining chairs",
         "Teak wood",
@@ -500,7 +501,7 @@ SAMPLE_PRODUCTS_DATA = [
         False,
     ),
     (
-        "Queen size sheesham bed",
+        "Sheesham wood bed with headboard",
         "wooden",
         "Beds",
         "Sheesham wood",
@@ -1405,7 +1406,7 @@ def _matches(product, chosen, category, skip=None):
 def _card(product):
     return {
         "name": product.name,
-        "url": "#",  # The product page is not built yet.
+        "url": product_url(product.slug),
         "price": product.price,
         "mrp": product.mrp,
         "image": picture(product.pictures[0]),
@@ -1630,3 +1631,388 @@ def top_links():
 def sub_links(category):
     """A category's sub-categories in menu order: (slug, name)."""
     return [(sub, name) for (cat, sub), name in subcategories().items() if cat == category]
+
+
+# ---------- The product page ----------
+#
+# What the product page shows beyond the listing's fields, in the shape of the S2 models
+# (DATA_MODEL.md section 4, with its S2 additions): Product short_description, description,
+# finish, width_mm, depth_mm and height_mm, care_instructions, in_the_box, warranty, colour
+# and family; ProductDimension rows (seat height, inner sizes); ProductVariant sku,
+# size_label, price, mrp, track_stock (made to order), stock, lead_time_days and its own
+# sizes; ProductImage. Sizes are kept in mm, as in the models, and shown in cm.
+#
+# A few products are written out in PRODUCT_DETAILS (variants, four pictures, a colour
+# family, made to order, out of stock); the rest get the defaults of their sub-category and
+# category. Sample text for layout only. warranty and lead_time_days stay empty everywhere,
+# because the client has not given them: the page never shows a warranty period or a number
+# of days that is not in the product's data. No ratings, reviews or stock counts.
+
+SKU_PREFIX = {"sofas": "SOF", "steel": "STL", "wooden": "WOD", "kids": "KID", "accessories": "ACC"}
+RELATED_LIMIT = 8
+
+# The colour squares of "Also available in" (Colour.hex in DATA_MODEL.md).
+COLOUR_HEX = {
+    "Navy": "#26364F",
+    "Cream": "#E8DDC6",
+    "Green": "#86967A",
+    "Rust": "#A2512E",
+}
+
+# Products that are the same item in other colours (Product.family, an S2 addition): each
+# product page shows the others as colour squares.
+FAMILIES = {
+    "three-seater-fabric-sofa": [
+        "three-seater-fabric-sofa-navy",
+        "three-seater-fabric-sofa-cream",
+        "three-seater-fabric-sofa-sage-green",
+        "three-seater-fabric-sofa-rust",
+    ],
+}
+
+SEAT = [("Seat height", 440), ("Seat depth", 560)]
+# Sub-category -> (width, depth, height in mm, [(other size, mm)]).
+DEFAULT_SIZES = {
+    "one-door-almirahs": (460, 480, 1830, [("Inside width", 420), ("Inside depth", 430)]),
+    "two-door-almirahs": (910, 480, 1830, [("Inside width, each side", 430), ("Inside depth", 430)]),  # noqa: E501
+    "three-door-almirahs": (1370, 480, 1830, [("Inside width, each door", 430), ("Inside depth", 430)]),  # noqa: E501
+    "lockers": (450, 400, 900, [("Inside depth", 360)]),
+    "racks-and-shelves": (900, 380, 1800, [("Space between shelves", 380)]),
+    "cots": (950, 1950, 750, [("Sleeping area width", 900), ("Sleeping area length", 1900)]),
+    "bunk-beds": (1000, 1980, 1650, [("Sleeping area width", 900), ("Sleeping area length", 1900), ("Space between the beds", 750)]),  # noqa: E501
+    "filing-cabinets": (470, 620, 1320, [("Drawer inside depth", 560)]),
+    "office-tables": (1200, 600, 750, [("Leg room height", 680)]),
+    "office-chairs": (600, 600, 1000, [("Seat height", 460)]),
+    "tv-units": (1800, 400, 500, []),
+    "coffee-tables": (900, 500, 430, []),
+    "shoe-racks": (800, 320, 900, []),
+    "bookshelves": (900, 300, 1800, [("Space between shelves", 330)]),
+    "dining-sets": (1200, 800, 760, [("Chair seat height", 460)]),
+    "dining-tables": (1500, 900, 760, [("Leg room height", 690)]),
+    "dining-chairs": (450, 520, 920, [("Seat height", 460)]),
+    "beds": (1580, 2080, 1000, [("Mattress width", 1524), ("Mattress length", 1981)]),
+    "wardrobes": (1200, 580, 2000, [("Inside depth", 540)]),
+    "dressing-tables": (900, 450, 1500, []),
+    "bedside-tables": (450, 400, 550, []),
+    "3-seater": (2030, 860, 840, SEAT),
+    "2-seater": (1500, 860, 840, SEAT),
+    "single-seater": (850, 820, 840, SEAT),
+    "l-shaped": (2600, 1600, 840, SEAT),
+    "sofa-cum-beds": (1900, 900, 850, [("Seat height", 440), ("Bed length when open", 1900)]),
+    "recliners": (950, 950, 1020, [("Seat height", 460), ("Length when reclined", 1600)]),
+    "wooden": (1900, 800, 860, SEAT),
+    "fabric": (2000, 860, 840, SEAT),
+    "leatherette": (2000, 860, 840, SEAT),
+    "cots-and-beds": (980, 1980, 900, [("Mattress width", 914), ("Mattress length", 1905)]),
+    "study-tables": (1000, 550, 750, [("Leg room height", 600)]),
+    "storage": (800, 400, 900, []),
+    "floor-lamps": (450, 450, 1500, []),
+    "table-lamps": (300, 300, 550, []),
+    "pendant-lamps": (400, 400, 350, []),
+    "mirrors": (600, 30, 900, []),
+    "wall-art": (600, 30, 900, []),
+    "clocks": (400, 50, 400, []),
+    "cushions": (400, 120, 400, []),
+    "rugs": (1600, 2300, 10, []),
+}  # fmt: skip
+
+DEFAULT_TEXT = {
+    "sofas": (
+        "A {material} sofa with firm seat cushions, made for everyday sitting.",
+        [
+            "Deep seats and supportive back cushions make this a sofa for long evenings. The "
+            "frame is built to carry daily use, and the cushions keep their shape.",
+            "Measure your doorways and the space before you order: the sizes are under Dimensions.",
+        ],
+    ),
+    "steel": (
+        "Powder-coated steel, made for everyday use at home or at work.",
+        [
+            "Folded steel sheet with a smooth powder-coated finish that is easy to wipe clean. "
+            "The doors and drawers close firmly and line up evenly.",
+            "Check the height and depth against the space before you order: the sizes are "
+            "under Dimensions.",
+        ],
+    ),
+    "wooden": (
+        "{material} furniture with a smooth finish, made for everyday family use.",
+        [
+            "Solid joints and a smooth, even finish. The grain and colour of natural wood vary, "
+            "so each piece is a little different from the pictures.",
+            "Check the sizes against your room before you order: they are under Dimensions.",
+        ],
+    ),
+    "kids": (
+        "Smooth edges and a sturdy frame, made for a child's room.",
+        [
+            "Rounded corners and smooth surfaces, with a frame made for everyday play and sleep.",
+            "Check the sizes against the room before you order: they are under Dimensions.",
+        ],
+    ),
+    "accessories": (
+        "A finishing touch for the room, in {material}.",
+        [
+            "A simple piece that sits well with sofas, steel and wooden furniture alike.",
+            "The sizes are under Dimensions.",
+        ],
+    ),
+}
+
+CARE = {
+    "steel": [
+        "Wipe with a soft, dry cloth.",
+        "Keep away from standing water to protect the finish.",
+        "Oil the hinges and locks now and then.",
+    ],
+    "wood": [
+        "Dust with a soft, dry cloth.",
+        "Wipe spills at once, and use mats under hot or wet things.",
+        "Keep out of strong direct sunlight.",
+    ],
+    "fabric": [
+        "Vacuum gently with a soft brush.",
+        "Blot spills at once with a clean, dry cloth. Do not rub.",
+        "Plump the cushions now and then to keep their shape.",
+    ],
+    "leatherette": [
+        "Wipe with a damp cloth, then dry.",
+        "Keep away from sharp objects and strong direct sunlight.",
+    ],
+    "other": ["Dust with a soft, dry cloth."],
+}
+
+# Hand-written products. variants: (code, label, price, sample MRP, available, made to order,
+# {sizes in mm that differ from the product's}). The first is the default; its price and
+# MRP are the listing's. extra: (label, mm, variant code or None for all).
+PRODUCT_DETAILS = {
+    "two-door-steel-almirah-with-locker": {
+        "short": "A two door steel almirah with a lockable inner locker, a hanging rail and "
+        "three shelves.",
+        "description": [
+            "One side has a hanging rail, the other three shelves and a small locker with its "
+            "own key. The doors close flush and lock together with one key.",
+            "Choose the height that suits your room. The width and depth are the same for "
+            "every height.",
+        ],
+        "pictures": (
+            "p_almirah.jpg",
+            "c_steel.jpg",
+            "products/p_alm2_beige.jpg",
+            "products/p_alm2_white.jpg",
+        ),
+        "sizes": (910, 480, 1680),
+        "extra": [
+            ("Inside width, each side", 430, None),
+            ("Inside depth", 430, None),
+            ("Locker inside height", 200, None),
+        ],
+        "finish": "Powder-coated, navy",
+        "in_the_box": ["The almirah, fully assembled", "Keys for the doors and the locker"],
+        "option": "Height",
+        "variants": [
+            ("168", "168 cm", 15299, None, True, False, {}),
+            ("183", "183 cm", 16999, 19499, True, False, {"height_mm": 1830}),
+            ("198", "198 cm", 18499, None, False, False, {"height_mm": 1980}),
+        ],
+    },
+    "sheesham-wood-bed-with-headboard": {
+        "short": "A sheesham wood bed with a panelled headboard, in Queen and King sizes.",
+        "description": [
+            "Solid sheesham wood with a warm brown finish and a panelled headboard. The slats "
+            "support the mattress evenly.",
+            "The mattress is not included. The mattress sizes for each bed size are under "
+            "Dimensions.",
+        ],
+        "sizes": (1580, 2080, 1000),
+        "extra": [
+            ("Mattress width", 1524, "Q"),
+            ("Mattress width", 1829, "K"),
+            ("Mattress length", 1981, None),
+            ("Height of the mattress base", 400, None),
+        ],
+        "finish": "Natural brown, matt",
+        "in_the_box": ["Headboard, side rails and foot board", "Slats", "Fittings"],
+        "option": "Bed size",
+        "variants": [
+            ("Q", "Queen", 48999, None, True, False, {}),
+            ("K", "King", 56999, 62999, True, False, {"width_mm": 1880}),
+        ],
+    },
+    "teak-wood-dining-chairs": {
+        "short": "Teak wood dining chairs with a curved back, sold in sets of two or four.",
+        "description": [
+            "A curved back and a wide seat make these chairs comfortable through a long meal.",
+            "Choose a set of two or four. Each chair has the sizes under Dimensions.",
+        ],
+        "sizes": (450, 520, 920),
+        "extra": [("Seat height", 460, None)],
+        "finish": "Natural teak, matt",
+        "in_the_box": ["The chairs, assembled"],
+        "option": "Set",
+        "variants": [
+            ("2", "Set of two", 12999, None, True, False, {}),
+            ("4", "Set of four", 24999, 27999, True, False, {}),
+        ],
+    },
+    "brass-floor-lamp-with-fabric-shade": {"available": False},
+}
+for _colour, _slug in zip(
+    ("navy", "cream", "sage green", "rust"), FAMILIES["three-seater-fabric-sofa"], strict=True
+):
+    PRODUCT_DETAILS[_slug] = {
+        "short": f"A three seater sofa in soft {_colour} fabric, with deep seats and solid "
+        "wooden legs.",
+        "description": [
+            "Deep seats, soft back cushions and solid wooden legs. The fabric is woven for "
+            "everyday use and feels soft to the touch.",
+            "The same sofa comes in other colours: see Also available in.",
+        ],
+        "finish": f"{_colour.capitalize()} fabric, wooden legs",
+    }
+
+
+@dataclass
+class SampleVariant:
+    """A ProductVariant: the thing that is sold."""
+
+    sku: str
+    label: str  # size_label; blank for a product with no options
+    price: Decimal
+    mrp: Decimal | None
+    available: bool  # active, and in stock or made to order
+    made_to_order: bool  # track_stock False
+    lead_time_days: int | None  # Only from the client's data: always None in the samples.
+    width_mm: int
+    depth_mm: int
+    height_mm: int
+    dimensions: list  # [(label, mm)]: the other sizes that apply to this variant
+
+
+@dataclass
+class ProductPage:
+    product: SampleProduct
+    sku: str
+    category_name: str
+    sub_name: str
+    short_description: str
+    description: list
+    finish: str
+    care: list
+    in_the_box: list
+    warranty: str  # Product.warranty: blank until the client gives it.
+    pictures: tuple
+    option_label: str  # The selector's legend, such as "Height". Blank: no selector.
+    variants: list
+    family: list  # [SampleProduct] in the same family, this one included, or []
+
+    @property
+    def default(self) -> SampleVariant:
+        """The default variant: the first that can be bought, else the first."""
+        return next((v for v in self.variants if v.available), self.variants[0])
+
+    def variant(self, sku) -> SampleVariant:
+        """The variant with this SKU if it can be bought, otherwise the default. An unknown
+        or unavailable ?variant never gives an error."""
+        return next((v for v in self.variants if v.sku == sku and v.available), self.default)
+
+
+def product_url(slug):
+    return reverse("catalog:product", args=[slug])
+
+
+def get_product(slug) -> SampleProduct | None:
+    return next((p for p in sample_products() if p.slug == slug), None)
+
+
+def _material_group(material):
+    material = material.lower()
+    if "steel" in material:
+        return "steel"
+    if "leatherette" in material:
+        return "leatherette"
+    if any(word in material for word in ("fabric", "velvet", "cotton")):
+        return "fabric"
+    if any(word in material for word in ("wood", "teak", "oak", "sheesham")):
+        return "wood"
+    return "other"
+
+
+def _finish(product):
+    group = _material_group(product.material)
+    if group == "steel":
+        return f"Powder-coated, {product.colour.lower()}"
+    if group in ("fabric", "leatherette"):
+        return f"{product.colour} {product.material.lower()}"
+    return product.colour
+
+
+LOCKABLE = ("one-door-almirahs", "two-door-almirahs", "three-door-almirahs", "lockers", "filing-cabinets")  # noqa: E501 # fmt: skip
+
+
+def _in_the_box(product):
+    if product.sub in LOCKABLE:
+        return [f"{product.name}, assembled", "Keys"]
+    if product.category == "sofas":
+        return ["The sofa", "Seat and back cushions as shown"]
+    return [product.name]
+
+
+def product_page(slug) -> ProductPage | None:
+    """Everything the product page needs, or None for an unknown slug."""
+    products = sample_products()
+    product = next((p for p in products if p.slug == slug), None)
+    if product is None:
+        return None
+    show_mrp = getattr(settings, "SHOW_SAMPLE_CONTENT", False)
+    details = PRODUCT_DETAILS.get(slug, {})
+    sku = f"{SKU_PREFIX[product.category]}-{product.added + 1:04d}"
+    width, depth, height, others = DEFAULT_SIZES[product.sub]
+    width, depth, height = details.get("sizes", (width, depth, height))
+    extra = details.get("extra", [(label, mm, None) for label, mm in others])
+    material = product.material.lower()
+    short, description = DEFAULT_TEXT[product.category]
+
+    rows = details.get("variants") or [("STD", "", product.price, None, True, False, {})]
+    variants = []
+    for index, (code, label, price, mrp, available, mto, sizes) in enumerate(rows):
+        variants.append(
+            SampleVariant(
+                sku=f"{sku}-{code}",
+                label=label,
+                price=Decimal(price),
+                # The default's MRP is the listing's; the others' follow SHOW_SAMPLE_CONTENT.
+                mrp=product.mrp if index == 0 else (Decimal(mrp) if show_mrp and mrp else None),
+                available=available and details.get("available", True),
+                made_to_order=mto or product.made_to_order,
+                lead_time_days=None,
+                width_mm=sizes.get("width_mm", width),
+                depth_mm=sizes.get("depth_mm", depth),
+                height_mm=sizes.get("height_mm", height),
+                dimensions=[(lab, mm) for lab, mm, only in extra if only in (None, code)],
+            )
+        )
+
+    by_slug = {p.slug: p for p in products}
+    family = [by_slug[s] for slugs in FAMILIES.values() if slug in slugs for s in slugs]
+    return ProductPage(
+        product=product,
+        sku=sku,
+        category_name=CATEGORIES[product.category][0],
+        sub_name=subcategories()[(product.category, product.sub)],
+        short_description=details.get("short", short.format(material=material).capitalize()),
+        description=details.get("description", description),
+        finish=details.get("finish", _finish(product)),
+        care=CARE[_material_group(product.material)],
+        in_the_box=details.get("in_the_box", _in_the_box(product)),
+        warranty="",
+        pictures=details.get("pictures", product.pictures),
+        option_label=details.get("option", ""),
+        variants=variants,
+        family=family,
+    )
+
+
+def related_products(product, limit=RELATED_LIMIT) -> list[dict]:
+    """Up to `limit` other products from the same sub-category, in Featured order, as cards."""
+    same = [p for p in sample_products() if p.sub == product.sub and p.category == product.category]
+    return [_card(p) for p in same if p.slug != product.slug][:limit]

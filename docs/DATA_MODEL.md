@@ -63,6 +63,7 @@ No customer data. Shared tools and settings.
 | order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
 | delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |
 | delivery_code_type | `hsn` or `sac`, blank | Says whether `delivery_hsn_code` is an HSN or a SAC code |
+| delivery_info | text, blank | **S2 addition** (product page, agreed 22 December 2026). General delivery and installation text, shown in every product page's "Delivery and installation" section. No promises the client has not given. While it is blank, that section shows a placeholder marked "For the client to fill in" only when `SHOW_SAMPLE_CONTENT` is True; when it is False, the whole section is hidden |
 
 The three delivery fields are all filled or all blank (blank until the CA confirms). When filled, the code and rate follow the `core.tax` rules below.
 
@@ -180,7 +181,7 @@ Needs a custom manager with `create_user(email, password, **extra)` and `create_
 
 A data migration creates the five top categories, with the slugs `steel`, `wooden`, `kids`, `accessories` and `sofas`. The footer already links to them at `/shop/<slug>/` (`catalog:category`).
 
-Reserved slugs: `search` and `p` can never be category slugs, because `/shop/search/` and `/shop/p/<slug>/` are taken by search and the product page. The slug validation added in S2 must reject them.
+Reserved slug: `search` can never be a category slug, because `/shop/search/` is taken by search. The slug validation added in S2 must reject it. The product page is at `/product/<slug>/`, outside the shop path, so it reserves no category slug.
 
 ### Material, Colour
 
@@ -204,8 +205,12 @@ This is how "unique across products and variants, never reused" is enforced. Sav
 | sku | char 64, unique | Identifies the design, such as `SOF-0012`. Read-only after creation |
 | short_description, description | char 250, text | |
 | material | FK Material, null, protect | |
-| width_mm, depth_mm, height_mm | positive int, null | |
-| warranty, care_instructions | text, blank | |
+| width_mm, depth_mm, height_mm | positive int, null | Shown in cm. Other sizes (seat height, inner sizes) are ProductDimension rows |
+| finish | char 100, blank | **S2 addition** (product page, agreed 22 December 2026). Such as "Powder-coated, navy" or "Natural teak, matt" |
+| in_the_box | text, blank | **S2 addition** (product page, agreed 22 December 2026). One item per line, shown as a list |
+| colour | FK Colour, null, protect | **S2 addition** (product page, agreed 22 December 2026). The product's colour, for "Also available in" |
+| family | slug 100, blank | **S2 addition** (product page, agreed 22 December 2026). Products that are the same item in other colours share a family (such as `three-seater-fabric-sofa`). The product page shows the family's other products as colour squares (their `colour.hex`) linking to their pages. Blank: none |
+| warranty, care_instructions | text, blank | The warranty shows only when filled in: the page never invents a warranty period |
 | hsn_code | char 8 | Required to publish |
 | gst_rate | decimal 5,2, null | Required to publish. Null means "not set", never 0% |
 | is_active, is_featured | bool | |
@@ -228,12 +233,17 @@ The thing that is sold. Every product has at least one.
 | mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)) |
 | track_stock | bool, default True | False means made to order |
 | stock_qty | positive int, default 0 | |
-| lead_time_days | positive small int, null | Shown for made-to-order items |
+| lead_time_days | positive small int, null | The client's real lead time. Made-to-order items show the number of days only when it is filled in; otherwise "We'll confirm the delivery date after your order" (PRD CAT-08) |
+| width_mm, depth_mm, height_mm | positive int, null | **S2 addition** (product page, agreed 22 December 2026). Sizes that differ from the product's, such as a King bed's width. Blank uses the product's |
 | is_default, is_active | bool | One default per product, enforced in a service |
 | sort_order | int | |
 
 Indexes: `(product, is_active)`, `price`.
 Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses an `mrp` lower than the price with a clear message (S2). Until S2 the shop listing uses sample MRPs in `catalog/sample.py`, shown only while `SHOW_SAMPLE_CONTENT` is True.
+
+### ProductDimension
+
+**S2 addition** (product page, agreed 22 December 2026). The other sizes on the product page's Dimensions table, after width, depth and height: `product` (FK, cascade), `variant` (FK, null, cascade: blank applies to every variant), `label` (char 60, such as "Seat height" or "Inside width, each side"), `value_mm` (positive int, shown in cm), `sort_order`.
 
 ### ProductImage
 

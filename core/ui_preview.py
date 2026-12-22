@@ -197,6 +197,8 @@ def _shop_sample():
 
 
 def preview_context(request):
+    from catalog.views import product_context
+
     # Its own auto_id, so its field ids differ from the empty form's on the same page.
     bound = PreviewForm(
         data={"full_name": "", "city": "", "message": LONG_NAME}, auto_id="invalid_%s"
@@ -237,6 +239,11 @@ def preview_context(request):
         "planner_sample": _planner_sample(),
         "banner_slides": _banner_slides(),
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
+        # The product page: the almirah with its 183 cm height chosen, and a colour family.
+        "product_preview": product_context(
+            request, "two-door-steel-almirah-with-locker", "STL-0017-183"
+        ),
+        "colour_family": product_context(request, "three-seater-fabric-sofa-cream")["family"],
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
         "address_only_settings": address_only_settings(),

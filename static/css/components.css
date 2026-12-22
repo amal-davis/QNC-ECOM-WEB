@@ -153,8 +153,8 @@
 
 /* ---------- Price block ---------- */
 
-/* The price, the struck-through MRP and (on cards) "N% off" on one line; on the product
-   page "Save ₹…" on the next. */
+/* The price, the struck-through MRP and "N% off" on one line, on cards and (larger) on the
+   product page. */
 .price {
   display: flex;
   flex-wrap: wrap;
@@ -164,12 +164,11 @@
 }
 .price__now { color: var(--color-ink); font-size: 1.1875rem; font-weight: 660; }
 .price__mrp { color: var(--color-muted); font-size: var(--text-sm); font-weight: 400; }
-.price__save { margin: 0; color: var(--color-success); font-size: var(--text-sm); font-weight: 560; }
-/* Cards: "20% off" after the struck MRP, on the same line. */
+/* "20% off" after the struck MRP, on the same line. */
 .price__off { color: var(--color-success); font-size: var(--text-sm); font-weight: 600; }
 .price--large .price__now { font-size: var(--text-2xl); font-stretch: var(--heading-stretch); }
 .price--large .price__mrp,
-.price--large .price__save { font-size: var(--text-base); }
+.price--large .price__off { font-size: var(--text-base); }
 
 @media (min-width: 56.3125em) {
   .price__now { font-size: var(--text-xl); }

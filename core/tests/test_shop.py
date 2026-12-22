@@ -31,7 +31,7 @@ def get(client, path, status=200):
 
 def cards(html):
     """The product names on the page, in order."""
-    return re.findall(r'<a class="product-card__link" href="#">([^<]+)</a>', html)
+    return re.findall(r'<a class="product-card__link" href="/product/[^"/]+/">([^<]+)</a>', html)
 
 
 def count_line(html):
@@ -1347,9 +1347,9 @@ def test_home_cards_unchanged(client):
     ):  # fmt: skip
         assert part not in html
     # A home card without an MRP is the price alone, as before.
-    lamp = html[html.index(">Brass floor lamp with fabric shade</a>") :]
-    lamp = lamp[: lamp.index("</article>")]
-    assert "price__mrp" not in lamp and "% off" not in lamp
+    dining = html[html.index(">Four seater wooden dining set</a>") :]
+    dining = dining[: dining.index("</article>")]
+    assert "price__mrp" not in dining and "% off" not in dining
 
 
 @pytest.mark.django_db
@@ -1380,13 +1380,14 @@ def test_card_without_mrp_is_the_price_alone(client, samples_on):
     assert "price__mrp" not in card and "price__off" not in card
 
 
-def test_price_block_on_the_product_page_keeps_save():
+def test_price_block_on_the_product_page_shows_percent_off():
     from django.template.loader import render_to_string
 
     large = render_to_string(
         "components/price.html", {"price": 8000, "mrp": 10000, "size": "large"}
     )
-    assert '<p class="price__save">Save ₹2,000</p>' in large and "price__off" not in large
+    assert '<span class="price__off">20% off</span>' in large and "price__save" not in large
+    assert "price--large" in large
     card = render_to_string("components/price.html", {"price": 8000, "mrp": 10000})
     assert '<span class="price__off">20% off</span>' in card and "price__save" not in card
     # Under 1%: the struck MRP, but no "0% off".

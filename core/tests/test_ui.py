@@ -252,6 +252,8 @@ def test_planner_cta_is_decided_in_one_place(settings):
         "button_label": "Plan your room with us",
         "button_url": "/contact/",
         "note": "Until the planner opens, send us your room size and we will plan it with you.",
+        "product_label": "",
+        "product_url": "",
     }
     settings.PLANNER_ENABLED = True
     assert planner_cta() == {
@@ -261,6 +263,8 @@ def test_planner_cta_is_decided_in_one_place(settings):
         "button_label": "Start designing",
         "button_url": "/planner/",
         "note": "",
+        "product_label": "Plan this in your room",
+        "product_url": "/planner/",
     }
 
 
@@ -402,7 +406,7 @@ def test_ui_preview_works_when_debug_is_true(client, settings):
         "15% off",
         "Out of stock",
         "In stock",
-        "Save ₹25,000",
+        "16% off",
         "₹1,499.50",
         "This field is required.",
         "Page 7 of 20",
@@ -434,7 +438,9 @@ def test_ui_preview_ids_are_unique_and_each_button_has_its_own_target(client, se
     # Five full headers: the page's own and four samples. Each menu button opens its own drawer.
     assert len(page.drawer_buttons) == 5
     assert len(set(page.drawer_buttons)) == 5
-    assert sorted(page.drawer_buttons) == sorted(page.dialogs)
+    # The other dialog is the product page's picture viewer.
+    assert sorted(page.drawer_buttons) == sorted(d for d in page.dialogs if d != "viewer")
+    assert "viewer" in page.dialogs
     assert len(set(page.search_buttons)) == 5
     assert set(page.search_buttons) <= set(page.forms)
 

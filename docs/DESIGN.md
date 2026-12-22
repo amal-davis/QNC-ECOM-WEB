@@ -24,8 +24,9 @@ The cabinet frame and the line drawings from the first S1 design are no longer u
 | `static/css/components.css` | The shared components in section 7 |
 | `static/css/preview.css` | Layout for `/ui/` only. Never load it on a real page |
 | `static/css/home.css`, `static/js/slider.js`, `static/js/home.js` | The home page only: its styles and motion, the banner slider, and the scroll motion (section 8.2) |
-| `core/planner_cta.py` | The one place that decides the 3D label, button and links (section 8.1) |
-| `static/js/site.js` | The fixed header (shrinking it after scrolling down), the menu drawer and the search row |
+| `static/css/product.css`, `static/js/product.js` | The product page only (section 8.6) |
+| `core/planner_cta.py` | The one place that decides the 3D label, button and links (section 8.1), and the product page's "Plan this in your room" link |
+| `static/js/site.js` | The fixed header (shrinking it after scrolling down), the menu drawer, the search row, and the cart count kept for the visit until the cart is built (section 8.6) |
 | `static/fonts/archivo/` | Archivo woff2 files and `LICENSE.txt` (SIL Open Font License 1.1) |
 | `static/images/brand/` | The original logo and the files made from it |
 | `static/images/sample/` | Sample pictures from the approved design, with `CREDITS.txt`, until the client's photos arrive |
@@ -235,7 +236,7 @@ Each component is a partial in `templates/components/`. The comment at the top o
 ```
 
 - The price, then the MRP struck through in muted text on the same line when it is higher.
-- On cards, "20% off" follows on the same line in `--color-success` (the percent rounded down, shown from 1%). On the product page (`size="large"`), "Save ₹6,000" goes on the next line, in green, instead.
+- "20% off" follows on the same line in `--color-success` (the percent rounded down, shown from 1%), on cards and, larger, on the product page (`size="large"`). There is no "Save ₹…" line.
 - The price always comes from `catalog.pricing.get_price` (PRD section 3, rule 3). The partial only displays it.
 
 ### 7.4 Rupee filters (`{% load money %}`)
@@ -265,7 +266,7 @@ Each component is a partial in `templates/components/`. The comment at the top o
 
 - No border or box: a square picture on the panel colour, then the name (17 px, weight 500), the price block and one status line (15 px, muted).
 - With a saving of 1% or more, the MRP struck through in muted text and "20% off" in `--color-success` follow the price on one line (section 7.3). No badge on the picture and no "Save ₹…" line on cards. Without an MRP the card shows the price alone.
-- The status line: "Out of stock", "Made to order, 21 days", or "In stock". "In stock" is left out when "N% off" is shown, so a card never has two grey lines. Out of stock and made to order always show.
+- The status line: "Out of stock", "Made to order" (with ", 21 days" only when the variant's `lead_time_days` is filled in, PRD CAT-08), or "In stock". "In stock" is left out when "N% off" is shown, so a card never has two grey lines. Out of stock and made to order always show.
 - Long names are cut to three lines on screen but read in full by screen readers.
 - The whole card is clickable, through the name link. The picture zooms slowly on hover.
 - `.card-grid` has 2 columns on phones and 4 from 901 px.
@@ -458,13 +459,34 @@ PRD page 6: `/shop/`, `/shop/<category>/` and `/shop/<category>/<sub-category>/`
   - **Without JavaScript:** the same form above the products, every group open with no plus or minus. The price is two drop-downs inside `<noscript>` (they send `price_min` and `price_max`; the view redirects with a 302 to `price=<min>-<max>`), with "Clear all" and "Apply filters" under the groups.
 - **Chosen filters** show above the products as chips with a cross: removing one keeps the others and the sort, and goes back to page 1. "Clear all" keeps the sort.
 - **Sort:** Featured, Price low to high, Price high to low, Newest. With JavaScript: "Sort: Featured" as bold text with a chevron (`aria-expanded`), opening a list of four links that keep the filters; the current one is bold with a tick (`aria-current`). From 1100 px a small list under it; up to 1099 px the button says "Sort" and the list is a small panel from the bottom with 48 px rows. Escape, the close button or a click outside closes it. Without JavaScript: a select with a Sort button. The filter form keeps the sort.
-- **Grid.** The product card (section 7.5) with `detail`, `tag`, `image2` and, for a discount, `mrp` (the struck MRP and "N% off"). 2 columns on phones, 3 from 700 px, and 3 beside the filter column from 1100 px at every width (no fourth column). Pictures are square with width and height, so nothing shifts while loading. Cards link to `#` until the product page exists. 21 a page (3 columns × 7 rows). Under the grid, when there is more than one page, "Showing 22–42 of 92 products" in muted text, then the pagination (section 7.9); filters and sort stay in its links. A page number past the last shows the last page. Page 2 onwards is indexable with its own canonical (`?page=2`) unless filters or a sort are chosen.
+- **Grid.** The product card (section 7.5) with `detail`, `tag`, `image2` and, for a discount, `mrp` (the struck MRP and "N% off"). 2 columns on phones, 3 from 700 px, and 3 beside the filter column from 1100 px at every width (no fourth column). Pictures are square with width and height, so nothing shifts while loading. Cards link to the product page (section 8.6). 21 a page (3 columns × 7 rows). Under the grid, when there is more than one page, "Showing 22–42 of 92 products" in muted text, then the pagination (section 7.9); filters and sort stay in its links. A page number past the last shows the last page. Page 2 onwards is indexable with its own canonical (`?page=2`) unless filters or a sort are chosen.
 - **Empty state.** "No products match these filters", "Clear filters", and links to the other categories.
 - **Under the grid:** the Plan in 3D band (`includes/planner_band.html`, navy, words and links from `core/planner_cta.py`: "Opening soon" and a Contact button while the planner is off), then "Not sure what fits?" (`includes/help.html`, shared with the home page).
 - **SEO.** A title and meta description per category and sub-category. The canonical URL leaves out filters and sort; `?page=N` alone keeps a self canonical with the page. Any filter or sort adds `noindex, follow`. Breadcrumb JSON-LD.
 - **No invented claims:** no ratings, reviews, bestseller or "New" tags, EMI text or delivery promises. Sample MRPs (and so discounts) show only while `SHOW_SAMPLE_CONTENT` is True, never in production; a real MRP must be a price really charged before (DATA_MODEL.md).
 - **Motion** (section 8.2): the cards are set down, 0.09 s apart.
 - **GitHub Pages preview:** numbered pages are built as `page/N/`; filters and sort need the server, so a note above the filters says "Filters work on the full site." It never shows on Django.
+
+### 8.6 Product page (`templates/catalog/product.html`, `static/css/product.css`, `static/js/product.js`)
+
+PRD page 7: `/product/<slug>/`, outside the category path, so moving a product between categories never breaks its link. Every product card (home, shop listing, "You may also like") links here. An unknown slug is a 404. `?variant=<sku>` picks a variant; an unknown or unavailable one shows the default variant (200, never an error). Until S2 the data comes from `catalog/sample.py` (`product_page()`, in the shape of the S2 models in DATA_MODEL.md section 4, with its S2 additions). Partials: `_gallery.html`, `_viewer.html`, `_buy.html`, `_colours.html`, `_info.html` and `_buy_bar.html` in `templates/catalog/`.
+
+- **Layout.** Breadcrumb (Home / category / sub-category / product name). From 901 px the pictures take about 58% at the left and the details column sits beside them, sticky under the header while the pictures scroll. Up to 900 px one column: gallery, details, then the sections.
+- **Gallery.** One square frame (1:1: product pictures are square; a picture of another shape is shown whole on the panel colour, never cropped). The pictures are a row that scrolls sideways with scroll snap; every picture has its width and height, so the frame keeps its size while loading, and only the first loads first. Phones: the gallery reaches the screen edges, is swiped, and shows "1 / 4" (navy, bottom right). From 901 px: up to four square thumbnails under it, buttons labelled "Show picture 2 of 4", the current one with a 2 px navy frame (`aria-current`). Swiping is left to the browser (no `touch-action` rule), so a vertical swipe still scrolls the page.
+- **Viewer.** Each picture is a button ("Open picture 1 of 4 full screen") that opens a modal `<dialog>` on white: the picture whole, "1 / 4" (read out politely), Previous and Next (and the Left and Right arrow keys) and a 44 px close button. Focus stays inside; Escape closes it; focus goes back to the picture, and the gallery shows the one last seen.
+- **Details column.** The name (`h1`); the material and size line ("Steel · 91 × 48 × 183 cm", muted); the price block, large (section 7.3: the price, the MRP struck through and "N% off" in green); "Inclusive of all taxes" (muted, 15 px); the status: "In stock" (muted), "Out of stock" (error colour), or a "Made to order" tag (navy outline) with "We'll confirm the delivery date after your order." — or, only when the variant has `lead_time_days`, "Ready about N days after your order." (PRD CAT-08).
+- **Variant choice** (only for a product with options): a fieldset whose legend is the option name and the chosen value ("Height: 183 cm"), and square 44 px option buttons (native radio buttons, so a radio group). Chosen: navy with white text. Unavailable: muted, struck through and disabled, read as "198 cm, unavailable". With JavaScript a choice redraws the price, size line, status, Dimensions panel, WhatsApp link and buy bar price, writes `?variant=<sku>` with `history.replaceState` (no reload) and announces "183 cm: price ₹16,999, 12% off" politely. Without JavaScript the form has a "Show this height" button. The data is the server's (`#product-variants`); the browser never decides a price.
+- **Also available in** (`_colours.html`): the same item in other colours, each a separate product (`Product.family`). 44 px squares with the colour inside (and a thin line, so cream shows on white); each links to its product page, the current one has a 2 px navy frame and `aria-current`. Screen readers hear the product names.
+- **Quantity**: one less and one more (44 px), from 1 to 10, the number typed or stepped.
+- **Buttons.** "Add to cart" (navy, full width). "Enquire on WhatsApp" (outline, full width) only when SiteSettings has a WhatsApp number; its message is "Hi, I am interested in <name, variant>: <link>", URL-encoded. Out of stock: no Add to cart; the WhatsApp button, or without a number "Ask us about this product" to Contact. "Plan this in your room" (cube icon) to `/planner/` when the planner is on, hidden when it is off (`core/planner_cta.py`). **No Buy Now** until the cart and checkout exist (S3).
+- **Add to cart, UI only until S3.** It shows "Added to cart" with "View cart" and "Continue shopping" (fixed at the bottom on phones, under the header at the right from 901 px; focus moves to it, Escape or Continue shopping closes it and focus returns). The header's cart count (and the drawer's "Cart (N items)") adds the quantity for this visit in this browser only (`window.QNCCart` in `site.js`, `sessionStorage`). Nothing is sent to the server. Without JavaScript the button goes to the cart page.
+- **Information sections** (`_info.html`): `<details>`, the first open, each heading an `h2` in its summary, with the thin plus and minus of the shop filters. Description (with "In the box"); Dimensions (a table in cm, and a line drawing of the box drawn in SVG from the real proportions, with W, D and H measuring lines; no picture files; one panel per variant); Material and care; Delivery and installation (`SiteSettings.delivery_info`; while it is blank, a placeholder marked "For the client to fill in" shows only when `SHOW_SAMPLE_CONTENT` is True, otherwise the section is hidden); Returns and warranty (a link to the refund policy, and the product's warranty text only when it has some).
+- **You may also like**: up to 8 other products from the same sub-category, as product cards in a row that scrolls sideways (70% wide cards on phones, 3 from 640 px, 4 from 901 px). Previous and Next buttons show when the row is wider than the screen and are disabled at the ends; phones swipe. Then "Not sure what fits?" (`includes/help.html`).
+- **Phone buy bar** (up to 900 px): the price and "Add to cart", fixed at the bottom on white with a top line. It slides up once the main Add to cart button has scrolled up out of view, and goes when it comes back or while the footer is on screen, so it never covers the footer. While it shows, the floating WhatsApp button moves up above it. A future cookie notice must use the same rule. Not shown from 901 px or without JavaScript.
+- **Small screens.** At 320, 360, 375, 390, 412 and 768 px nothing scrolls sideways (the gallery and the row scroll inside themselves), every button and option is at least 44 px, and the option buttons and actions wrap.
+- **SEO.** A title and meta description per product; the canonical URL without `?variant`; `og:image` (the first picture). Product JSON-LD: name, image, description, sku, brand "QNC Interior", and one offer per variant (price, INR, availability: InStock, MadeToOrder or OutOfStock). No `aggregateRating` or `review`. Breadcrumb JSON-LD.
+- **No invented claims:** no ratings, reviews, bestseller tags, stock counts, delivery days, EMI or warranty periods unless they come from the product's data. Sample MRPs follow `SHOW_SAMPLE_CONTENT`, as on the shop listing.
+- **Motion** (section 8.2): the cards in "You may also like" are set down, 0.09 s apart. The buy bar slides (`--motion-medium`), instantly with reduced motion.
 
 ## 9. Content rules
 
@@ -474,7 +496,7 @@ PRD page 6: `/shop/`, `/shop/<category>/` and `/shop/<category>/<sub-category>/`
 - A section with no data disappears completely, heading included. The exceptions on the home page are "Plan your space in 3D" and the help section, which always show.
 - Placeholder pages use `pages/coming_soon.html` ("This page is being prepared."), with `noindex`, until each page is built.
 - Store URLs never start with `/planner/` or `/api/planner/`. These belong to the planner.
-- Shop category slugs can never be `search` or `p` (DATA_MODEL section 4).
+- Shop category slugs can never be `search` (DATA_MODEL section 4). Product pages are at `/product/<slug>/`, outside the shop path.
 
 ## 10. For the 3D editor page (Akhil)
 

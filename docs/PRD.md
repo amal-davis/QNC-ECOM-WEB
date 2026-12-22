@@ -87,7 +87,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
 | 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/` | Photos, details, video, planner link, enquiry form | S2 |
 | 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` (short sub-category slugs, such as `/shop/sofas/3-seater/`). Filters, sort and page are GET parameters | Breadcrumb, intro, product grid, filters (price, product type, discount), sort, pagination, Plan in 3D band, help section (docs/DESIGN.md section 8.5) | S2 |
-| 7 | Product | `/shop/p/<slug>/` | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now, specifications | S2 (3D in S4) |
+| 7 | Product | `/product/<slug>/`, outside the category path, so moving a product to another category never breaks its link. `?variant=<sku>` picks a variant; the canonical URL has no query | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now (from S3, with the cart and checkout), specifications | S2 (3D in S4) |
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
 | 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
@@ -150,7 +150,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 - **CAT-05** Products are archived (hidden), not deleted.
 - **CAT-06** Listing filters: sub-category, price range, material, colour, in stock, on offer. Sort: newest, price low to high, price high to low. Filters live in the URL so a filtered page can be shared.
 - **CAT-07** Prices are shown including GST **[D1]**. When MRP is higher than the selling price, MRP is shown struck through.
-- **CAT-08** An item that is out of stock shows "Out of stock" and an enquiry button. A made-to-order item can be bought with no stock and shows its lead time.
+- **CAT-08** An item that is out of stock shows "Out of stock" and an enquiry button. A made-to-order item can be bought with no stock. It shows a number of days only when its variant has `lead_time_days` filled in (the client's real data); otherwise it shows "Made to order. We'll confirm the delivery date after your order." No page promises a number of days that is not in the product's data.
 - **CAT-09** The product page shows a 3D view only when `PLANNER_ENABLED` is True and `planner.services.get_model_url(sku)` returns a URL. Try the selected variant's SKU first, then the product SKU. Load the viewer only when the customer taps "View in 3D".
 - **CAT-10** A product can't be published without an HSN code, a GST rate, at least one image and at least one active variant.
 

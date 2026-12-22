@@ -206,78 +206,48 @@ def _ranges():
     ]
 
 
-def _product(slug, name, price, image, status="in_stock", mrp=None, lead_days=None):
-    return {
-        "name": name,
-        "url": reverse("catalog:product", args=[slug]),
-        "price": Decimal(price),
-        "mrp": Decimal(mrp) if mrp else None,
-        "status": status,
-        "lead_days": lead_days,
-        # The name is next to the picture, so the picture needs no alt text of its own.
-        "image": picture(image),
-    }
+# The featured products are sample products from catalog.sample, so each card shows the same
+# name, price, MRP, picture and status as its product page (/product/<slug>/). Sample MRPs
+# show only while SHOW_SAMPLE_CONTENT is True. No day counts: lead_time_days is empty until
+# the client gives it.
+FEATURED = [
+    "three-seater-fabric-sofa-grey",
+    "two-door-steel-almirah-with-locker",
+    "wide-lounge-chair-mustard-velvet",
+    "four-seater-wooden-dining-set",
+    "kids-single-cot-with-two-drawers",
+    "five-tier-open-bookshelf",
+    "carved-wooden-sofa-with-cushions",
+    "brass-floor-lamp-with-fabric-shade",
+]
 
 
 def _products():
-    return [
-        _product(
-            "three-seater-fabric-sofa-grey",
-            "Three seater fabric sofa, grey",
-            "33999",
-            "p_sofa3.jpg",
-            mrp="39999",
-        ),
-        _product(
-            "two-door-steel-almirah-with-locker",
-            "Two door steel almirah with locker",
-            "15299",
-            "p_almirah.jpg",
-            mrp="17999",
-        ),
-        _product(
-            "wide-lounge-chair-amber-velvet",
-            "Wide lounge chair, amber velvet",
-            "11250",
-            "p_chair.jpg",
-        ),
-        _product(
-            "four-seater-wooden-dining-set",
-            "Four seater wooden dining set",
-            "124999",
-            "p_table.jpg",
-            status="made_to_order",
-            lead_days=21,
-        ),
-        _product(
-            "kids-single-cot-with-two-drawers",
-            "Kids single cot with two drawers",
-            "18750",
-            "p_cot.jpg",
-        ),
-        _product(
-            "five-tier-open-bookshelf",
-            "Five tier open bookshelf",
-            "8999",
-            "p_shelf.jpg",
-            mrp="9999",
-        ),
-        _product(
-            "carved-wooden-sofa-with-cushions",
-            "Carved wooden sofa with cushions",
-            "86500",
-            "p_leather.jpg",
-            status="made_to_order",
-            lead_days=30,
-        ),
-        _product(
-            "brass-floor-lamp-with-fabric-shade",
-            "Brass floor lamp with fabric shade",
-            "4250",
-            "p_lamp.jpg",
-            status="out_of_stock",
-        ),
-    ]
+    from catalog import sample
+
+    cards = []
+    for slug in FEATURED:
+        page = sample.product_page(slug)
+        variant = page.default
+        if not variant.available:
+            status = "out_of_stock"
+        elif variant.made_to_order:
+            status = "made_to_order"
+        else:
+            status = "in_stock"
+        cards.append(
+            {
+                "name": page.product.name,
+                "url": sample.product_url(slug),
+                "price": variant.price,
+                "mrp": variant.mrp,
+                "status": status,
+                "lead_days": variant.lead_time_days,
+                # The name is next to the picture, so the picture needs no alt text of its own.
+                "image": picture(page.product.pictures[0]),
+            }
+        )
+    return cards
 
 
 def _offer():

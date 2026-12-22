@@ -5,8 +5,8 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}">{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}">{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -34,6 +34,7 @@
       <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-reviews">What our customers say</a></li>
       <li><a href="#ui-shop">Shop listing</a></li>
+      <li><a href="#ui-product">Product page</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -328,6 +329,27 @@
   </section>
 </div>
 {% include "includes/planner_band.html" with cta=planner_on heading_id="ui-band-on" %}
+<div class="container page">
+  <section class="ui-section" aria-labelledby="ui-product">
+    <h2 id="ui-product">Product page</h2>
+    <p>/product/&lt;slug&gt;/ (templates/catalog/product.html, static/css/product.css, static/js/product.js). Below: the two door steel almirah with the 183 cm height chosen (?variant=), so the price, size line and Dimensions follow it, and 198 cm is unavailable (crossed out and disabled). From 901 px the pictures take about 58% and the details stay beside them while the pictures scroll; on phones one column, the pictures a swipeable row with "1 / 4". A picture opens the full-screen viewer. "Add to cart" shows the "Added to cart" panel and adds to the header count for this visit only (UI only until the cart is built).</p>
+    {% with pp=product_preview %}
+    <div class="ui-frame">
+      <div class="product">
+        <div class="product__gallery">{% include "catalog/_gallery.html" with pictures=pp.pictures %}</div>
+        <div class="product__details">{% include "catalog/_buy.html" with heading=2 item=pp.item page=pp.page current=pp.current chosen=pp.chosen variants=pp.variants family=pp.family path=pp.path quantity_max=pp.quantity_max %}</div>
+      </div>
+    </div>
+    <h3>Also available in: the three seater fabric sofa, cream (each square links to that colour's product page)</h3>
+    {% include "catalog/_colours.html" with family=colour_family heading_id="ui-colours-label" %}
+    <h3>Information sections: the first open, the rest closed; Dimensions has a table and a line drawing</h3>
+    <div class="ui-frame">{% include "catalog/_info.html" with page=pp.page item=pp.item variants=pp.variants chosen=pp.chosen show_delivery=pp.show_delivery delivery_info=pp.delivery_info %}</div>
+    <h3>Phone buy bar (fixed at the bottom on phones, once the main button has scrolled away; shown here in place)</h3>
+    {% include "catalog/_buy_bar.html" with static=True chosen=pp.chosen %}
+    {% include "catalog/_viewer.html" with pictures=pp.pictures item=pp.item %}
+    {% endwith %}
+  </section>
+</div>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-footers">
     <h2 id="ui-footers">Footers</h2>

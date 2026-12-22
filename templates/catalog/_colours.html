@@ -1,0 +1,18 @@
+{% comment %}
+  "Also available in" (docs/DESIGN.md "Product page"): the same item in other colours, each a
+  separate product (Product.family). 44 px squares with the colour inside; each links to its
+  product page, and the current one has a navy frame and aria-current. Screen readers hear
+  the product names. Hidden when the product has no other colours.
+
+  family      [{name, colour, hex, url, current}]
+  heading_id  The label's id (default "colours-label"), unique on the page.
+{% endcomment %}{% if family|length > 1 %}{% with label_id=heading_id|default:"colours-label" %}
+<div class="colours">
+  <p class="colours__label" id="{{ label_id }}">Also available in</p>
+  <ul class="colours__list" aria-labelledby="{{ label_id }}">
+    {% for f in family %}
+      <li><a class="colour{% if f.current %} is-current{% endif %}" href="{{ f.url }}"{% if f.current %} aria-current="page"{% endif %} title="{{ f.colour }}"><span class="colour__swatch" style="background-color: {{ f.hex }}"></span><span class="visually-hidden">{{ f.name }}</span></a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endwith %}{% endif %}

@@ -1,0 +1,29 @@
+{% comment %}
+  Product gallery (docs/DESIGN.md "Product page"). One square frame (1:1, the pictures are
+  square; a picture of another shape is shown whole, never cropped) and the pictures in a
+  row that scrolls sideways with scroll snap: swiped on phones, moved by the thumbnails from
+  901 px. Each picture is a button that opens the full-screen viewer (_viewer.html). Phones
+  show "1 / 4" over the picture; from 901 px the thumbnails show under it. Every picture has
+  its width and height, so the frame keeps its size while loading; only the first loads
+  first.
+{% endcomment %}{% with total=pictures|length %}
+<div class="gallery" data-gallery>
+  <ul class="gallery__slides" data-gallery-slides>
+    {% for p in pictures %}
+      <li class="gallery__slide">
+        <button class="gallery__open" type="button" data-viewer-open="{{ forloop.counter0 }}" aria-haspopup="dialog" aria-controls="viewer" aria-label="Open picture {{ forloop.counter }} of {{ total }} full screen">
+          {% include "components/image.html" with image=p priority=forloop.first sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 760px" %}
+        </button>
+      </li>
+    {% endfor %}
+  </ul>
+  {% if total > 1 %}
+    <p class="gallery__count" aria-hidden="true"><span data-gallery-index>1</span> / {{ total }}</p>
+    <ul class="gallery__thumbs" aria-label="Pictures">
+      {% for p in pictures %}
+        <li><button class="gallery__thumb" type="button" data-gallery-thumb="{{ forloop.counter0 }}" aria-label="Show picture {{ forloop.counter }} of {{ total }}"{% if forloop.first %} aria-current="true"{% endif %}>{% include "components/image.html" with image=p sizes="96px" decorative=True %}</button></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>
+{% endwith %}

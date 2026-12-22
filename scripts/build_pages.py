@@ -15,6 +15,10 @@ under it.
 A preview only: there is no server behind it, so search, login, the cart, forms and the
 admin do not work, and pages not built yet show the coming-soon page or the 404 page.
 
+Product pages (/product/<slug>/) are built from the cards' links. Choosing a variant works
+there too (static/js/product.js changes the price and URL without the server); only the
+no-JavaScript ?variant= form needs the server. Add to cart only shows its panel.
+
 Shop listings: the numbered pages (?page=N) are built as <path>page/N/ and their links
 rewritten to match. Filters and sort need the server, so on Pages they show the unfiltered
 page, and a note above the filters says "Filters work on the full site." (Pages only: the

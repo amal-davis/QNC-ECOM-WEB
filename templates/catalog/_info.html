@@ -1,0 +1,83 @@
+{% load money %}{% comment %}
+  The information sections under the top of the product page (docs/DESIGN.md "Product
+  page"): <details> that open and close, the first one open. Each heading is an h2 inside
+  its <summary>. Dimensions has one panel per variant (a table and a line drawing with W, D
+  and H, drawn in SVG from the sizes); product.js shows the chosen variant's panel. Nothing
+  here is invented: the warranty shows only when the product has warranty text, and
+  Delivery and installation shows SiteSettings.delivery_info, or a placeholder marked for
+  the client only while SHOW_SAMPLE_CONTENT is True (otherwise the section is hidden).
+{% endcomment %}<div class="container product-info">
+  <div class="info">
+    <details class="info__item" open>
+      <summary class="info__summary"><h2 class="info__title">Description</h2></summary>
+      <div class="info__body">
+        <p class="info__lead">{{ page.short_description }}</p>
+        {% for paragraph in page.description %}<p>{{ paragraph }}</p>{% endfor %}
+        <h3 class="info__subtitle">In the box</h3>
+        <ul class="info__list">{% for line in page.in_the_box %}<li>{{ line }}</li>{% endfor %}</ul>
+      </div>
+    </details>
+
+    <details class="info__item">
+      <summary class="info__summary"><h2 class="info__title">Dimensions</h2></summary>
+      <div class="info__body">
+        {% for v in variants %}
+          <div class="dims" data-dims="{{ v.sku }}"{% if v.variant is not chosen %} hidden{% endif %}>
+            <table class="dims__table">
+              <caption class="visually-hidden">Sizes in centimetres{% if v.label %}, {{ v.label }}{% endif %}</caption>
+              <tbody>
+                {% for label, value in v.rows %}<tr><th scope="row">{{ label }}</th><td>{{ value }} cm</td></tr>{% endfor %}
+              </tbody>
+            </table>
+            {% with g=v.drawing %}
+            <svg class="dims__drawing" viewBox="0 0 320 230" role="img" aria-label="Drawing of the size: width {{ g.w }} cm, depth {{ g.d }} cm, height {{ g.h }} cm">
+              <polygon class="dims__face dims__face--top" points="{{ g.top }}"/>
+              <polygon class="dims__face dims__face--side" points="{{ g.side }}"/>
+              <polygon class="dims__face" points="{{ g.front }}"/>
+              <polyline class="dims__measure" points="{{ g.w_line }}"/>
+              <polyline class="dims__measure" points="{{ g.h_line }}"/>
+              <polyline class="dims__measure" points="{{ g.d_line }}"/>
+              <text class="dims__label" x="{{ g.w_text.0 }}" y="{{ g.w_text.1 }}" text-anchor="middle">W {{ g.w }} cm</text>
+              <text class="dims__label" x="{{ g.h_text.0 }}" y="{{ g.h_text.1 }}" text-anchor="end">H {{ g.h }} cm</text>
+              <text class="dims__label" x="{{ g.d_text.0 }}" y="{{ g.d_text.1 }}" text-anchor="start">D {{ g.d }} cm</text>
+            </svg>
+            {% endwith %}
+          </div>
+        {% endfor %}
+      </div>
+    </details>
+
+    <details class="info__item">
+      <summary class="info__summary"><h2 class="info__title">Material and care</h2></summary>
+      <div class="info__body">
+        <dl class="info__facts">
+          <div><dt>Material</dt><dd>{{ item.material }}</dd></div>
+          <div><dt>Finish</dt><dd>{{ page.finish }}</dd></div>
+        </dl>
+        <h3 class="info__subtitle">Care</h3>
+        <ul class="info__list">{% for line in page.care %}<li>{{ line }}</li>{% endfor %}</ul>
+      </div>
+    </details>
+
+    {% if show_delivery %}
+      <details class="info__item">
+        <summary class="info__summary"><h2 class="info__title">Delivery and installation</h2></summary>
+        <div class="info__body">
+          {% if delivery_info %}
+            {{ delivery_info|linebreaks }}
+          {% else %}
+            <p class="info__placeholder"><strong>For the client to fill in:</strong> how delivery and installation work, in general terms, from the admin's site settings. This placeholder shows only on the sample site.</p>
+          {% endif %}
+        </div>
+      </details>
+    {% endif %}
+
+    <details class="info__item">
+      <summary class="info__summary"><h2 class="info__title">Returns and warranty</h2></summary>
+      <div class="info__body">
+        {% if page.warranty %}<p>{{ page.warranty }}</p>{% endif %}
+        <p>Read our <a href="{% url 'content:refund_policy' %}">refund policy</a> for returns and refunds.</p>
+      </div>
+    </details>
+  </div>
+</div>
