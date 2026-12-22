@@ -27,8 +27,11 @@
      link and the buy bar's price, puts ?variant=<sku> in the URL without reloading, and
      announces the new price. The data comes from #product-variants (the server's).
    - Quantity: one less and one more, from 1 to 10.
-   - Add to cart (UI only until the cart is built): shows "Added to cart" and adds the
-     quantity to the header's count for this visit (window.QNCCart in site.js).
+   - Add to cart: sends the variant and quantity to /cart/add/ (the session cart) in the
+     background, then shows "Added to cart" and the server's new count in the header
+     (window.QNCCart in site.js). A refused variant shows the server's reason under the
+     button. With no server behind the page (the GitHub Pages preview) it shows the panel
+     only.
    - "You may also like": Previous and Next (one card per click, disabled at the ends), mouse
      drag and the Left and Right arrow keys, only when the cards do not all fit.
    - Phones: the buy bar shows once the main Add to cart button has scrolled up out of
@@ -913,12 +916,15 @@
     });
   }
 
-  /* ---------- Add to cart (UI only until the cart is built) ---------- */
+  /* ---------- Add to cart ---------- */
 
   var buy = document.querySelector("[data-buy]");
   var addButton = document.querySelector("[data-add]");
   var added = document.querySelector("[data-added]");
+  var buyError = document.querySelector("[data-buy-error]");
+  var addedNote = document.querySelector("[data-added-note]");
   var returnTo = null;
+  var sending = false;
 
   function closeAdded() {
     if (!added || added.hidden) return;
@@ -926,14 +932,68 @@
     if (returnTo) returnTo.focus({ preventScroll: true });
   }
 
-  function addToCart(from) {
-    var cart = window.QNCCart;
-    if (cart) cart.set(cart.get() + readQuantity());
-    returnTo = from;
+  function showAdded(note) {
+    if (addedNote) {
+      addedNote.textContent = note || "";
+      addedNote.hidden = !note;
+    }
     if (added) {
       added.hidden = false;
       added.focus();
     }
+  }
+
+  function showRefused(message) {
+    if (!buyError) return;
+    buyError.textContent = message || "";
+    buyError.hidden = !message;
+  }
+
+  function addToCart(from) {
+    if (sending || !buy) return;
+    returnTo = from;
+    showRefused("");
+    if (quantity) quantity.value = String(readQuantity());
+    if (!window.fetch || !window.FormData) {
+      showAdded("");
+      return;
+    }
+    sending = true;
+    window
+      .fetch(buy.action, {
+        method: "POST",
+        body: new FormData(buy),
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      })
+      .then(function (response) {
+        return response.json().then(
+          function (answer) {
+            return { ok: response.ok, answer: answer };
+          },
+          function () {
+            return null; // Not the cart's answer: no server behind the page.
+          }
+        );
+      })
+      .then(function (result) {
+        sending = false;
+        if (!result) {
+          showAdded("");
+        } else if (result.ok) {
+          if (window.QNCCart) window.QNCCart.set(result.answer.count);
+          // A note only when the quantity was limited to 10.
+          var note = result.answer.message || "";
+          showAdded(/the most for one item/.test(note) ? note : "");
+        } else {
+          showRefused(result.answer.message);
+          if (buyError) buyError.focus();
+        }
+      })
+      .catch(function () {
+        sending = false;
+        showAdded("");
+      });
   }
 
   if (buy) {

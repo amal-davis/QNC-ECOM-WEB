@@ -27,7 +27,7 @@ LINKED_PAGES = {
     "content:shipping_policy": "/shipping-policy/",
     "accounts:login": "/accounts/login/",
     "accounts:account": "/account/",
-    "cart:cart": "/cart/",
+    "cart:checkout": "/checkout/",
 }
 
 

@@ -91,7 +91,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
 | 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
-| 11 | Cart | `/cart/` | Items, quantity, price, total | S3 |
+| 11 | Cart | `/cart/` | Items, quantity, price, total. S1: the page, on a session cart with sample content and no models (docs/DESIGN.md §8.7) | S3 |
 | 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary | S3 |
 | 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button | S3 |
 | 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state | S3 |

@@ -19,6 +19,10 @@ Product pages (/product/<slug>/) are built from the cards' links. Choosing a var
 there too (static/js/product.js changes the price and URL without the server); only the
 no-JavaScript ?variant= form needs the server. Add to cart only shows its panel.
 
+Cart: /cart/ shows the sample cart (cart.sample), and every other page's header an empty
+cart. Add to cart only shows its panel, and the cart's buttons change the page only: there
+is no server to keep the cart.
+
 Shop listings: the numbered pages (?page=N) are built as <path>page/N/ and their links
 rewritten to match. Filters and sort need the server, so on Pages they show the unfiltered
 page, and a note above the filters says "Filters work on the full site." (Pages only: the
@@ -117,6 +121,9 @@ def build(out, base):
             continue
         seen.add(path)
         number = re.search(r"page/(\d+)/$", path)
+        # A new session for every page, so each header shows an empty cart and /cart/ shows
+        # the sample cart, whatever order the pages are built in.
+        client.cookies.clear()
         response = client.get(listing_path(path) + (f"?page={number.group(1)}" if number else ""))
         if response.status_code != 200 or "text/html" not in response.get("Content-Type", ""):
             continue

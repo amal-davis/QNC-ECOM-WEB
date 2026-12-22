@@ -346,20 +346,11 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   }
 
-  /* ---------- Cart count, UI only until the cart is built (S3) ----------
-     The product page's "Add to cart" (product.js) adds to a count kept in sessionStorage,
-     so it lasts for this visit in this browser only, and every header shows it. Nothing is
-     sent to the server. window.QNCCart.get() and .set(n). */
-
-  var CART_KEY = "qnc-cart-preview";
-
-  function getCartCount() {
-    try {
-      return parseInt(window.sessionStorage.getItem(CART_KEY), 10) || 0;
-    } catch (error) {
-      return 0;
-    }
-  }
+  /* ---------- Cart count ----------
+     Every page's header shows the count from the server's session cart (cart.session_cart),
+     rendered with the page. After a change the product page (product.js) and the cart page
+     (cart.js) call window.QNCCart.set(n), so every header on the page shows the new count
+     without a reload. Nothing is kept in the browser. */
 
   function showCartCount(count) {
     var items = count + " item" + (count === 1 ? "" : "s");
@@ -383,18 +374,7 @@
     });
   }
 
-  window.QNCCart = {
-    get: getCartCount,
-    set: function (count) {
-      try {
-        window.sessionStorage.setItem(CART_KEY, String(count));
-      } catch (error) {
-        // Private browsing without storage: the count still shows on this page.
-      }
-      showCartCount(count);
-    },
-  };
-  if (getCartCount() > 0) showCartCount(getCartCount());
+  window.QNCCart = { set: showCartCount };
 
   document.querySelectorAll("[data-drawer-open]").forEach(setUpDrawer);
   document.querySelectorAll("[data-accordion-group]").forEach(setUpAccordion);

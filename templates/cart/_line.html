@@ -1,0 +1,30 @@
+{% load money %}{% comment %}
+  One cart line (docs/DESIGN.md, "Cart"). `line` from cart.views.cart_lines_context.
+  data-cart-totals and data-cart-gst: calculate_gst's line total and GST in paise for
+  quantities 1 to 10, so static/js/cart.js never works out money itself.
+{% endcomment %}<li class="cart-line" data-cart-line="{{ line.sku }}" data-cart-name="{{ line.name }}" data-cart-totals="{{ line.totals }}" data-cart-gst="{{ line.gst }}">
+  <a class="cart-line__media" href="{{ line.url }}" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=line.image sizes="(max-width: 56.25em) 6.5rem, 9rem" decorative=True %}</a>
+  <div class="cart-line__body">
+    <h2 class="cart-line__name"><a href="{{ line.url }}" data-cart-link>{{ line.name }}</a></h2>
+    {% if line.label %}<p class="cart-line__variant">{{ line.label }}</p>{% endif %}
+    {% if line.made_to_order %}<p class="cart-line__tag">Made to order</p>{% endif %}
+    <div class="cart-line__price">{% include "components/price.html" with price=line.price mrp=line.mrp %}</div>
+    <div class="cart-line__controls">
+      <form class="cart-qty" method="post" action="{% url 'cart:cart' %}" data-cart-qty>
+        {% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="{{ line.sku }}">
+        <label class="visually-hidden" for="qty-{{ line.sku }}">Quantity of {{ line.name }}</label>
+        <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
+        <div class="qty__box">
+          <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-{{ line.sku }}" data-cart-step="-1"{% if line.quantity <= 1 %} disabled{% endif %}><span aria-hidden="true">−</span><span class="visually-hidden">One less {{ line.name }}</span></button>
+          <input class="qty__input" id="qty-{{ line.sku }}" name="quantity" type="number" inputmode="numeric" min="1" max="{{ max_quantity }}" step="1" value="{{ line.quantity }}" data-cart-qty-input>
+          <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-{{ line.sku }}" data-cart-step="1"{% if line.quantity >= max_quantity %} disabled{% endif %}><span aria-hidden="true">+</span><span class="visually-hidden">One more {{ line.name }}</span></button>
+        </div>
+      </form>
+      <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>{{ line.line_total|inr }}</span></p>
+    </div>
+    <form class="cart-line__remove" method="post" action="{% url 'cart:cart' %}" data-cart-remove>
+      {% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="{{ line.sku }}">
+      <button class="cart-link" type="submit">Remove<span class="visually-hidden"> {{ line.name }}</span></button>
+    </form>
+  </div>
+</li>

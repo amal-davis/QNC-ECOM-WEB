@@ -506,7 +506,13 @@ def test_viewer_is_a_dialog(client):
 @pytest.mark.django_db
 def test_quantity_and_add_to_cart_markup(client):
     html = main(get(client, f"/product/{ALMIRAH}/"))
-    assert '<form class="buy" action="/cart/" method="get" data-buy>' in html
+    assert '<form class="buy" action="/cart/add/" method="post" data-buy>' in html
+    form = html[
+        html.index('<form class="buy"') : html.index("</form>", html.index('<form class="buy"'))
+    ]
+    assert 'name="csrfmiddlewaretoken"' in form
+    # A refused variant's reason shows under the button; the panel can carry a note.
+    assert '<p class="buy__error" role="alert" tabindex="-1" hidden data-buy-error></p>' in html
     assert (
         'id="quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10"' in html
     )
@@ -519,15 +525,25 @@ def test_quantity_and_add_to_cart_markup(client):
     ]
     assert 'aria-labelledby="added-title" tabindex="-1" hidden data-added' in added
     assert "Added to cart" in added
+    assert '<p class="added__note" hidden data-added-note></p>' in added
     assert '<a class="btn btn--dark" href="/cart/">View cart</a>' in added
     assert "Continue shopping</button>" in added
 
 
-def test_cart_count_is_kept_for_the_visit_only():
+def test_add_to_cart_is_sent_to_the_session_cart():
     site = (STATIC / "js" / "site.js").read_text(encoding="utf-8")
-    assert "window.sessionStorage" in site and "localStorage" not in site
-    assert "window.QNCCart = {" in site
-    assert "cart.set(cart.get() + readQuantity())" in js()
+    # The header count comes from the server; nothing is kept in the browser.
+    assert "window.QNCCart = { set: showCartCount };" in site
+    assert "qnc-cart-preview" not in site and "localStorage" not in site
+    cart_part = site[site.index("Cart count") : site.index("window.QNCCart")]
+    assert "sessionStorage" not in cart_part
+    add = js()[js().index("function addToCart(") : js().index("if (buy) {")]
+    assert ".fetch(buy.action, {" in add and 'method: "POST"' in add
+    assert "body: new FormData(buy)" in add and 'headers: { Accept: "application/json" }' in add
+    assert "window.QNCCart.set(result.answer.count)" in add
+    # No cart answer (the GitHub Pages preview): the panel only.
+    assert "return null; // Not the cart's answer" in add and 'showAdded("")' in add
+    assert "showRefused(result.answer.message)" in add
 
 
 @pytest.mark.django_db

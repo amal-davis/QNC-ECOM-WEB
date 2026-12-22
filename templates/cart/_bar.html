@@ -1,0 +1,8 @@
+{% load money %}{% comment %}
+  The phone's cart bar (up to 900 px): the total and Checkout, fixed at the bottom. It shows
+  once the summary's Checkout button has scrolled up out of view, and hides while the footer
+  is on screen (static/js/cart.js). static=True: in the page flow, always shown (/ui/ only).
+{% endcomment %}{% if static %}<div class="cart-bar cart-bar--static">{% else %}<div class="cart-bar" hidden data-cart-bar>{% endif %}
+  <p class="cart-bar__total"><span class="cart-bar__label">Total</span> <span{% if not static %} data-cart-bar-total{% endif %}>{{ total|inr }}</span></p>
+  <a class="btn btn--dark cart-bar__checkout" href="{% url 'cart:checkout' %}">Checkout</a>
+</div>

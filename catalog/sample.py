@@ -1416,6 +1416,12 @@ def _card(product):
     }
 
 
+def cards(slugs) -> list[dict]:
+    """Product cards for these slugs, in this order (the empty cart's suggestions)."""
+    by_slug = {p.slug: p for p in sample_products()}
+    return [_card(by_slug[slug]) for slug in slugs if slug in by_slug]
+
+
 def listing_url(category, types, params, **changes):
     """The URL for a product type choice, keeping price, discount and sort (never the page
     or ignored parameters). One type: its clean URL (/shop/steel/lockers/, or /shop/sofas/

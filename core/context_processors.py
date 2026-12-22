@@ -1,3 +1,5 @@
+from functools import partial
+
 from django.conf import settings
 from django.utils.functional import SimpleLazyObject
 
@@ -16,7 +18,16 @@ def site(request):
         # The header's mega menu and drawer (core.nav_sample until S2). Lazy, like the above.
         "main_menu": SimpleLazyObject(_main_menu),
         "planner_short": SimpleLazyObject(_planner_short),
+        # The header's cart count, from the session cart (cart.session_cart). A callable, so
+        # the template reads it only where the header is shown.
+        "cart_count": partial(_cart_count, request),
     }
+
+
+def _cart_count(request):
+    from cart.session_cart import count
+
+    return count(getattr(request, "session", None))
 
 
 def _main_menu():

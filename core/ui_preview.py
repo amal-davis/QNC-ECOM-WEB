@@ -196,6 +196,24 @@ def _shop_sample():
     }
 
 
+def _cart_sample():
+    """The cart page's parts: the first two sample lines, a removed line's notice, the
+    summary for those two lines, and the empty cart's cards."""
+    from cart.session_cart import sample_lines
+    from cart.views import cart_lines_context, empty_cards
+
+    lines = sample_lines()[:2]
+    context = cart_lines_context(lines)
+    context["removed"] = {
+        "sku": "",
+        "quantity": 1,
+        "position": 2,
+        "name": "Teak wood dining chairs",
+    }
+    context["empty_cards"] = empty_cards()
+    return context
+
+
 def preview_context(request):
     from catalog.views import product_context
 
@@ -244,6 +262,7 @@ def preview_context(request):
             request, "two-door-steel-almirah-with-locker", "STL-0017-183"
         ),
         "colour_family": product_context(request, "three-seater-fabric-sofa-cream")["family"],
+        "cart_preview": _cart_sample(),
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
         "address_only_settings": address_only_settings(),

@@ -1,0 +1,15 @@
+{% load money %}{% comment %}
+  The order summary (docs/DESIGN.md, "Cart"): sticky under the header from 901 px. No coupon
+  field (PRD section 2: offers apply automatically). Delivery is worked out at checkout
+  (CHK-06, PRD D3), so no charge or "free delivery" shows here.
+{% endcomment %}<aside class="cart-summary" aria-labelledby="summary-title">
+  <h2 class="cart-summary__title" id="summary-title">Order summary</h2>
+  <dl class="cart-summary__rows">
+    <div class="cart-summary__row"><dt>Subtotal <span class="cart-summary__items" data-cart-items>({{ item_count }} item{{ item_count|pluralize }})</span></dt><dd data-cart-subtotal>{{ subtotal|inr }}</dd></div>
+    <div class="cart-summary__row"><dt>Delivery</dt><dd class="cart-summary__muted">Calculated at checkout</dd></div>
+    <div class="cart-summary__row cart-summary__total"><dt>Total</dt><dd data-cart-total>{{ total|inr }}</dd></div>
+  </dl>
+  <p class="cart-summary__tax">Includes GST of <span data-cart-gst-total>{{ gst_total|inr }}</span></p>
+  <a class="btn btn--dark btn--block cart-summary__checkout" href="{% url 'cart:checkout' %}" data-cart-checkout>Checkout</a>
+  <a class="cart-summary__continue" href="{% url 'catalog:shop' %}">Continue shopping</a>
+</aside>
