@@ -56,6 +56,37 @@ PICTURES = {
     "dining.jpg": (1300, 1000, (600, 900)),
     "living.jpg": (1452, 840, (600, 900)),
     "showroom.jpg": (2000, 1150, (600, 1000, 1400)),
+    # Sample product pictures, set 2: the shop listing (catalog/sample.py).
+    "products/p_alm1_grey.jpg": (720, 720, (400, 600)),
+    "products/p_alm2_beige.jpg": (720, 720, (400, 600)),
+    "products/p_alm2_white.jpg": (720, 720, (400, 600)),
+    "products/p_alm3_grey.jpg": (720, 720, (400, 600)),
+    "products/p_alm3_navy.jpg": (720, 720, (400, 600)),
+    "products/p_bed_oak.jpg": (720, 720, (400, 600)),
+    "products/p_bed_teak.jpg": (720, 720, (400, 600)),
+    "products/p_bunk.jpg": (720, 720, (400, 600)),
+    "products/p_chair_navy.jpg": (720, 720, (400, 600)),
+    "products/p_cot_kids_navy.jpg": (720, 720, (400, 600)),
+    "products/p_cot_steel.jpg": (720, 720, (400, 600)),
+    "products/p_filing_grey.jpg": (720, 720, (400, 600)),
+    "products/p_lamp_black.jpg": (720, 720, (400, 600)),
+    "products/p_locker_navy.jpg": (720, 720, (400, 600)),
+    "products/p_lsofa_grey.jpg": (720, 720, (400, 600)),
+    "products/p_shelf_teak.jpg": (720, 720, (400, 600)),
+    "products/p_side_table.jpg": (720, 720, (400, 600)),
+    "products/p_sofa1_cream.jpg": (720, 720, (400, 600)),
+    "products/p_sofa1_rust.jpg": (720, 720, (400, 600)),
+    "products/p_sofa2_grey.jpg": (720, 720, (400, 600)),
+    "products/p_sofa2_navy.jpg": (720, 720, (400, 600)),
+    "products/p_sofa3_cream.jpg": (720, 720, (400, 600)),
+    "products/p_sofa3_green.jpg": (720, 720, (400, 600)),
+    "products/p_sofa3_navy.jpg": (720, 720, (400, 600)),
+    "products/p_sofa3_rust.jpg": (720, 720, (400, 600)),
+    "products/p_table_oak.jpg": (720, 720, (400, 600)),
+    "products/p_table_teak6.jpg": (720, 720, (400, 600)),
+    "products/p_tv_teak.jpg": (720, 720, (400, 600)),
+    "products/p_velvet_green.jpg": (720, 720, (400, 600)),
+    "products/p_velvet_navy.jpg": (720, 720, (400, 600)),
 }
 
 
@@ -96,7 +127,7 @@ SLIDES = [
         "title": "Furniture and interiors for the whole home",
         "text": "Order sofas, steel and wooden furniture online, or plan a complete room with us.",
         "button": "Shop all furniture",
-        "url_name": "catalog:shop",
+        "url_name": ("catalog:shop", []),
         "theme": "navy",
         "name": "Living",
         "wide": "slide-1.jpg",
@@ -107,7 +138,7 @@ SLIDES = [
         "title": "Steel almirahs for every room",
         "text": "Two and three door almirahs, lockers and storage, in colours that suit your home.",
         "button": "See steel furniture",
-        "url_name": "catalog:steel_furniture",
+        "url_name": ("catalog:category", ["steel"]),
         "theme": "amber",
         "name": "Steel",
         "wide": "slide-2.jpg",
@@ -118,7 +149,7 @@ SLIDES = [
         "title": "Kitchens planned to fit your home",
         "text": "Cabinets, worktops and finishes, measured for your room.",
         "button": "See home interior",
-        "url_name": "content:home_interior",
+        "url_name": ("content:home_interior", []),
         "theme": "light",
         "name": "Kitchens",
         "wide": "slide-3.jpg",
@@ -142,7 +173,7 @@ def _slides():
                 "title": slide["title"],
                 "text": slide["text"],
                 "button": slide["button"],
-                "url": reverse(slide["url_name"]),
+                "url": reverse(slide["url_name"][0], args=slide["url_name"][1]),
                 "theme": slide["theme"],
                 "name": slide["name"],
                 "image": image,
@@ -175,78 +206,48 @@ def _ranges():
     ]
 
 
-def _product(slug, name, price, image, status="in_stock", mrp=None, lead_days=None):
-    return {
-        "name": name,
-        "url": reverse("catalog:product", args=[slug]),
-        "price": Decimal(price),
-        "mrp": Decimal(mrp) if mrp else None,
-        "status": status,
-        "lead_days": lead_days,
-        # The name is next to the picture, so the picture needs no alt text of its own.
-        "image": picture(image),
-    }
+# The featured products are sample products from catalog.sample, so each card shows the same
+# name, price, MRP, picture and status as its product page (/product/<slug>/). Sample MRPs
+# show only while SHOW_SAMPLE_CONTENT is True. No day counts: lead_time_days is empty until
+# the client gives it.
+FEATURED = [
+    "three-seater-fabric-sofa-grey",
+    "two-door-steel-almirah-with-locker",
+    "wide-lounge-chair-mustard-velvet",
+    "four-seater-wooden-dining-set",
+    "kids-single-cot-with-two-drawers",
+    "five-tier-open-bookshelf",
+    "carved-wooden-sofa-with-cushions",
+    "brass-floor-lamp-with-fabric-shade",
+]
 
 
 def _products():
-    return [
-        _product(
-            "three-seater-fabric-sofa-grey",
-            "Three seater fabric sofa, grey",
-            "33999",
-            "p_sofa3.jpg",
-            mrp="39999",
-        ),
-        _product(
-            "two-door-steel-almirah-with-locker",
-            "Two door steel almirah with locker",
-            "15299",
-            "p_almirah.jpg",
-            mrp="17999",
-        ),
-        _product(
-            "wide-lounge-chair-amber-velvet",
-            "Wide lounge chair, amber velvet",
-            "11250",
-            "p_chair.jpg",
-        ),
-        _product(
-            "four-seater-wooden-dining-set",
-            "Four seater wooden dining set",
-            "124999",
-            "p_table.jpg",
-            status="made_to_order",
-            lead_days=21,
-        ),
-        _product(
-            "kids-single-cot-with-two-drawers",
-            "Kids single cot with two drawers",
-            "18750",
-            "p_cot.jpg",
-        ),
-        _product(
-            "five-tier-open-bookshelf",
-            "Five tier open bookshelf",
-            "8999",
-            "p_shelf.jpg",
-            mrp="9999",
-        ),
-        _product(
-            "carved-wooden-sofa-with-cushions",
-            "Carved wooden sofa with cushions",
-            "86500",
-            "p_leather.jpg",
-            status="made_to_order",
-            lead_days=30,
-        ),
-        _product(
-            "brass-floor-lamp-with-fabric-shade",
-            "Brass floor lamp with fabric shade",
-            "4250",
-            "p_lamp.jpg",
-            status="out_of_stock",
-        ),
-    ]
+    from catalog import sample
+
+    cards = []
+    for slug in FEATURED:
+        page = sample.product_page(slug)
+        variant = page.default
+        if not variant.available:
+            status = "out_of_stock"
+        elif variant.made_to_order:
+            status = "made_to_order"
+        else:
+            status = "in_stock"
+        cards.append(
+            {
+                "name": page.product.name,
+                "url": sample.product_url(slug),
+                "price": variant.price,
+                "mrp": variant.mrp,
+                "status": status,
+                "lead_days": variant.lead_time_days,
+                # The name is next to the picture, so the picture needs no alt text of its own.
+                "image": picture(page.product.pictures[0]),
+            }
+        )
+    return cards
 
 
 def _offer():

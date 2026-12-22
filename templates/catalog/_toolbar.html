@@ -1,0 +1,50 @@
+{% comment %}
+  Above the products (docs/DESIGN.md §8.5): "N products" (the page's only count), then,
+  up to 1099 px, the Filter button with how many filters are on; and Sort. The bar sticks
+  under the header up to 1099 px. Then the chosen filters as removable chips and "Clear all".
+  Sort, with JavaScript: a button "Sort: Featured" that opens a list of four links (a small
+  panel from the bottom up to 1099 px); the current one is marked. Without JavaScript: a
+  select with a Sort button. Both keep the chosen filters.
+  sort_links    [{label, url, current}]    sort_label  The current sort's name.
+  keep_filters  (key, value) pairs for the no-JavaScript sort form.
+{% endcomment %}<div class="shop-bar">
+  <p class="shop-bar__count">{{ listing.total }} product{{ listing.total|pluralize }}</p>
+  <div class="shop-bar__actions">
+    <button class="shop-bar__button shop-bar__filter" type="button" aria-controls="shop-filters" aria-expanded="false" data-filters-open>{% include "includes/icon.html" with name="filter" %}Filter{% if listing.filter_count %} <span class="shop-bar__on">({{ listing.filter_count }}<span class="visually-hidden"> on</span>)</span>{% endif %}</button>
+    <div class="sort" data-sort>
+      <form class="sort__form" method="get" action="{{ path }}">
+        {% for key, value in keep_filters %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <label class="sort__label" for="shop-sort">Sort</label>
+        <select id="shop-sort" name="sort">
+          {% for value, label in sorts %}<option value="{{ value }}"{% if value == listing.sort %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn--secondary sort__apply" type="submit">Sort</button>
+      </form>
+      <button class="shop-bar__button sort__toggle" type="button" aria-expanded="false" aria-controls="shop-sort-list" data-sort-toggle>Sort<span class="sort__current">: {{ sort_label }}</span>{% include "includes/icon.html" with name="chevron-down" %}</button>
+      <div class="sort__panel" id="shop-sort-list" hidden data-sort-panel>
+        <div class="sort__sheet" role="group" aria-labelledby="shop-sort-title">
+          <div class="sort__head">
+            <h2 id="shop-sort-title">Sort</h2>
+            <button class="icon-button sort__close" type="button" data-sort-close>{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">Close sort</span></button>
+          </div>
+          <ul class="sort__list">
+            {% for link in sort_links %}
+              <li><a class="sort__option" href="{{ link.url }}"{% if link.current %} aria-current="true"{% endif %}>{{ link.label }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% if listing.chosen %}
+  <div class="shop-chosen">
+    <h2 class="visually-hidden">Chosen filters</h2>
+    <ul>
+      {% for chip in listing.chosen %}
+        <li><a class="chip chip--remove" href="{{ chip.url }}">{{ chip.label }}{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">: remove the {{ chip.group|lower }} filter</span></a></li>
+      {% endfor %}
+    </ul>
+    <a class="shop-chosen__clear" href="{{ listing.clear_url }}">Clear all</a>
+  </div>
+{% endif %}

@@ -139,3 +139,26 @@ def test_build_pages_adds_nothing_above_the_header():
     html = finish(page, "/QNC-ECOM-WEB/")
     assert re.findall(r"<([a-z]+)\b", before_header(html)) == ["a", "div"]
     assert "</footer><p " in html and "Design preview" in html.split("</footer>")[1]
+
+
+@pytest.mark.django_db
+def test_build_pages_shop_note_and_page_links(client):
+    """On Pages only: a note above the filters, and ?page=N links to built page/N/ folders.
+    The Django page never has the note."""
+    script = load_script("build_pages")
+    html = client.get("/shop/").content.decode()
+    assert "Filters work on the full site." not in html
+    built = script.finish(html, "/QNC-ECOM-WEB/", "/shop/")
+    assert built.count('<p class="filters__note">Filters work on the full site.</p>') == 1
+    assert built.index("filters__note") < built.index('<div class="filters__body">')
+    assert 'href="/QNC-ECOM-WEB/shop/page/2/"' in built
+    assert 'href="?page=' not in built
+    assert "/shop/page/2/" in set(script.internal_links(html, "/shop/"))
+    # From page 2, page 1 is the listing itself.
+    page_two = client.get("/shop/?page=2").content.decode()
+    assert 'href="/QNC-ECOM-WEB/shop/"' in script.finish(
+        page_two, "/QNC-ECOM-WEB/", "/shop/page/2/"
+    )
+    # Other pages keep their ?page= links (/ui/ has a sample pagination).
+    assert script.page_path("/shop/sofas/page/3/", "1") == "/shop/sofas/"
+    assert not [p for p in script.internal_links('<a href="?page=2">', "/ui/") if "page" in p]

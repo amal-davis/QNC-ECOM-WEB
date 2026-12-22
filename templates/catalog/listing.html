@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  Shop listing (PRD page 6, docs/DESIGN.md "Shop listing"): /shop/, /shop/<category>/ and
+  /shop/<category>/<sub-category>/. From catalog.views.listing; the products come from
+  catalog.sample until S2. Filters, sort and page are GET parameters, so every state is a
+  real URL and the page works without JavaScript (the filters are a normal form with an
+  Apply button). static/js/shop.js adds: filters that apply when ticked (from 1100 px), the
+  phone and tablet filter panel with its live count, and sort on change.
+{% endcomment %}
+{% block title %}{{ page_title }}{% if listing.page.number > 1 %} | Page {{ listing.page.number }}{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  {% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}
+  <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
+{% block content %}
+<div class="container shop-head">
+  {% include "components/breadcrumb.html" with items=crumbs %}
+  <h1>{{ name }}</h1>
+  <p class="shop-head__intro">{{ intro }}</p>
+</div>
+
+<div class="container shop" data-shop>
+  {% include "catalog/_filters.html" with listing=listing path=path %}
+
+  <div class="shop__main">
+    {% include "catalog/_toolbar.html" with listing=listing path=path sorts=sorts sort_links=sort_links sort_label=sort_label keep_filters=keep_filters %}
+
+    {% if listing.total %}
+      <h2 class="visually-hidden">Products</h2>
+      <ul class="card-grid shop-grid">
+        {% for p in listing.page %}
+          <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp image=p.image image2=p.image2 detail=p.detail tag=p.tag sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" %}</li>
+        {% endfor %}
+      </ul>
+      {% if listing.page.paginator.num_pages > 1 %}<p class="shop-showing">Showing {{ listing.page.start_index }}–{{ listing.page.end_index }} of {{ listing.total }} product{{ listing.total|pluralize }}</p>{% endif %}
+      {% include "components/pagination.html" with page_obj=listing.page %}
+    {% else %}
+      {% include "catalog/_empty.html" with path=listing.clear_url other_categories=other_categories %}
+    {% endif %}
+  </div>
+</div>
+
+{% include "includes/planner_band.html" with cta=planner_cta %}
+{% include "includes/help.html" with heading_id="shop-help" %}
+{{ filter_data|json_script:"shop-filter-data" }}
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/motion.js' %}" defer></script>
+<script src="{% static 'js/price-slider.js' %}" defer></script>
+<script src="{% static 'js/shop.js' %}" defer></script>{% endblock %}

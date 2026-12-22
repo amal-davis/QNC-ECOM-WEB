@@ -1,0 +1,12 @@
+{% load money %}{% comment %}
+  The phone's buy bar (up to 900 px): the price and "Add to cart", fixed at the bottom of
+  the screen. static/js/product.js shows it once the main "Add to cart" button has scrolled
+  up out of view, and hides it when that button comes back, and while the footer is on
+  screen, so it never covers the footer. While it shows, the floating WhatsApp button moves
+  up above it. Hidden from 901 px, and without JavaScript.
+
+  static  True on /ui/: shown in the page flow, at every width, without the script.
+{% endcomment %}{% if static %}<div class="buy-bar buy-bar--static">{% else %}<div class="buy-bar" hidden data-buy-bar>{% endif %}
+  <p class="buy-bar__price"><span class="visually-hidden">Price </span><span data-bar-price>{{ chosen.price|inr }}</span></p>
+  <button class="btn btn--dark buy-bar__add" type="button"{% if not static %} data-bar-add{% endif %}>Add to cart</button>
+</div>

@@ -1,0 +1,10 @@
+{% comment %}
+  No products match: a short message, "Clear filters", and the other categories.
+{% endcomment %}<div class="shop-empty">
+  <h2>No products match these filters</h2>
+  <p>Try fewer filters, or look in another range.</p>
+  {% include "components/button.html" with label="Clear filters" href=path variant="primary" %}
+  <ul class="shop-empty__links">
+    {% for link in other_categories %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+  </ul>
+</div>

@@ -1,0 +1,20 @@
+{% comment %}
+  A slim navy band about planning in 3D (docs/DESIGN.md, "Shop listing"), under the shop
+  grid. Its wording and links come from core.planner_cta, like the home page section: with
+  the planner off it says "Opening soon", its button goes to the Contact page, and nothing
+  links to /planner/.
+
+  cta         planner_cta (from the context processor; /ui/ passes either state).
+  heading_id  The heading's id (default "planner-band").
+{% endcomment %}{% with hid=heading_id|default:"planner-band" %}
+<section class="container section" aria-labelledby="{{ hid }}">
+  <div class="planner-band surface-navy">
+    <div>
+      {% if cta.label %}<p class="planner-band__label">{% include "components/badge.html" with text=cta.label tone="amber" %}</p>{% endif %}
+      <h2 id="{{ hid }}">Plan your space in 3D</h2>
+      <p>{% if cta.enabled %}Place furniture in your own room plan and see what fits before you buy.{% else %}{{ cta.note }}{% endif %}</p>
+    </div>
+    {% include "components/button.html" with label=cta.button_label href=cta.button_url variant="primary" %}
+  </div>
+</section>
+{% endwith %}

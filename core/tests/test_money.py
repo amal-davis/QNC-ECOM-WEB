@@ -72,7 +72,12 @@ def test_price_block_shows_mrp_and_saving_only_when_lower():
     html = render_to_string("components/price.html", {"price": 124999, "mrp": 129999})
     assert "₹1,24,999" in html
     assert '<s class="price__mrp"><span class="visually-hidden">MRP </span>₹1,29,999</s>' in html
-    assert "Save ₹5,000" in html
+    # "N% off" in green, on cards and on the product page ("large"). No "Save ₹…" line.
+    assert '<span class="price__off">3% off</span>' in html and "Save" not in html
+    large = render_to_string(
+        "components/price.html", {"price": 124999, "mrp": 129999, "size": "large"}
+    )
+    assert '<span class="price__off">3% off</span>' in large and "Save" not in large
 
     html = render_to_string("components/price.html", {"price": 124999, "mrp": 124999})
     assert "price__mrp" not in html

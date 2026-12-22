@@ -6,12 +6,12 @@
   always show: "Plan your space in 3D" (its label, button
   and links come from core.planner_cta) and the help section (its WhatsApp button only when the
   number is filled in).
-  static/js/home.js adds the scroll motion (docs/DESIGN.md, "Motion"); without it, or with
+  static/js/motion.js and home.js add the scroll motion (docs/DESIGN.md, "Motion"); without it, or with
   reduced motion, the page is the same, standing still.
 {% endcomment %}
 {% block title %}{% firstof site_settings.business_name "QNC Interior" %} | Furniture and home interiors{% endblock %}
 {% block meta %}<meta name="description" content="Steel furniture, wooden furniture, sofas and home interiors. Shop online or plan your room.">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
 {% block content %}
 {% if slides %}
   {% include "home/banner.html" with slides=slides %}
@@ -77,24 +77,9 @@
 
 {% include "home/testimonials.html" with reviews=testimonials %}
 
-<section class="container section" aria-labelledby="home-help">
-  <div class="help">
-    <div class="help__text">
-      <h2 id="home-help">Not sure what fits?</h2>
-      {% if site_settings.whatsapp_url %}
-        <p>Send your room size and a photo on WhatsApp. We will suggest pieces that fit.</p>
-      {% else %}
-        <p>Send us your room size and a photo. We will suggest pieces that fit.</p>
-      {% endif %}
-    </div>
-    <div class="help__actions">
-      {% if site_settings.whatsapp_url %}<a class="btn btn--dark" href="{{ site_settings.whatsapp_url }}" rel="noopener">Chat on WhatsApp</a>{% endif %}
-      {% url 'content:contact' as contact_url %}
-      {% include "components/button.html" with label="Contact us" href=contact_url variant="secondary" %}
-    </div>
-  </div>
-</section>
+{% include "includes/help.html" with heading_id="home-help" %}
 {% endblock %}
 {% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>{% endif %}
 {% if testimonials|length > 1 %}<script src="{% static 'js/reviews.js' %}" defer></script>{% endif %}
+<script src="{% static 'js/motion.js' %}" defer></script>
 <script src="{% static 'js/home.js' %}" defer></script>{% endblock %}

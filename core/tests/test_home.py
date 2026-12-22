@@ -203,7 +203,7 @@ def test_three_slides_from_the_sample_content(client):
     assert '<h2 class="hero__title">Kitchens planned to fit your home</h2>' in hero
     # Buttons: amber on navy, navy on the amber and light slides.
     assert '<a class="btn btn--primary" href="/shop/">Shop all furniture</a>' in hero
-    assert '<a class="btn btn--dark" href="/steel-furniture/">See steel furniture</a>' in hero
+    assert '<a class="btn btn--dark" href="/shop/steel/">See steel furniture</a>' in hero
     assert '<a class="btn btn--dark" href="/home-interior/">See home interior</a>' in hero
     assert '<script src="/static/js/slider.js" defer></script>' in html
 
@@ -245,9 +245,9 @@ def test_slide_content_in_home_sample():
     slides = home_sample.SLIDES
     assert [s["name"] for s in slides] == ["Living", "Steel", "Kitchens"]
     assert [s["url_name"] for s in slides] == [
-        "catalog:shop",
-        "catalog:steel_furniture",
-        "content:home_interior",
+        ("catalog:shop", []),
+        ("catalog:category", ["steel"]),
+        ("content:home_interior", []),
     ]
     for slide in slides:
         assert set(slide) == {
@@ -364,16 +364,22 @@ def test_product_cards_match_the_design(client):
     cards = re.findall(r'<article class="product-card">.*?</article>', html, flags=re.S)
     text = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", card)).strip() for card in cards]
     assert text == [
-        "15% off Three seater fabric sofa, grey Price ₹33,999 MRP ₹39,999 Save ₹6,000",
-        "15% off Two door steel almirah with locker Price ₹15,299 MRP ₹17,999 Save ₹2,700",
-        "Wide lounge chair, amber velvet Price ₹11,250 In stock",
-        "Four seater wooden dining set Price ₹1,24,999 Made to order, 21 days",
-        "Kids single cot with two drawers Price ₹18,750 In stock",
-        "10% off Five tier open bookshelf Price ₹8,999 MRP ₹9,999 Save ₹1,000",
-        "Carved wooden sofa with cushions Price ₹86,500 Made to order, 30 days",
-        "Brass floor lamp with fabric shade Price ₹4,250 Out of stock",
+        # The cards are the sample products (catalog.sample), as on their product pages. A
+        # discount: the struck MRP and "N% off" after the price (no badge, no Save line).
+        # Sample MRPs show only while SHOW_SAMPLE_CONTENT is True (dev settings).
+        "Three seater fabric sofa, grey Price ₹33,999 MRP ₹35,800 5% off",
+        "Two door steel almirah with locker Price ₹15,299 MRP ₹21,900 30% off",
+        "Wide lounge chair, mustard velvet Price ₹11,250 MRP ₹13,800 18% off",
+        # Made to order with no day count: lead_time_days is empty until the client gives it.
+        "Four seater wooden dining set Price ₹1,24,999 Made to order",
+        "Kids single cot with two drawers Price ₹18,750 MRP ₹22,100 15% off",
+        "Five tier open bookshelf Price ₹8,999 MRP ₹11,000 18% off",
+        "Carved wooden sofa with cushions Price ₹86,500 Made to order",
+        "Brass floor lamp with fabric shade Price ₹4,250 MRP ₹6,100 30% off Out of stock",
     ]
-    assert 'href="/shop/p/three-seater-fabric-sofa-grey/"' in html
+    assert 'href="/product/three-seater-fabric-sofa-grey/"' in html
+    for slug in home_sample.FEATURED:
+        assert client.get(f"/product/{slug}/").status_code == 200
 
 
 @pytest.mark.django_db
@@ -383,7 +389,7 @@ def test_a_discounted_product_still_shows_when_it_is_out_of_stock(client, use_co
     use_content(content)
     html = get_home(client)
     first = re.search(r'<article class="product-card">.*?</article>', html, flags=re.S).group()
-    assert "Save ₹6,000" in first and "Out of stock" in first
+    assert '<span class="price__off">5% off</span>' in first and "Out of stock" in first
 
 
 # ---------- Offer ----------
@@ -400,8 +406,8 @@ def test_offer_block(client):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", ["/shop/p/three-seater-fabric-sofa-grey/", "/offers/x/"])
-def test_product_and_offer_placeholder_pages(client, path):
+@pytest.mark.parametrize("path", ["/offers/x/"])
+def test_offer_placeholder_page(client, path):
     response = client.get(path)
     assert response.status_code == 200
     assert "This page is being prepared." in response.content.decode()

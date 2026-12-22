@@ -14,6 +14,15 @@ under it.
 
 A preview only: there is no server behind it, so search, login, the cart, forms and the
 admin do not work, and pages not built yet show the coming-soon page or the 404 page.
+
+Product pages (/product/<slug>/) are built from the cards' links. Choosing a variant works
+there too (static/js/product.js changes the price and URL without the server); only the
+no-JavaScript ?variant= form needs the server. Add to cart only shows its panel.
+
+Shop listings: the numbered pages (?page=N) are built as <path>page/N/ and their links
+rewritten to match. Filters and sort need the server, so on Pages they show the unfiltered
+page, and a note above the filters says "Filters work on the full site." (Pages only: the
+Django page never has it.)
 """
 
 import argparse
@@ -44,14 +53,33 @@ NOTICE = (
 )
 
 
-def internal_links(html):
+# Above the shop filters, Pages only.
+FILTERS_NOTE = '<p class="filters__note">Filters work on the full site.</p>'
+PAGE_LINK = re.compile(r'href="\?page=(\d+)"')
+
+
+def internal_links(html, path="/"):
+    # Shop listing pages: ?page=N alone becomes <path>page/N/ (see the docstring).
+    if path.startswith("/shop/"):
+        for number in PAGE_LINK.findall(html):
+            yield page_path(path, number)
     for href in re.findall(r'<a\b[^>]*\bhref="([^"]+)"', html):
-        path = urldefrag(href)[0]
-        if not path.startswith("/") or path.startswith("//") or "?" in path:
+        link = urldefrag(href)[0]
+        if not link.startswith("/") or link.startswith("//") or "?" in link:
             continue
-        if path.startswith(SKIP_PREFIXES):
+        if link.startswith(SKIP_PREFIXES):
             continue
-        yield path
+        yield link
+
+
+def listing_path(path):
+    """The listing a page/N/ path belongs to: /shop/sofas/page/2/ -> /shop/sofas/."""
+    return re.sub(r"page/\d+/$", "", path)
+
+
+def page_path(path, number):
+    base = listing_path(path)
+    return base if number == "1" else f"{base}page/{number}/"
 
 
 def rewrite(html, base):
@@ -65,7 +93,12 @@ def rewrite(html, base):
     return html.replace(f"{prefix}{prefix}/", f"{prefix}/")
 
 
-def finish(html, base):
+def finish(html, base, path="/"):
+    if path.startswith("/shop/"):
+        html = PAGE_LINK.sub(lambda m: f'href="{page_path(path, m.group(1))}"', html)
+    html = html.replace(
+        '<div class="filters__body">', FILTERS_NOTE + '\n    <div class="filters__body">', 1
+    )
     html = rewrite(html, base)
     html = html.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">', 1)
     html = html.replace("</footer>", "</footer>" + NOTICE, 1)
@@ -83,14 +116,15 @@ def build(out, base):
         if path in seen:
             continue
         seen.add(path)
-        response = client.get(path)
+        number = re.search(r"page/(\d+)/$", path)
+        response = client.get(listing_path(path) + (f"?page={number.group(1)}" if number else ""))
         if response.status_code != 200 or "text/html" not in response.get("Content-Type", ""):
             continue
         html = response.content.decode()
-        queue.extend(link for link in internal_links(html) if link not in seen)
+        queue.extend(link for link in internal_links(html, path) if link not in seen)
         target = out / urlsplit(path).path.strip("/") / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(finish(html, base), encoding="utf-8")
+        target.write_text(finish(html, base, path), encoding="utf-8")
         built.append(path)
     missing = client.get("/this-page-does-not-exist/")
     (out / "404.html").write_text(finish(missing.content.decode(), base), encoding="utf-8")

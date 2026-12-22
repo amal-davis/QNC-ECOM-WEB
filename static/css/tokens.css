@@ -63,7 +63,7 @@
   --body-line-height: 1.55;
 
   /* Type sizes. Body text is 17 px; nothing is smaller than 14 px (the copyright line). */
-  --text-xs: 0.875rem;   /* 14 px: footer small print only */
+  --text-xs: 0.875rem;   /* 14 px: footer small print; product page breadcrumb, tax line, option labels */
   --text-sm: 0.9375rem;  /* 15 px: badges, status lines, MRP */
   --text-base: 1.0625rem; /* 17 px: body */
   --text-md: 1rem;       /* 16 px: header, menu, footer links */

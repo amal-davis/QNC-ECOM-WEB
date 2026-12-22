@@ -1,0 +1,29 @@
+{% comment %}
+  "You may also like" (docs/DESIGN.md "Product page"): up to 8 other products from the same
+  sub-category, as product cards in a slider. "View all" goes to the sub-category page.
+  4 cards in view from 901 px, 3 from 701 px, 2 and a slice of the third on phones.
+
+  Without JavaScript the row scrolls sideways by itself. static/js/product.js adds Previous
+  and Next (one card per click, disabled at the ends; beside the row from 901 px, under it
+  at the right on phones), mouse drag, and the Left and Right arrow keys. When every card
+  fits in view the buttons stay hidden and the row does not slide. Hidden with no products.
+
+  related      Card dicts from catalog.sample.related_products().
+  related_url  The sub-category page. sub_name  Its name, for screen readers.
+  rid          The id prefix (default "related"). /ui/ passes its own.
+{% endcomment %}{% if related %}{% with rid=rid|default:"related" %}
+<section class="container section related" aria-labelledby="{{ rid }}-title" data-rail>
+  {% with hidden_label=" "|add:sub_name %}{% include "components/section_heading.html" with title="You may also like" heading_id=rid|add:"-title" view_all_url=related_url view_all_hidden=hidden_label %}{% endwith %}
+  <div class="related__slider">
+    <ul class="rail" id="{{ rid }}-list" data-rail-list>
+      {% for p in related %}
+        <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp image=p.image detail=p.detail tag=p.tag sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" %}</li>
+      {% endfor %}
+    </ul>
+    <div class="related__buttons" hidden data-rail-buttons>
+      <button class="related__button related__button--prev" type="button" data-rail-step="-1" aria-controls="{{ rid }}-list" disabled>{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous products</span></button>
+      <button class="related__button related__button--next" type="button" data-rail-step="1" aria-controls="{{ rid }}-list">{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next products</span></button>
+    </div>
+  </div>
+</section>
+{% endwith %}{% endif %}

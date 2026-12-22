@@ -5,4 +5,5 @@ Some pictures include these 3D models from the Khronos glTF Sample Assets (githu
 - Sheen Wood Leather Sofa, (c) 2024 Darmstadt Graphics Group GmbH, CC BY 4.0, and 2021 public domain work, CC0 1.0
 - Diffuse Transmission Plant, (c) 2024 Darmstadt Graphics Group GmbH, CC BY 4.0, and 2021 public domain work, CC0 1.0
 CC BY 4.0: creativecommons.org/licenses/by/4.0  All other furniture was modelled for this project.
+products/: sample product pictures, set 2 (30 pictures, 720 x 720 JPEG, with 400 and 600 px copies), rendered for this project; see products/CREDITS.txt (the velvet sofas and the navy lounge chair use the Glam Velvet Sofa and Sheen Chair above).
 Font: Archivo, SIL Open Font License 1.1.

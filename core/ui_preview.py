@@ -168,7 +168,37 @@ def _sample_reviews():
     return sample_testimonials()
 
 
+def _shop_sample():
+    """The shop listing's parts with sample products: sofas, two product types, a price
+    from ₹12,000 (not on a step) and 10% off and above."""
+    from django.http import QueryDict
+
+    from catalog import sample
+
+    listing = sample.list_products(
+        "sofas",
+        None,
+        QueryDict("type=3-seater&type=l-shaped&price=12000-&discount=10&sort=price_asc"),
+    )
+    return {
+        "listing": listing,
+        "cards": list(listing.page.object_list)[:4],
+        "sorts": sample.SORTS,
+        "sort_links": [
+            {"label": label, "url": "#ui-shop", "current": value == "price_asc"}
+            for value, label in sample.SORTS
+        ],
+        "sort_label": "Price low to high",
+        "keep_filters": listing.keep,
+        "other_categories": [
+            {"label": label, "url": "#ui-shop"} for slug, label in sample.top_links()
+        ],
+    }
+
+
 def preview_context(request):
+    from catalog.views import product_context
+
     # Its own auto_id, so its field ids differ from the empty form's on the same page.
     bound = PreviewForm(
         data={"full_name": "", "city": "", "message": LONG_NAME}, auto_id="invalid_%s"
@@ -189,6 +219,10 @@ def preview_context(request):
         "page_middle": paginator.page(7),
         "page_first": paginator.page(1),
         "page_last": paginator.page(20),
+        # Shop listing: 21 a page. 189 products make 9 pages; 92 make 5.
+        "page_nine_four": Paginator(range(189), 21).page(4),
+        "page_nine_five": Paginator(range(189), 21).page(5),
+        "shop_page": Paginator(range(92), 21).page(2),
         "sample_messages": [
             Message(messages.SUCCESS, "Added to your cart."),
             Message(
@@ -205,12 +239,18 @@ def preview_context(request):
         "planner_sample": _planner_sample(),
         "banner_slides": _banner_slides(),
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
+        # The product page: the almirah with its 183 cm height chosen, and a colour family.
+        "product_preview": product_context(
+            request, "two-door-steel-almirah-with-locker", "STL-0017-183"
+        ),
+        "colour_family": product_context(request, "three-seater-fabric-sofa-cream")["family"],
         "sample_tile": _picture("kitchen.jpg"),
         "empty_settings": SiteSettings(),
         "address_only_settings": address_only_settings(),
         "almost_empty_settings": almost_empty_settings(),
         "showroom_image": _showroom_image(),
         "sample_reviews": _sample_reviews(),
+        "shop": _shop_sample(),
         "colours": [
             ("navy", "#223A52"),
             ("deep", "#1A2E42"),

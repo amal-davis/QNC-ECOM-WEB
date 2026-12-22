@@ -1,0 +1,756 @@
+/* Product page (docs/DESIGN.md "Product page"). Needs tokens.css, base.css and components.css.
+   Mobile first: one column up to 900 px (pictures, details, buy block, sections), then two
+   equal columns 40 px apart: the pictures at the left, sticky under the header while the
+   details and the information sections scroll at the right. When the details are shorter
+   than the pictures nothing sticks (the picture column has no room to move). Square
+   corners, no shadows. Nothing in the details column is wider than a 320 px screen. */
+
+.product-top { padding-top: var(--space-5); }
+
+/* The breadcrumb here is 14 px and muted. */
+.product-top .breadcrumb ol { font-size: var(--text-xs); }
+.product-top .breadcrumb a { color: var(--color-muted); }
+
+.product {
+  --product-gap: 2.5rem; /* 40 px */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+.product > * { min-width: 0; }
+
+@media (min-width: 56.3125em) {
+  .product {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--product-gap);
+    align-items: start;
+  }
+  /* The picture column sticks just under the fixed header. The gallery is never taller
+     than the screen, so the main picture and the thumbnails (100 px) both stay in view.
+     z-index keeps the zoom panel above the details column it covers. */
+  .product__gallery {
+    --gallery-max: max(20rem, calc(100vh - var(--header-fixed-height) - 3rem - 6.25rem));
+    position: sticky;
+    z-index: 2;
+    top: calc(var(--header-fixed-height) + var(--space-5));
+  }
+  .product__gallery .gallery { position: static; max-width: var(--gallery-max); }
+}
+
+/* ---------- Gallery: the main picture ---------- */
+
+.gallery { position: relative; }
+
+.gallery__main {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-panel);
+}
+
+/* Full width on phones: the main picture reaches the screen edges. */
+@media (max-width: 56.25em) {
+  .gallery__main { margin-inline: calc(-1 * var(--page-gutter)); }
+}
+
+/* The pictures sit in a row that scrolls sideways and snaps. The browser decides between a
+   sideways swipe and page scrolling, so swiping never blocks the page. */
+.gallery__slides {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+.gallery__slides::-webkit-scrollbar { display: none; }
+
+.gallery__slide {
+  flex: 0 0 100%;
+  aspect-ratio: 1 / 1;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.gallery__open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.gallery__open:focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+/* Square pictures fill the frame; any other shape is shown whole, never cropped. */
+.gallery .pic { object-fit: contain; }
+.gallery img { -webkit-user-drag: none; user-select: none; }
+
+/* From 901 px, with product.js: the pictures are stacked and the chosen one fades in
+   (--motion-fast, 0 with reduced motion). Only the chosen one can be focused. */
+@media (min-width: 56.3125em) {
+  .gallery.is-ready .gallery__slides { display: grid; overflow: hidden; scroll-snap-type: none; }
+  .gallery.is-ready .gallery__slide {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--motion-fast) ease, visibility 0s linear var(--motion-fast);
+  }
+  .gallery.is-ready .gallery__slide.is-current {
+    z-index: 1;
+    visibility: visible;
+    opacity: 1;
+    transition: opacity var(--motion-fast) ease;
+  }
+}
+
+/* Previous and Next on the main picture: from 901 px, shown on hover and on keyboard focus. */
+.gallery__step {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  display: none;
+  place-items: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink);
+  opacity: 0;
+  translate: 0 -50%;
+  transition: opacity var(--motion-fast) ease;
+}
+.gallery__step--prev { left: var(--space-3); }
+.gallery__step--next { right: var(--space-3); }
+.gallery__step svg { width: 1.25rem; height: 1.25rem; }
+@media (min-width: 56.3125em) {
+  .gallery__step:not([hidden]) { display: grid; }
+  .gallery__main:hover .gallery__step,
+  .gallery__step:focus-visible { opacity: 1; }
+}
+
+/* ---------- Hover zoom (mouse only, from 901 px; product.js) ---------- */
+
+/* The lens: a light square over the picture; its wide outline dims the rest (the main
+   picture clips it). */
+.gallery__lens {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--color-white);
+  background: rgb(255 255 255 / 0.3);
+  outline: 200vmax solid rgb(26 37 52 / 0.14);
+  pointer-events: none;
+}
+.gallery__lens[hidden] { display: none; }
+
+/* The zoom panel: the size of the main picture, over the details column (the column
+   starts one gap to the right), its top level with the main picture's. It is placed from
+   the sticky picture column, so it moves with the picture wherever the page is scrolled.
+   Decorative: aria-hidden, never focused. */
+.gallery__zoom { display: none; }
+@media (min-width: 56.3125em) {
+  .gallery__zoom {
+    position: absolute;
+    z-index: 6;
+    top: 0;
+    left: calc(100% + var(--product-gap));
+    display: block;
+    width: min(100%, var(--gallery-max));
+    aspect-ratio: 1 / 1;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-white);
+    background-repeat: no-repeat;
+    image-rendering: auto; /* smooth when the file is enlarged, never pixelated */
+    pointer-events: none;
+  }
+  .gallery__zoom[hidden] { display: none; }
+}
+
+/* ---------- Gallery: line indicators (phones and tablets) ---------- */
+
+/* One per picture under the main picture: a 24 x 3 px line in a 44 px button; the current
+   one navy. Shown by product.js; never from 901 px, where the thumbnails are. */
+.gallery__lines { display: flex; flex-wrap: wrap; justify-content: center; margin-top: var(--space-1); }
+.gallery__lines[hidden] { display: none; }
+.gallery__line {
+  display: grid;
+  place-items: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.gallery__line i { display: block; width: 24px; height: 3px; background: var(--color-line); }
+.gallery__line[aria-current="true"] i { background: var(--color-navy); }
+@media (min-width: 56.3125em) {
+  .gallery__lines { display: none !important; }
+}
+
+/* ---------- Gallery: the thumbnails (from 901 px) ---------- */
+
+.thumbs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+/* Below 901 px not shown at all, so no thumbnail can be focused there. */
+@media (max-width: 56.25em) {
+  .thumbs { display: none; }
+}
+
+.thumbs__list {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+.thumbs__list::-webkit-scrollbar { display: none; }
+.thumbs__list > li { flex: 0 0 5.5rem; scroll-snap-align: start; }
+.thumbs__list.is-dragging { scroll-snap-type: none; cursor: grabbing; }
+
+/* 88 px squares; the chosen one has a 2 px navy frame. */
+.gallery__thumb {
+  display: block;
+  width: 5.5rem;
+  height: 5.5rem;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  background: var(--color-panel);
+}
+.gallery__thumb[aria-current="true"] { border: 2px solid var(--color-navy); }
+.gallery__thumb:focus-visible { outline-offset: calc(-1 * var(--focus-width) - 2px); }
+
+/* 32 px outlined buttons at the row's ends, shown only when the row does not fit. The
+   pseudo-element makes each a 44 px target. */
+.thumbs__step {
+  position: relative;
+  display: grid;
+  flex: 0 0 2rem;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-ink);
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+.thumbs__step::after { content: ""; position: absolute; inset: -0.375rem; }
+.thumbs__step[hidden] { display: none; }
+.thumbs__step:disabled { border-color: var(--color-line); color: var(--color-line); cursor: not-allowed; }
+.thumbs__step svg { width: 1.125rem; height: 1.125rem; }
+
+/* ---------- Picture viewer (a modal <dialog>, product.js) ---------- */
+
+/* Dark at every width: --color-deep (#1A2E42) at 96%. While a picture is dragged down to
+   close, product.js lowers --viewer-fade so the page shows through. */
+.viewer {
+  --focus-color: var(--color-amber);
+  --viewer-fade: 1;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgb(26 46 66 / calc(0.96 * var(--viewer-fade)));
+  color: var(--color-white);
+}
+.viewer[open] { display: flex; flex-direction: column; }
+.viewer::backdrop { background: transparent; }
+
+/* The page behind never scrolls; product.js puts it back at the same place. */
+html.has-viewer body { position: fixed; right: 0; left: 0; overflow: hidden; }
+
+/* Opening: a quick fade and scale-in, none with reduced motion. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .viewer[open] { animation: viewer-fade 0.2s ease; }
+  .viewer[open] .viewer__stage { animation: viewer-scale 0.2s ease; }
+}
+@keyframes viewer-fade { from { opacity: 0; } }
+@keyframes viewer-scale { from { transform: scale(0.96); } }
+
+/* Top bar: "2 / 4" at the left, the hint in the middle, the close button at the right. */
+.viewer__bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--page-gutter);
+}
+.viewer__count { margin: 0; font-weight: 600; white-space: nowrap; }
+.viewer__close { color: var(--color-white); }
+.viewer__hint {
+  margin: 0;
+  color: var(--color-white);
+  font-size: var(--text-xs);
+  text-align: center;
+  transition: opacity 0.4s ease;
+}
+.viewer__hint[hidden] { display: none; }
+.viewer__hint.is-fading { opacity: 0; }
+.viewer__hint-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .viewer__hint-touch { display: none; }
+  .viewer__hint-mouse { display: inline; }
+}
+
+/* The stage takes the pinch, double-tap, drag and swipe gestures: the only place where the
+   browser's own touch handling is turned off. The pictures sit on a track, one slide each. */
+.viewer__stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+}
+.viewer__track {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  will-change: transform;
+}
+.viewer__track.is-easing { transition: transform var(--motion-medium) ease; }
+.viewer__slide {
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-4);
+  overflow: hidden;
+}
+.viewer__picture {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.viewer__stage.is-zoomed .viewer__picture { cursor: grab; }
+.viewer__stage.is-moving .viewer__picture { cursor: grabbing; }
+.viewer__picture.is-easing { transition: transform var(--motion-medium) ease; }
+
+/* Previous and Next: white outlined 44 px buttons at the sides, from 901 px (phones swipe). */
+.viewer__step {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  display: none;
+  border: 1px solid var(--color-white);
+  background: transparent;
+  color: var(--color-white);
+  translate: 0 -50%;
+}
+.viewer__step--prev { left: var(--space-3); }
+.viewer__step--next { right: var(--space-3); }
+@media (min-width: 56.3125em) {
+  .viewer__step { display: grid; }
+  .viewer__slide { padding: var(--space-4) calc(var(--tap-size) + var(--space-5)); }
+}
+
+/* ---------- Details column ---------- */
+
+.product__name {
+  margin: 0 0 var(--space-2);
+  font-size: 1.375rem; /* 22 px */
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.product__summary {
+  margin: 0 0 var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm); /* 15 px */
+  line-height: 1.6;
+}
+.product__size { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+
+@media (min-width: 56.3125em) {
+  .product__name { font-size: 1.75rem; } /* 28 px */
+  .product__summary { font-size: var(--text-base); } /* 17 px */
+}
+
+/* Thin lines between the price, options and buy blocks. */
+.product__block {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-line);
+}
+
+.product__price .price { margin: 0; }
+.product__price .price--large .price__now { font-size: 1.375rem; font-weight: 700; } /* 22 px */
+.product__price .price--large .price__mrp { font-size: 1rem; } /* 16 px */
+.product__price .price--large .price__off { font-size: var(--text-sm); } /* 15 px */
+@media (min-width: 56.3125em) {
+  .product__price .price--large .price__now { font-size: 1.625rem; } /* 26 px */
+}
+.product__tax { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-xs); }
+
+.product__status { margin-top: var(--space-4); }
+.product__status p { margin: 0; }
+.product__tag {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  box-shadow: inset 0 0 0 1px var(--color-navy);
+  color: var(--color-navy);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.product__note { margin-top: var(--space-2) !important; color: var(--color-muted); font-size: var(--text-sm); }
+.product__in { color: var(--color-muted); font-size: var(--text-sm); }
+.product__out { color: var(--color-error); font-weight: 600; }
+
+/* Variant choice: square option buttons; the chosen one navy; unavailable ones crossed out.
+   Labels 14 px bold, buttons 15 px. */
+.options { margin: 0; }
+.options fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.options__legend { margin-bottom: var(--space-2); padding: 0; font-size: var(--text-xs); font-weight: 700; }
+.options__legend span { font-weight: 400; }
+.options__list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.option { position: relative; min-width: 0; }
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.option__label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-size);
+  min-height: var(--tap-size);
+  padding: 0 var(--space-4);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.option:hover .option__label { box-shadow: inset 0 0 0 1px var(--color-ink); }
+.option input:checked + .option__label {
+  background: var(--color-navy);
+  box-shadow: none;
+  color: var(--color-white);
+}
+.option input:focus-visible + .option__label {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+.option--off input { cursor: not-allowed; }
+.option--off .option__label,
+.option--off:hover .option__label {
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+.options__submit { margin-top: var(--space-3); }
+
+/* Also available in: colour squares that link to the other products. */
+.colours { margin: 0; }
+.options + .colours { margin-top: var(--space-5); }
+.colours__label { margin: 0 0 var(--space-2); font-size: var(--text-xs); font-weight: 700; }
+.colours__list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.colour {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.colour:hover { box-shadow: inset 0 0 0 1px var(--color-ink); }
+.colour.is-current { box-shadow: inset 0 0 0 2px var(--color-navy); }
+/* The thin line keeps a light colour, such as cream, visible on white. */
+.colour__swatch {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  outline: 1px solid var(--color-line);
+  outline-offset: -1px;
+}
+
+/* The buy block: the quantity (132 x 52 px) and Add to cart (52 px, the rest of the row) on
+   one row, then Enquire on WhatsApp full width, then the planner link. */
+.buy { display: flex; gap: var(--space-3); margin: 0; }
+.qty { flex: 0 0 8.25rem; }
+.qty__box {
+  display: flex;
+  width: 8.25rem;
+  height: 3.25rem;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+.qty__step {
+  flex: 0 0 var(--tap-size);
+  width: var(--tap-size);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.375rem;
+  line-height: 1;
+}
+.qty__step:hover:not(:disabled) { background: var(--color-panel); }
+.qty__step:disabled { color: var(--color-line); cursor: not-allowed; }
+.qty__input {
+  flex: 1 1 auto;
+  width: var(--tap-size);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-inline: 1px solid var(--color-line);
+  border-radius: 0;
+  background: none;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.qty__input::-webkit-inner-spin-button,
+.qty__input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
+.buy__add {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3.25rem;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+}
+
+.product__actions > * + * { margin-top: var(--space-3); }
+.product__whatsapp svg { width: 1.25rem; height: 1.25rem; }
+
+.product__planner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+  font-weight: 600;
+}
+.product__planner svg { width: 1.375rem; height: 1.375rem; }
+
+/* "Added to cart": fixed at the bottom on phones, under the header at the right from 901 px. */
+.added {
+  position: fixed;
+  z-index: 40;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: var(--space-4) var(--page-gutter);
+  border-top: 4px solid var(--color-navy);
+  background: var(--color-white);
+}
+.added[hidden] { display: none; }
+.added__title { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-weight: 640; }
+.added__title svg { width: 1.5rem; height: 1.5rem; color: var(--color-success); }
+.added__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.added__actions .btn { flex: 1 1 10rem; }
+
+@media (min-width: 56.3125em) {
+  .added {
+    top: calc(var(--header-fixed-height) + var(--space-4));
+    right: var(--page-gutter);
+    bottom: auto;
+    left: auto;
+    width: 24rem;
+    padding: var(--space-5);
+    border: 1px solid var(--color-line);
+    border-top: 4px solid var(--color-navy);
+  }
+}
+
+/* ---------- Information sections: in the details column, under the buy block ---------- */
+/* 56 px rows, 16 px headings, 15 px text. */
+
+.product-info { padding-top: var(--space-6); }
+.info { border-bottom: 1px solid var(--color-line); }
+.info__item { border-top: 1px solid var(--color-line); }
+.info__summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 3.5rem;
+  padding: var(--space-2) 2rem var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
+}
+.info__summary::-webkit-details-marker { display: none; }
+/* A thin plus when closed, a minus when open, as in the shop filters. */
+.info__summary::before,
+.info__summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  width: 1rem;
+  height: 1.5px;
+  background: currentColor;
+}
+.info__summary::after { transform: rotate(90deg); }
+.info__item[open] > .info__summary::after { display: none; }
+.info__title {
+  margin: 0;
+  font-size: 1rem; /* 16 px */
+  font-weight: 600;
+  font-stretch: 100%;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.info__body { padding-bottom: var(--space-5); font-size: var(--text-sm); line-height: 1.7; } /* 15 px */
+.info__body > :last-child { margin-bottom: 0; }
+.info__subtitle { margin-top: var(--space-5); font-size: var(--text-sm); font-stretch: 100%; letter-spacing: 0; }
+.info__list { padding-left: 1.25rem; }
+.info__facts { display: grid; gap: var(--space-2); }
+.info__facts div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--space-3); }
+.info__facts dt { color: var(--color-muted); }
+.info__facts dd { margin: 0; }
+.info__placeholder { padding: var(--space-4); background: var(--color-panel); }
+
+/* Dimensions: a table and a line drawing, side by side from 700 px while the column is the
+   full width (up to 900 px); stacked in the narrower details column from 901 px. */
+.dims { display: grid; gap: var(--space-5); align-items: start; }
+.dims[hidden] { display: none; }
+@media (min-width: 43.75em) and (max-width: 56.25em) { .dims { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.dims__table { width: 100%; }
+.dims__table th,
+.dims__table td { padding: var(--space-2) 0; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; }
+.dims__table th { padding-right: var(--space-4); color: var(--color-muted); font-weight: 400; }
+.dims__table td { font-weight: 600; white-space: nowrap; }
+.dims__drawing { width: 100%; max-width: 26rem; }
+.dims__face { fill: var(--color-white); stroke: var(--color-ink); stroke-width: 1.5; stroke-linejoin: miter; }
+.dims__face--top { fill: var(--color-panel); }
+.dims__face--side { fill: var(--color-mist); }
+.dims__measure { fill: none; stroke: var(--color-muted); stroke-width: 1; }
+.dims__label { fill: var(--color-ink); font-family: var(--font-sans); font-size: 12px; font-weight: 600; }
+
+/* ---------- You may also like: a slider ---------- */
+
+/* Heading 20 px on phones, 26 px from 901 px; "View all" at the right. */
+.related .section-heading > h2 { font-size: 1.25rem; }
+@media (min-width: 56.3125em) {
+  .related .section-heading > h2 { font-size: 1.625rem; }
+}
+
+.related__slider { --rail-gap: 0.75rem; position: relative; }
+@media (min-width: 43.8125em) { .related__slider { --rail-gap: 1rem; } }
+@media (min-width: 56.3125em) { .related__slider { --rail-gap: 1.5rem; } }
+
+/* 2 cards and a slice of the third on phones, 3 from 701 px, 4 from 901 px. */
+.rail {
+  display: grid;
+  grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 2.25);
+  grid-auto-flow: column;
+  gap: var(--rail-gap);
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > li { min-width: 0; scroll-snap-align: start; }
+.rail img { -webkit-user-drag: none; }
+.rail.is-dragging { scroll-snap-type: none; cursor: grabbing; }
+.rail.is-dragging a { pointer-events: none; }
+@media (min-width: 43.8125em) { .rail { grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 3); } }
+@media (min-width: 56.3125em) { .rail { grid-auto-columns: calc((100% - 3 * var(--rail-gap)) / 4); } }
+
+/* Previous and Next: under the row at the right on phones and tablets (as the home
+   reviews); from 901 px thin chevrons just outside the row, centred on the pictures
+   (--rail-middle, set by product.js). Hidden when every card fits. */
+.related__buttons { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+.related__buttons[hidden] { display: none; }
+.related__button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-size);
+  height: var(--tap-size);
+  padding: 0;
+  border: 1px solid var(--color-ink);
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+.related__button:disabled { border-color: var(--color-line); color: var(--color-line); cursor: not-allowed; }
+.related__button svg { width: 1.25rem; height: 1.25rem; }
+
+@media (min-width: 56.3125em) {
+  .related.is-sliding .related__slider { padding-inline: calc(var(--tap-size) + var(--space-3)); }
+  .related__buttons { margin: 0; }
+  .related__button {
+    position: absolute;
+    top: var(--rail-middle, 35%);
+    border-color: transparent;
+    translate: 0 -50%;
+  }
+  .related__button:hover:not(:disabled) { border-color: var(--color-ink); }
+  .related__button:disabled { border-color: transparent; }
+  .related__button--prev { left: 0; }
+  .related__button--next { right: 0; }
+}
+
+/* ---------- The phone's buy bar ---------- */
+
+.buy-bar {
+  --buy-bar-height: 4.5rem;
+  position: fixed;
+  z-index: 25;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--buy-bar-height);
+  padding: var(--space-3) var(--page-gutter) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-line);
+  background: var(--color-white);
+  transform: translateY(100%);
+  transition: transform var(--motion-medium) ease;
+}
+.buy-bar[hidden] { display: none; }
+.buy-bar.is-shown { transform: none; }
+.buy-bar__price { margin: 0; font-size: var(--text-xl); font-weight: 660; }
+.buy-bar__add { flex: 0 1 12rem; min-height: var(--tap-size); }
+
+/* /ui/ only: in the page flow, always shown. */
+.buy-bar--static { position: static; transform: none; border: 1px solid var(--color-line); }
+
+/* While the bar shows, the floating WhatsApp button moves up above it. */
+html.has-buy-bar .whatsapp-button { bottom: calc(4.5rem + var(--space-4)); }
+
+@media (min-width: 56.3125em) {
+  .buy-bar:not(.buy-bar--static) { display: none !important; }
+  html.has-buy-bar .whatsapp-button { bottom: var(--space-4); }
+}
+
+/* Small phones: the bar's price is smaller. */
+@media (max-width: 24.99em) {
+  .buy-bar__price { font-size: var(--text-lg); }
+}

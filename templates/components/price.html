@@ -3,13 +3,14 @@
   from catalog.pricing.get_price (PRD section 3, rule 3).
 
   price   The selling price, Decimal or int. Required.
-  mrp     Optional. Shown struck through after the price, with "Save ₹…" on the next line,
-          only when it is above the price.
-  size    "large" for the product page. Leave out for cards.
-{% endcomment %}{% with save=mrp|saving:price %}
+  mrp     Optional. Shown struck through in muted text after the price, only when it is above
+          the price, followed on the same line by "20% off" in green (the percent rounded
+          down, from 1%).
+  size    "large" for the product page: the same parts, bigger. Leave out for cards.
+{% endcomment %}{% with save=mrp|saving:price off=mrp|percent_off:price %}
 <p class="price{% if size == 'large' %} price--large{% endif %}">
   <span class="price__now"><span class="visually-hidden">Price </span>{{ price|inr }}</span>
   {% if save %}<s class="price__mrp"><span class="visually-hidden">MRP </span>{{ mrp|inr }}</s>{% endif %}
+  {% if off %}<span class="price__off">{{ off }}% off</span>{% endif %}
 </p>
-{% if save %}<p class="price__save">Save {{ save|inr }}</p>{% endif %}
 {% endwith %}

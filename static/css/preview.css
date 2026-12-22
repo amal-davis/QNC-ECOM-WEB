@@ -75,3 +75,10 @@
 /* The open mega panel and drawer samples. */
 .ui-mega { border: 1px solid var(--color-line); }
 .ui-drawer { width: min(24rem, 100%); border: 1px solid var(--color-line); background: var(--color-white); }
+
+/* Shop listing parts on /ui/: the filters flat, never sticky or a closed panel. */
+.ui-shop__filters .filters { position: static; display: block; max-width: 20rem; max-height: none; }
+.ui-shop .shop-bar { position: static; margin-inline: 0; }
+.ui-shop .sort__form { display: none; }
+.ui-shop .sort__toggle { display: inline-flex; }
+.ui-sort { max-width: 16rem; border: 1px solid var(--color-line); }

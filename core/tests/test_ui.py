@@ -7,17 +7,14 @@ import pytest
 from django.template import RequestContext, Template
 from django.urls import resolve, reverse
 
-from catalog.views import SHOP_CATEGORIES
+from catalog.sample import CATEGORIES
 from core.models import SiteSettings
 
 PLACEHOLDER_TEXT = "This page is being prepared."
 
-# Every page linked from the header and footer (PRD section 4), with its URL.
+# Every placeholder page linked from the header and footer (PRD section 4), with its URL.
+# The shop listing pages (/shop/ and /shop/<category>/) are real pages: test_shop.py.
 LINKED_PAGES = {
-    "catalog:steel_furniture": "/steel-furniture/",
-    "catalog:wooden_furniture": "/wooden-furniture/",
-    "catalog:sofas": "/sofas/",
-    "catalog:shop": "/shop/",
     "catalog:search": "/shop/search/",
     "catalog:offers": "/offers/",
     "content:home_interior": "/home-interior/",
@@ -104,7 +101,7 @@ def test_shop_categories(client, slug):
     assert reverse("catalog:category", args=[slug]) == f"/shop/{slug}/"
     response = client.get(f"/shop/{slug}/")
     assert response.status_code == 200
-    assert SHOP_CATEGORIES[slug] in response.content.decode()
+    assert f"<h1>{CATEGORIES[slug][0]}</h1>" in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -115,8 +112,8 @@ def test_other_shop_slugs_are_404(client, path):
 
 def test_search_is_never_a_category():
     assert resolve("/shop/search/").url_name == "search"
-    assert "search" not in SHOP_CATEGORIES
-    assert "p" not in SHOP_CATEGORIES
+    assert "search" not in CATEGORIES
+    assert "p" not in CATEGORIES
 
 
 def test_no_store_url_uses_the_planner_prefixes():
@@ -180,9 +177,9 @@ def test_header_shows_my_account_when_signed_in(client, django_user_model):
 
 @pytest.mark.django_db
 def test_current_page_is_marked_in_the_menu(client):
-    html = client.get("/sofas/").content.decode()
+    html = client.get("/shop/sofas/").content.decode()
     assert (
-        '<a class="site-nav__link" href="/sofas/" aria-current="page"><span class="nav-full">'
+        '<a class="site-nav__link" href="/shop/sofas/" aria-current="page"><span class="nav-full">'
         "Sofas</span>"
     ) in html
 
@@ -190,6 +187,7 @@ def test_current_page_is_marked_in_the_menu(client):
 PAGES_TO_SCAN = [
     "/",
     *LINKED_PAGES.values(),
+    "/shop/",
     "/shop/sofas/",
     "/shop/p/three-seater-fabric-sofa-grey/",
     "/offers/steel-almirahs/",
@@ -254,6 +252,8 @@ def test_planner_cta_is_decided_in_one_place(settings):
         "button_label": "Plan your room with us",
         "button_url": "/contact/",
         "note": "Until the planner opens, send us your room size and we will plan it with you.",
+        "product_label": "",
+        "product_url": "",
     }
     settings.PLANNER_ENABLED = True
     assert planner_cta() == {
@@ -263,6 +263,8 @@ def test_planner_cta_is_decided_in_one_place(settings):
         "button_label": "Start designing",
         "button_url": "/planner/",
         "note": "",
+        "product_label": "Plan this in your room",
+        "product_url": "/planner/",
     }
 
 
@@ -270,7 +272,7 @@ def test_planner_cta_is_decided_in_one_place(settings):
 def test_footer_links_and_blank_details_hidden(client):
     html = client.get("/").content.decode()
     footer = html[html.index('<footer class="site-footer">') :]
-    for slug in SHOP_CATEGORIES:
+    for slug in CATEGORIES:
         assert f'href="/shop/{slug}/"' in footer
     for path in [
         "/home-interior/",
@@ -404,7 +406,7 @@ def test_ui_preview_works_when_debug_is_true(client, settings):
         "15% off",
         "Out of stock",
         "In stock",
-        "Save ₹25,000",
+        "16% off",
         "₹1,499.50",
         "This field is required.",
         "Page 7 of 20",
@@ -436,7 +438,9 @@ def test_ui_preview_ids_are_unique_and_each_button_has_its_own_target(client, se
     # Five full headers: the page's own and four samples. Each menu button opens its own drawer.
     assert len(page.drawer_buttons) == 5
     assert len(set(page.drawer_buttons)) == 5
-    assert sorted(page.drawer_buttons) == sorted(page.dialogs)
+    # The other dialog is the product page's picture viewer.
+    assert sorted(page.drawer_buttons) == sorted(d for d in page.dialogs if d != "viewer")
+    assert "viewer" in page.dialogs
     assert len(set(page.search_buttons)) == 5
     assert set(page.search_buttons) <= set(page.forms)
 

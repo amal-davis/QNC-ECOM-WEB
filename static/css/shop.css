@@ -1,0 +1,492 @@
+/* Shop listing (templates/catalog/listing.html, docs/DESIGN.md §8.5).
+   Phones first. Breakpoints: 700 px (43.75em) three product columns; 1100 px (68.75em) the
+   filter column at the left, still three product columns beside it at every width. Square
+   corners, no shadows. */
+
+/* ---------- Top of the page ---------- */
+
+.shop-head { padding-top: var(--space-5); }
+.shop-head h1 { margin: var(--space-4) 0 0; }
+.shop-head__intro { max-width: 40em; margin: 0.5rem 0 0; color: var(--color-muted); font-size: var(--text-lg); }
+
+/* Range chips: one row that scrolls sideways when it is too long (inside its own box, so
+   the page never scrolls sideways). */
+.shop-chips { margin-top: var(--space-5); }
+.shop-chips ul {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 0.375rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.shop-chips li { flex: none; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--tap-size);
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-muted);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 560;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chip:hover { border-color: var(--color-navy); background: var(--color-panel); }
+.chip.is-current { border-color: var(--color-navy); background: var(--color-navy); color: var(--color-white); }
+.chip svg { width: 1rem; height: 1rem; }
+
+/* ---------- Layout ---------- */
+
+.shop { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-top: var(--space-5); }
+.shop__main { min-width: 0; }
+
+/* ---------- Filters ("Browse by"): no box, groups split by lines ---------- */
+
+.filters { min-width: 0; }
+.filters__form { display: flex; flex-direction: column; min-width: 0; }
+.filters__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--tap-size); }
+.filters__head h2 { margin: 0; font-size: 1.125rem; font-weight: 700; letter-spacing: 0; } /* 18 px */
+.filters__note { margin: var(--space-2) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+.filters__close { display: none; }
+.filters__body { min-width: 0; }
+
+.filters__group { padding: 1.25rem 0; border-bottom: 1px solid var(--color-line); } /* 20 px */
+.filters__group:first-child { border-top: 1px solid var(--color-line); }
+
+/* The heading row: the whole row is the button; "Clear" sits left of the plus or minus. */
+.filters__group-head { position: relative; }
+.filters__group-head h3 { margin: 0; font-size: inherit; letter-spacing: 0; }
+.filters__toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 2rem 0 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+/* A thin plus when closed, a minus when open (CSS lines, so they follow the text colour). */
+.filters__toggle::before,
+.filters__toggle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  width: 0.875rem;
+  height: 1.5px;
+  background: currentColor;
+}
+.filters__toggle::after { transform: rotate(90deg); }
+.filters__toggle[aria-expanded="true"]::after { display: none; }
+.no-js .filters__toggle { cursor: default; }
+.no-js .filters__toggle::before,
+.no-js .filters__toggle::after { display: none; }
+.filters__clear {
+  position: absolute;
+  top: 50%;
+  right: 2rem;
+  color: var(--color-ink);
+  font-size: var(--text-xs);
+  transform: translateY(-50%);
+}
+.filters__options { margin: 0.5rem 0 0; padding: 0; border: 0; min-width: 0; }
+.filters__options[hidden] { display: none; }
+.filters__options ul { margin: 0; padding: 0; list-style: none; }
+.js .filters__group[data-collapsed] .is-extra { display: none; }
+
+.filters__option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.25rem; /* 36 px */
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+.filters__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.filters__count { color: var(--color-muted); }
+
+/* Square 18 px boxes: a 1 px ink line; ticked, navy with a white tick. */
+.check {
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1px solid var(--color-ink);
+  border-radius: 0;
+  background: var(--color-white);
+  appearance: none;
+  cursor: pointer;
+}
+.check:checked {
+  border-color: var(--color-navy);
+  background: var(--color-navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") no-repeat center / 0.875rem;
+}
+/* Discount: round 18 px radio buttons, the same lines; chosen, a navy dot. */
+.radio {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  border: 1px solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  appearance: none;
+  cursor: pointer;
+}
+.radio:checked { border-color: var(--color-navy); background: radial-gradient(circle, var(--color-navy) 0 4px, var(--color-white) 4.5px); }
+
+.filters__more {
+  min-height: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.no-js .filters__more { display: none; }
+
+.filters__foot { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-4); padding-top: var(--space-4); }
+.filters__clear-all { color: var(--color-ink); font-weight: 600; }
+.filters__foot .btn { width: 100%; }
+
+/* ---------- Price: a slider, with drop-downs only without JavaScript ---------- */
+
+/* The group's box: a block at the full width of the group, on desktop and in the phone
+   panel. (It was called "price", the product card's flex price line, so the slider shrank
+   to its content: nothing, as everything in it is positioned.) */
+.filters__price { display: block; width: 100%; min-width: 0; }
+/* Without JavaScript the slider does nothing: the drop-downs in <noscript> show instead. */
+.no-js .price-slider { display: none; }
+
+/* QNC price range slider (design/QNC-price-slider/price-slider.css, with our tokens).
+   Two native range inputs on one track. The inputs ignore the pointer, only their handles
+   take it, so both handles can be dragged on one line. Handle: 18 px circle with a 2 px
+   ink ring, drawn inside a 44 px touch area. The line is inset by half the touch area
+   (22 px) so it lines up with the handle centres at both ends. */
+.price-slider {
+  --ps-touch: var(--tap-size); /* 44 px */
+  --ps-half: 22px;
+  --ps-ink: var(--color-ink);
+  --ps-navy: var(--color-navy);
+  --ps-line: var(--color-line);
+  --ps-white: var(--color-white);
+  display: block;
+  width: 100%; /* the box must never shrink to its content */
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.price-slider__track {
+  position: relative;
+  width: 100%;
+  height: var(--ps-touch);
+  touch-action: none; /* dragging never scrolls the page or the panel */
+}
+
+/* thin base line, inset so its ends meet the handle centres */
+.price-slider__track::before,
+.price-slider__fill {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--ps-half);
+  right: var(--ps-half);
+  height: 2px;
+  margin-top: -1px;
+  background: var(--ps-line);
+  pointer-events: none;
+}
+
+/* navy part between the handles */
+.price-slider__fill {
+  height: 4px;
+  margin-top: -2px;
+  background: var(--ps-navy);
+  left: calc(var(--ps-half) + (100% - var(--ps-touch)) * var(--ps-lo-n, 0));
+  right: calc(var(--ps-half) + (100% - var(--ps-touch)) * (1 - var(--ps-hi-n, 1)));
+}
+
+.price-slider__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none; /* only the handles take the pointer */
+  outline: none;
+}
+
+.price-slider__input::-webkit-slider-runnable-track {
+  height: var(--ps-touch);
+  background: none;
+  border: 0;
+}
+.price-slider__input::-moz-range-track {
+  height: var(--ps-touch);
+  background: none;
+  border: 0;
+}
+
+.price-slider__input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--ps-touch);
+  height: var(--ps-touch);
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--ps-white) 0 7px, var(--ps-ink) 7px 9px, transparent 9.5px);
+  cursor: grab;
+  pointer-events: auto;
+}
+.price-slider__input::-moz-range-thumb {
+  width: var(--ps-touch);
+  height: var(--ps-touch);
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, var(--ps-white) 0 7px, var(--ps-ink) 7px 9px, transparent 9.5px);
+  cursor: grab;
+  pointer-events: auto;
+}
+.price-slider__input:active::-webkit-slider-thumb { cursor: grabbing; }
+.price-slider__input:active::-moz-range-thumb { cursor: grabbing; }
+
+/* keyboard focus: a navy ring around the visible circle */
+.price-slider__input:focus-visible::-webkit-slider-thumb {
+  background: radial-gradient(circle at center, var(--ps-white) 0 7px, var(--ps-ink) 7px 9px, var(--ps-white) 9px 11px, var(--ps-navy) 11px 13px, transparent 13.5px);
+}
+.price-slider__input:focus-visible::-moz-range-thumb {
+  background: radial-gradient(circle at center, var(--ps-white) 0 7px, var(--ps-ink) 7px 9px, var(--ps-white) 9px 11px, var(--ps-navy) 11px 13px, transparent 13.5px);
+}
+
+.price-slider__input--lo { z-index: 2; }
+.price-slider__input--hi { z-index: 3; }
+/* The script lifts the low handle when it is in the upper half, or when the mouse is
+   nearer to it, so two handles on one step can always be pulled apart. */
+.price-slider.is-lo-on-top .price-slider__input--lo { z-index: 4; }
+
+/* the chosen amounts, under the line, lined up with the ends of the line */
+.price-slider__values {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3); /* 12 px */
+  margin: 2px 0 0;
+  padding: 0 calc(var(--ps-half) - 9px); /* start at the handle's left edge */
+  font-size: var(--text-xs); /* 14 px */
+  font-weight: 600;
+  color: var(--ps-ink);
+  font-variant-numeric: tabular-nums;
+}
+.price-slider__values output { white-space: nowrap; }
+.price-slider__values output:last-child { text-align: right; }
+
+/* Without JavaScript only: two drop-downs and the Apply button. */
+.price__selects { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.price__to { color: var(--color-muted); font-size: var(--text-xs); }
+.price__selects select,
+.sort__form select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-size);
+  padding: 0 2rem 0 0.625rem;
+  border: 1px solid var(--color-muted);
+  border-radius: 0;
+  background: var(--color-white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316283A' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 0.5rem center / 1rem;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  appearance: none;
+}
+
+/* ---------- Bar: count, Filter and Sort ---------- */
+
+.shop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); min-height: var(--tap-size); }
+.shop-bar__count { margin: 0; font-weight: 600; white-space: nowrap; }
+.shop-bar__actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; min-width: 0; }
+.shop-bar__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--tap-size);
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-ink);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shop-bar__button svg { width: 1.125rem; height: 1.125rem; }
+.no-js .shop-bar__filter { display: none; }
+
+/* Sort. Without JavaScript: the select and its button. With it: "Sort: Featured" as bold
+   text with a chevron, opening a list of links. */
+.sort { position: relative; }
+.sort__form { display: flex; align-items: center; gap: var(--space-2); }
+.sort__label { font-weight: 600; }
+.sort__form select { width: auto; font-size: var(--text-sm); }
+.js .sort__form { display: none; }
+.no-js .sort__toggle { display: none; }
+.sort__toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sort__panel[hidden] { display: none; }
+.sort__head { display: flex; align-items: center; justify-content: space-between; }
+.sort__head h2 { margin: 0; font-size: 1.125rem; letter-spacing: 0; }
+.sort__list { margin: 0; padding: 0; list-style: none; }
+.sort__option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap-size);
+  padding: 0 1rem 0 2.25rem;
+  color: var(--color-ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.sort__option:hover { background: var(--color-panel); }
+/* The current one: bold with a tick. */
+.sort__option[aria-current] {
+  font-weight: 700;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2316283A' stroke-width='2'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E") no-repeat 0.75rem center / 1rem;
+}
+
+.shop-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); }
+.shop-chosen ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.shop-chosen__clear { font-weight: 560; }
+
+/* ---------- Products ---------- */
+
+/* 2 columns on phones, 3 from 700 px, and 3 beside the filter column from 1100 px at every
+   width (21 a page: 7 full rows). */
+.shop-grid { margin-top: var(--space-5); }
+@media (min-width: 43.75em) { .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* "Showing 22–42 of 92 products", above the page links. */
+.shop-showing { margin: var(--space-6) 0 0; color: var(--color-muted); font-size: var(--text-sm); text-align: center; }
+.shop-showing + .pagination { margin-top: var(--space-3); }
+
+.shop-empty { margin-top: var(--space-5); padding: var(--space-6) var(--space-5); background: var(--color-panel); }
+.shop-empty h2 { margin: 0; font-size: var(--text-xl); letter-spacing: 0; }
+.shop-empty p { margin: 0.5rem 0 var(--space-4); color: var(--color-muted); }
+.shop-empty__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-5) 0 0; padding: 0; list-style: none; }
+
+/* ---------- Phones and tablets, up to 1099 px ---------- */
+
+@media (max-width: 68.6875em) {
+  /* The bar sticks under the header while the products scroll. */
+  .shop-bar {
+    position: sticky;
+    top: var(--header-fixed-height);
+    z-index: 5;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: var(--space-2) var(--page-gutter);
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+  /* "Sort" alone on the button; the current sort stays for screen readers. */
+  .sort__current { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Without JavaScript the filters are a normal form above the products. With it, they are
+     a full-height panel, opened by the bar's Filter button: header, groups that scroll,
+     and a footer that is always in view. */
+  .js .filters { display: none; }
+  .js .filters.is-open {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: block;
+    background: var(--color-white);
+    animation: sheet-up var(--motion-medium) ease-out;
+  }
+  .js .filters.is-open .filters__form { height: 100%; }
+  .js .filters__head { flex: none; padding: var(--space-2) var(--space-2) var(--space-2) var(--page-gutter); border-bottom: 1px solid var(--color-line); }
+  .js .filters__close { display: inline-flex; width: var(--tap-size); height: var(--tap-size); }
+  .js .filters__note { padding-inline: var(--page-gutter); }
+  .js .filters__body { flex: 1; min-height: 0; padding: 0 var(--page-gutter); overflow-y: auto; overscroll-behavior: contain; }
+  .js .filters__group:first-child { border-top: 0; }
+  .js .filters__foot { flex: none; padding: var(--space-3) var(--page-gutter); border-top: 1px solid var(--color-line); background: var(--color-white); }
+
+  /* Sort: a small panel from the bottom, over a dimmed page, with 48 px rows. */
+  .sort__panel {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: flex-end;
+    background: rgb(22 40 58 / 0.5);
+  }
+  .sort__sheet { width: 100%; padding: var(--space-2) 0 var(--space-4); background: var(--color-white); animation: sheet-up var(--motion-medium) ease-out; }
+  .sort__head { padding: 0 var(--space-2) var(--space-2) var(--page-gutter); border-bottom: 1px solid var(--color-line); }
+  .sort__close { width: var(--tap-size); height: var(--tap-size); }
+  .sort__option { min-height: 3rem; padding-inline: calc(var(--page-gutter) + 1.75rem) var(--page-gutter); background-position: var(--page-gutter) center; }
+}
+@keyframes sheet-up { from { transform: translateY(100%); } }
+
+/* Small phones: the Filter icon goes and the count is 15 px, so the count and both buttons
+   fit on one line at 320 px. If they ever do not, the buttons wrap under the count. */
+@media (max-width: 24.99em) {
+  .shop-bar__count { font-size: var(--text-sm); }
+  .shop-bar__filter svg { display: none; }
+  .shop-bar__button { padding: 0 0.625rem; }
+}
+
+/* ---------- Desktop, from 1100 px: the filter column ---------- */
+
+@media (min-width: 68.75em) {
+  .shop { grid-template-columns: 16.25rem minmax(0, 1fr); gap: 2.5rem; } /* 260 px */
+  .shop-bar__filter { display: none; }
+
+  /* It sticks under the header, and scrolls on its own when it is taller than the screen,
+     so every group can be reached on a laptop. No box, border or background. */
+  .filters {
+    position: sticky;
+    top: calc(var(--header-fixed-height) + var(--space-4));
+    align-self: start;
+    max-height: calc(100vh - var(--header-fixed-height) - 2 * var(--space-4));
+    max-height: calc(100dvh - var(--header-fixed-height) - 2 * var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* A thin scrollbar, only when the column is taller than the screen. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-muted) transparent;
+  }
+  .filters::-webkit-scrollbar { width: 6px; }
+  .filters::-webkit-scrollbar-track { background: transparent; }
+  .filters::-webkit-scrollbar-thumb { background: var(--color-muted); }
+  .filters__head { padding-bottom: var(--space-2); }
+  .filters__close { display: none; }
+  /* With JavaScript every choice applies at once, so Apply is not needed here ("Clear all"
+     sits above the products). */
+  .js .filters__foot { display: none; }
+
+  /* "Sort: Featured" as bold text with a chevron, opening a small list under it. */
+  .sort__toggle { padding: 0 0.25rem; border: 0; background: none; font-size: var(--text-base); }
+  .sort__panel { position: absolute; top: 100%; right: 0; z-index: 20; min-width: 15rem; border: 1px solid var(--color-line); background: var(--color-white); }
+  .sort__head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sort__list { padding: var(--space-2) 0; }
+}

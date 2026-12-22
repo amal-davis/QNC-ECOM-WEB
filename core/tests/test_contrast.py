@@ -32,7 +32,7 @@ PAIRS = [
     ("navy", "amber-hover", TEXT, "primary button and search button hover"),
     ("white", "navy", TEXT, "dark button (Chat on WhatsApp, See the offer)"),
     ("amber", "deep", TEXT, "amber accents if they sit on the deep navy"),
-    ("success", "white", TEXT, "'Save ₹…'"),
+    ("success", "white", TEXT, "'N% off' on cards and the product page"),
     ("error", "white", TEXT, "field errors"),
     ("white", "success", TEXT, "success badge"),
     ("white", "error", TEXT, "error badge"),
