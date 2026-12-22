@@ -1,0 +1,17 @@
+{% comment %}
+  The checkout steps (docs/DESIGN.md §8.9): five white panels, opened in turn. A done step
+  shows a tick, a one-line summary and "Edit" (a link: ?edit=<step>, so it works without
+  JavaScript); the open step shows its form; later steps show only their titles. The headings
+  take focus after a step changes (static/js/checkout.js).
+{% endcomment %}<ol class="co-steps">
+  {% for step in steps %}
+  <li class="cart-panel co-step{% if step.open %} is-open{% elif step.done %} is-done{% else %} is-waiting{% endif %}" id="step-{{ step.key }}"{% if step.open %} aria-current="step"{% endif %}>
+    <div class="co-step__head">
+      <h2 class="co-step__title" id="step-{{ step.key }}-title" tabindex="-1"><span class="co-step__number" aria-hidden="true">{% if step.done and not step.open %}{% include "includes/icon.html" with name="success" %}{% else %}{{ step.number }}{% endif %}</span><span><span class="visually-hidden">Step {{ step.number }} of 5: </span>{{ step.title }}{% if step.done and not step.open %}<span class="visually-hidden"> (done)</span>{% endif %}</span></h2>
+      {% if step.done and not step.open %}<a class="co-step__edit" href="?edit={{ step.key }}#step-{{ step.key }}" data-co-edit>Edit<span class="visually-hidden"> {{ step.title|lower }}</span></a>{% endif %}
+    </div>
+    {% if step.open %}<div class="co-step__body">{% with "orders/_step_"|add:step.key|add:".html" as body %}{% include body %}{% endwith %}</div>
+    {% elif step.done %}<div class="co-step__summary">{% for line in step.summary %}<p>{{ line }}</p>{% endfor %}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ol>

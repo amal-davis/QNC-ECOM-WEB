@@ -1,0 +1,14 @@
+{% load money %}{% comment %}
+  The order summary's contents (docs/DESIGN.md §8.9): the items with their pictures and
+  quantities, then _totals.html. Shown in the sticky panel from 901 px and in the phone's
+  "Order summary ₹x" box; static/js/checkout.js puts the server's new copy in both. No ids.
+{% endcomment %}<ul class="co-items" aria-label="Items">
+  {% for line in lines %}
+  <li class="co-item">
+    <span class="co-item__picture">{% include "components/image.html" with image=line.image sizes="64px" decorative=True %}<span class="co-item__qty"><span class="visually-hidden">Quantity </span>{{ line.quantity }}</span></span>
+    <span class="co-item__text"><span class="co-item__name">{{ line.name }}</span><span class="co-item__variant">{% if line.label %}{{ line.label }} · {% endif %}{{ line.material }}</span>{% if line.made_to_order %}<span class="co-item__tag">Made to order</span>{% endif %}</span>
+    <span class="co-item__total">{{ line.line_total|inr }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% include "orders/_totals.html" %}

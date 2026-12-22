@@ -1,0 +1,318 @@
+"""Sample orders for S1 review (docs/DESIGN.md §8.10 and §8.11). Sample mode only: nothing
+here runs with SHOW_SAMPLE_CONTENT False, and no real order, payment or email is made.
+
+- Orders placed through the sample checkout are kept in the visitor's session
+  (request.session["sample_orders"], by UUID; the newest 20).
+- Three fixed sample orders, in different statuses, can be tracked from any browser; /ui/
+  lists their numbers and phones.
+
+Numbers look like real ones (core.numbering's format and financial year) with "SAMPLE-" in
+front, such as SAMPLE-ORD/26-27/00001, so they can never clash with real numbers. They are
+counted in Redis, never in core.models.NumberSequence. The fixed samples use 09001 to 09003,
+which the counter skips.
+
+An order here is a plain dict that the session can store (amounts as strings). S3 replaces it
+with orders.models.Order; the pages read the same keys.
+"""
+
+import re
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from zoneinfo import ZoneInfo
+
+from django.conf import settings
+from django.core.cache import cache
+from django.utils import timezone
+
+from accounts.forms import normalise_phone
+from cart import session_cart
+from core.numbering import financial_year, india_date
+from core.tax import calculate_gst
+from orders.checkout import numbers_for
+
+SESSION_KEY = "sample_orders"
+KEEP = 20
+PREFIX = "SAMPLE-ORD"
+FIXED_VALUES = {9001, 9002, 9003}
+INDIA = ZoneInfo("Asia/Kolkata")
+MONEY = (
+    "subtotal",
+    "discount",
+    "delivery",
+    "taxable",
+    "cgst",
+    "sgst",
+    "igst",
+    "total",
+    "gst_total",
+)
+
+
+def enabled() -> bool:
+    return bool(getattr(settings, "SHOW_SAMPLE_CONTENT", False))
+
+
+def normalise_number(value) -> str:
+    """An order number as typed: spaces taken out, capitals."""
+    return re.sub(r"\s+", "", str(value or "")).upper()
+
+
+def next_number(now=None) -> str:
+    """The next sample number for this financial year, counted in Redis."""
+    year = financial_year(india_date(now or timezone.now()))
+    key = f"orders:sample-number:{year}"
+    cache.add(key, 0, timeout=None)
+    value = cache.incr(key)
+    while value in FIXED_VALUES:
+        value = cache.incr(key)
+    return f"{PREFIX}/{year}/{value:05d}"
+
+
+def _money(numbers: dict) -> dict:
+    return {key: str(numbers[key]) if numbers.get(key) is not None else None for key in MONEY}
+
+
+def build_order(
+    lines,
+    code,
+    *,
+    contact,
+    shipping,
+    billing,
+    gstin="",
+    company_name="",
+    number,
+    placed_at,
+    status="confirmed",
+    events=None,
+    courier="",
+    tracking_number="",
+    order_uuid=None,
+) -> dict:
+    """An order dict from cart lines: each line total from calculate_gst, and the summary
+    (coupon, delivery and GST for the delivery state) from orders.checkout.numbers_for."""
+    numbers, quote, _error = numbers_for(lines, code, shipping)
+    items = []
+    for line in lines:
+        gst = calculate_gst([session_cart.tax_line(line)], shipping["state_code"]).lines[0]
+        items.append(
+            {"sku": line.variant.sku, "quantity": line.quantity, "line_total": str(gst.line_total)}
+        )
+    return {
+        "uuid": str(order_uuid or uuid.uuid4()),
+        "number": number,
+        "placed_at": placed_at.isoformat(),
+        "status": status,
+        "events": events
+        if events is not None
+        else [{"status": "confirmed", "at": placed_at.isoformat()}],
+        "made_to_order": any(line.variant.made_to_order for line in lines),
+        "first_name": contact["name"].split()[0] if contact["name"] else "",
+        "name": contact["name"],
+        "email": contact["email"],
+        "phone": contact["phone"],
+        "items": items,
+        "shipping": shipping,
+        "billing": billing,
+        "gstin": gstin,
+        "company_name": company_name,
+        "coupon": numbers["coupon"],
+        "item_count": numbers["item_count"],
+        "state": numbers["state"],
+        "delivery_sample": numbers["delivery_sample"],
+        "numbers": _money(numbers),
+        "courier": courier,
+        "tracking_number": tracking_number,
+        "sample": True,
+    }
+
+
+def place(request, state) -> dict:
+    """A paid sample order from the checkout (orders.checkout.State), kept in the session."""
+    saved = state.saved
+    billing = saved["billing"]
+    user = request.user
+    order = build_order(
+        state.lines,
+        state.numbers["coupon"],
+        contact={
+            "name": user.first_name or saved["address"]["name"],
+            "email": user.email,
+            "phone": saved["contact"]["phone"],
+        },
+        shipping=saved["address"],
+        billing=None if billing["same"] else billing["address"],
+        gstin=billing.get("gstin", ""),
+        company_name=billing.get("company_name", ""),
+        number=next_number(),
+        placed_at=timezone.now(),
+    )
+    orders = request.session.get(SESSION_KEY) or {}
+    orders[order["uuid"]] = order
+    request.session[SESSION_KEY] = dict(list(orders.items())[-KEEP:])
+    return order
+
+
+# ---------- The three fixed sample orders ----------
+
+
+def _line(slug, code, quantity):
+    from catalog import sample
+
+    page = sample.product_page(slug)
+    variant = next(v for v in page.variants if v.sku.endswith(f"-{code}"))
+    return session_cart.Line(page, variant, quantity)
+
+
+def _at(day, hour=11):
+    return datetime(2026, *day, hour, 0, tzinfo=INDIA)
+
+
+def _events(*pairs):
+    return [{"status": status, "at": _at(day).isoformat()} for status, day in pairs]
+
+
+def _address(name, phone, line1, line2, city, pincode, state_code, landmark=""):
+    return {
+        "name": name,
+        "phone": phone,
+        "pincode": pincode,
+        "line1": line1,
+        "line2": line2,
+        "landmark": landmark,
+        "city": city,
+        "state_code": state_code,
+    }
+
+
+FIXED = [
+    {
+        "key": "in-production",
+        "contact": {"name": "Asha Menon", "email": "asha@example.com", "phone": "+919876543210"},
+        "address": (
+            "Asha Menon",
+            "+919876543210",
+            "12/406, Sree Nilayam",
+            "Kaloor Kadavanthra Road",
+            "Kochi",
+            "682017",
+            "32",
+            "Opposite the public library",
+        ),
+        "lines": [("l-shaped-fabric-sofa-beige", "STD", 1), ("teak-wood-dining-chairs", "4", 1)],
+        "status": "processing",
+        "events": (("confirmed", (12, 10)), ("processing", (12, 12))),
+        "placed": (12, 10),
+    },
+    {
+        "key": "dispatched",
+        "contact": {"name": "Rahul Nair", "email": "rahul@example.com", "phone": "+919812345678"},
+        "address": (
+            "Rahul Nair",
+            "+919812345678",
+            "Flat 3B, Lakeview Apartments",
+            "4th Cross, Indiranagar",
+            "Bengaluru",
+            "560038",
+            "29",
+        ),
+        "lines": [("two-door-steel-almirah-with-locker", "183", 1)],
+        "status": "dispatched",
+        "events": (("confirmed", (12, 5)), ("processing", (12, 6)), ("dispatched", (12, 9))),
+        "placed": (12, 5),
+        "courier": "Sample Courier",
+        "tracking_number": "SMPL1234567890",
+    },
+    {
+        "key": "delivered",
+        "contact": {"name": "Divya Raj", "email": "divya@example.com", "phone": "+919900112233"},
+        "address": (
+            "Divya Raj",
+            "+919900112233",
+            "No. 8, Gandhi Street",
+            "T. Nagar",
+            "Chennai",
+            "600017",
+            "33",
+        ),
+        "lines": [("four-seater-wooden-dining-set", "STD", 1)],
+        "status": "delivered",
+        "events": (
+            ("confirmed", (11, 20)),
+            ("processing", (11, 21)),
+            ("dispatched", (11, 24)),
+            ("delivered", (11, 28)),
+        ),
+        "placed": (11, 20),
+        "courier": "Sample Courier",
+        "tracking_number": "SMPL9876543210",
+    },
+]
+
+
+def fixed_orders() -> list[dict]:
+    """The three fixed sample orders (sample mode only), with fixed UUIDs and numbers."""
+    if not enabled():
+        return []
+    orders = []
+    for index, spec in enumerate(FIXED, start=1):
+        placed = _at(spec["placed"], 10)
+        orders.append(
+            build_order(
+                [_line(*line) for line in spec["lines"]],
+                "",
+                contact=spec["contact"],
+                shipping=_address(*spec["address"]),
+                billing=None,
+                number=f"{PREFIX}/{financial_year(placed.date())}/{9000 + index:05d}",
+                placed_at=placed,
+                status=spec["status"],
+                events=_events(*spec["events"]),
+                courier=spec.get("courier", ""),
+                tracking_number=spec.get("tracking_number", ""),
+                order_uuid=uuid.uuid5(uuid.NAMESPACE_URL, f"qnc-sample-order-{spec['key']}"),
+            )
+        )
+    return orders
+
+
+def _all(session) -> list[dict]:
+    if not enabled():
+        return []
+    own = list((session.get(SESSION_KEY) or {}).values()) if session is not None else []
+    return own + fixed_orders()
+
+
+def find(session, order_uuid) -> dict | None:
+    """An order by UUID: one placed in this session, or a fixed sample."""
+    return next((order for order in _all(session) if order["uuid"] == str(order_uuid)), None)
+
+
+def lookup(session, number, contact) -> dict | None:
+    """The tracking form: an order whose number matches (spaces and capitals ignored) and whose
+    phone or email is the one given. None for any mismatch, without saying which."""
+    wanted = normalise_number(number)
+    contact = str(contact or "").strip()
+    if "@" in contact:
+
+        def matches(order):
+            return order["email"].lower() == contact.lower()
+    else:
+        phone = normalise_phone(contact)
+
+        def matches(order):
+            return phone is not None and order["phone"] == phone
+
+    for order in _all(session):
+        if normalise_number(order["number"]) == wanted and matches(order):
+            return order
+    return None
+
+
+def amounts(order) -> dict:
+    """The order's summary amounts as Decimals, for the templates."""
+    return {
+        key: Decimal(value) if value is not None else None
+        for key, value in order["numbers"].items()
+    }

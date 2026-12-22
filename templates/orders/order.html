@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load static money %}
+{% comment %}
+  The order page (docs/DESIGN.md §8.10 and §8.11): /order/<uuid>/?t=<signed token>, from
+  orders.views.order. The confirmation after payment; with view=status, the tracking result.
+  The number shows large, never in the URL. Phones are partly hidden.
+{% endcomment %}
+{% block title %}{% if status_view %}Order {{ order.number }}{% else %}Order placed{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+{% block body_class %}cart-body checkout-body{% endblock %}
+{% block content %}
+<div class="cart-page co-page">
+  <div class="container co-narrow">
+    {% include "orders/_order_body.html" with oid="" %}
+  </div>
+</div>
+{% endblock %}

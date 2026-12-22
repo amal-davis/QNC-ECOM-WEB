@@ -7,6 +7,6 @@
   <h2 class="cart-summary__title" id="summary-title">Order summary</h2>
   <div class="cart-summary__numbers" data-cart-totals-box>{% include "cart/_totals.html" %}</div>
   {% if coupons_on %}<div class="cart-summary__coupon" data-cart-coupon-box>{% include "cart/_coupon.html" %}</div>{% endif %}
-  <a class="cart-summary__checkout" href="{% url 'cart:checkout' %}" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true">{% include "includes/icon.html" with name="arrow-right" %}</span></a>
+  <a class="cart-summary__checkout" href="{% url 'orders:checkout' %}" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true">{% include "includes/icon.html" with name="arrow-right" %}</span></a>
   <a class="cart-summary__continue" href="{% url 'catalog:shop' %}">Continue shopping</a>
 </aside>

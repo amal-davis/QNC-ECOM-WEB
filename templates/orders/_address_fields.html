@@ -1,0 +1,18 @@
+{% comment %}
+  orders.forms.AddressForm's fields (docs/DESIGN.md §8.9): full name and phone; PIN code and
+  city side by side from 600 px; house or building; street or area; landmark; state.
+  form  An AddressForm (prefix "billing" for the billing address).
+{% endcomment %}<div class="co-fields">
+  <div class="co-fields__pair">
+    {% include "accounts/_float_field.html" with field=form.name %}
+    {% include "accounts/_float_field.html" with field=form.phone %}
+  </div>
+  {% include "accounts/_float_field.html" with field=form.line1 %}
+  {% include "accounts/_float_field.html" with field=form.line2 %}
+  {% include "accounts/_float_field.html" with field=form.landmark %}
+  <div class="co-fields__pair">
+    {% include "accounts/_float_field.html" with field=form.pincode %}
+    {% include "accounts/_float_field.html" with field=form.city %}
+  </div>
+  {% include "orders/_select_field.html" with field=form.state_code %}
+</div>

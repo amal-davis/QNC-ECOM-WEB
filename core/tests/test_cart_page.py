@@ -88,7 +88,7 @@ def text(html):
 def test_urls():
     assert reverse("cart:cart") == "/cart/"
     assert reverse("cart:add") == "/cart/add/"
-    assert reverse("cart:checkout") == "/checkout/"
+    assert reverse("orders:checkout") == "/checkout/"
 
 
 @pytest.mark.django_db
@@ -106,10 +106,10 @@ def test_cart_page_is_noindex_with_its_own_template(client):
 
 
 @pytest.mark.django_db
-def test_checkout_is_a_placeholder_until_s3(client):
+def test_checkout_with_an_empty_cart_goes_to_the_cart(client):
+    # Checkout itself: core/tests/test_checkout.py.
     response = client.get("/checkout/")
-    assert response.status_code == 200
-    assert "pages/coming_soon.html" in [t.name for t in response.templates]
+    assert response.status_code == 302 and response["Location"] == "/cart/"
 
 
 @pytest.mark.django_db
@@ -154,7 +154,8 @@ def test_help_panel(client):
     assert 'aria-label="Before you order"' in help_panel
     assert '<a class="cart-help__link" href="/refund-policy/">Returns policy' in help_panel
     assert '<a class="cart-help__link" href="/terms/">Terms and conditions' in help_panel
-    assert help_panel.count("<svg") == 2  # a chevron each
+    assert '<a class="cart-help__link" href="/track/">Track your order' in help_panel
+    assert help_panel.count("<svg") == 3  # a chevron each
 
 
 def test_layout_rules():

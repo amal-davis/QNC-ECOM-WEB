@@ -27,7 +27,8 @@ LINKED_PAGES = {
     "content:shipping_policy": "/shipping-policy/",
     "accounts:login": "/accounts/login/",
     "accounts:account": "/account/",
-    "cart:checkout": "/checkout/",
+    "orders:checkout": "/checkout/",
+    "orders:track": "/track/",
 }
 
 
@@ -86,7 +87,7 @@ def test_url_names_match_the_prd(name, path):
 
 # Linked pages that are built: the account pages (core/tests/test_account_pages.py). /account/
 # asks for a log in first, then shows its placeholder with Log out.
-BUILT = {"/accounts/login/", "/account/"}
+BUILT = {"/accounts/login/", "/account/", "/checkout/", "/track/"}
 
 
 @pytest.mark.django_db

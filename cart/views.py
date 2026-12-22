@@ -84,33 +84,49 @@ def line_views(lines) -> list[dict]:
     return views
 
 
-def summary(lines, code="") -> dict:
+def summary(lines, code="", state=None, extra=()) -> dict:
     """The order summary. With a coupon that can be used: the discount (cart.coupons) is split
-    across the lines and calculate_gst gets each discounted line as one amount."""
-    state = settings.SELLER_STATE_CODE
+    across the lines and calculate_gst gets each discounted line as one amount.
+
+    Checkout (orders.checkout) also passes the place of supply (CHK-05: the delivery state;
+    the seller's state until one is chosen) and extra lines that the coupon does not touch:
+    the delivery line from orders.delivery.delivery_tax_line (CHK-06)."""
+    state = state or settings.SELLER_STATE_CODE
+    extra = list(extra)
     tax_lines = [session_cart.tax_line(line) for line in lines]
     plain = calculate_gst(tax_lines, state) if lines else None
     subtotal = plain.total if plain else Decimal(0)
     result, applied, check, shares = plain, "", None, []
+    products = tax_lines
     if code and lines:
         check = coupons.check(code, subtotal)
         if check.ok:
             applied = coupons.normalise(code)
             line_paise = [_paise(gst_line.line_total) for gst_line in plain.lines]
             shares = coupons.allocate(_paise(check.discount), line_paise)
-            discounted = [
+            products = [
                 dict(tax_line, unit_price=_rupees(amount - share), quantity=1)
                 for tax_line, amount, share in zip(tax_lines, line_paise, shares, strict=True)
             ]
-            result = calculate_gst(discounted, state)
+    if lines and (applied or extra):
+        result = calculate_gst(products + extra, state)
+    zero = Decimal(0)
     return {
         "item_count": sum(line.quantity for line in lines),
         "subtotal": subtotal,
         "coupon": applied,
-        "discount": check.discount if applied else Decimal(0),
+        "discount": check.discount if applied else zero,
         "shares": shares,
-        "total": result.total if result else Decimal(0),
-        "gst_total": result.tax_total if result else Decimal(0),
+        "extra": [gst_line.line_total for gst_line in result.lines[len(products) :]]
+        if result
+        else [],
+        "state": state,
+        "taxable": result.taxable_total if result else zero,
+        "cgst": result.cgst_total if result else zero,
+        "sgst": result.sgst_total if result else zero,
+        "igst": result.igst_total if result else zero,
+        "total": result.total if result else zero,
+        "gst_total": result.tax_total if result else zero,
         "refused": check if code and lines and not applied else None,
     }
 

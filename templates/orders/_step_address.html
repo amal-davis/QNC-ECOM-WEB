@@ -1,0 +1,6 @@
+{% comment %}Step 2 (docs/DESIGN.md §8.9): orders.forms.AddressForm. The state is the place of supply (CHK-05).{% endcomment %}<form class="co-form" id="co-form-address" method="post" action="{% url 'orders:checkout' %}" novalidate data-co-form>
+  {% csrf_token %}<input type="hidden" name="step" value="address">
+  {% include "orders/_errors.html" with form=forms.address %}
+  {% include "orders/_address_fields.html" with form=forms.address %}
+  <button class="btn btn--dark btn--block co-form__submit" type="submit">{{ step.button }}</button>
+</form>

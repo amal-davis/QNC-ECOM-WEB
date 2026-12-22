@@ -1,0 +1,90 @@
+"""What the customer sees of an order's status (PRD ORD-01 to ORD-03; docs/DESIGN.md §8.11).
+
+The statuses are ORD-01's: pending_payment, confirmed, processing, dispatched, delivered and
+cancelled. The timeline shows Order placed, Confirmed, Processing, Dispatched and Delivered.
+Processing is "In production" for an order with made-to-order items and "Being prepared"
+otherwise. There is no "Out for delivery" status. Cancelled is shown on its own.
+"""
+
+from datetime import datetime
+
+STEPS = ["placed", "confirmed", "processing", "dispatched", "delivered"]
+
+
+def processing_label(made_to_order: bool) -> str:
+    return "In production" if made_to_order else "Being prepared"
+
+
+def _label(key, order) -> str:
+    return {
+        "placed": "Order placed",
+        "confirmed": "Confirmed",
+        "processing": processing_label(order["made_to_order"]),
+        "dispatched": "Dispatched",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled",
+        "pending_payment": "Waiting for payment",
+    }[key]
+
+
+def _detail(key, order) -> str:
+    if key == "confirmed":
+        return "Payment received."
+    if key == "processing":
+        if order["made_to_order"]:
+            return "Your made-to-order items are being made."
+        return "We're getting your order ready."
+    if key == "dispatched" and order.get("courier"):
+        detail = f"With {order['courier']}"
+        if order.get("tracking_number"):
+            detail += f", tracking number {order['tracking_number']}"
+        return detail + "."
+    return ""
+
+
+def current_label(order) -> str:
+    return _label(order["status"], order)
+
+
+def timeline(order) -> dict:
+    """The steps for the tracking page: each with its label, "done", "current" or "upcoming",
+    the date it happened and a detail line. A cancelled order lists only the steps it reached,
+    and its cancellation on its own."""
+    at = {event["status"]: datetime.fromisoformat(event["at"]) for event in order["events"]}
+    at.setdefault("placed", datetime.fromisoformat(order["placed_at"]))
+    status = order["status"]
+    cancelled = status == "cancelled"
+    reached = 0 if status == "pending_payment" else STEPS.index(status) if not cancelled else -1
+    steps = []
+    for index, key in enumerate(STEPS):
+        if cancelled:
+            if key not in at:
+                continue
+            state = "done"
+        elif index < reached:
+            state = "done"
+        elif index == reached:
+            state = "current"
+        else:
+            state = "upcoming"
+        steps.append(
+            {
+                "key": key,
+                "label": _label(key, order),
+                "state": state,
+                "at": at.get(key) if state != "upcoming" else None,
+                "detail": _detail(key, order) if state != "upcoming" else "",
+            }
+        )
+    return {
+        "steps": steps,
+        "cancelled": {"at": at.get("cancelled")} if cancelled else None,
+    }
+
+
+def mask_phone(phone: str) -> str:
+    """+919876543210 as "+91 98•••••210": enough to recognise, not enough to copy."""
+    digits = phone[3:] if phone.startswith("+91") else phone
+    if len(digits) != 10:
+        return "•" * len(digits)
+    return f"+91 {digits[:2]}{'•' * 5}{digits[-3:]}"

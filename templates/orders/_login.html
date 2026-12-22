@@ -1,0 +1,10 @@
+{% comment %}
+  Checkout needs an account (PRD CHK-01, D4), which can be created here: both links open the
+  log in pop-up (docs/DESIGN.md §8.8) with next=/checkout/, and are plain links without
+  JavaScript. The cart is kept through log in.
+{% endcomment %}<section class="cart-panel co-login" aria-labelledby="co-login-title">
+  <h2 class="co-login__title" id="co-login-title">Log in or create an account to check out</h2>
+  <p class="co-note co-note--muted">Your cart is kept, and you come straight back here.</p>
+  <a class="btn btn--dark btn--block co-form__submit" href="{{ login_url }}" aria-haspopup="dialog" data-auth-open>Log in</a>
+  <p class="co-login__switch">New here? <a href="{{ register_url }}" aria-haspopup="dialog" data-auth-open>Create an account</a></p>
+</section>

@@ -1,0 +1,16 @@
+{% load money %}{% comment %}
+  The sample payment panel (docs/DESIGN.md §8.9), for orders/pay.html and /ui/.
+  pid  A prefix for the ids ("" on the page).
+  hl, hl2      Heading levels: h1 and h2 on the page, lower in /ui/.
+{% endcomment %}<section class="cart-panel co-paysample" aria-labelledby="{{ pid }}pay-title">
+  <p class="co-sample co-sample--large">Sample</p>
+  <{{ hl|default:"h1" }} class="co-paysample__title" id="{{ pid }}pay-title">Sample payment — no money is taken</{{ hl|default:"h1" }}>
+  <p class="co-note co-note--muted">This page stands in for online payment until it is set up, so both results can be reviewed.</p>
+  <p class="co-paysample__amount"><span class="co-paysample__label">Amount</span> <span>{{ n.total|inr }}</span></p>
+  <form class="co-paysample__actions" method="post" action="{% url 'orders:pay' %}">
+    {% csrf_token %}
+    <button class="btn btn--dark btn--block" type="submit" name="outcome" value="paid">Pay (sample)</button>
+    <button class="btn btn--secondary btn--block" type="submit" name="outcome" value="failed">Payment failed (sample)</button>
+  </form>
+  <p class="co-paysample__back"><a href="{% url 'orders:checkout' %}">Back to checkout</a></p>
+</section>

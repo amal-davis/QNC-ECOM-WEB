@@ -99,22 +99,24 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
 | 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
 | 11 | Cart | `/cart/` | Items, quantity, price, total. S1: the page, on a session cart with sample content and no models (docs/DESIGN.md §8.7) | S3 |
-| 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary | S3 |
-| 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button | S3 |
-| 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state | S3 |
+| 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary. S1: the page on the session cart and session data, with a sample delivery charge and sample payment, no models (docs/DESIGN.md §8.9). Needs an account (CHK-01) | S3 |
+| 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button. S1: a sample payment page at `/checkout/pay/` (no UUID, no order yet), only while `SHOW_SAMPLE_CONTENT` is True: "Sample payment — no money is taken", with "Pay (sample)" and "Payment failed (sample)" (docs/DESIGN.md §8.9) | S3 |
+| 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state. S1: success opens the order confirmation (page 28); a failed payment goes back to checkout's review step with "Your payment didn't go through. No money was taken. Please try again." | S3 |
 | 15 | Login | `/accounts/login/` | Email and password, supports `?next=`. Built in S1 (docs/DESIGN.md §8.8) | S1 |
 | 16 | Register | `/accounts/register/` | Name, email, phone, password, supports `?next=`. Built in S1 | S1 |
 | 17 | Forgot and reset password | `/accounts/password/reset/...` | Request, sent, new password, done. Built in S1 | S1 |
-| 18 | My account | `/account/` | Summary, recent orders, link to saved 3D designs | S3 |
-| 19 | Profile | `/account/profile/` | Name, phone, password change | S3 |
-| 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default | S3 |
-| 21 | Order history | `/account/orders/` | List with status | S3 |
-| 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents | S3 |
+| 18 | My account | `/account/` | Summary, recent orders, link to saved 3D designs — not in scope for now (decision 22 Dec). The S1 placeholder with "Log out" stays; customers see order status on the tracking page (page 29) | S3 |
+| 19 | Profile | `/account/profile/` | Name, phone, password change — not in scope for now (decision 22 Dec) | S3 |
+| 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default — not in scope for now (decision 22 Dec). Checkout's address form (`orders.forms.AddressForm`) has the same fields as `accounts.Address`, so it can be reused | S3 |
+| 21 | Order history | `/account/orders/` | List with status — not in scope for now (decision 22 Dec) | S3 |
+| 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents — not in scope for now (decision 22 Dec). Order status comes from the tracking page (page 29) instead | S3 |
 | 23 | Careers | `/careers/` | Open jobs | S2 |
 | 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | S2 |
 | 25 | Contact | `/contact/` | Form, map, phone, email, WhatsApp | S2 |
 | 26 | Policy (one template: privacy, terms, refund, shipping) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/` | Text from admin | S4 |
 | 27 | Error pages | none | 404, 403, 500, maintenance | S1 |
+| 28 | Order confirmation | `/order/<order-uuid>/?t=<signed token>` | A tick, "Thank you, <first name>. Your order is placed.", the order number large, where the details were emailed, what happens next, items, addresses, price summary with the GST lines, "Track your order" and "Continue shopping". With `view=status` the same URL is the tracking result. The order number is never in a URL; the token is the order's UUID signed with `django.core.signing`, valid for 30 days. S1: sample orders in the session, numbered `SAMPLE-ORD/26-27/00001` (docs/DESIGN.md §8.10) | S1 (sample), S3 |
+| 29 | Track your order | `/track/` | Order number (as the customer sees it, spaces and capitals ignored) and the phone or email used for the order; one message for any mismatch; 5 failed tries per IP address in 15 minutes (ACC-06's helper and X-Real-IP rule). The result: number, date, status timeline (Order placed, Confirmed, In production or Being prepared, Dispatched with the courier and tracking number, Delivered; Cancelled on its own), items, delivery address with the phone partly hidden, "Need help?". Linked from the footer and the cart. S1: three fixed sample orders and the sample checkout's orders (docs/DESIGN.md §8.11) | S1 (sample), S3 |
 
 **Reserved for the planner:** `/planner/` and `/api/planner/`. No store URL may start with either.
 

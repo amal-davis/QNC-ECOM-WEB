@@ -4,5 +4,5 @@
   is on screen (static/js/cart.js). static=True: in the page flow, always shown (/ui/ only).
 {% endcomment %}{% if static %}<div class="cart-bar cart-bar--static">{% else %}<div class="cart-bar" hidden data-cart-bar>{% endif %}
   <p class="cart-bar__total"><span class="cart-bar__label">Total including GST</span> <span{% if not static %} data-cart-bar-total{% endif %}>{{ total|inr }}</span></p>
-  <a class="btn btn--dark cart-bar__checkout" href="{% url 'cart:checkout' %}">Checkout</a>
+  <a class="btn btn--dark cart-bar__checkout" href="{% url 'orders:checkout' %}">Checkout</a>
 </div>

@@ -1,0 +1,8 @@
+{% comment %}Step 1 (docs/DESIGN.md §8.9): the account's email (fixed: CHK-01) and the phone.{% endcomment %}<form class="co-form" id="co-form-contact" method="post" action="{% url 'orders:checkout' %}" novalidate data-co-form>
+  {% csrf_token %}<input type="hidden" name="step" value="contact">
+  {% include "orders/_errors.html" with form=forms.contact %}
+  <p class="co-fixed"><span class="co-fixed__label">Email</span> <span class="co-fixed__value">{{ user.email }}</span></p>
+  <p class="co-note co-note--muted">Order updates go to your account's email.</p>
+  {% include "accounts/_float_field.html" with field=forms.contact.phone %}
+  <button class="btn btn--dark btn--block co-form__submit" type="submit">{{ step.button }}</button>
+</form>

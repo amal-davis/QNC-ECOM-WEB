@@ -1,0 +1,76 @@
+{% load money %}{% comment %}
+  The order page's content (docs/DESIGN.md §8.10 and §8.11), for orders/order.html and /ui/.
+  status_view  False: the confirmation (a tick, "Thank you", the number, what happens next,
+               the items, both addresses and the price summary). True: the tracking result
+               (the number, the date, the status timeline, the items, the delivery address
+               and "Need help?").
+  oid          A prefix for the ids ("" on the page; /ui/ shows both views).
+  hl, hl2      Heading levels: h1 and h2 on the page, lower in /ui/.
+{% endcomment %}{% if status_view %}
+    <section class="cart-panel co-head" aria-labelledby="{{ oid }}order-title">
+      <p class="co-head__eyebrow">Track your order</p>
+      <{{ hl|default:"h1" }} class="co-head__title" id="{{ oid }}order-title"><span class="visually-hidden">Order </span><span class="co-number">{{ order.number }}</span></{{ hl|default:"h1" }}>
+      <p class="co-head__meta">Placed on <time datetime="{{ placed_at|date:'c' }}">{{ placed_at|date:"j F Y" }}</time>{% if order.sample %} <span class="co-sample">Sample</span>{% endif %}</p>
+      <p class="co-head__status">Status: <strong>{{ status_label }}</strong></p>
+      {% include "orders/_timeline.html" %}
+    </section>
+    {% else %}
+    <section class="cart-panel co-head co-head--done" aria-labelledby="{{ oid }}order-title">
+      <span class="co-head__tick" aria-hidden="true">{% include "includes/icon.html" with name="success" %}</span>
+      <{{ hl|default:"h1" }} class="co-head__title" id="{{ oid }}order-title">Thank you, {{ order.first_name }}. Your order is placed.</{{ hl|default:"h1" }}>
+      <p class="co-head__number"><span class="co-head__label">Order number</span> <span class="co-number">{{ order.number }}</span></p>
+      <p class="co-head__meta">We've sent the details to <strong>{{ order.email }}</strong>.{% if order.sample %} <span class="co-sample">Sample</span> No email was sent.{% endif %}</p>
+      <div class="co-head__actions">
+        <a class="btn btn--dark" href="{{ track_url }}">Track your order</a>
+        <a class="btn btn--secondary" href="{% url 'catalog:shop' %}">Continue shopping</a>
+      </div>
+    </section>
+    <section class="cart-panel co-section" aria-labelledby="{{ oid }}next-title">
+      <{{ hl2|default:"h2" }} class="co-section__title" id="{{ oid }}next-title">What happens next</{{ hl2|default:"h2" }}>
+      <ol class="co-next">
+        <li><strong>Confirmed.</strong> Your payment is received and your order is confirmed.</li>
+        {% if order.made_to_order %}<li><strong>Made to order.</strong> Your made-to-order items are made for you. {{ made_to_order_note }}</li>{% endif %}
+        <li><strong>Dispatched.</strong> When your order leaves us, the tracking details show on the tracking page.</li>
+        <li><strong>Delivered.</strong> Your order arrives at the delivery address.</li>
+      </ol>
+    </section>
+    {% endif %}
+
+    <section class="cart-panel co-section" aria-labelledby="{{ oid }}items-title">
+      <{{ hl2|default:"h2" }} class="co-section__title" id="{{ oid }}items-title">Items ({{ item_count }})</{{ hl2|default:"h2" }}>
+      <ul class="co-items co-items--large">
+        {% for item in items %}
+        <li class="co-item">
+          <span class="co-item__picture">{% include "components/image.html" with image=item.image sizes="80px" decorative=True %}<span class="co-item__qty"><span class="visually-hidden">Quantity </span>{{ item.quantity }}</span></span>
+          <span class="co-item__text"><a class="co-item__name" href="{{ item.url }}">{{ item.name }}</a><span class="co-item__variant">{% if item.label %}{{ item.label }} · {% endif %}{{ item.material }} · {{ item.sku }}</span>{% if item.made_to_order %}<span class="co-item__tag">{{ processing_label }} · Made to order</span>{% endif %}</span>
+          <span class="co-item__total">{{ item.line_total|inr }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <div class="co-addresses">
+      <section class="cart-panel co-section" aria-labelledby="{{ oid }}ship-title">
+        <{{ hl2|default:"h2" }} class="co-section__title" id="{{ oid }}ship-title">Delivery address</{{ hl2|default:"h2" }}>
+        <p class="co-address">{% for line in shipping_lines %}{{ line }}<br>{% endfor %}{{ shipping_phone }}</p>
+      </section>
+      {% if not status_view %}
+      <section class="cart-panel co-section" aria-labelledby="{{ oid }}bill-title">
+        <{{ hl2|default:"h2" }} class="co-section__title" id="{{ oid }}bill-title">Billing address</{{ hl2|default:"h2" }}>
+        <p class="co-address">{% if billing_lines %}{% for line in billing_lines %}{{ line }}<br>{% endfor %}{{ billing_phone }}{% else %}Same as delivery address{% endif %}{% if order.gstin %}<br>GSTIN {{ order.gstin }}, {{ order.company_name }}{% endif %}</p>
+      </section>
+      {% endif %}
+    </div>
+
+    {% if not status_view %}
+    <section class="cart-panel co-section" aria-labelledby="{{ oid }}price-title">
+      <{{ hl2|default:"h2" }} class="co-section__title" id="{{ oid }}price-title">Price summary</{{ hl2|default:"h2" }}>
+      {% include "orders/_totals.html" %}
+    </section>
+    {% else %}
+    <section class="cart-panel co-section co-help" aria-labelledby="{{ oid }}help-title">
+      <{{ hl2|default:"h2" }} class="co-section__title" id="{{ oid }}help-title">Need help?</{{ hl2|default:"h2" }}>
+      <p>Contact us with your order number, {{ order.number }}.</p>
+      <a class="btn btn--secondary" href="{{ help_url }}">Contact us</a>
+    </section>
+    {% endif %}

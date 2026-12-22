@@ -1,0 +1,21 @@
+{% load money %}{% comment %}
+  Step 3 (docs/DESIGN.md §8.9): the charge from orders.delivery.delivery_quote, "Sample" while
+  it is one. No dates: made-to-order items get "We'll confirm the delivery date after your
+  order." A state not served (CHK-07), or no delivery charges set up yet, stops here with a
+  way to contact us.
+{% endcomment %}{% if quote_error %}
+<div class="co-alert" role="alert"><p><strong>{{ quote_error }}</strong> {{ contact_us }}</p><p><a href="{% url 'content:contact' %}">Contact us</a></p></div>
+{% elif quote and not quote.served %}
+<div class="co-alert" role="alert"><p><strong>{{ quote.message }}</strong></p><p><a href="?edit=address#step-address" data-co-edit>Change the delivery address</a> or <a href="{% url 'content:contact' %}">contact us</a>.</p></div>
+{% elif quote %}
+<form class="co-form" id="co-form-delivery" method="post" action="{% url 'orders:checkout' %}" novalidate data-co-form>
+  {% csrf_token %}<input type="hidden" name="step" value="delivery">
+  {% include "orders/_errors.html" %}
+  <dl class="co-delivery">
+    <div class="co-delivery__row"><dt>Delivery to {{ state_name }}{% if quote.sample %} <span class="co-sample">Sample</span>{% endif %}</dt><dd>{{ n.delivery|inr }}</dd></div>
+  </dl>
+  {% if quote.sample %}<p class="co-note co-note--muted">A sample charge, for review. The shop sets the real delivery charges.</p>{% endif %}
+  {% if quote.made_to_order %}<p class="co-note">{% include "includes/icon.html" with name="info" %}<span>{{ made_to_order_note }}</span></p>{% endif %}
+  <button class="btn btn--dark btn--block co-form__submit" type="submit">{{ step.button }}</button>
+</form>
+{% endif %}

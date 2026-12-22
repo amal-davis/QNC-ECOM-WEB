@@ -5,7 +5,7 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}"><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
 {% block content %}
@@ -406,6 +406,52 @@
       {% include "accounts/_float_field.html" with field=a.new_password.new_password1 password=True %}
       {% include "accounts/_float_field.html" with field=a.new_password.new_password2 password=True %}
     </div></div></div>
+    {% endwith %}
+  </section>
+  <section class="ui-section" aria-labelledby="ui-checkout">
+    <h2 id="ui-checkout">Checkout</h2>
+    <p>/checkout/ (templates/orders/, static/css/checkout.css, static/js/checkout.js; docs/DESIGN.md §8.9), on the session cart and session data until S3. The cart's grey page and white panels: five steps that open in turn (Contact, Delivery address, Delivery, Billing, Review and pay), done steps with a tick, a summary line and "Edit"; the order summary sticky at the right from 901 px. On phones, "Order summary ₹x" at the top (it opens), then the steps, then a bar fixed at the bottom with the total and the open step's main button. Checkout needs an account (PRD CHK-01). GST is worked out by core.tax.calculate_gst with the delivery state as the place of supply: CGST and SGST for Kerala, IGST for other states. Delivery comes only from orders.delivery.delivery_quote (a sample ₹1,500, marked "Sample"; Lakshadweep and Andaman and Nicobar are sample "not served" states).</p>
+    {% with co=checkout_preview %}
+    <h3>Logged out: log in first (opens the log in pop-up, then comes back)</h3>
+    <div class="ui-frame cart-body"><div class="co-page"><div class="co-main">{{ co.login }}</div></div></div>
+    <h3>The steps: Contact done, Delivery address open with a PIN code starting with 0 and no state</h3>
+    <div class="ui-frame cart-body"><div class="co-page"><div class="co-main">{{ co.steps }}</div></div></div>
+    <h3>Delivery: the sample charge and the made-to-order note (no dates)</h3>
+    <div class="ui-frame cart-body"><div class="cart-panel co-step is-open"><div class="co-step__body">{{ co.delivery }}</div></div></div>
+    <h3>Delivery to a state not served (sample: Lakshadweep)</h3>
+    <div class="ui-frame cart-body"><div class="cart-panel co-step is-open"><div class="co-step__body">{{ co.refused }}</div></div></div>
+    <h3>Billing: a different address, and a GSTIN whose check character is wrong</h3>
+    <div class="ui-frame cart-body"><div class="cart-panel co-step is-open"><div class="co-step__body">{{ co.billing }}</div></div></div>
+    <h3>Review and pay, after a failed payment, sent without the terms box ticked</h3>
+    <div class="ui-frame cart-body"><div class="cart-panel co-step is-open"><div class="co-step__body">{{ co.review }}</div></div></div>
+    <h3>Order summary: Kerala with SAMPLE10 (CGST and SGST), Karnataka (IGST), and before the address</h3>
+    <div class="ui-grid ui-grid--3">
+      <div class="ui-frame cart-body"><div class="cart-panel cart-summary">{{ co.summary_kerala }}</div></div>
+      <div class="ui-frame cart-body"><div class="cart-panel cart-summary">{{ co.summary_igst }}</div></div>
+      <div class="ui-frame cart-body"><div class="cart-panel cart-summary">{{ co.summary_before }}</div></div>
+    </div>
+    <h3>Phone: the summary at the top (closed) and the bar (fixed at the bottom; shown here in place)</h3>
+    <div class="ui-frame cart-body"><details class="cart-panel co-mini"><summary class="co-mini__head">{{ co.mini }}</summary><div class="co-mini__body">{{ co.summary_kerala }}</div></details></div>
+    {{ co.bar }}
+    <h3>Sample payment (/checkout/pay/, sample mode only)</h3>
+    <div class="ui-frame cart-body"><div class="co-narrow">{{ co.pay }}</div></div>
+    {% endwith %}
+  </section>
+  <section class="ui-section" aria-labelledby="ui-orders">
+    <h2 id="ui-orders">Order confirmation and tracking</h2>
+    <p>/order/&lt;uuid&gt;/?t=&lt;signed token&gt; (docs/DESIGN.md §8.10, §8.11): the confirmation after payment, and with view=status the tracking result. Order numbers are never in URLs; the token is the UUID signed for 30 days. /track/ takes the order number (spaces and capitals don't matter) and the phone or email used; any mismatch gets one message, and 5 failed tries an IP address in 15 minutes are allowed. Phones are partly hidden.</p>
+    {% with co=checkout_preview %}
+    <h3>Sample orders to try at /track/ (sample mode only)</h3>
+    <div class="ui-frame"><table class="ui-table">
+      <thead><tr><th scope="col">Order number</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for o in co.samples %}<tr><td><a href="{{ o.url }}">{{ o.number }}</a></td><td>{{ o.phone }}</td><td>{{ o.email }}</td><td>{{ o.status }}</td></tr>{% endfor %}</tbody>
+    </table><p>Orders placed through the sample checkout in this browser can be tracked too.</p></div>
+    <h3>Confirmation (an order with a made-to-order item)</h3>
+    <div class="ui-frame cart-body"><div class="co-narrow">{{ co.confirmation }}</div></div>
+    <h3>Tracking result (dispatched, with the sample courier and tracking number)</h3>
+    <div class="ui-frame cart-body"><div class="co-narrow">{{ co.status }}</div></div>
+    <h3>Track your order, after a wrong number or phone</h3>
+    <div class="ui-frame cart-body"><div class="co-narrow co-narrow--form">{{ co.track }}</div></div>
     {% endwith %}
   </section>
   <section class="ui-section" aria-labelledby="ui-footers">
