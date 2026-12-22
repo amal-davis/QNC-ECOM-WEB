@@ -360,5 +360,7 @@ def product_context(request, slug, variant_sku=None):
         "delivery_info": delivery_info,
         "show_delivery": show_delivery,
         "related": sample.related_products(item),
+        "related_url": sub_url,
+        "sub_name": page.sub_name,
         "quantity_max": 10,
     }

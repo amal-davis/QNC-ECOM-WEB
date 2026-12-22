@@ -332,20 +332,20 @@
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-product">
     <h2 id="ui-product">Product page</h2>
-    <p>/product/&lt;slug&gt;/ (templates/catalog/product.html, static/css/product.css, static/js/product.js). Below: the two door steel almirah with the 183 cm height chosen (?variant=), so the price, size line and Dimensions follow it, and 198 cm is unavailable (crossed out and disabled). From 901 px the pictures take about 58% and the details stay beside them while the pictures scroll; on phones one column, the pictures a swipeable row with "1 / 4". A picture opens the full-screen viewer. "Add to cart" shows the "Added to cart" panel and adds to the header count for this visit only (UI only until the cart is built).</p>
+    <p>/product/&lt;slug&gt;/ (templates/catalog/product.html, static/css/product.css, static/js/product.js). Below: the two door steel almirah with the 183 cm height chosen (?variant=), so the price, size line and Dimensions follow it, and 198 cm is unavailable (crossed out and disabled). From 901 px two equal columns 40 px apart: the pictures at the left, sticky under the header, and the details at the right with the information sections under the buy block (Description open; Key features when the product has some; Dimensions has a table and a line drawing). The main picture is square, with 88 px thumbnails under it (the current one framed in navy; a click or the Left and Right arrow keys change the picture with a short fade). When the thumbnails do not fit, 32 px Previous and Next buttons show at the row's ends. With a mouse, from 901 px, a lens follows the pointer and a zoom panel over the details column shows that area enlarged at a fixed 2.5× (the sample files are enlarged and look soft; real photos at 2000 px or more are sharp). Below 901 px there are no thumbnails: the main picture swipes, with line indicators under it (no counter) (each a 44 px button). A tap or click on the picture opens the full-screen viewer on the dark background: "2 / 4" and the close button at the top, swipe sideways to change the picture or down to close, pinch (up to 4×), double-tap or double-click (2.5×) to zoom, drag to move. The phone's Back button closes it. "Add to cart" shows the "Added to cart" panel and adds to the header count for this visit only (UI only until the cart is built).</p>
     {% with pp=product_preview %}
     <div class="ui-frame">
       <div class="product">
         <div class="product__gallery">{% include "catalog/_gallery.html" with pictures=pp.pictures %}</div>
-        <div class="product__details">{% include "catalog/_buy.html" with heading=2 item=pp.item page=pp.page current=pp.current chosen=pp.chosen variants=pp.variants family=pp.family path=pp.path quantity_max=pp.quantity_max %}</div>
+        <div class="product__details">{% include "catalog/_buy.html" with heading=2 item=pp.item page=pp.page current=pp.current chosen=pp.chosen variants=pp.variants family=pp.family path=pp.path quantity_max=pp.quantity_max %}{% include "catalog/_info.html" with page=pp.page item=pp.item variants=pp.variants chosen=pp.chosen show_delivery=pp.show_delivery delivery_info=pp.delivery_info %}</div>
       </div>
     </div>
     <h3>Also available in: the three seater fabric sofa, cream (each square links to that colour's product page)</h3>
     {% include "catalog/_colours.html" with family=colour_family heading_id="ui-colours-label" %}
-    <h3>Information sections: the first open, the rest closed; Dimensions has a table and a line drawing</h3>
-    <div class="ui-frame">{% include "catalog/_info.html" with page=pp.page item=pp.item variants=pp.variants chosen=pp.chosen show_delivery=pp.show_delivery delivery_info=pp.delivery_info %}</div>
     <h3>Phone buy bar (fixed at the bottom on phones, once the main button has scrolled away; shown here in place)</h3>
     {% include "catalog/_buy_bar.html" with static=True chosen=pp.chosen %}
+    <h3>You may also like: a slider (4 cards in view from 901 px, 3 from 701 px, 2 and a slice on phones), with View all to the sub-category</h3>
+    <div class="ui-frame">{% include "catalog/_related.html" with related=pp.related related_url=pp.related_url sub_name=pp.sub_name rid="ui-related" %}</div>
     {% include "catalog/_viewer.html" with pictures=pp.pictures item=pp.item %}
     {% endwith %}
   </section>

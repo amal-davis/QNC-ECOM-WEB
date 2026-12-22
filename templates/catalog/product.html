@@ -5,11 +5,12 @@
   picks a variant; the canonical URL never has it.
 
   Without JavaScript everything shows and works: the variant choice is a GET form with a
-  button, Add to cart goes to the cart page, the pictures are a row that scrolls sideways
-  and every information section opens and closes (<details>). static/js/product.js adds:
-  the full-screen picture viewer, thumbnails, the variant choice without reloading (price,
-  size line, status, Dimensions, WhatsApp link and URL), the quantity buttons, the "Added
-  to cart" panel, the related-products row buttons and the phone's sticky buy bar.
+  button, Add to cart goes to the cart page, the pictures and the related products are rows
+  that scroll sideways and every information section opens and closes (<details>).
+  static/js/product.js adds: the picture fade and thumbnail slider, the hover zoom, the
+  full-screen viewer with pinch and double-tap zoom, the variant choice without reloading
+  (price, size line, status, Dimensions, WhatsApp link and URL), the quantity buttons, the
+  "Added to cart" panel, the related products slider and the phone's sticky buy bar.
 {% endcomment %}
 {% block title %}{{ item.name }} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="description" content="{{ meta_description }}">
@@ -27,28 +28,11 @@
   {% include "components/breadcrumb.html" with items=crumbs %}
   <div class="product" data-product>
     <div class="product__gallery">{% include "catalog/_gallery.html" %}</div>
-    <div class="product__details">{% include "catalog/_buy.html" %}</div>
+    <div class="product__details">{% include "catalog/_buy.html" %}{% include "catalog/_info.html" %}</div>
   </div>
 </div>
 
-{% include "catalog/_info.html" %}
-
-{% if related %}
-<section class="container section related" aria-labelledby="related-title" data-rail>
-  <div class="related__head">
-    <h2 id="related-title">You may also like</h2>
-    <div class="related__buttons" hidden data-rail-buttons>
-      <button class="icon-button related__button" type="button" data-rail-step="-1" aria-controls="related-list">{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous products</span></button>
-      <button class="icon-button related__button" type="button" data-rail-step="1" aria-controls="related-list">{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next products</span></button>
-    </div>
-  </div>
-  <ul class="rail" id="related-list" data-rail-list>
-    {% for p in related %}
-      <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp image=p.image detail=p.detail tag=p.tag sizes="(max-width: 56.25em) 70vw, (max-width: 90em) 23vw, 330px" %}</li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
+{% include "catalog/_related.html" %}
 
 {% include "includes/help.html" with heading_id="product-help" %}
 

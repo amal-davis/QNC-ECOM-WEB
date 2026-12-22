@@ -1637,16 +1637,17 @@ def sub_links(category):
 #
 # What the product page shows beyond the listing's fields, in the shape of the S2 models
 # (DATA_MODEL.md section 4, with its S2 additions): Product short_description, description,
-# finish, width_mm, depth_mm and height_mm, care_instructions, in_the_box, warranty, colour
-# and family; ProductDimension rows (seat height, inner sizes); ProductVariant sku,
+# finish, key_features, width_mm, depth_mm and height_mm, care_instructions, in_the_box,
+# warranty, colour and family; ProductDimension rows (seat height, inner sizes); ProductVariant sku,
 # size_label, price, mrp, track_stock (made to order), stock, lead_time_days and its own
 # sizes; ProductImage. Sizes are kept in mm, as in the models, and shown in cm.
 #
 # A few products are written out in PRODUCT_DETAILS (variants, four pictures, a colour
-# family, made to order, out of stock); the rest get the defaults of their sub-category and
-# category. Sample text for layout only. warranty and lead_time_days stay empty everywhere,
-# because the client has not given them: the page never shows a warranty period or a number
-# of days that is not in the product's data. No ratings, reviews or stock counts.
+# family, made to order, out of stock, key features); the rest get the defaults of their
+# sub-category and category, and no key features. Sample text for layout only. warranty
+# and lead_time_days stay empty everywhere, because the client has not given them: the page
+# never shows a warranty period or a number of days that is not in the product's data. No
+# ratings, reviews or stock counts.
 
 SKU_PREFIX = {"sofas": "SOF", "steel": "STL", "wooden": "WOD", "kids": "KID", "accessories": "ACC"}
 RELATED_LIMIT = 8
@@ -1807,6 +1808,12 @@ PRODUCT_DETAILS = {
             ("Locker inside height", 200, None),
         ],
         "finish": "Powder-coated, navy",
+        "features": [
+            "Lockable inner locker with its own key",
+            "Hanging rail on one side, three shelves on the other",
+            "Powder-coated steel body",
+            "Both doors lock with one key",
+        ],
         "in_the_box": ["The almirah, fully assembled", "Keys for the doors and the locker"],
         "option": "Height",
         "variants": [
@@ -1831,6 +1838,12 @@ PRODUCT_DETAILS = {
             ("Height of the mattress base", 400, None),
         ],
         "finish": "Natural brown, matt",
+        "features": [
+            "Solid sheesham wood frame",
+            "Panelled headboard",
+            "Wooden slats under the mattress",
+            "Comes in Queen and King sizes",
+        ],
         "in_the_box": ["Headboard, side rails and foot board", "Slats", "Fittings"],
         "option": "Bed size",
         "variants": [
@@ -1847,6 +1860,12 @@ PRODUCT_DETAILS = {
         "sizes": (450, 520, 920),
         "extra": [("Seat height", 460, None)],
         "finish": "Natural teak, matt",
+        "features": [
+            "Solid teak wood frame",
+            "Curved back",
+            "Wide seat",
+            "Sold in sets of two or four",
+        ],
         "in_the_box": ["The chairs, assembled"],
         "option": "Set",
         "variants": [
@@ -1868,6 +1887,12 @@ for _colour, _slug in zip(
             "The same sofa comes in other colours: see Also available in.",
         ],
         "finish": f"{_colour.capitalize()} fabric, wooden legs",
+        "features": [
+            "Seats three",
+            "Deep seats and soft back cushions",
+            "Solid wooden legs",
+            f"Woven fabric in {_colour}",
+        ],
     }
 
 
@@ -1897,6 +1922,7 @@ class ProductPage:
     short_description: str
     description: list
     finish: str
+    key_features: list  # Product.key_features, one per line. Empty: no Key features section.
     care: list
     in_the_box: list
     warranty: str  # Product.warranty: blank until the client gives it.
@@ -2002,6 +2028,7 @@ def product_page(slug) -> ProductPage | None:
         short_description=details.get("short", short.format(material=material).capitalize()),
         description=details.get("description", description),
         finish=details.get("finish", _finish(product)),
+        key_features=details.get("features", []),
         care=CARE[_material_group(product.material)],
         in_the_box=details.get("in_the_box", _in_the_box(product)),
         warranty="",

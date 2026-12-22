@@ -1,19 +1,33 @@
 {% comment %}
-  Full-screen picture viewer: a modal <dialog>, so focus stays inside it and the page behind
-  is inert. Escape or the close button shuts it and focus goes back to the picture that
-  opened it. Previous and Next (and the Left and Right arrow keys) move through the
-  pictures, and "2 / 4" is read out politely. Opened by static/js/product.js; without
-  JavaScript it is never shown.
+  Full-screen picture viewer (docs/DESIGN.md "Product page"), built in: no library. A modal
+  <dialog> on --color-deep at 96%, so focus stays inside it and the page behind is inert.
+  Top bar: "2 / 4" at the left (read out politely), the close button at the right, and the
+  first time in a visit a short hint that fades after 2 seconds. The pictures are the
+  largest files, one slide each on a track; the current one and the ones either side load
+  at once. Opened by static/js/product.js; without JavaScript it is never shown.
+
+  product.js: the picture fades and scales in (not with reduced motion). Pinch zooms from 1x
+  to 4x, a double-tap or double-click to 2.5x and back; while zoomed, dragging moves the
+  picture inside its edges. At 1x a sideways swipe changes the picture (the next one
+  follows the finger) and a swipe down closes the viewer. Previous and Next (from 901 px),
+  the Left and Right arrow keys, Escape and the close button. Opening adds a history entry,
+  so the phone's Back button closes it; every other close goes back in history, so no
+  extra entry is left. The page behind does not scroll and is at the same place after;
+  focus goes back to the picture that opened it. Only the stage takes the gestures
+  (touch-action: none there).
 {% endcomment %}{% with total=pictures|length %}
 <dialog class="viewer" id="viewer" aria-label="Pictures of {{ item.name }}" data-viewer>
   <div class="viewer__bar">
     <p class="viewer__count" aria-live="polite"><span class="visually-hidden">Picture </span><span data-viewer-index>1</span> / {{ total }}</p>
+    <p class="viewer__hint" aria-hidden="true" hidden data-viewer-hint><span class="viewer__hint-touch">Pinch or double-tap to zoom</span><span class="viewer__hint-mouse">Double-click to zoom</span></p>
     <button class="icon-button viewer__close" type="button" data-viewer-close>{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">Close</span></button>
   </div>
-  <div class="viewer__stage">
-    {% for p in pictures %}
-      <img class="viewer__picture" src="{{ p.url }}" srcset="{{ p.srcset }}" sizes="100vw" width="{{ p.width }}" height="{{ p.height }}" alt="{{ p.alt }}" loading="lazy" decoding="async" data-viewer-picture{% if not forloop.first %} hidden{% endif %}>
-    {% endfor %}
+  <div class="viewer__stage" data-viewer-stage>
+    <ul class="viewer__track" data-viewer-track>
+      {% for p in pictures %}
+        <li class="viewer__slide"{% if not forloop.first %} aria-hidden="true"{% endif %}><img class="viewer__picture" src="{{ p.url }}" width="{{ p.width }}" height="{{ p.height }}" alt="{{ p.alt }}" loading="lazy" decoding="async" draggable="false" data-viewer-picture></li>
+      {% endfor %}
+    </ul>
     {% if total > 1 %}
       <button class="icon-button viewer__step viewer__step--prev" type="button" data-viewer-step="-1">{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous picture</span></button>
       <button class="icon-button viewer__step viewer__step--next" type="button" data-viewer-step="1">{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next picture</span></button>

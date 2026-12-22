@@ -1,29 +1,53 @@
 {% comment %}
-  Product gallery (docs/DESIGN.md "Product page"). One square frame (1:1, the pictures are
-  square; a picture of another shape is shown whole, never cropped) and the pictures in a
-  row that scrolls sideways with scroll snap: swiped on phones, moved by the thumbnails from
-  901 px. Each picture is a button that opens the full-screen viewer (_viewer.html). Phones
-  show "1 / 4" over the picture; from 901 px the thumbnails show under it. Every picture has
-  its width and height, so the frame keeps its size while loading; only the first loads
-  first.
+  Product gallery (docs/DESIGN.md "Product page"): a large square main picture and a row of
+  square thumbnails under it. Square frame (1:1); a picture of another shape is shown whole,
+  never cropped. Every picture has its width and height, so the frame keeps its size while
+  loading; only the first loads first.
+
+  Without JavaScript the main pictures are a row that scrolls sideways with scroll snap, and
+  the thumbnail row scrolls by itself. static/js/product.js adds:
+  - phones and tablets (up to 900 px): swiping the main picture, with the line indicators
+    under it (one 44 px button per picture) keeping in
+    step. The thumbnails are not shown there at all (display: none), so none can be focused;
+  - from 901 px: the pictures stacked, the chosen one fading in; Previous and Next on the
+    main picture (shown on hover and on keyboard focus); the hover zoom (a lens over the
+    picture and the zoom panel over the details column, mouse only, never with reduced
+    motion), from the largest file (data-zoom-src, data-zoom-width, data-zoom-height);
+  - the thumbnails (from 901 px): a click or the Left and Right arrow keys change the picture; when they
+    do not fit, Previous and Next at the row's ends (hidden when everything fits), and drag.
+  Each main picture is a button that opens the full-screen viewer (_viewer.html).
 {% endcomment %}{% with total=pictures|length %}
 <div class="gallery" data-gallery>
-  <ul class="gallery__slides" data-gallery-slides>
-    {% for p in pictures %}
-      <li class="gallery__slide">
-        <button class="gallery__open" type="button" data-viewer-open="{{ forloop.counter0 }}" aria-haspopup="dialog" aria-controls="viewer" aria-label="Open picture {{ forloop.counter }} of {{ total }} full screen">
-          {% include "components/image.html" with image=p priority=forloop.first sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 760px" %}
-        </button>
-      </li>
-    {% endfor %}
-  </ul>
-  {% if total > 1 %}
-    <p class="gallery__count" aria-hidden="true"><span data-gallery-index>1</span> / {{ total }}</p>
-    <ul class="gallery__thumbs" aria-label="Pictures">
+  <div class="gallery__main" data-gallery-main>
+    <ul class="gallery__slides" data-gallery-slides>
       {% for p in pictures %}
-        <li><button class="gallery__thumb" type="button" data-gallery-thumb="{{ forloop.counter0 }}" aria-label="Show picture {{ forloop.counter }} of {{ total }}"{% if forloop.first %} aria-current="true"{% endif %}>{% include "components/image.html" with image=p sizes="96px" decorative=True %}</button></li>
+        <li class="gallery__slide{% if forloop.first %} is-current{% endif %}" data-gallery-slide>
+          <button class="gallery__open" type="button" data-viewer-open="{{ forloop.counter0 }}" data-zoom-src="{{ p.url }}" data-zoom-width="{{ p.width }}" data-zoom-height="{{ p.height }}" aria-haspopup="dialog" aria-controls="viewer" aria-label="Open picture {{ forloop.counter }} of {{ total }} full screen">
+            {% include "components/image.html" with image=p priority=forloop.first sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 46vw, 640px" %}
+          </button>
+        </li>
       {% endfor %}
     </ul>
+    {% if total > 1 %}
+      <button class="gallery__step gallery__step--prev" type="button" hidden data-gallery-step="-1">{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous picture</span></button>
+      <button class="gallery__step gallery__step--next" type="button" hidden data-gallery-step="1">{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next picture</span></button>
+    {% endif %}
+    <span class="gallery__lens" aria-hidden="true" hidden data-zoom-lens></span>
+  </div>
+  {% if total > 1 %}
+    <div class="gallery__lines" hidden data-gallery-lines>
+      {% for p in pictures %}<button class="gallery__line" type="button" data-gallery-line="{{ forloop.counter0 }}" aria-label="Show picture {{ forloop.counter }} of {{ total }}"{% if forloop.first %} aria-current="true"{% endif %}><i aria-hidden="true"></i></button>{% endfor %}
+    </div>
+    <div class="thumbs" data-thumbs>
+      <button class="thumbs__step thumbs__step--prev" type="button" hidden disabled data-thumbs-step="-1">{% include "includes/icon.html" with name="chevron-left" %}<span class="visually-hidden">Previous thumbnails</span></button>
+      <ul class="thumbs__list" aria-label="Pictures" data-thumbs-list>
+        {% for p in pictures %}
+          <li><button class="gallery__thumb" type="button" data-gallery-thumb="{{ forloop.counter0 }}" aria-label="Show picture {{ forloop.counter }} of {{ total }}"{% if forloop.first %} aria-current="true"{% endif %}>{% include "components/image.html" with image=p sizes="88px" decorative=True %}</button></li>
+        {% endfor %}
+      </ul>
+      <button class="thumbs__step thumbs__step--next" type="button" hidden data-thumbs-step="1">{% include "includes/icon.html" with name="chevron-right" %}<span class="visually-hidden">Next thumbnails</span></button>
+    </div>
   {% endif %}
+  <div class="gallery__zoom" aria-hidden="true" hidden data-zoom-panel></div>
 </div>
 {% endwith %}

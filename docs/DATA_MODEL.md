@@ -208,6 +208,7 @@ This is how "unique across products and variants, never reused" is enforced. Sav
 | width_mm, depth_mm, height_mm | positive int, null | Shown in cm. Other sizes (seat height, inner sizes) are ProductDimension rows |
 | finish | char 100, blank | **S2 addition** (product page, agreed 22 December 2026). Such as "Powder-coated, navy" or "Natural teak, matt" |
 | in_the_box | text, blank | **S2 addition** (product page, agreed 22 December 2026). One item per line, shown as a list |
+| key_features | text, blank | **S2 addition** (product page, agreed 22 December 2026). One feature per line, about the item itself (such as "Lockable inner locker with its own key" or "Powder-coated steel body"). No durability periods, certifications or awards. Shown as a list in the product page's "Key features" section; blank hides the section |
 | colour | FK Colour, null, protect | **S2 addition** (product page, agreed 22 December 2026). The product's colour, for "Also available in" |
 | family | slug 100, blank | **S2 addition** (product page, agreed 22 December 2026). Products that are the same item in other colours share a family (such as `three-seater-fabric-sofa`). The product page shows the family's other products as colour squares (their `colour.hex`) linking to their pages. Blank: none |
 | warranty, care_instructions | text, blank | The warranty shows only when filled in: the page never invents a warranty period |

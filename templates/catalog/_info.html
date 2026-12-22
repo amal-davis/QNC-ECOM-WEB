@@ -1,22 +1,32 @@
 {% load money %}{% comment %}
-  The information sections under the top of the product page (docs/DESIGN.md "Product
-  page"): <details> that open and close, the first one open. Each heading is an h2 inside
-  its <summary>. Dimensions has one panel per variant (a table and a line drawing with W, D
+  The information sections in the details column, under the buy block (docs/DESIGN.md
+  "Product page"): <details> that open and close, Description open. Each heading is an h2 inside
+  its <summary>. The short description is the summary under the name, so Description starts
+  with the longer text. Key features shows only when the product has some (one per line in
+  Product.key_features). Dimensions has one panel per variant (a table and a line drawing with W, D
   and H, drawn in SVG from the sizes); product.js shows the chosen variant's panel. Nothing
   here is invented: the warranty shows only when the product has warranty text, and
   Delivery and installation shows SiteSettings.delivery_info, or a placeholder marked for
   the client only while SHOW_SAMPLE_CONTENT is True (otherwise the section is hidden).
-{% endcomment %}<div class="container product-info">
+{% endcomment %}<div class="product-info">
   <div class="info">
     <details class="info__item" open>
       <summary class="info__summary"><h2 class="info__title">Description</h2></summary>
       <div class="info__body">
-        <p class="info__lead">{{ page.short_description }}</p>
         {% for paragraph in page.description %}<p>{{ paragraph }}</p>{% endfor %}
         <h3 class="info__subtitle">In the box</h3>
         <ul class="info__list">{% for line in page.in_the_box %}<li>{{ line }}</li>{% endfor %}</ul>
       </div>
     </details>
+
+    {% if page.key_features %}
+      <details class="info__item">
+        <summary class="info__summary"><h2 class="info__title">Key features</h2></summary>
+        <div class="info__body">
+          <ul class="info__list">{% for line in page.key_features %}<li>{{ line }}</li>{% endfor %}</ul>
+        </div>
+      </details>
+    {% endif %}
 
     <details class="info__item">
       <summary class="info__summary"><h2 class="info__title">Dimensions</h2></summary>

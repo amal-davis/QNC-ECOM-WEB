@@ -1,73 +1,85 @@
 {% comment %}
-  The details column (docs/DESIGN.md "Product page"). Sticky beside the pictures from 901 px.
-  data-* hooks are for static/js/product.js, which redraws the price, size line and status
-  when another variant is chosen.
+  The details column (docs/DESIGN.md "Product page"), beside the pictures from 901 px, with
+  the information sections (_info.html) under it. Four blocks: the name, the one-line summary and the size line; the price, tax line and
+  status; the options (variant choice and "Also available in", when there are any); and the
+  buy block (quantity and Add to cart on one row, then Enquire on WhatsApp and the planner
+  link). Thin lines separate the blocks. data-* hooks are for static/js/product.js, which
+  redraws the price, size line and status when another variant is chosen.
 
   heading  2 on /ui/, where the page already has its h1. Otherwise the name is the h1.
-{% endcomment %}<div class="product__sticky">
-  {% if heading == 2 %}<h2 class="product__name">{{ item.name }}</h2>{% else %}<h1 class="product__name">{{ item.name }}</h1>{% endif %}
-  <p class="product__size" data-size-line>{{ current.size_line }}</p>
-
-  <div class="product__price" data-price>{% include "components/price.html" with price=chosen.price mrp=chosen.mrp size="large" %}</div>
-  <p class="product__tax">Inclusive of all taxes</p>
-  <p class="visually-hidden" aria-live="polite" data-announce></p>
-
-  <div class="product__status" data-status>
-    {% if current.status == "made_to_order" %}
-      <p class="product__tag">Made to order</p>
-      <p class="product__note">{% if chosen.lead_time_days %}Ready about {{ chosen.lead_time_days }} day{{ chosen.lead_time_days|pluralize }} after your order.{% else %}We'll confirm the delivery date after your order.{% endif %}</p>
-    {% elif current.status == "out_of_stock" %}
-      <p class="product__out">Out of stock</p>
-    {% else %}
-      <p class="product__in">In stock</p>
-    {% endif %}
+{% endcomment %}<div class="product__buy">
+  <div class="product__head">
+    {% if heading == 2 %}<h2 class="product__name">{{ item.name }}</h2>{% else %}<h1 class="product__name">{{ item.name }}</h1>{% endif %}
+    <p class="product__summary">{{ page.short_description }}</p>
+    <p class="product__size" data-size-line>{{ current.size_line }}</p>
   </div>
 
-  {% if page.option_label %}
-    <form class="options" method="get" action="{{ path }}" data-options>
-      <fieldset>
-        <legend class="options__legend">{{ page.option_label }}: <span data-option-chosen>{{ chosen.label }}</span></legend>
-        <div class="options__list">
-          {% for v in variants %}
-            <label class="option{% if not v.variant.available %} option--off{% endif %}">
-              <input type="radio" name="variant" value="{{ v.sku }}"{% if v.variant is chosen %} checked{% endif %}{% if not v.variant.available %} disabled{% endif %}>
-              <span class="option__label">{{ v.label }}{% if not v.variant.available %}<span class="visually-hidden">, unavailable</span>{% endif %}</span>
-            </label>
-          {% endfor %}
-        </div>
-      </fieldset>
-      <noscript><button class="btn btn--secondary options__submit" type="submit">Show this {{ page.option_label|lower }}</button></noscript>
-    </form>
+  <div class="product__block">
+    <div class="product__price" data-price>{% include "components/price.html" with price=chosen.price mrp=chosen.mrp size="large" %}</div>
+    <p class="product__tax">Inclusive of all taxes</p>
+    <p class="visually-hidden" aria-live="polite" data-announce></p>
+    <div class="product__status" data-status>
+      {% if current.status == "made_to_order" %}
+        <p class="product__tag">Made to order</p>
+        <p class="product__note">{% if chosen.lead_time_days %}Ready about {{ chosen.lead_time_days }} day{{ chosen.lead_time_days|pluralize }} after your order.{% else %}We'll confirm the delivery date after your order.{% endif %}</p>
+      {% elif current.status == "out_of_stock" %}
+        <p class="product__out">Out of stock</p>
+      {% else %}
+        <p class="product__in">In stock</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if page.option_label or family|length > 1 %}
+  <div class="product__block">
+    {% if page.option_label %}
+      <form class="options" method="get" action="{{ path }}" data-options>
+        <fieldset>
+          <legend class="options__legend">{{ page.option_label }}: <span data-option-chosen>{{ chosen.label }}</span></legend>
+          <div class="options__list">
+            {% for v in variants %}
+              <label class="option{% if not v.variant.available %} option--off{% endif %}">
+                <input type="radio" name="variant" value="{{ v.sku }}"{% if v.variant is chosen %} checked{% endif %}{% if not v.variant.available %} disabled{% endif %}>
+                <span class="option__label">{{ v.label }}{% if not v.variant.available %}<span class="visually-hidden">, unavailable</span>{% endif %}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <noscript><button class="btn btn--secondary options__submit" type="submit">Show this {{ page.option_label|lower }}</button></noscript>
+      </form>
+    {% endif %}
+    {% include "catalog/_colours.html" with family=family %}
+  </div>
   {% endif %}
 
-  {% include "catalog/_colours.html" with family=family %}
-
   {% url 'cart:cart' as cart_url %}
-  {% if chosen.available %}
-  <form class="buy" action="{{ cart_url }}" method="get" data-buy>
-    <input type="hidden" name="variant" value="{{ chosen.sku }}" data-buy-sku>
+  <div class="product__block product__actions">
+    {% if chosen.available %}
+    <form class="buy" action="{{ cart_url }}" method="get" data-buy>
+      <input type="hidden" name="variant" value="{{ chosen.sku }}" data-buy-sku>
       <div class="qty">
-        <label class="qty__label" for="quantity">Quantity</label>
+        <label class="qty__label visually-hidden" for="quantity">Quantity</label>
         <div class="qty__box">
           <button class="qty__step" type="button" data-qty-step="-1" aria-controls="quantity" disabled><span aria-hidden="true">−</span><span class="visually-hidden">One less</span></button>
           <input class="qty__input" id="quantity" name="quantity" type="number" inputmode="numeric" min="1" max="{{ quantity_max }}" step="1" value="1" data-qty>
           <button class="qty__step" type="button" data-qty-step="1" aria-controls="quantity"><span aria-hidden="true">+</span><span class="visually-hidden">One more</span></button>
         </div>
       </div>
-      <button class="btn btn--dark btn--block" type="submit" data-add>Add to cart</button>
-  </form>
-  {% endif %}
+      <button class="btn btn--dark buy__add" type="submit" data-add>Add to cart</button>
+    </form>
+    {% endif %}
 
-  {% if current.js.whatsapp %}
-    <a class="btn btn--secondary btn--block product__whatsapp" href="{{ current.js.whatsapp }}" rel="noopener" data-whatsapp>{% include "includes/icon.html" with name="whatsapp" %}Enquire on WhatsApp</a>
-  {% elif not chosen.available %}
-    {% url 'content:contact' as contact_url %}
-    {% include "components/button.html" with label="Ask us about this product" href=contact_url variant="secondary" block=True %}
-  {% endif %}
+    {% if current.js.whatsapp %}
+      <a class="btn btn--secondary btn--block product__whatsapp" href="{{ current.js.whatsapp }}" rel="noopener" data-whatsapp>{% include "includes/icon.html" with name="whatsapp" %}Enquire on WhatsApp</a>
+    {% elif not chosen.available %}
+      {% url 'content:contact' as contact_url %}
+      {% include "components/button.html" with label="Ask us about this product" href=contact_url variant="secondary" block=True %}
+    {% endif %}
 
-  {% if planner_cta.product_url %}
-    <a class="product__planner" href="{{ planner_cta.product_url }}">{% include "includes/icon.html" with name="cube" %}{{ planner_cta.product_label }}</a>
-  {% endif %}
+    {% if planner_cta.product_url %}
+      <a class="product__planner" href="{{ planner_cta.product_url }}">{% include "includes/icon.html" with name="cube" %}{{ planner_cta.product_label }}</a>
+    {% endif %}
+  </div>
 
   <section class="added" id="added" aria-labelledby="added-title" tabindex="-1" hidden data-added>
     <p class="added__title" id="added-title">{% include "includes/icon.html" with name="success" %}Added to cart</p>
