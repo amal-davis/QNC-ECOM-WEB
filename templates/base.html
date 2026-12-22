@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/components.css' %}">
   <script src="{% static 'js/site.js' %}" defer></script>
+  {% block auth_assets %}{% if not user.is_authenticated %}<link rel="stylesheet" href="{% static 'css/account.css' %}">
+  <script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -25,6 +27,7 @@
     {% block content %}{% endblock %}
   </main>
   {% block footer %}{% include "includes/footer.html" %}{% include "includes/whatsapp_button.html" %}{% endblock %}
+  {% block auth_dialog %}{% if not user.is_authenticated %}{% include "accounts/_dialog.html" %}{% endif %}{% endblock %}
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

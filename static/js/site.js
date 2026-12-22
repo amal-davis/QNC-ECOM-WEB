@@ -376,6 +376,33 @@
 
   window.QNCCart = { set: showCartCount };
 
+  // The page behind a full-screen layer (the product viewer, the log in pop-up) never
+  // scrolls: position: fixed on <body>, which iPhone Safari needs, then back at exactly the
+  // same place. html.has-scroll-lock in base.css.
+  var savedScroll = 0;
+  var lockCount = 0;
+  window.QNCScrollLock = {
+    lock: function () {
+      lockCount += 1;
+      if (lockCount > 1) return;
+      savedScroll = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = -savedScroll + "px";
+      document.documentElement.classList.add("has-scroll-lock");
+    },
+    unlock: function () {
+      if (lockCount === 0) return;
+      lockCount -= 1;
+      if (lockCount > 0) return;
+      var root = document.documentElement;
+      root.classList.remove("has-scroll-lock");
+      document.body.style.top = "";
+      var smooth = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo(0, savedScroll);
+      root.style.scrollBehavior = smooth;
+    },
+  };
+
   document.querySelectorAll("[data-drawer-open]").forEach(setUpDrawer);
   document.querySelectorAll("[data-accordion-group]").forEach(setUpAccordion);
   document.querySelectorAll("[data-mega]").forEach(setUpMegaItem);

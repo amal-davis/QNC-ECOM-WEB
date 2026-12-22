@@ -272,8 +272,7 @@
 .viewer[open] { display: flex; flex-direction: column; }
 .viewer::backdrop { background: transparent; }
 
-/* The page behind never scrolls; product.js puts it back at the same place. */
-html.has-viewer body { position: fixed; right: 0; left: 0; overflow: hidden; }
+/* The page behind never scrolls: html.has-scroll-lock in base.css (window.QNCScrollLock). */
 
 /* Opening: a quick fade and scale-in, none with reduced motion. */
 @media screen and (prefers-reduced-motion: no-preference) {

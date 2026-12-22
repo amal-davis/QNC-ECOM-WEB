@@ -1,0 +1,15 @@
+{% comment %}
+  The register form (PRD page 16, ACC-01), on the full page and in the pop-up. next is kept
+  through to the logged-in redirect. See _login_form.html.
+{% endcomment %}{% if in_dialog %}<h2 class="auth-form__title" id="{{ title_id|default:"auth-title" }}" tabindex="-1">Create account</h2>{% else %}<h1 class="auth-form__title" id="{{ title_id|default:"auth-title" }}">Create account</h1>{% endif %}
+{% include "accounts/_errors.html" %}
+<form class="auth-form" method="post" action="{% url 'accounts:register' %}" novalidate data-auth-form>
+  {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% include "accounts/_float_field.html" with field=form.full_name password=False %}
+  {% include "accounts/_float_field.html" with field=form.email password=False %}
+  {% include "accounts/_float_field.html" with field=form.phone password=False %}
+  {% include "accounts/_float_field.html" with field=form.password password=True %}
+  <p class="auth-form__terms">By creating an account you agree to our <a href="{% url 'content:terms' %}">Terms</a> and <a href="{% url 'content:privacy_policy' %}">Privacy Policy</a>.</p>
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Create account</button>
+</form>
+<p class="auth-form__switch">Already have an account? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>Log in</a></p>

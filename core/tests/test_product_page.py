@@ -1005,11 +1005,17 @@ def test_viewer_history_scroll_lock_and_focus():
     close = close[: close.index("// The phone's Back button.")]
     assert "window.history.back();" in close and "inHistory = false;" in close
     # The page is locked and put back at the same place; focus returns.
-    assert 'document.body.style.top = -savedScroll + "px";' in script
+    # The shared lock in site.js (also used by the log in pop-up).
+    site = (STATIC / "js" / "site.js").read_text(encoding="utf-8")
+    assert 'document.body.style.top = -savedScroll + "px";' in site
+    assert "window.scrollTo(0, savedScroll);" in site
+    assert "window.QNCScrollLock.lock();" in script
     assert 'root.classList.add("has-viewer");' in script
-    assert "unlockPage();" in close and "window.scrollTo(0, savedScroll);" in script
+    assert "unlockPage();" in close and "window.QNCScrollLock.unlock();" in script
     assert "target.focus({ preventScroll: true });" in close
-    assert "position: fixed;" in blocks("html.has-viewer body")
+    base = (STATIC / "css" / "base.css").read_text(encoding="utf-8")
+    lock = "html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden; }"
+    assert lock in base
     # The entry is added before the page is locked, so it keeps the page's place.
     opening = script[script.index("var openViewer = function") :]
     assert opening.index("pushState") < opening.index("lockPage();") < opening.index("showModal")

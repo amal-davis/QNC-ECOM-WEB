@@ -46,6 +46,7 @@ def log_in(client, email=EMAIL, password=PASSWORD, next_=None, **extra):
 
 
 def register(client, next_=None, **fields):
+    extra = {k: fields.pop(k) for k in list(fields) if k.startswith("HTTP_")}
     data = {
         "full_name": "Ravi Kumar",
         "email": "ravi@example.com",
@@ -54,7 +55,7 @@ def register(client, next_=None, **fields):
     } | fields
     if next_ is not None:
         data["next"] = next_
-    return client.post("/accounts/register/", data)
+    return client.post("/accounts/register/", data, **extra)
 
 
 def logged_in(client):
@@ -98,10 +99,11 @@ def test_every_page_renders_noindex_and_uncached(client, path):
     assert response.status_code == 200
     html = html_of(response)
     assert '<meta name="robots" content="noindex">' in html
-    assert "no-cache" in response["Cache-Control"] or "max-age=0" in response["Cache-Control"]
+    assert "no-store" in response["Cache-Control"]
     assert '<div class="account-panel">' in html
     assert "css/account.css" in html and "js/account.js" in html
-    assert 'class="account-panel__logo" href="/"' in html
+    assert "account-panel__logo" not in html  # no logo on the full pages
+    assert '<dialog class="auth-dialog"' not in html  # no pop-up on the account pages
     assert len(re.findall(r"<h1\b", html)) == 1
 
 
@@ -110,7 +112,7 @@ def test_every_page_renders_noindex_and_uncached(client, path):
     "path, title",
     [
         ("/accounts/login/", "Log in"),
-        ("/accounts/register/", "Create an account"),
+        ("/accounts/register/", "Create account"),
         ("/accounts/password/reset/", "Reset your password"),
         ("/accounts/password/reset/sent/", "Check your email"),
         ("/accounts/password/reset/done/", "Password changed"),
@@ -119,7 +121,7 @@ def test_every_page_renders_noindex_and_uncached(client, path):
 )
 def test_titles(client, path, title):
     html = html_of(client.get(path))
-    assert f'<h1 class="account-panel__title">{title}</h1>' in html
+    assert f'<h1 class="auth-form__title" id="auth-title">{title}</h1>' in html
     assert f"<title>{title} | " in html
 
 
@@ -147,11 +149,18 @@ def test_csrf_is_required(path, data):
 
 @pytest.mark.django_db
 def test_header_log_in_goes_to_the_login_page(client, user):
+    """A real link to the full page (without JavaScript it goes there); with JavaScript it
+    opens the pop-up instead."""
     html = html_of(client.get("/"))
-    assert '<a class="site-header__account" href="/accounts/login/">' in html
+    assert (
+        '<a class="site-header__account" href="/accounts/login/" aria-haspopup="dialog" '
+        "data-auth-open>" in html
+    )
+    assert '<a href="/accounts/login/" aria-haspopup="dialog" data-auth-open><svg' in html
     client.force_login(user)
     html = html_of(client.get("/"))
     assert '<a class="site-header__account" href="/account/">' in html
+    assert "data-auth-open" not in html
 
 
 # ---------- Log in ----------
@@ -160,14 +169,31 @@ def test_header_log_in_goes_to_the_login_page(client, user):
 @pytest.mark.django_db
 def test_login_page(client):
     html = main(html_of(client.get("/accounts/login/")))
-    assert '<label class="field__label" for="id_username">Email</label>' in html
-    assert 'type="email" name="username" autocomplete="email" autofocus' in html
-    assert 'type="password" name="password" autocomplete="current-password"' in html
-    assert '<a href="/accounts/password/reset/">Forgot password?</a>' in html
     assert (
-        '<button class="btn btn--dark btn--block account-form__submit" type="submit">Log in' in html
+        '<input type="email" name="username" autocomplete="email" autofocus maxlength="254" '
+        'placeholder=" " required id="id_username">' in html
     )
-    assert 'New here? <a href="/accounts/register/">Create an account</a>' in html
+    assert (
+        '<label class="float-field__label" for="id_username">Email'
+        '<span aria-hidden="true">*</span></label>' in html
+    )
+    assert (
+        '<label class="float-field__label" for="id_password">Password'
+        '<span aria-hidden="true">*</span></label>' in html
+    )
+    assert 'type="password" name="password" autocomplete="current-password" placeholder=" "' in html
+    assert (
+        '<p class="auth-form__forgot"><a href="/accounts/password/reset/" data-auth-swap>'
+        "Forgot password?</a></p>" in html
+    )
+    assert '<button class="btn btn--dark btn--block auth-form__submit" type="submit">Log in' in html
+    assert (
+        '<p class="auth-form__switch">Don\'t have an account? '
+        '<a href="/accounts/register/" data-auth-swap>Create one</a></p>' in html
+    )
+    # The order: email, password, forgot, button, create one.
+    order = ["id_username", "id_password", "Forgot password?", "auth-form__submit", "Create one"]
+    assert [html.index(x) for x in order] == sorted(html.index(x) for x in order)
     assert "remember" not in html.lower()
     assert 'name="next"' not in html  # only with a next
 
@@ -248,27 +274,37 @@ def test_the_session_cart_survives_login(client, user):
 @pytest.mark.django_db
 def test_register_page(client):
     html = main(html_of(client.get("/accounts/register/")))
-    for label in ("Full name", "Email", "Mobile number", "Password"):
-        assert f">{label}</label>" in html, label
+    for name, label in (
+        ("full_name", "Full name"),
+        ("email", "Email"),
+        ("phone", "Mobile number"),
+        ("password", "Password"),
+    ):
+        assert (
+            f'<label class="float-field__label" for="id_{name}">{label}'
+            '<span aria-hidden="true">*</span></label>' in html
+        ), label
     assert "(optional)" not in html  # every field is required
     assert 'autocomplete="name"' in html and 'autocomplete="new-password"' in html
     assert 'inputmode="tel"' in html
     assert "A 10-digit mobile number, such as 98765 43210. We add +91 for you." in html
-    # The password rules show before typing.
+    # The password rules show before typing, under the box.
     assert (
         '<p class="field__help" id="id_password_helptext">At least 8 characters. Not only '
         "numbers, not a common password, and not too like your name or email.</p>" in html
     )
+    assert 'aria-describedby="id_password_helptext"' in html
     assert (
         "By creating an account you agree to our "
         '<a href="/terms/">Terms</a> and <a href="/privacy-policy/">Privacy Policy</a>.' in html
     )
     assert 'type="checkbox"' not in html  # no marketing box, ticked or not
     assert (
-        '<button class="btn btn--dark btn--block account-form__submit" type="submit">Create account'
-        in html
+        '<button class="btn btn--dark btn--block auth-form__submit" type="submit">'
+        "Create account" in html
     )
-    assert 'Already have an account? <a href="/accounts/login/">Log in</a>' in html
+    assert 'Already have an account? <a href="/accounts/login/" data-auth-swap>Log in</a>' in html
+    assert html.count("data-password-toggle") == 1
 
 
 @pytest.mark.django_db
@@ -350,7 +386,8 @@ def test_an_encoded_next_is_kept_through_the_page(client, user):
         html
     )
     # The link to register carries it, encoded again.
-    assert f'<a href="/accounts/register/?next={ENCODED}">Create an account</a>' in html
+    assert f'<a href="/accounts/register/?next={ENCODED}" data-auth-swap>Create one</a>' in html
+    assert f'<a href="/accounts/password/reset/?next={ENCODED}" data-auth-swap>' in html
     # Sent from the form's hidden field: the decoded path, kept whole.
     assert log_in(client, next_=PLANNER)["Location"] == PLANNER
 
@@ -393,7 +430,7 @@ def test_register_keeps_next_through_to_the_logged_in_redirect(client):
     assert '<input type="hidden" name="next" value="/planner/?room=kitchen&amp;restore=draft">' in (
         html
     )
-    assert f'<a href="/accounts/login/?next={ENCODED}">Log in</a>' in html
+    assert f'<a href="/accounts/login/?next={ENCODED}" data-auth-swap>Log in</a>' in html
     # Through a failed try (the form shows again with next), then the account.
     html = html_of(register(client, next_=PLANNER, phone="12"))
     assert 'name="next" value="/planner/?room=kitchen&amp;restore=draft"' in html
@@ -434,9 +471,13 @@ def test_safe_next_rules():
 def test_reset_page(client):
     html = main(html_of(client.get("/accounts/password/reset/")))
     assert "Enter the email you use to log in." in html
-    assert 'type="email" name="email" autocomplete="email"' in html
+    assert 'type="email" name="email" autocomplete="email" autofocus' in html
+    assert (
+        '<label class="float-field__label" for="id_email">Email'
+        '<span aria-hidden="true">*</span></label>' in html
+    )
     assert ">Send link</button>" in html
-    assert '<a href="/accounts/login/">Back to log in</a>' in html
+    assert '<a href="/accounts/login/" data-auth-swap>Back to log in</a>' in html
 
 
 @pytest.mark.django_db
@@ -462,8 +503,10 @@ def test_the_full_reset(client, user):
     link = re.search(r"http://testserver(/accounts/password/reset/\S+/\S+/)", email.body)[1]
     response = client.get(link, follow=True)
     html = html_of(response)
-    assert '<h1 class="account-panel__title">Set a new password</h1>' in html
-    assert ">New password</label>" in html and ">New password again</label>" in html
+    assert '<h1 class="auth-form__title" id="auth-title">Set a new password</h1>' in html
+    assert '>New password<span aria-hidden="true">*</span></label>' in html
+    assert '>New password again<span aria-hidden="true">*</span></label>' in html
+    assert html.count("data-password-toggle") == 2
     form_url = response.redirect_chain[-1][0]
     mismatch = client.post(form_url, {"new_password1": "oak-dresser-77", "new_password2": "x"})
     assert "The two passwords are not the same." in html_of(mismatch)
@@ -471,7 +514,7 @@ def test_the_full_reset(client, user):
         form_url, {"new_password1": "oak-dresser-77", "new_password2": "oak-dresser-77"}
     )
     assert done["Location"] == "/accounts/password/reset/done/"
-    assert '<a class="btn btn--dark btn--block account-form__submit" href="/accounts/login/">' in (
+    assert '<a class="btn btn--dark btn--block auth-form__submit" href="/accounts/login/">' in (
         html_of(client.get("/accounts/password/reset/done/"))
     )
     log_in(client, password="oak-dresser-77")
@@ -642,41 +685,70 @@ def css():
 
 def test_layout_rules():
     r = css()
+    # The pop-up: 500 px, 48 px inside, square, on --color-deep at 60%.
+    dialog = r.split(".auth-dialog {")[1].split("}")[0]
+    assert "width: 31.25rem;" in dialog and "border-radius: 0;" in dialog
+    assert ".auth-dialog::backdrop { background: rgb(26 46 66 / 0.6); }" in r
+    assert ".auth-dialog__panel { position: relative; padding: var(--space-7); }" in r
+    close = r.split(".auth-dialog__close {")[1].split("}")[0]
+    assert "width: var(--tap-size);" in close and "height: var(--tap-size);" in close
+    assert "top: var(--space-2);" in close and "right: var(--space-2);" in close
+    title = r.split(".auth-form__title {")[1].split("}")[0]
+    assert "font-size: 1.875rem;" in title and "font-weight: 400;" in title  # 30 px, 400
+    # The full pages: the same 500 px panel on the panel colour.
     assert ".account-body main { background: var(--color-panel); }" in r
     panel = r.split(".account-panel {")[1].split("}")[0]
-    assert "max-width: 27.5rem;" in panel  # 440 px
-    assert "padding: var(--space-5) var(--space-4);" in panel  # 16 px at the sides on phones
-    assert "background: var(--color-white);" in panel
-    assert (
-        "@media (min-width: 30em) { .account-page { padding: var(--space-7) var(--page-gutter) "
-        "var(--space-8); } .account-panel { padding: var(--space-6); "
-        "border: 1px solid var(--color-line); } }" in r
-    )
+    assert "max-width: 31.25rem;" in panel
+    assert "padding: var(--space-6) var(--space-4);" in panel  # 16 px at the sides on phones
+    assert ".auth-form__submit { min-height: 3.25rem; }" in r  # 52 px
+    tokens = (BASE_DIR / "static" / "css" / "tokens.css").read_text(encoding="utf-8")
+    assert "--color-deep: #1A2E42;" in tokens  # rgb(26 46 66)
 
 
 def test_small_screens():
     r = css()
-    toggle = r.split(".password__toggle {")[1].split("}")[0]
-    assert "min-width: var(--tap-size);" in toggle and "min-height: var(--tap-size);" in toggle
-    assert "min-height: var(--tap-size);" in r.split(".account-form__aside a, ")[1].split("}")[0]
-    assert ".no-js .password__toggle { display: none; }" in r
-    assert ".field .password input { padding-right: 5rem; }" in r
+    # Below 600 px the pop-up fills the screen and its content scrolls.
+    assert (
+        "@media (max-width: 37.4375em) { .auth-dialog { width: 100%; max-width: none; "
+        "height: 100%; max-height: none; margin: 0; }" in r
+    )
+    assert "overflow: auto;" in r.split(".auth-dialog {")[1].split("}")[0]
+    assert 37.4375 * 16 == 599
+    # Fields: 56 px, 16 px text (no zoom on phones), a 1 px line, ink on focus.
+    box = r.split(".float-field__box input {")[1].split("}")[0]
+    assert "height: 3.5rem;" in box and "font-size: 1rem;" in box
+    assert "border: 1px solid var(--color-line);" in box
+    assert ".float-field__box input:focus { border-color: var(--color-ink);" in r
+    eye = r.split(".float-field__eye {")[1].split("}")[0]
+    assert "width: var(--tap-size);" in eye and "height: var(--tap-size);" in eye
+    for selector in (".auth-form__forgot a, .auth-form__switch a",):
+        assert "min-height: var(--tap-size);" in r.split(selector + " {")[1].split("}")[0]
     for value in re.findall(r"(?<![-\w])(?:min-)?width: ([\d.]+)rem", r):
-        assert float(value) <= 27.5, value
+        assert float(value) <= 31.25, value
 
 
 @pytest.mark.django_db
-def test_password_toggle_markup(client):
+def test_eye_button(client):
     html = html_of(client.get("/accounts/login/"))
     assert (
-        '<button class="password__toggle" type="button" aria-controls="id_password" '
-        'aria-pressed="false" data-password-toggle><span data-password-word>Show</span>'
-        '<span class="visually-hidden"> password</span></button>' in html
+        '<button class="float-field__eye" type="button" aria-controls="id_password" '
+        'aria-pressed="false" aria-label="Show password" data-password-toggle>'
+        '<span class="float-field__show"><svg' in html
     )
+    assert '<span class="float-field__hide"><svg' in html
+    icons = (BASE_DIR / "templates" / "includes" / "icon.html").read_text(encoding="utf-8")
+    assert '{% elif name == "eye" %}' in icons and '{% elif name == "eye-off" %}' in icons
     script = (BASE_DIR / "static" / "js" / "account.js").read_text(encoding="utf-8")
     assert 'input.type = show ? "text" : "password";' in script
     assert 'toggle.setAttribute("aria-pressed", show ? "true" : "false");' in script
+    assert 'toggle.setAttribute("aria-label", show ? "Hide password" : "Show password");' in script
     assert 'document.querySelector("main > .account-page [data-form-errors]")' in script
+    r = css()
+    assert (
+        '.float-field__eye[aria-pressed="false"] .float-field__hide, '
+        '.float-field__eye[aria-pressed="true"] .float-field__show { display: none; }' in r
+    )
+    assert ".no-js .float-field__eye { display: none; }" in r
 
 
 @pytest.mark.django_db
@@ -706,7 +778,7 @@ def test_docs():
     acc02 = prd[prd.index("- **ACC-02**") : prd.index("- **ACC-03**")]
     assert "url_has_allowed_host_and_scheme" in acc02 and "`//evil.example` refused" in acc02
     design = (BASE_DIR / "docs" / "DESIGN.md").read_text(encoding="utf-8")
-    assert "### 8.8 Account pages" in design
+    assert "### 8.8 Log in pop-up and account pages" in design
 
 
 @pytest.mark.django_db
@@ -715,11 +787,275 @@ def test_ui_preview_has_the_account_pages(client, settings):
     html = html_of(client.get("/ui/"))
     section = html[html.index('<h2 id="ui-account">') :]
     section = section[: section.index("</section>")]
-    assert section.count('<div class="account-panel">') == 5
+    assert section.count('<div class="auth-dialog ui-auth__dialog">') == 5
+    for heading in ("Log in", "Create account", "Reset your password", "Check your email"):
+        assert f">{heading}</h2>" in section, heading
     assert f"<li>{WRONG}</li>" in section
-    assert '<li><a href="#ui-register-full_name">' not in section  # the name was filled in
     assert PHONE_ERROR in section
     assert 'aria-controls="ui-new-new_password1"' in section
-    assert "css/account.css" in html and "js/account.js" in html
+    assert html.count('href="/static/css/account.css"') == 1
+    assert html.count('src="/static/js/account.js"') == 1
     ids = re.findall(r'\bid="([^"]+)"', html)
     assert len(ids) == len(set(ids))
+
+
+# ---------- The log in pop-up ----------
+
+DIALOG = {"HTTP_X_AUTH_DIALOG": "1"}
+PARTS = [
+    ("/accounts/login/", "Log in"),
+    ("/accounts/register/", "Create account"),
+    ("/accounts/password/reset/", "Reset your password"),
+]
+
+
+def js_source():
+    return (BASE_DIR / "static" / "js" / "account.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "path", ["/", "/shop/", "/cart/", "/product/three-seater-fabric-sofa-cream/"]
+)
+def test_dialog_markup_on_pages_for_logged_out_visitors(client, path):
+    html = html_of(client.get(path))
+    assert html.count('<dialog class="auth-dialog"') == 1
+    assert (
+        '<dialog class="auth-dialog" id="auth-dialog" aria-modal="true" '
+        'aria-labelledby="auth-title" data-auth-dialog>' in html
+    )
+    # Labelled by its heading, which is there even before a form loads.
+    assert '<h2 class="visually-hidden" id="auth-title">Log in</h2>' in html
+    assert (
+        '<button class="auth-dialog__close" type="button" aria-label="Close" data-auth-close>'
+        in html
+    )
+    assert html.index("</footer>") < html.index('<dialog class="auth-dialog"')
+    assert "css/account.css" in html and "js/account.js" in html
+
+
+@pytest.mark.django_db
+def test_no_dialog_once_logged_in(client, user):
+    client.force_login(user)
+    html = html_of(client.get("/"))
+    assert "auth-dialog" not in html and "js/account.js" not in html
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path, title", PARTS)
+def test_the_pop_up_gets_the_form_part_alone(client, path, title):
+    response = client.get(path, **DIALOG)
+    assert response.status_code == 200 and response["X-Auth-Part"] == "1"
+    html = html_of(response)
+    assert "<html" not in html and "<header" not in html and "<footer" not in html
+    assert html.lstrip().startswith(
+        f'<h2 class="auth-form__title" id="auth-title" tabindex="-1">{title}</h2>'
+    )
+    assert html.count('name="csrfmiddlewaretoken"') == 1
+    assert 'id="auth_' in html and 'id="id_' not in html  # its own field ids
+    assert "data-auth-form" in html
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path, title", PARTS)
+@pytest.mark.parametrize("headers", [{}, DIALOG], ids=["page", "pop-up"])
+def test_vary_and_no_store_on_pages_and_parts(client, user, path, title, headers):
+    for response in (
+        client.get(path, **headers),
+        client.post(path, {}, **headers),  # the form again, with errors
+    ):
+        assert "X-Auth-Dialog" in response["Vary"], path
+        assert "no-store" in response["Cache-Control"], path
+    # And the answers after success, from the server's other paths.
+    if path == "/accounts/login/":
+        done = log_in(client, **headers)
+    elif path == "/accounts/register/":
+        done = register(client, **headers)
+    else:
+        done = client.post(path, {"email": EMAIL}, **headers)
+    assert "X-Auth-Dialog" in done["Vary"] and "no-store" in done["Cache-Control"]
+
+
+@pytest.mark.django_db
+def test_sent_and_set_password_pages_send_the_same_headers(client):
+    for path in PAGES[3:]:
+        response = client.get(path)
+        assert "X-Auth-Dialog" in response["Vary"] and "no-store" in response["Cache-Control"]
+
+
+@pytest.mark.django_db
+def test_pop_up_log_in_success_answers_json(client, user):
+    response = log_in(client, next_="/shop/?page=2&sort=price", **DIALOG)
+    assert response.status_code == 200
+    assert response.json() == {"ok": True, "redirect": "/shop/?page=2&sort=price"}
+    assert logged_in(client)
+
+
+@pytest.mark.django_db
+def test_pop_up_log_in_errors_come_back_in_the_part(client, user):
+    response = log_in(client, password="wrong", **DIALOG)
+    assert response["X-Auth-Part"] == "1"
+    html = html_of(response)
+    assert f"<li>{WRONG}</li>" in html and "<html" not in html
+    assert '<div class="form-errors" role="alert" tabindex="-1" data-form-errors>' in html
+    assert not logged_in(client)
+    empty = html_of(client.post("/accounts/login/", {}, **DIALOG))
+    assert '<li><a href="#auth_username">Enter your email.</a></li>' in empty
+    assert '<p class="field__error" id="auth_username_error">' in empty
+
+
+@pytest.mark.django_db
+def test_pop_up_rate_limit(client, user):
+    for _ in range(5):
+        log_in(client, password="wrong", **DIALOG)
+    response = log_in(client, **DIALOG)
+    assert TOO_MANY in html_of(response) and response["X-Auth-Part"] == "1"
+    assert not logged_in(client)
+
+
+@pytest.mark.django_db
+def test_pop_up_needs_csrf(user):
+    strict = Client(enforce_csrf_checks=True)
+    assert (
+        strict.post(
+            "/accounts/login/", {"username": EMAIL, "password": PASSWORD}, **DIALOG
+        ).status_code
+        == 403
+    )
+    # With the token from the part, as the script sends it, it works.
+    html = html_of(strict.get("/accounts/login/", **DIALOG))
+    token = re.search(r'name="csrfmiddlewaretoken" value="([^"]+)"', html)[1]
+    response = strict.post(
+        "/accounts/login/",
+        {"username": EMAIL, "password": PASSWORD, "csrfmiddlewaretoken": token},
+        **DIALOG,
+    )
+    assert response.json()["ok"] is True
+
+
+@pytest.mark.django_db
+def test_pop_up_register(client):
+    response = register(client, next_=PLANNER, **DIALOG)
+    assert response.json() == {"ok": True, "redirect": PLANNER}
+    assert logged_in(client)
+    html = html_of(register(Client(), phone="1", **DIALOG))
+    assert PHONE_ERROR in html and "<html" not in html
+
+
+@pytest.mark.django_db
+def test_pop_up_reset_shows_check_your_email_in_the_pop_up(client, user):
+    for email in (EMAIL, "nobody@example.com"):
+        response = client.post("/accounts/password/reset/", {"email": email}, **DIALOG)
+        assert response.status_code == 200 and response["X-Auth-Part"] == "1"
+        html = html_of(response)
+        assert (
+            '<h2 class="auth-form__title" id="auth-title" tabindex="-1">Check your email</h2>'
+            in html
+        )
+        assert "If an account exists for that email, we've sent a link" in html
+    assert len(mail.outbox) == 1
+
+
+@pytest.mark.django_db
+def test_swapping_keeps_next(client):
+    """In the pop-up next is this page's path and query; every swap link carries it."""
+    here = quote("/shop/?page=2&sort=price", safe="")
+    login = html_of(client.get(f"/accounts/login/?next={here}", **DIALOG))
+    assert '<input type="hidden" name="next" value="/shop/?page=2&amp;sort=price">' in login
+    assert f'<a href="/accounts/register/?next={here}" data-auth-swap>Create one</a>' in login
+    assert (
+        f'<a href="/accounts/password/reset/?next={here}" data-auth-swap>Forgot password?</a>'
+        in login
+    )
+    register_part = html_of(client.get(f"/accounts/register/?next={here}", **DIALOG))
+    assert (
+        '<h2 class="auth-form__title" id="auth-title" tabindex="-1">Create account</h2>'
+        in register_part
+    )
+    assert f'<a href="/accounts/login/?next={here}" data-auth-swap>Log in</a>' in register_part
+    reset_part = html_of(client.get(f"/accounts/password/reset/?next={here}", **DIALOG))
+    assert f'<a href="/accounts/login/?next={here}" data-auth-swap>Back to log in</a>' in reset_part
+
+
+@pytest.mark.django_db
+def test_pop_up_refuses_an_unsafe_next(client, user):
+    html = html_of(client.get("/accounts/login/?next=//evil.example", **DIALOG))
+    assert 'name="next"' not in html
+    assert log_in(client, next_="https://evil.example/", **DIALOG).json()["redirect"] == "/"
+
+
+@pytest.mark.django_db
+def test_pop_up_when_already_logged_in(client, user):
+    client.force_login(user)
+    response = client.get(f"/accounts/login/?next={ENCODED}", **DIALOG)
+    assert response.json() == {"ok": True, "redirect": PLANNER}
+    assert client.get("/accounts/register/", **DIALOG).json() == {"ok": True, "redirect": "/"}
+
+
+def test_pop_up_script():
+    script = js_source()
+    # Opening: the header link and the drawer tile; the form part from the server with next.
+    assert 'document.querySelectorAll("[data-auth-open]").forEach(' in script
+    assert 'var HEADERS = { "X-Auth-Dialog": "1" };' in script
+    assert "return window.location.pathname + window.location.search;" in script
+    assert 'if (!url.searchParams.has("next")) url.searchParams.set("next", here());' in script
+    assert (
+        'if (response.headers.get("X-Auth-Part") !== "1") throw new Error("not a form part");'
+        in script
+    )
+    # Without the part (no server), the link is followed to the full page.
+    assert "window.location.assign(link.href);" in script
+    # Sending: in the background, with the form's CSRF token; success reloads this page.
+    assert "body: new FormData(form)," in script and 'method: "POST",' in script
+    assert "if (answer.redirect === here()) window.location.reload();" in script
+    # Swapping: focus to the new heading; opening: focus to the first field.
+    assert 'load(link.href, "heading")' in script and 'load(link.href, "field")' in script
+    assert 'if (!target) target = body.querySelector("#auth-title");' in script
+    # Closing: the backdrop, the button and Esc (the native dialog); focus goes back.
+    assert "if (event.target === dialog) dialog.close();" in script
+    assert 'dialog.querySelector("[data-auth-close]").addEventListener("click"' in script
+    assert "if (opener && document.contains(opener)) opener.focus();" in script
+    # The page behind does not scroll: the viewer's lock, shared.
+    assert "window.QNCScrollLock.lock();" in script and "window.QNCScrollLock.unlock();" in script
+    # From the drawer: it closes first, and focus later returns to the menu button.
+    assert "if (drawer.open) drawer.close();" in script
+    assert "dialog.showModal();" in script
+
+
+def test_pop_up_title_has_its_tab_stop():
+    for name in ("_login_form", "_register_form", "_reset_form", "_reset_sent"):
+        part = (BASE_DIR / "templates" / "accounts" / f"{name}.html").read_text(encoding="utf-8")
+        assert 'tabindex="-1"' in part and "{% if in_dialog %}<h2" in part, name
+
+
+def test_floating_label_rules():
+    r = css()
+    assert (
+        ".float-field__box input:focus + .float-field__label, "
+        ".float-field__box input:not(:placeholder-shown) + .float-field__label { top: 0.875rem; "
+        "font-size: 0.75rem; }" in r
+    )
+    assert ".float-field__box input:-webkit-autofill + .float-field__label" in r
+    label = r.split(".float-field__label {")[1].split("}")[0]
+    assert "pointer-events: none;" in label and "position: absolute;" in label
+    # The label stays visible: never hidden, only moved and made smaller.
+    assert "display: none" not in label and "opacity: 0" not in label
+
+
+@pytest.mark.django_db
+def test_drawer_tile_opens_the_pop_up(client):
+    html = html_of(client.get("/"))
+    tile = re.search(r'<li><a href="/accounts/login/"[^>]*>', html)[0]
+    assert 'aria-haspopup="dialog" data-auth-open' in tile
+
+
+@pytest.mark.django_db
+def test_editor_page_has_no_pop_up(rf):
+    from django.contrib.auth.models import AnonymousUser
+    from django.template import RequestContext, Template
+
+    request = rf.get("/")
+    request.user = AnonymousUser()
+    html = Template("{% extends 'base_fullscreen.html' %}").render(RequestContext(request))
+    assert "<dialog" not in html
+    assert '<a class="site-header__account" href="/accounts/login/">' in html

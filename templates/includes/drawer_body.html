@@ -17,7 +17,7 @@
   <li><a href="{{ offers_url }}">{% include "includes/icon.html" with name="tag" %}<span class="drawer-tiles__label">Offers</span></a></li>
   <li><a href="{{ planner_cta.nav_url }}" aria-label="Plan in 3D">{% include "includes/icon.html" with name="cube" %}<span class="drawer-tiles__label">3D plan</span></a></li>
   {% if site_settings.address_lines %}<li><a href="{% url 'home' %}#visit">{% include "includes/icon.html" with name="pin" %}<span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>{% endif %}
-  <li><a href="{% if user.is_authenticated %}{% url 'accounts:account' %}{% else %}{% url 'accounts:login' %}{% endif %}">{% include "includes/icon.html" with name="user" %}<span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
+  <li><a href="{% if user.is_authenticated %}{% url 'accounts:account' %}{% else %}{% url 'accounts:login' %}" aria-haspopup="dialog" data-auth-open{% endif %}>{% include "includes/icon.html" with name="user" %}<span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
   <ul class="drawer-menu" data-accordion-group>

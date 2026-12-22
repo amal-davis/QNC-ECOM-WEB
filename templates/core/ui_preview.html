@@ -5,8 +5,9 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/account.css' %}">{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}">{% endblock %}
+{% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}"><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -378,47 +379,32 @@
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-account">
     <h2 id="ui-account">Account pages</h2>
-    <p>/accounts/login/, /accounts/register/ and /accounts/password/reset/ (templates/accounts/, static/css/account.css, static/js/account.js; docs/DESIGN.md §8.8). A centred white panel, at most 440 px, on the panel colour, the logo above the heading; full width with 16 px inside on phones. Show / Hide in every password box (hidden without JavaScript). Errors: "There's a problem" at the top, linking to each field, and each message next to its field. These forms are not sent from this page.</p>
+    <p>The log in pop-up and the full pages /accounts/login/, /accounts/register/ and /accounts/password/reset/ (templates/accounts/, static/css/account.css, static/js/account.js; docs/DESIGN.md §8.8). The header's "Log in" opens the pop-up (a &lt;dialog&gt;, 500 px, 48 px inside, over the page dimmed with --color-deep at 60%; full screen below 600 px); without JavaScript it goes to the full page, the same forms in a 500 px panel on the panel colour. Fields 56 px with floating labels and 16 px text; the eye button in password boxes. Shown here in place, not as pop-ups; sending one of these forms goes to its full page.</p>
     {% with a=account_preview %}
-    <h3>Log in</h3>
-    <div class="ui-frame account-body"><div class="account-page"><div class="account-panel">
-      <h3 class="account-panel__title">Log in</h3>
-      <div class="account-form">
-        {% include "components/field.html" with field=a.login.username %}
-        {% include "accounts/_password_field.html" with field=a.login.password %}
-        <p class="account-form__aside"><a href="#ui-account">Forgot password?</a></p>
-        <button class="btn btn--dark btn--block account-form__submit" type="button">Log in</button>
-      </div>
-      <p class="account-panel__switch">New here? <a href="#ui-account">Create an account</a></p>
+    <h3>Log in (the pop-up)</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <button class="auth-dialog__close" type="button" aria-label="Close">{% include "includes/icon.html" with name="close" %}</button>
+      <div class="auth-dialog__body">{% include "accounts/_login_form.html" with form=a.login in_dialog=True title_id="ui-auth-login" next="" %}</div>
     </div></div></div>
     <h3>Log in after a wrong email or password (the same message for both)</h3>
-    <div class="ui-frame account-body"><div class="account-page"><div class="account-panel">
-      {% include "accounts/_errors.html" with form=a.wrong %}
-      {% include "components/field.html" with field=a.wrong.username %}
-      {% include "accounts/_password_field.html" with field=a.wrong.password %}
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body">{% include "accounts/_login_form.html" with form=a.wrong in_dialog=True title_id="ui-auth-wrong" next="" %}</div>
     </div></div></div>
-    <h3>Create an account, with errors</h3>
-    <div class="ui-frame account-body"><div class="account-page"><div class="account-panel">
-      <h3 class="account-panel__title">Create an account</h3>
-      {% include "accounts/_errors.html" with form=a.register %}
-      {% include "components/field.html" with field=a.register.full_name %}
-      {% include "components/field.html" with field=a.register.email %}
-      {% include "components/field.html" with field=a.register.phone %}
-      {% include "accounts/_password_field.html" with field=a.register.password %}
-      <p class="account-form__terms">By creating an account you agree to our <a href="#ui-account">Terms</a> and <a href="#ui-account">Privacy Policy</a>.</p>
-      <button class="btn btn--dark btn--block account-form__submit" type="button">Create account</button>
+    <h3>Create account, with errors</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body">{% include "accounts/_register_form.html" with form=a.register in_dialog=True title_id="ui-auth-register" next="" %}</div>
     </div></div></div>
-    <h3>Password reset: "Check your email" (the same for every email)</h3>
-    <div class="ui-frame account-body"><div class="account-page"><div class="account-panel">
-      <h3 class="account-panel__title">Check your email</h3>
-      <p class="account-panel__lead">If an account exists for that email, we've sent a link to set a new password. The link works once, for 24 hours.</p>
+    <h3>Forgot password, then "Check your email" (the same for every email)</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body">{% include "accounts/_reset_form.html" with form=a.reset in_dialog=True title_id="ui-auth-reset" next="" %}</div>
     </div></div></div>
-    <h3>Set a new password</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body">{% include "accounts/_reset_sent.html" with in_dialog=True title_id="ui-auth-sent" next="" %}</div>
+    </div></div></div>
+    <h3>Set a new password (the emailed link; full page only)</h3>
     <div class="ui-frame account-body"><div class="account-page"><div class="account-panel">
-      <h3 class="account-panel__title">Set a new password</h3>
-      {% include "accounts/_password_field.html" with field=a.new_password.new_password1 %}
-      {% include "accounts/_password_field.html" with field=a.new_password.new_password2 %}
-      <button class="btn btn--dark btn--block account-form__submit" type="button">Save password</button>
+      {% include "accounts/_float_field.html" with field=a.new_password.new_password1 password=True %}
+      {% include "accounts/_float_field.html" with field=a.new_password.new_password2 password=True %}
     </div></div></div>
     {% endwith %}
   </section>

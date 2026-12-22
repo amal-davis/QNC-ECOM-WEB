@@ -1,0 +1,15 @@
+{% comment %}
+  The log in form (PRD page 15, ACC-02), on the full page and in the pop-up (accounts/views.py
+  sends this part alone for X-Auth-Dialog). in_dialog: the heading is an h2 (the page's is an
+  h1). next: the safe same-site path (accounts/redirects.py), kept in the form and the links.
+  The links carry data-auth-swap: in the pop-up they swap its content (static/js/account.js).
+{% endcomment %}{% if in_dialog %}<h2 class="auth-form__title" id="{{ title_id|default:"auth-title" }}" tabindex="-1">Log in</h2>{% else %}<h1 class="auth-form__title" id="{{ title_id|default:"auth-title" }}">Log in</h1>{% endif %}
+{% include "accounts/_errors.html" %}
+<form class="auth-form" method="post" action="{% url 'accounts:login' %}" novalidate data-auth-form>
+  {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% include "accounts/_float_field.html" with field=form.username password=False %}
+  {% include "accounts/_float_field.html" with field=form.password password=True %}
+  <p class="auth-form__forgot"><a href="{% url 'accounts:password_reset' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>Forgot password?</a></p>
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Log in</button>
+</form>
+<p class="auth-form__switch">Don't have an account? <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>Create one</a></p>

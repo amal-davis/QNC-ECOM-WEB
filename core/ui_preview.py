@@ -229,11 +229,11 @@ def _cart_sample():
 
 
 def _account_sample():
-    """The account pages' forms (docs/DESIGN.md §8.8), each with its own field ids: log in,
-    log in after a wrong password, register with errors, and the new password form."""
+    """The account forms (docs/DESIGN.md §8.8), each with its own field ids: log in, log in
+    after a wrong password, register with errors, reset, and the new password form."""
     from django.forms.utils import ErrorDict
 
-    from accounts.forms import WRONG, LoginForm, NewPasswordForm, RegisterForm
+    from accounts.forms import WRONG, LoginForm, NewPasswordForm, RegisterForm, ResetForm
     from accounts.models import User
 
     wrong = LoginForm(data={"username": "name@example.com"}, auto_id="ui-wrong-%s")
@@ -248,6 +248,7 @@ def _account_sample():
         "login": LoginForm(auto_id="ui-login-%s"),
         "wrong": wrong,
         "register": register,
+        "reset": ResetForm(auto_id="ui-reset-%s"),
         "new_password": NewPasswordForm(User(email="name@example.com"), auto_id="ui-new-%s"),
     }
 

@@ -1,0 +1,7 @@
+{% comment %}
+  "Check your email": the same for every email, registered or not (ACC-03). On the full page
+  (/accounts/password/reset/sent/) and in the pop-up after "Send link".
+{% endcomment %}{% if in_dialog %}<h2 class="auth-form__title" id="{{ title_id|default:"auth-title" }}" tabindex="-1">Check your email</h2>{% else %}<h1 class="auth-form__title" id="{{ title_id|default:"auth-title" }}">Check your email</h1>{% endif %}
+<p class="auth-form__lead" role="status">If an account exists for that email, we've sent a link to set a new password. The link works once, for 24 hours.</p>
+<p class="auth-form__text">If it hasn't arrived in a few minutes, check your spam folder, or <a href="{% url 'accounts:password_reset' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>ask for a new link</a>.</p>
+<p class="auth-form__switch"><a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>Back to log in</a></p>

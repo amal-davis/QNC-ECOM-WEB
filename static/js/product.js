@@ -307,7 +307,6 @@
     var HINT_KEY = "qnc-viewer-hint";
     var current = 0;
     var opener = null;
-    var savedScroll = 0;
     var inHistory = false;
     var view = { scale: 1, x: 0, y: 0 };
 
@@ -423,20 +422,15 @@
       }, 2000);
     };
 
-    // The page behind never scrolls (position: fixed on <body>, which iPhone Safari needs)
-    // and comes back at exactly the same place.
+    // The page behind never scrolls and comes back at exactly the same place: the shared
+    // lock in site.js (window.QNCScrollLock), also used by the log in pop-up.
     var lockPage = function () {
-      savedScroll = window.scrollY || window.pageYOffset || 0;
-      document.body.style.top = -savedScroll + "px";
+      window.QNCScrollLock.lock();
       root.classList.add("has-viewer");
     };
     var unlockPage = function () {
       root.classList.remove("has-viewer");
-      document.body.style.top = "";
-      var smooth = root.style.scrollBehavior;
-      root.style.scrollBehavior = "auto";
-      window.scrollTo(0, savedScroll);
-      root.style.scrollBehavior = smooth;
+      window.QNCScrollLock.unlock();
     };
 
     var openViewer = function (index, button) {
