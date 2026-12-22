@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css">
+  <script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/motion.css">
 </head>
 <body class="">
@@ -45,7 +47,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -304,7 +306,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -726,8 +728,10 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/l-shaped-fabric-sofa-beige/">L-shaped fabric sofa, beige</a></h3>
   <p class="product-card__detail">Fabric · 5 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹68,999</span>
@@ -737,6 +741,7 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -750,8 +755,10 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_sofas.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_sofas-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/c_sofas-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/c_sofas.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1100" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/l-shaped-leatherette-sofa-grey/">L-shaped leatherette sofa, grey</a></h3>
   <p class="product-card__detail">Leatherette · 6 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹79,999</span>
@@ -761,6 +768,7 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -773,8 +781,10 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/l-shaped-fabric-sofa-with-chaise-grey/">L-shaped fabric sofa with chaise, grey</a></h3>
   <p class="product-card__detail">Fabric · 4 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹54,999</span>
@@ -783,6 +793,7 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </p>
 
 
+  
   
   
 </article>
@@ -919,6 +930,14 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </footer><p style="margin:0;background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;padding:6px 12px;text-align:center">Design preview with sample content. Search, sign-in, the cart and forms do not work here.</p>
 
 
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" data-auth-dialog>
+  <div class="auth-dialog__panel">
+    <button class="auth-dialog__close" type="button" aria-label="Close" data-auth-close><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+    <div class="auth-dialog__body" data-auth-body><h2 class="visually-hidden" id="auth-title">Log in</h2></div>
+  </div>
+</dialog>
 
   <script src="/QNC-ECOM-WEB/static/js/motion.js" defer></script>
 <script src="/QNC-ECOM-WEB/static/js/price-slider.js" defer></script>

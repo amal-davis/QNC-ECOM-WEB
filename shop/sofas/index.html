@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css">
+  <script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/motion.css">
 </head>
 <body class="">
@@ -45,7 +47,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -304,7 +306,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -727,8 +729,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-grey/">Three seater fabric sofa, grey</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹33,999</span>
@@ -739,6 +743,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -751,8 +756,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_sofas.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_sofas-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/c_sofas-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/c_sofas.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1100" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-leatherette-sofa-brown/">Three seater leatherette sofa, brown</a></h3>
   <p class="product-card__detail">Leatherette · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹41,500</span>
@@ -763,6 +770,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -775,8 +783,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_sofas.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_sofas-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/c_sofas-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/c_sofas.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1100" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-seater-fabric-sofa-navy/">Two seater fabric sofa, navy</a></h3>
   <p class="product-card__detail">Fabric · 2 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹24,999</span>
@@ -787,6 +797,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -799,8 +810,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-seater-leatherette-sofa-black/">Two seater leatherette sofa, black</a></h3>
   <p class="product-card__detail">Leatherette · 2 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹29,999</span>
@@ -809,6 +822,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -823,8 +837,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/wide-lounge-chair-mustard-velvet/">Wide lounge chair, mustard velvet</a></h3>
   <p class="product-card__detail">Fabric · 1 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹11,250</span>
@@ -833,6 +849,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -847,8 +864,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_sofas.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_sofas-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/c_sofas-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/c_sofas.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1100" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/accent-armchair-teal-fabric/">Accent armchair, teal fabric</a></h3>
   <p class="product-card__detail">Fabric · 1 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹9,499</span>
@@ -857,6 +876,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -871,8 +891,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/l-shaped-fabric-sofa-beige/">L-shaped fabric sofa, beige</a></h3>
   <p class="product-card__detail">Fabric · 5 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹68,999</span>
@@ -882,6 +904,7 @@ Filter</button>
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -895,8 +918,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_sofas.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_sofas-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/c_sofas-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/c_sofas.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1100" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/l-shaped-leatherette-sofa-grey/">L-shaped leatherette sofa, grey</a></h3>
   <p class="product-card__detail">Leatherette · 6 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹79,999</span>
@@ -906,6 +931,7 @@ Filter</button>
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -919,8 +945,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/bedroom.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/bedroom-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/bedroom-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/bedroom.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/sofa-cum-bed-grey-fabric/">Sofa cum bed, grey fabric</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹27,499</span>
@@ -929,6 +957,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -943,8 +972,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/single-recliner-brown-leatherette/">Single recliner, brown leatherette</a></h3>
   <p class="product-card__detail">Leatherette · 1 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹22,999</span>
@@ -955,6 +986,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -967,8 +999,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-seater-recliner-black-leatherette/">Two seater recliner, black leatherette</a></h3>
   <p class="product-card__detail">Leatherette · 2 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹45,999</span>
@@ -979,6 +1013,7 @@ Filter</button>
 
   <p class="product-card__tag">Made to order</p>
   
+  
 </article>
 
 </li>
@@ -991,8 +1026,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_wooden.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_wooden-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_wooden-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_wooden.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/carved-wooden-sofa-with-cushions/">Carved wooden sofa with cushions</a></h3>
   <p class="product-card__detail">Teak wood · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹86,500</span>
@@ -1002,6 +1039,7 @@ Filter</button>
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -1015,8 +1053,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_wooden.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_wooden-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_wooden-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_wooden.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/sheesham-wood-sofa-three-seater/">Sheesham wood sofa, three seater</a></h3>
   <p class="product-card__detail">Sheesham wood · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹54,999</span>
@@ -1025,6 +1065,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1039,8 +1080,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-mustard/">Three seater fabric sofa, mustard</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹35,999</span>
@@ -1049,6 +1092,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1063,8 +1107,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_sofas.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_sofas-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/c_sofas-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/c_sofas.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1100" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-leatherette-sofa-tan/">Three seater leatherette sofa, tan</a></h3>
   <p class="product-card__detail">Leatherette · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹38,999</span>
@@ -1073,6 +1119,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1086,8 +1133,10 @@ Filter</button>
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-navy/">Three seater fabric sofa, navy</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹34,999</span>
@@ -1096,6 +1145,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1109,8 +1159,10 @@ Filter</button>
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-cream/">Three seater fabric sofa, cream</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹32,999</span>
@@ -1119,6 +1171,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1132,8 +1185,10 @@ Filter</button>
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-sage-green/">Three seater fabric sofa, sage green</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹36,499</span>
@@ -1142,6 +1197,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1155,8 +1211,10 @@ Filter</button>
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-rust/">Three seater fabric sofa, rust</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹35,499</span>
@@ -1165,6 +1223,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1178,8 +1237,10 @@ Filter</button>
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-seater-fabric-sofa-light-grey/">Two seater fabric sofa, light grey</a></h3>
   <p class="product-card__detail">Fabric · 2 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹23,999</span>
@@ -1188,6 +1249,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1201,8 +1263,10 @@ Filter</button>
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-seater-fabric-sofa-with-wooden-legs-navy/">Two seater fabric sofa with wooden legs, navy</a></h3>
   <p class="product-card__detail">Fabric · 2 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹24,999</span>
@@ -1211,6 +1275,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1366,6 +1431,14 @@ Previous</span>
 </footer><p style="margin:0;background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;padding:6px 12px;text-align:center">Design preview with sample content. Search, sign-in, the cart and forms do not work here.</p>
 
 
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" data-auth-dialog>
+  <div class="auth-dialog__panel">
+    <button class="auth-dialog__close" type="button" aria-label="Close" data-auth-close><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+    <div class="auth-dialog__body" data-auth-body><h2 class="visually-hidden" id="auth-title">Log in</h2></div>
+  </div>
+</dialog>
 
   <script src="/QNC-ECOM-WEB/static/js/motion.js" defer></script>
 <script src="/QNC-ECOM-WEB/static/js/price-slider.js" defer></script>

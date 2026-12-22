@@ -24,7 +24,9 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
-  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/product.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/motion.css">
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css">
+  <script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/product.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/rail.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/motion.css">
 </head>
 <body class="">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -50,7 +52,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -309,7 +311,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -547,8 +549,8 @@
   
   <div class="product__block product__actions">
     
-    <form class="buy" action="/QNC-ECOM-WEB/cart/" method="get" data-buy>
-      <input type="hidden" name="variant" value="STL-0061-STD" data-buy-sku>
+    <form class="buy" action="/QNC-ECOM-WEB/cart/add/" method="post" data-buy>
+      <input type="hidden" name="csrfmiddlewaretoken" value="sDoKNpHvkyH3oEmZv4xcM0YSeun0Rqgm9dcIYRz7ZKwmolQ8Z5xEsXT3swDnr3PS"><input type="hidden" name="variant" value="STL-0061-STD" data-buy-sku>
       <div class="qty">
         <label class="qty__label visually-hidden" for="quantity">Quantity</label>
         <div class="qty__box">
@@ -559,6 +561,7 @@
       </div>
       <button class="btn btn--dark buy__add" type="submit" data-add>Add to cart</button>
     </form>
+    <p class="buy__error" role="alert" tabindex="-1" hidden data-buy-error></p>
     
 
     
@@ -569,6 +572,7 @@
   <section class="added" id="added" aria-labelledby="added-title" tabindex="-1" hidden data-added>
     <p class="added__title" id="added-title"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6.5"/></svg>
 Added to cart</p>
+    <p class="added__note" hidden data-added-note></p>
     <div class="added__actions">
       <a class="btn btn--dark" href="/QNC-ECOM-WEB/cart/">View cart</a>
       <button class="btn btn--secondary" type="button" data-added-close>Continue shopping</button>
@@ -668,12 +672,18 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-locker/">Two door steel almirah with locker</a></h3>
   <p class="product-card__detail">Steel · 2 door</p>
+  <div class="card-action">
+    <a class="card-action__button card-action__button--choose" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-locker/" aria-label="Choose options for Two door steel almirah with locker"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg>
+<span class="card-action__tip" aria-hidden="true">Choose options</span></a>
+  </div>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹15,299</span>
@@ -684,6 +694,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -691,12 +702,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-mirror/">Two door steel almirah with mirror</a></h3>
   <p class="product-card__detail">Steel · 2 door</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="sDoKNpHvkyH3oEmZv4xcM0YSeun0Rqgm9dcIYRz7ZKwmolQ8Z5xEsXT3swDnr3PS"><input type="hidden" name="variant" value="STL-0018-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah with mirror to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
@@ -707,6 +725,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -714,12 +733,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige/">Two door steel almirah, beige</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="sDoKNpHvkyH3oEmZv4xcM0YSeun0Rqgm9dcIYRz7ZKwmolQ8Z5xEsXT3swDnr3PS"><input type="hidden" name="variant" value="STL-0062-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹15,499</span>
@@ -730,6 +756,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -737,12 +764,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white-with-locker/">Two door steel almirah, white, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="sDoKNpHvkyH3oEmZv4xcM0YSeun0Rqgm9dcIYRz7ZKwmolQ8Z5xEsXT3swDnr3PS"><input type="hidden" name="variant" value="STL-0079-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
@@ -753,6 +787,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -760,12 +795,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige-with-locker/">Two door steel almirah, beige, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="sDoKNpHvkyH3oEmZv4xcM0YSeun0Rqgm9dcIYRz7ZKwmolQ8Z5xEsXT3swDnr3PS"><input type="hidden" name="variant" value="STL-0080-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
@@ -776,6 +818,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -925,7 +968,15 @@ Added to cart</p>
 
 
 
+  <dialog class="auth-dialog" id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" data-auth-dialog>
+  <div class="auth-dialog__panel">
+    <button class="auth-dialog__close" type="button" aria-label="Close" data-auth-close><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+    <div class="auth-dialog__body" data-auth-body><h2 class="visually-hidden" id="auth-title">Log in</h2></div>
+  </div>
+</dialog>
+
   <script src="/QNC-ECOM-WEB/static/js/motion.js" defer></script>
-<script src="/QNC-ECOM-WEB/static/js/product.js" defer></script>
+<script src="/QNC-ECOM-WEB/static/js/rail.js" defer></script><script src="/QNC-ECOM-WEB/static/js/product.js" defer></script>
 </body>
 </html>

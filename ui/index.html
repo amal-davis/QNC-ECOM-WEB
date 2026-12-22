@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
-  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/preview.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/home.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/product.css">
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css"><script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/preview.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/home.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/product.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/rail.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/cart.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/checkout.css">
 </head>
 <body class="">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -42,7 +43,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -301,7 +302,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -498,6 +499,7 @@
       <li><a href="#ui-reviews">What our customers say</a></li>
       <li><a href="#ui-shop">Shop listing</a></li>
       <li><a href="#ui-product">Product page</a></li>
+      <li><a href="#ui-account">Account pages</a></li>
       <li><a href="#ui-footers">Footers</a></li>
     </ul>
   </nav>
@@ -583,7 +585,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -842,7 +844,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -1291,7 +1293,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/account/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/account/><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -1481,7 +1483,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -1740,7 +1742,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -1931,7 +1933,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -2190,7 +2192,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -2621,7 +2623,9 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-cards">Two door steel almirah with locker</a></h3>
+  
   
   
 <p class="price">
@@ -2631,6 +2635,7 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 </p>
 
 
+  
   
   
   
@@ -2645,7 +2650,9 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-cards">Three-door steel wardrobe with full-length mirror, locker, hanging rail and four adjustable shelves, powder-coated ivory finish</a></h3>
+  
   
   
 <p class="price">
@@ -2657,6 +2664,7 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 
   
   <p class="stock">Made to order, 21 days</p>
+  
 </article>
 
 </li>
@@ -2668,7 +2676,9 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-cards">Teak dining chair</a></h3>
+  
   
   
 <p class="price">
@@ -2681,6 +2691,7 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
   
   <p class="stock">Out of stock</p>
   
+  
 </article>
 
 </li>
@@ -2692,7 +2703,9 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-cards">Single seat sofa</a></h3>
+  
   
   
 <p class="price">
@@ -2704,6 +2717,7 @@ Three-door steel wardrobe with full-length mirror, locker, hanging rail and four
 
   
   <p class="stock">Made to order, 1 day</p>
+  
 </article>
 
 </li>
@@ -3344,7 +3358,7 @@ Previous</a>
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -3929,8 +3943,10 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-shop">Three seater fabric sofa, navy</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹34,999</span>
@@ -3939,6 +3955,7 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 </p>
 
 
+  
   
   
 </article>
@@ -3952,8 +3969,10 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-shop">Three seater fabric sofa, sage green</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹36,499</span>
@@ -3962,6 +3981,7 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 </p>
 
 
+  
   
   
 </article>
@@ -3975,8 +3995,10 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-shop">L-shaped fabric sofa with chaise, grey</a></h3>
   <p class="product-card__detail">Fabric · 4 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹54,999</span>
@@ -3985,6 +4007,7 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 </p>
 
 
+  
   
   
 </article>
@@ -3998,8 +4021,10 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 
     
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="#ui-shop">Curved velvet sofa, green</a></h3>
   <p class="product-card__detail">Velvet · 3 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹62,999</span>
@@ -4008,6 +4033,7 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
 </p>
 
 
+  
   
   
 </article>
@@ -4095,7 +4121,7 @@ Previous</a>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-product">
     <h2 id="ui-product">Product page</h2>
-    <p>/product/&lt;slug&gt;/ (templates/catalog/product.html, static/css/product.css, static/js/product.js). Below: the two door steel almirah with the 183 cm height chosen (?variant=), so the price, size line and Dimensions follow it, and 198 cm is unavailable (crossed out and disabled). From 901 px two equal columns 40 px apart: the pictures at the left, sticky under the header, and the details at the right with the information sections under the buy block (Description open; Key features when the product has some; Dimensions has a table and a line drawing). The main picture is square, with 88 px thumbnails under it (the current one framed in navy; a click or the Left and Right arrow keys change the picture with a short fade). When the thumbnails do not fit, 32 px Previous and Next buttons show at the row's ends. With a mouse, from 901 px, a lens follows the pointer and a zoom panel over the details column shows that area enlarged at a fixed 2.5× (the sample files are enlarged and look soft; real photos at 2000 px or more are sharp). Below 901 px there are no thumbnails: the main picture swipes, with line indicators under it (no counter) (each a 44 px button). A tap or click on the picture opens the full-screen viewer on the dark background: "2 / 4" and the close button at the top, swipe sideways to change the picture or down to close, pinch (up to 4×), double-tap or double-click (2.5×) to zoom, drag to move. The phone's Back button closes it. "Add to cart" shows the "Added to cart" panel and adds to the header count for this visit only (UI only until the cart is built).</p>
+    <p>/product/&lt;slug&gt;/ (templates/catalog/product.html, static/css/product.css, static/js/product.js). Below: the two door steel almirah with the 183 cm height chosen (?variant=), so the price, size line and Dimensions follow it, and 198 cm is unavailable (crossed out and disabled). From 901 px two equal columns 40 px apart: the pictures at the left, sticky under the header, and the details at the right with the information sections under the buy block (Description open; Key features when the product has some; Dimensions has a table and a line drawing). The main picture is square, with 88 px thumbnails under it (the current one framed in navy; a click or the Left and Right arrow keys change the picture with a short fade). When the thumbnails do not fit, 32 px Previous and Next buttons show at the row's ends. With a mouse, from 901 px, a lens follows the pointer and a zoom panel over the details column shows that area enlarged at a fixed 2.5× (the sample files are enlarged and look soft; real photos at 2000 px or more are sharp). Below 901 px there are no thumbnails: the main picture swipes, with line indicators under it (no counter) (each a 44 px button). A tap or click on the picture opens the full-screen viewer on the dark background: "2 / 4" and the close button at the top, swipe sideways to change the picture or down to close, pinch (up to 4×), double-tap or double-click (2.5×) to zoom, drag to move. The phone's Back button closes it. "Add to cart" adds the variant and quantity to the session cart (/cart/add/), then shows the "Added to cart" panel and the new header count.</p>
     
     <div class="ui-frame">
       <div class="product">
@@ -4232,8 +4258,8 @@ Previous</a>
   
   <div class="product__block product__actions">
     
-    <form class="buy" action="/QNC-ECOM-WEB/cart/" method="get" data-buy>
-      <input type="hidden" name="variant" value="STL-0017-183" data-buy-sku>
+    <form class="buy" action="/QNC-ECOM-WEB/cart/add/" method="post" data-buy>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="STL-0017-183" data-buy-sku>
       <div class="qty">
         <label class="qty__label visually-hidden" for="quantity">Quantity</label>
         <div class="qty__box">
@@ -4244,6 +4270,7 @@ Previous</a>
       </div>
       <button class="btn btn--dark buy__add" type="submit" data-add>Add to cart</button>
     </form>
+    <p class="buy__error" role="alert" tabindex="-1" hidden data-buy-error></p>
     
 
     
@@ -4254,6 +4281,7 @@ Previous</a>
   <section class="added" id="added" aria-labelledby="added-title" tabindex="-1" hidden data-added>
     <p class="added__title" id="added-title"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6.5"/></svg>
 Added to cart</p>
+    <p class="added__note" hidden data-added-note></p>
     <div class="added__actions">
       <a class="btn btn--dark" href="/QNC-ECOM-WEB/cart/">View cart</a>
       <button class="btn btn--secondary" type="button" data-added-close>Continue shopping</button>
@@ -4428,12 +4456,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-mirror/">Two door steel almirah with mirror</a></h3>
   <p class="product-card__detail">Steel · 2 door</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="STL-0018-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah with mirror to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
@@ -4444,6 +4479,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -4451,12 +4487,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white/">Two door steel almirah, white</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="STL-0061-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹15,499</span>
@@ -4467,6 +4510,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -4474,12 +4518,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige/">Two door steel almirah, beige</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="STL-0062-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹15,499</span>
@@ -4490,6 +4541,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -4497,12 +4549,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_white.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white-with-locker/">Two door steel almirah, white, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="STL-0079-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
@@ -4513,6 +4572,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -4520,12 +4580,19 @@ Added to cart</p>
         <li>
 <article class="product-card">
   <div class="product-card__media zoom">
-    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_alm2_beige.jpg 720w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="720" height="720" alt="" loading="lazy" decoding="async">
 
     
   </div>
+  <div class="product-card__body">
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige-with-locker/">Two door steel almirah, beige, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="STL-0080-STD"><input type="hidden" name="quantity" value="1">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
@@ -4536,6 +4603,7 @@ Added to cart</p>
 
   
   
+  </div>
 </article>
 
 </li>
@@ -4583,8 +4651,676 @@ Added to cart</p>
 
     
   </section>
+
+  <section class="ui-section" aria-labelledby="ui-cart">
+    <h2 id="ui-cart">Cart</h2>
+    <p>/cart/ (templates/cart/, static/css/cart.css, static/js/cart.js), on the session cart until S3. On the light panel background: the items panel, and from 901 px the order summary beside it (about 62% and 38%, 24 px apart; the summary sticky under the header) with the help links under it; on phones one column, the panels reaching the screen edges. Each line: the picture (120 px; 88 px on phones) with the SKU under it, the name, the variant and material, "Made to order" where it applies, the line price at the right (the unit price, MRP and % off under it when the quantity is above 1 or there is a saving), then Remove and the square stepper (a typed 0 removes the line). Every amount comes from core.tax.calculate_gst; the coupon's discount and its split across the lines from cart.coupons (sample codes SAMPLE10 and SAMPLE500, while sample content shows). Below: the sample cart with SAMPLE10 applied, just after the sofa was added (the message at the top, the sofa's line lit for 1.5 s; no highlight with reduced motion), then a refused add, a refused code, the phone bar and the empty cart's picks.</p>
+    
+    <div class="ui-frame cart-body"><div class="cart-page">
+      <div class="cart-layout">
+        <section class="cart-panel cart-items" aria-labelledby="ui-cart-items"><h3 class="cart-items__title" id="ui-cart-items">Your cart <span class="cart-items__count">(5 items)</span></h3>
+          <p class="cart-notice" role="status"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6.5"/></svg>
+<span>Three seater fabric sofa, cream added to your cart.</span></p>
+
+          <ul class="cart-lines" aria-label="Sample cart lines"><li class="cart-line" data-cart-line="STL-0017-183" data-cart-name="Two door steel almirah with locker" data-cart-totals="1699900,3399800,5099700,6799600,8499500,10199400,11899300,13599200,15299100,16999000" data-cart-gst="259306,518614,777920,1037228,1296534,1555840,1815148,2074454,2333762,2593068" data-cart-last="1" data-cart-saving>
+  <div class="cart-line__media">
+    <a class="cart-line__picture" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-locker/?variant=STL-0017-183" tabindex="-1" aria-hidden="true"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 56.25em) 88px, 120px" width="900" height="900" alt="" loading="lazy" decoding="async">
+</a>
+    <p class="cart-line__sku"><span class="visually-hidden">Item number </span>STL-0017-183</p>
+  </div>
+  <div class="cart-line__info">
+    <h2 class="cart-line__name"><a href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-locker/?variant=STL-0017-183" data-cart-link>Two door steel almirah with locker</a></h2>
+    <p class="cart-line__variant">183 cm · Steel</p>
+    
+  </div>
+  <div class="cart-line__money">
+    <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>₹16,999</span></p>
+    <div class="cart-line__unit" data-cart-unit>
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹16,999</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹19,499</s>
+  <span class="price__off">12% off</span>
+</p>
+
+<span class="cart-line__each">each</span></div>
+  </div>
+  <div class="cart-line__actions">
+    <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="STL-0017-183">
+      <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Two door steel almirah with locker</span></button>
+    </form>
+    <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="STL-0017-183">
+      <label class="visually-hidden" for="qty-STL-0017-183">Quantity of Two door steel almirah with locker (0 removes it)</label>
+      <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
+      <div class="qty__box">
+        <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-STL-0017-183" data-cart-step="-1" disabled><span aria-hidden="true">−</span><span class="visually-hidden">One less Two door steel almirah with locker</span></button>
+        <input class="qty__input" id="qty-STL-0017-183" name="quantity" type="number" inputmode="numeric" min="0" max="10" step="1" value="1" data-cart-qty-input>
+        <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-STL-0017-183" data-cart-step="1"><span aria-hidden="true">+</span><span class="visually-hidden">One more Two door steel almirah with locker</span></button>
+      </div>
+    </form>
+  </div>
+</li>
+<li class="cart-line" data-cart-line="WOD-0032-4" data-cart-name="Teak wood dining chairs" data-cart-totals="2499900,4999800,7499700,9999600,12499500,14999400,17499300,19999200,22499100,24999000" data-cart-gst="381340,762682,1144022,1525362,1906704,2288044,2669384,3050726,3432066,3813406" data-cart-last="1" data-cart-saving>
+  <div class="cart-line__media">
+    <a class="cart-line__picture" href="/QNC-ECOM-WEB/product/teak-wood-dining-chairs/?variant=WOD-0032-4" tabindex="-1" aria-hidden="true"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_chair.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_chair-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_chair-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_chair.jpg 900w" sizes="(max-width: 56.25em) 88px, 120px" width="900" height="900" alt="" loading="lazy" decoding="async">
+</a>
+    <p class="cart-line__sku"><span class="visually-hidden">Item number </span>WOD-0032-4</p>
+  </div>
+  <div class="cart-line__info">
+    <h2 class="cart-line__name"><a href="/QNC-ECOM-WEB/product/teak-wood-dining-chairs/?variant=WOD-0032-4" data-cart-link>Teak wood dining chairs</a></h2>
+    <p class="cart-line__variant">Set of four · Teak wood</p>
+    
+  </div>
+  <div class="cart-line__money">
+    <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>₹24,999</span></p>
+    <div class="cart-line__unit" data-cart-unit>
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹24,999</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹27,999</s>
+  <span class="price__off">10% off</span>
+</p>
+
+<span class="cart-line__each">each</span></div>
+  </div>
+  <div class="cart-line__actions">
+    <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0032-4">
+      <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Teak wood dining chairs</span></button>
+    </form>
+    <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0032-4">
+      <label class="visually-hidden" for="qty-WOD-0032-4">Quantity of Teak wood dining chairs (0 removes it)</label>
+      <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
+      <div class="qty__box">
+        <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-WOD-0032-4" data-cart-step="-1" disabled><span aria-hidden="true">−</span><span class="visually-hidden">One less Teak wood dining chairs</span></button>
+        <input class="qty__input" id="qty-WOD-0032-4" name="quantity" type="number" inputmode="numeric" min="0" max="10" step="1" value="1" data-cart-qty-input>
+        <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-WOD-0032-4" data-cart-step="1"><span aria-hidden="true">+</span><span class="visually-hidden">One more Teak wood dining chairs</span></button>
+      </div>
+    </form>
+  </div>
+</li>
+<li class="cart-line is-added" data-cart-line="SOF-0049-STD" data-cart-name="Three seater fabric sofa, cream" data-cart-totals="3299900,6599800,9899700,13199600,16499500,19799400,23099300,26399200,29699100,32999000" data-cart-gst="503374,1006750,1510124,2013498,2516872,3020248,3523622,4026996,4530372,5033746" data-cart-last="1">
+  <div class="cart-line__media">
+    <a class="cart-line__picture" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-cream/" tabindex="-1" aria-hidden="true"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_sofa3_cream.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_sofa3_cream-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_sofa3_cream-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_sofa3_cream.jpg 720w" sizes="(max-width: 56.25em) 88px, 120px" width="720" height="720" alt="" loading="lazy" decoding="async">
+</a>
+    <p class="cart-line__sku"><span class="visually-hidden">Item number </span>SOF-0049-STD</p>
+  </div>
+  <div class="cart-line__info">
+    <h2 class="cart-line__name"><a href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-cream/" data-cart-link>Three seater fabric sofa, cream</a></h2>
+    <p class="cart-line__variant">Fabric</p>
+    
+  </div>
+  <div class="cart-line__money">
+    <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>₹32,999</span></p>
+    <div class="cart-line__unit" hidden data-cart-unit>
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹32,999</span>
+  
+  
+</p>
+
+<span class="cart-line__each">each</span></div>
+  </div>
+  <div class="cart-line__actions">
+    <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="SOF-0049-STD">
+      <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Three seater fabric sofa, cream</span></button>
+    </form>
+    <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="SOF-0049-STD">
+      <label class="visually-hidden" for="qty-SOF-0049-STD">Quantity of Three seater fabric sofa, cream (0 removes it)</label>
+      <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
+      <div class="qty__box">
+        <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-SOF-0049-STD" data-cart-step="-1" disabled><span aria-hidden="true">−</span><span class="visually-hidden">One less Three seater fabric sofa, cream</span></button>
+        <input class="qty__input" id="qty-SOF-0049-STD" name="quantity" type="number" inputmode="numeric" min="0" max="10" step="1" value="1" data-cart-qty-input>
+        <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-SOF-0049-STD" data-cart-step="1"><span aria-hidden="true">+</span><span class="visually-hidden">One more Three seater fabric sofa, cream</span></button>
+      </div>
+    </form>
+  </div>
+</li>
+<li class="cart-line" data-cart-line="WOD-0030-STD" data-cart-name="Four seater wooden dining set" data-cart-totals="12499900,24999800,37499700,49999600,62499500,74999400,87499300,99999200,112499100,124999000" data-cart-gst="1906764,3813528,5720294,7627058,9533822,11440586,13347350,15254116,17160880,19067644" data-cart-last="2">
+  <div class="cart-line__media">
+    <a class="cart-line__picture" href="/QNC-ECOM-WEB/product/four-seater-wooden-dining-set/" tabindex="-1" aria-hidden="true"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_table.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_table-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_table-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_table.jpg 900w" sizes="(max-width: 56.25em) 88px, 120px" width="900" height="900" alt="" loading="lazy" decoding="async">
+</a>
+    <p class="cart-line__sku"><span class="visually-hidden">Item number </span>WOD-0030-STD</p>
+  </div>
+  <div class="cart-line__info">
+    <h2 class="cart-line__name"><a href="/QNC-ECOM-WEB/product/four-seater-wooden-dining-set/" data-cart-link>Four seater wooden dining set</a></h2>
+    <p class="cart-line__variant">Teak wood</p>
+    <p class="cart-line__tag">Made to order</p>
+  </div>
+  <div class="cart-line__money">
+    <p class="cart-line__total"><span class="visually-hidden">Line total </span><span data-cart-line-total>₹2,49,998</span></p>
+    <div class="cart-line__unit" data-cart-unit>
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹1,24,999</span>
+  
+  
+</p>
+
+<span class="cart-line__each">each</span></div>
+  </div>
+  <div class="cart-line__actions">
+    <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0030-STD">
+      <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Four seater wooden dining set</span></button>
+    </form>
+    <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
+      <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0030-STD">
+      <label class="visually-hidden" for="qty-WOD-0030-STD">Quantity of Four seater wooden dining set (0 removes it)</label>
+      <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
+      <div class="qty__box">
+        <button class="qty__step" type="submit" name="step" value="-1" aria-controls="qty-WOD-0030-STD" data-cart-step="-1"><span aria-hidden="true">−</span><span class="visually-hidden">One less Four seater wooden dining set</span></button>
+        <input class="qty__input" id="qty-WOD-0030-STD" name="quantity" type="number" inputmode="numeric" min="0" max="10" step="1" value="2" data-cart-qty-input>
+        <button class="qty__step" type="submit" name="step" value="1" aria-controls="qty-WOD-0030-STD" data-cart-step="1"><span aria-hidden="true">+</span><span class="visually-hidden">One more Four seater wooden dining set</span></button>
+      </div>
+    </form>
+  </div>
+</li>
+<li class="cart-line cart-line--removed">
+  <form class="cart-undo" method="post" action="/QNC-ECOM-WEB/cart/">
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="action" value="restore"><input type="hidden" name="sku" value=""><input type="hidden" name="quantity" value="1"><input type="hidden" name="position" value="2">
+    <p role="status">Five tier open bookshelf removed.</p>
+    <button class="cart-link" type="submit">Undo</button>
+  </form>
+</li>
+</ul>
+        </section>
+        <div class="cart-side"><aside class="cart-panel cart-summary" aria-labelledby="summary-title">
+  <h2 class="cart-summary__title" id="summary-title">Order summary</h2>
+  <div class="cart-summary__numbers" data-cart-totals-box><dl class="cart-totals">
+  <div class="cart-totals__row"><dt>Products <span data-cart-items>(5)</span></dt><dd data-cart-subtotal>₹3,24,995</dd></div>
+  <div class="cart-totals__row cart-totals__discount"><dt>Coupon (SAMPLE10)</dt><dd data-cart-discount>−₹32,499</dd></div>
+  <div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt><dd>Calculated at checkout</dd></div>
+  <div class="cart-totals__row cart-totals__grand"><dt>Total including GST</dt><dd data-cart-total>₹2,92,496</dd></div>
+</dl>
+<p class="cart-totals__tax">Includes GST of <span data-cart-gst-total>₹44,618.04</span></p>
+</div>
+  <div class="cart-summary__coupon" data-cart-coupon-box><p class="coupon__note">Coupons work on the full site.</p>
+</div>
+  <a class="cart-summary__checkout" href="/QNC-ECOM-WEB/cart/" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg>
+</span></a><p class="coupon__note">Checkout works on the full site.</p>
+  <a class="cart-summary__continue" href="/QNC-ECOM-WEB/shop/">Continue shopping</a>
+</aside>
+<nav class="cart-panel cart-help" aria-label="Before you order">
+  <ul class="cart-help__list">
+    <li><a class="cart-help__link" href="/QNC-ECOM-WEB/refund-policy/">Returns policy<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="m10 5 7 7-7 7"/></svg>
+</a></li>
+    <li><a class="cart-help__link" href="/QNC-ECOM-WEB/terms/">Terms and conditions<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="m10 5 7 7-7 7"/></svg>
+</a></li>
+  </ul>
+</nav>
+</div>
+      </div>
+    </div></div>
+    <h3>A refused add (from "Picked for your cart"): its reason at the top of the items panel</h3>
+    <div class="ui-frame cart-body"><div class="cart-panel"><p class="cart-notice cart-notice--error" role="alert"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v6.5M12 16.5v.5"/></svg>
+<span>Sorry, Brass floor lamp with fabric shade is out of stock, so it was not added.</span></p>
+</div></div>
+    <h3>A refused code</h3>
+    <div class="ui-frame"><p class="coupon__note">Coupons work on the full site.</p>
+</div>
+    <h3>Phone cart bar (fixed at the bottom on phones, once the summary's checkout button has scrolled away; shown here in place)</h3>
+    <div class="cart-bar cart-bar--static">
+  <p class="cart-bar__total"><span class="cart-bar__label">Total including GST</span> <span>₹2,92,496</span></p>
+  <a class="btn btn--dark cart-bar__checkout" href="/QNC-ECOM-WEB/cart/">Checkout</a>
+</div>
+
+    <h3>Empty cart (also /cart/?state=empty): the message in the items panel, then "Picked for your cart" with featured products</h3>
+    <div class="ui-frame"><div class="cart-empty" data-cart-empty>
+  <p class="cart-empty__title">Your cart is empty</p>
+  <p class="cart-empty__text">Find sofas, beds, almirahs and more in our shop.</p>
+  <a class="btn btn--dark cart-empty__browse" href="/QNC-ECOM-WEB/shop/">Browse products</a>
+</div>
+
+<section class="container section related picks" aria-labelledby="picks-title" data-rail>
+  <div class="section-heading"><h2 id="picks-title">Picked for your cart</h2></div>
+  <div class="related__slider">
+    <ul class="rail" id="picks-list" data-rail-list>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_sofa3.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_sofa3-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_sofa3-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_sofa3.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-grey/">Three seater fabric sofa, grey</a></h3>
+  <p class="product-card__detail">Fabric · 3 seater</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="SOF-0001-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Three seater fabric sofa, grey to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹33,999</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹35,800</s>
+  <span class="price__off">5% off</span>
+</p>
+
+
+  
+  
+  </div>
+</article>
+
+</li>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_almirah.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_almirah-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_almirah-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_almirah.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-locker/">Two door steel almirah with locker</a></h3>
+  <p class="product-card__detail">Steel · 2 door</p>
+  <div class="card-action">
+    <a class="card-action__button card-action__button--choose" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-locker/" aria-label="Choose options for Two door steel almirah with locker"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"/></svg>
+<span class="card-action__tip" aria-hidden="true">Choose options</span></a>
+  </div>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹15,299</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹21,900</s>
+  <span class="price__off">30% off</span>
+</p>
+
+
+  
+  
+  </div>
+</article>
+
+</li>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_chair.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_chair-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_chair-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_chair.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/wide-lounge-chair-mustard-velvet/">Wide lounge chair, mustard velvet</a></h3>
+  <p class="product-card__detail">Fabric · 1 seater</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="SOF-0005-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Wide lounge chair, mustard velvet to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹11,250</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹13,800</s>
+  <span class="price__off">18% off</span>
+</p>
+
+
+  
+  
+  </div>
+</article>
+
+</li>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_table.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_table-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_table-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_table.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/four-seater-wooden-dining-set/">Four seater wooden dining set</a></h3>
+  <p class="product-card__detail">Teak wood · 4 seater</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="WOD-0030-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Four seater wooden dining set to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹1,24,999</span>
+  
+  
+</p>
+
+
+  <p class="product-card__tag">Made to order</p>
+  
+  </div>
+</article>
+
+</li>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_cot.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_cot-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_cot-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_cot.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/kids-single-cot-with-two-drawers/">Kids single cot with two drawers</a></h3>
+  <p class="product-card__detail">Engineered wood · Single</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="KID-0037-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Kids single cot with two drawers to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹18,750</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹22,100</s>
+  <span class="price__off">15% off</span>
+</p>
+
+
+  
+  
+  </div>
+</article>
+
+</li>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_shelf.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_shelf-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_shelf-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_shelf.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/five-tier-open-bookshelf/">Five tier open bookshelf</a></h3>
+  <p class="product-card__detail">Engineered wood · 5 shelves</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="WOD-0029-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Five tier open bookshelf to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹8,999</span>
+  <s class="price__mrp"><span class="visually-hidden">MRP </span>₹11,000</s>
+  <span class="price__off">18% off</span>
+</p>
+
+
+  
+  
+  </div>
+</article>
+
+</li>
+      
+        <li>
+<article class="product-card">
+  <div class="product-card__media zoom">
+    <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_leather.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_leather-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_leather-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_leather.jpg 900w" sizes="(max-width: 24.9375em) 64vw, (max-width: 43.75em) 44vw, (max-width: 56.25em) 31vw, (max-width: 90em) 22vw, 320px" width="900" height="900" alt="" loading="lazy" decoding="async">
+
+    
+  </div>
+  <div class="product-card__body">
+  <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/carved-wooden-sofa-with-cushions/">Carved wooden sofa with cushions</a></h3>
+  <p class="product-card__detail">Teak wood · 3 seater</p>
+  <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
+    <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk"><input type="hidden" name="variant" value="SOF-0012-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Carved wooden sofa with cushions to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
+<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>
+
+  
+<p class="price">
+  <span class="price__now"><span class="visually-hidden">Price </span>₹86,500</span>
+  
+  
+</p>
+
+
+  <p class="product-card__tag">Made to order</p>
+  
+  </div>
+</article>
+
+</li>
+      
+    </ul>
+    <div class="related__buttons" hidden data-rail-buttons>
+      <button class="related__button related__button--prev" type="button" data-rail-step="-1" aria-controls="picks-list" disabled><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="m14 5-7 7 7 7"/></svg>
+<span class="visually-hidden">Previous products</span></button>
+      <button class="related__button related__button--next" type="button" data-rail-step="1" aria-controls="picks-list"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="m10 5 7 7-7 7"/></svg>
+<span class="visually-hidden">Next products</span></button>
+    </div>
+  </div>
+</section>
+
+</div>
+    
+  </section>
 </div>
 <div class="container page">
+  <section class="ui-section" aria-labelledby="ui-account">
+    <h2 id="ui-account">Account pages</h2>
+    <p>The log in pop-up and the full pages /accounts/login/, /accounts/register/ and /accounts/password/reset/ (templates/accounts/, static/css/account.css, static/js/account.js; docs/DESIGN.md §8.8). The header's "Log in" opens the pop-up (a &lt;dialog&gt;, 500 px, 48 px inside, over the page dimmed with --color-deep at 60%; full screen below 600 px); without JavaScript it goes to the full page, the same forms in a 500 px panel on the panel colour. Fields 56 px with floating labels and 16 px text; the eye button in password boxes. Shown here in place, not as pop-ups; sending one of these forms goes to its full page.</p>
+    
+    <h3>Log in (the pop-up)</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <button class="auth-dialog__close" type="button" aria-label="Close"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+      <div class="auth-dialog__body"><h2 class="auth-form__title" id="ui-auth-login" tabindex="-1">Log in</h2>
+
+
+<form class="auth-form" method="post" action="/QNC-ECOM-WEB/accounts/login/" novalidate data-auth-form>
+  <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk">
+  <div class="float-field">
+  <div class="float-field__box">
+    <input type="email" name="username" autocomplete="email" autofocus maxlength="254" placeholder=" " required id="ui-login-username">
+    <label class="float-field__label" for="ui-login-username">Email<span aria-hidden="true">*</span></label>
+    
+  </div>
+  
+  
+</div>
+
+  <div class="float-field float-field--password">
+  <div class="float-field__box">
+    <input type="password" name="password" autocomplete="current-password" placeholder=" " required id="ui-login-password">
+    <label class="float-field__label" for="ui-login-password">Password<span aria-hidden="true">*</span></label>
+    <button class="float-field__eye" type="button" aria-controls="ui-login-password" aria-pressed="false" aria-label="Show password" data-password-toggle><span class="float-field__show"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</span><span class="float-field__hide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+</span></button>
+  </div>
+  
+  
+</div>
+
+  <p class="auth-form__forgot"><a href="/QNC-ECOM-WEB/accounts/password/reset/" data-auth-swap>Forgot password?</a></p>
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Log in</button>
+</form>
+<p class="auth-form__switch">Don't have an account? <a href="/QNC-ECOM-WEB/accounts/register/" data-auth-swap>Create one</a></p>
+</div>
+    </div></div></div>
+    <h3>Log in after a wrong email or password (the same message for both)</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body"><h2 class="auth-form__title" id="ui-auth-wrong" tabindex="-1">Log in</h2>
+
+<div class="form-errors" role="alert" tabindex="-1" data-form-errors>
+  <h2 class="form-errors__title"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v6.5M12 16.5v.5"/></svg>
+<span>There's a problem</span></h2>
+  <ul class="form-errors__list">
+    <li>The email or password is not right. Please check them and try again.</li>
+    
+  </ul>
+</div>
+
+
+<form class="auth-form" method="post" action="/QNC-ECOM-WEB/accounts/login/" novalidate data-auth-form>
+  <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk">
+  <div class="float-field">
+  <div class="float-field__box">
+    <input type="email" name="username" value="name@example.com" autocomplete="email" autofocus maxlength="254" placeholder=" " required id="ui-wrong-username">
+    <label class="float-field__label" for="ui-wrong-username">Email<span aria-hidden="true">*</span></label>
+    
+  </div>
+  
+  
+</div>
+
+  <div class="float-field float-field--password">
+  <div class="float-field__box">
+    <input type="password" name="password" autocomplete="current-password" placeholder=" " required id="ui-wrong-password">
+    <label class="float-field__label" for="ui-wrong-password">Password<span aria-hidden="true">*</span></label>
+    <button class="float-field__eye" type="button" aria-controls="ui-wrong-password" aria-pressed="false" aria-label="Show password" data-password-toggle><span class="float-field__show"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</span><span class="float-field__hide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+</span></button>
+  </div>
+  
+  
+</div>
+
+  <p class="auth-form__forgot"><a href="/QNC-ECOM-WEB/accounts/password/reset/" data-auth-swap>Forgot password?</a></p>
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Log in</button>
+</form>
+<p class="auth-form__switch">Don't have an account? <a href="/QNC-ECOM-WEB/accounts/register/" data-auth-swap>Create one</a></p>
+</div>
+    </div></div></div>
+    <h3>Create account, with errors</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body"><h2 class="auth-form__title" id="ui-auth-register" tabindex="-1">Create account</h2>
+
+<div class="form-errors" role="alert" tabindex="-1" data-form-errors>
+  <h2 class="form-errors__title"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v6.5M12 16.5v.5"/></svg>
+<span>There's a problem</span></h2>
+  <ul class="form-errors__list">
+    
+    <li><a href="#ui-register-email">Enter an email address like name@example.com.</a></li><li><a href="#ui-register-phone">Enter a 10-digit Indian mobile number, such as 98765 43210.</a></li><li><a href="#ui-register-password">This password is too short. It must contain at least 8 characters.</a></li><li><a href="#ui-register-password">This password is too common.</a></li><li><a href="#ui-register-password">This password is entirely numeric.</a></li>
+  </ul>
+</div>
+
+
+<form class="auth-form" method="post" action="/QNC-ECOM-WEB/accounts/register/" novalidate data-auth-form>
+  <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk">
+  <div class="float-field">
+  <div class="float-field__box">
+    <input type="text" name="full_name" value="Asha Menon" autocomplete="name" autofocus maxlength="150" placeholder=" " required id="ui-register-full_name">
+    <label class="float-field__label" for="ui-register-full_name">Full name<span aria-hidden="true">*</span></label>
+    
+  </div>
+  
+  
+</div>
+
+  <div class="float-field float-field--invalid">
+  <div class="float-field__box">
+    <input type="email" name="email" value="asha@" autocomplete="email" maxlength="254" placeholder=" " aria-describedby="ui-register-email_error" aria-invalid="true" required id="ui-register-email">
+    <label class="float-field__label" for="ui-register-email">Email<span aria-hidden="true">*</span></label>
+    
+  </div>
+  
+  <p class="field__error" id="ui-register-email_error"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v6.5M12 16.5v.5"/></svg>
+<span>Enter an email address like name@example.com.</span></p>
+</div>
+
+  <div class="float-field float-field--invalid">
+  <div class="float-field__box">
+    <input type="text" name="phone" value="12345" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder=" " aria-describedby="ui-register-phone_helptext ui-register-phone_error" aria-invalid="true" required id="ui-register-phone">
+    <label class="float-field__label" for="ui-register-phone">Mobile number<span aria-hidden="true">*</span></label>
+    
+  </div>
+  <p class="field__help" id="ui-register-phone_helptext">A 10-digit mobile number, such as 98765 43210. We add +91 for you.</p>
+  <p class="field__error" id="ui-register-phone_error"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v6.5M12 16.5v.5"/></svg>
+<span>Enter a 10-digit Indian mobile number, such as 98765 43210.</span></p>
+</div>
+
+  <div class="float-field float-field--password float-field--invalid">
+  <div class="float-field__box">
+    <input type="password" name="password" autocomplete="new-password" placeholder=" " aria-describedby="ui-register-password_helptext ui-register-password_error" aria-invalid="true" required id="ui-register-password">
+    <label class="float-field__label" for="ui-register-password">Password<span aria-hidden="true">*</span></label>
+    <button class="float-field__eye" type="button" aria-controls="ui-register-password" aria-pressed="false" aria-label="Show password" data-password-toggle><span class="float-field__show"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</span><span class="float-field__hide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+</span></button>
+  </div>
+  <p class="field__help" id="ui-register-password_helptext">At least 8 characters. Not only numbers, not a common password, and not too like your name or email.</p>
+  <p class="field__error" id="ui-register-password_error"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="12" r="9"/><path d="M12 7v6.5M12 16.5v.5"/></svg>
+<span>This password is too short. It must contain at least 8 characters. This password is too common. This password is entirely numeric.</span></p>
+</div>
+
+  <p class="auth-form__terms">By creating an account you agree to our <a href="/QNC-ECOM-WEB/terms/">Terms</a> and <a href="/QNC-ECOM-WEB/privacy-policy/">Privacy Policy</a>.</p>
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Create account</button>
+</form>
+<p class="auth-form__switch">Already have an account? <a href="/QNC-ECOM-WEB/accounts/login/" data-auth-swap>Log in</a></p>
+</div>
+    </div></div></div>
+    <h3>Forgot password, then "Check your email" (the same for every email)</h3>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body"><h2 class="auth-form__title" id="ui-auth-reset" tabindex="-1">Reset your password</h2>
+<p class="auth-form__lead">Enter the email you use to log in. We'll send you a link to set a new password.</p>
+
+
+<form class="auth-form" method="post" action="/QNC-ECOM-WEB/accounts/password/reset/" novalidate data-auth-form>
+  <input type="hidden" name="csrfmiddlewaretoken" value="K9Wjts1hlLJIVN0BYMu0TFJDwTclmhcD2N8qhF8b3QNC4deLol5XZS1Z8KqDV7fk">
+  <div class="float-field">
+  <div class="float-field__box">
+    <input type="email" name="email" autocomplete="email" autofocus maxlength="254" placeholder=" " required id="ui-reset-email">
+    <label class="float-field__label" for="ui-reset-email">Email<span aria-hidden="true">*</span></label>
+    
+  </div>
+  
+  
+</div>
+
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Send link</button>
+</form>
+<p class="auth-form__switch"><a href="/QNC-ECOM-WEB/accounts/login/" data-auth-swap>Back to log in</a></p>
+</div>
+    </div></div></div>
+    <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">
+      <div class="auth-dialog__body"><h2 class="auth-form__title" id="ui-auth-sent" tabindex="-1">Check your email</h2>
+<p class="auth-form__lead" role="status">If an account exists for that email, we've sent a link to set a new password. The link works once, for 24 hours.</p>
+<p class="auth-form__text">If it hasn't arrived in a few minutes, check your spam folder, or <a href="/QNC-ECOM-WEB/accounts/password/reset/" data-auth-swap>ask for a new link</a>.</p>
+<p class="auth-form__switch"><a href="/QNC-ECOM-WEB/accounts/login/" data-auth-swap>Back to log in</a></p>
+</div>
+    </div></div></div>
+    <h3>Set a new password (the emailed link; full page only)</h3>
+    <div class="ui-frame account-body"><div class="account-page"><div class="account-panel">
+      <div class="float-field float-field--password">
+  <div class="float-field__box">
+    <input type="password" name="new_password1" autocomplete="new-password" placeholder=" " aria-describedby="ui-new-new_password1_helptext" required id="ui-new-new_password1">
+    <label class="float-field__label" for="ui-new-new_password1">New password<span aria-hidden="true">*</span></label>
+    <button class="float-field__eye" type="button" aria-controls="ui-new-new_password1" aria-pressed="false" aria-label="Show password" data-password-toggle><span class="float-field__show"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</span><span class="float-field__hide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+</span></button>
+  </div>
+  <p class="field__help" id="ui-new-new_password1_helptext">At least 8 characters. Not only numbers, not a common password, and not too like your name or email.</p>
+  
+</div>
+
+      <div class="float-field float-field--password">
+  <div class="float-field__box">
+    <input type="password" name="new_password2" autocomplete="new-password" placeholder=" " required id="ui-new-new_password2">
+    <label class="float-field__label" for="ui-new-new_password2">New password again<span aria-hidden="true">*</span></label>
+    <button class="float-field__eye" type="button" aria-controls="ui-new-new_password2" aria-pressed="false" aria-label="Show password" data-password-toggle><span class="float-field__show"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</span><span class="float-field__hide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+</span></button>
+  </div>
+  
+  
+</div>
+
+    </div></div></div>
+    
+  </section>
   <section class="ui-section" aria-labelledby="ui-footers">
     <h2 id="ui-footers">Footers</h2>
     <p>Four columns from 901 px; on phones the logo, Contact us, then Shop and Company side by side. Blank contact lines and a blank GSTIN are hidden. The four social icons always show: a blank one is a plain icon, not a link.</p>
@@ -4936,6 +5672,14 @@ Added to cart</p>
 
 
 
-  <script src="/QNC-ECOM-WEB/static/js/slider.js" defer></script><script src="/QNC-ECOM-WEB/static/js/reviews.js" defer></script><script src="/QNC-ECOM-WEB/static/js/price-slider.js" defer></script><script src="/QNC-ECOM-WEB/static/js/product.js" defer></script>
+  <dialog class="auth-dialog" id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" data-auth-dialog>
+  <div class="auth-dialog__panel">
+    <button class="auth-dialog__close" type="button" aria-label="Close" data-auth-close><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+    <div class="auth-dialog__body" data-auth-body><h2 class="visually-hidden" id="auth-title">Log in</h2></div>
+  </div>
+</dialog>
+
+  <script src="/QNC-ECOM-WEB/static/js/slider.js" defer></script><script src="/QNC-ECOM-WEB/static/js/reviews.js" defer></script><script src="/QNC-ECOM-WEB/static/js/price-slider.js" defer></script><script src="/QNC-ECOM-WEB/static/js/rail.js" defer></script><script src="/QNC-ECOM-WEB/static/js/product.js" defer></script>
 </body>
 </html>

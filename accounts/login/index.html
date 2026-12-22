@@ -16,9 +16,11 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css">
+  <script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
   
 </head>
-<body class="">
+<body class="account-body">
   <a class="skip-link" href="#main">Skip to main content</a>
   
 <div class="site-header-space"></div>
@@ -42,7 +44,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -301,7 +303,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -471,11 +473,39 @@
   <main id="main" tabindex="-1">
     
     
-  <div class="container page">
-    <div class="coming-soon">
-      <h1>Log in</h1>
-      <p>This page is being prepared.</p>
-      <a class="btn btn--secondary" href="/QNC-ECOM-WEB/">Go to the home page</a>
+  <div class="account-page">
+    <div class="account-panel">
+      <h1 class="auth-form__title" id="auth-title">Log in</h1>
+
+
+<form class="auth-form" method="post" action="/QNC-ECOM-WEB/accounts/login/" novalidate data-auth-form>
+  <input type="hidden" name="csrfmiddlewaretoken" value="Fuqorudom0r4xskQbfh9eHEwFCVhy2qaoJYVVOpzoadV8ephknXiXpXZkkqrHAju">
+  <div class="float-field">
+  <div class="float-field__box">
+    <input type="email" name="username" autocomplete="email" autofocus maxlength="254" placeholder=" " required id="id_username">
+    <label class="float-field__label" for="id_username">Email<span aria-hidden="true">*</span></label>
+    
+  </div>
+  
+  
+</div>
+
+  <div class="float-field float-field--password">
+  <div class="float-field__box">
+    <input type="password" name="password" autocomplete="current-password" placeholder=" " required id="id_password">
+    <label class="float-field__label" for="id_password">Password<span aria-hidden="true">*</span></label>
+    <button class="float-field__eye" type="button" aria-controls="id_password" aria-pressed="false" aria-label="Show password" data-password-toggle><span class="float-field__show"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+</span><span class="float-field__hide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+</span></button>
+  </div>
+  
+  
+</div>
+
+  <p class="auth-form__forgot"><a href="/QNC-ECOM-WEB/accounts/password/reset/" data-auth-swap>Forgot password?</a></p>
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Log in</button>
+</form>
+<p class="auth-form__switch">Don't have an account? <a href="/QNC-ECOM-WEB/accounts/register/" data-auth-swap>Create one</a></p>
 
     </div>
   </div>
@@ -569,6 +599,7 @@
 
 
 
+  
   
 </body>
 </html>

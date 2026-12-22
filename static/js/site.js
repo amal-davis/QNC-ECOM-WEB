@@ -346,20 +346,11 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
   }
 
-  /* ---------- Cart count, UI only until the cart is built (S3) ----------
-     The product page's "Add to cart" (product.js) adds to a count kept in sessionStorage,
-     so it lasts for this visit in this browser only, and every header shows it. Nothing is
-     sent to the server. window.QNCCart.get() and .set(n). */
-
-  var CART_KEY = "qnc-cart-preview";
-
-  function getCartCount() {
-    try {
-      return parseInt(window.sessionStorage.getItem(CART_KEY), 10) || 0;
-    } catch (error) {
-      return 0;
-    }
-  }
+  /* ---------- Cart count ----------
+     Every page's header shows the count from the server's session cart (cart.session_cart),
+     rendered with the page. After a change the product page (product.js) and the cart page
+     (cart.js) call window.QNCCart.set(n), so every header on the page shows the new count
+     without a reload. Nothing is kept in the browser. */
 
   function showCartCount(count) {
     var items = count + " item" + (count === 1 ? "" : "s");
@@ -383,18 +374,34 @@
     });
   }
 
-  window.QNCCart = {
-    get: getCartCount,
-    set: function (count) {
-      try {
-        window.sessionStorage.setItem(CART_KEY, String(count));
-      } catch (error) {
-        // Private browsing without storage: the count still shows on this page.
-      }
-      showCartCount(count);
+  window.QNCCart = { set: showCartCount };
+
+  // The page behind a full-screen layer (the product viewer, the log in pop-up) never
+  // scrolls: position: fixed on <body>, which iPhone Safari needs, then back at exactly the
+  // same place. html.has-scroll-lock in base.css.
+  var savedScroll = 0;
+  var lockCount = 0;
+  window.QNCScrollLock = {
+    lock: function () {
+      lockCount += 1;
+      if (lockCount > 1) return;
+      savedScroll = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = -savedScroll + "px";
+      document.documentElement.classList.add("has-scroll-lock");
+    },
+    unlock: function () {
+      if (lockCount === 0) return;
+      lockCount -= 1;
+      if (lockCount > 0) return;
+      var root = document.documentElement;
+      root.classList.remove("has-scroll-lock");
+      document.body.style.top = "";
+      var smooth = root.style.scrollBehavior;
+      root.style.scrollBehavior = "auto";
+      window.scrollTo(0, savedScroll);
+      root.style.scrollBehavior = smooth;
     },
   };
-  if (getCartCount() > 0) showCartCount(getCartCount());
 
   document.querySelectorAll("[data-drawer-open]").forEach(setUpDrawer);
   document.querySelectorAll("[data-accordion-group]").forEach(setUpAccordion);

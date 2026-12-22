@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css">
+  <script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/motion.css">
 </head>
 <body class="">
@@ -45,7 +47,7 @@
 <span class="visually-hidden">Search</span>
     </button>
     
-      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+      <a class="site-header__account" href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="site-header__label">Log in</span></a>
     
     <a class="site-header__cart" href="/QNC-ECOM-WEB/cart/">
@@ -304,7 +306,7 @@
 <span class="drawer-tiles__label">3D plan</span></a></li>
   <li><a href="/QNC-ECOM-WEB/#visit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>
-  <li><a href="/QNC-ECOM-WEB/accounts/login/"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
+  <li><a href="/QNC-ECOM-WEB/accounts/login/" aria-haspopup="dialog" data-auth-open><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7"/></svg>
 <span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
 </ul>
 <nav aria-label="Main">
@@ -699,8 +701,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/bedroom.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/bedroom-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/bedroom-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/bedroom.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/single-steel-cot-black/">Single steel cot, black</a></h3>
   <p class="product-card__detail">Steel · Single</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹11,999</span>
@@ -709,6 +713,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -723,8 +728,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_steel.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_steel-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_steel-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_steel.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/steel-bunk-bed-navy/">Steel bunk bed, navy</a></h3>
   <p class="product-card__detail">Steel · Single</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹19,999</span>
@@ -733,6 +740,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -747,8 +755,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_steel.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_steel-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_steel-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_steel.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/four-drawer-steel-filing-cabinet/">Four drawer steel filing cabinet</a></h3>
   <p class="product-card__detail">Steel · 4 drawers</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹13,499</span>
@@ -757,6 +767,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -771,8 +782,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_steel.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_steel-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_steel-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_steel.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/steel-office-table-black-top/">Steel office table, black top</a></h3>
   <p class="product-card__detail">Steel · 120 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹14,999</span>
@@ -783,6 +796,7 @@ Filter</button>
 
   <p class="product-card__tag">Made to order</p>
   
+  
 </article>
 
 </li>
@@ -795,8 +809,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/sheesham-wood-tv-unit/">Sheesham wood TV unit</a></h3>
   <p class="product-card__detail">Sheesham wood · 150 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹18,999</span>
@@ -807,6 +823,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -819,8 +836,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/teak-wood-coffee-table/">Teak wood coffee table</a></h3>
   <p class="product-card__detail">Teak wood · 90 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹8,499</span>
@@ -831,6 +850,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -843,8 +863,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_wooden.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_wooden-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_wooden-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_wooden.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/shoe-rack-with-seat-white/">Shoe rack with seat, white</a></h3>
   <p class="product-card__detail">Engineered wood · 80 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹5,999</span>
@@ -855,6 +877,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -867,8 +890,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_wooden.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_wooden-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_wooden-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_wooden.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/five-tier-open-bookshelf/">Five tier open bookshelf</a></h3>
   <p class="product-card__detail">Engineered wood · 5 shelves</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹8,999</span>
@@ -879,6 +904,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -891,8 +917,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/dining.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/dining-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/dining-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/dining.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/four-seater-wooden-dining-set/">Four seater wooden dining set</a></h3>
   <p class="product-card__detail">Teak wood · 4 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹1,24,999</span>
@@ -903,6 +931,7 @@ Filter</button>
 
   <p class="product-card__tag">Made to order</p>
   
+  
 </article>
 
 </li>
@@ -915,8 +944,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/dining.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/dining-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/dining-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/dining.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/six-seater-sheesham-dining-table/">Six seater sheesham dining table</a></h3>
   <p class="product-card__detail">Sheesham wood · 6 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹64,999</span>
@@ -926,6 +957,7 @@ Filter</button>
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -939,8 +971,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/dining.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/dining-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/dining-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/dining.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/teak-wood-dining-chairs/">Teak wood dining chairs</a></h3>
   <p class="product-card__detail">Teak wood · 2 seater</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹12,999</span>
@@ -949,6 +983,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -963,8 +998,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/bedroom.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/bedroom-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/bedroom-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/bedroom.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/sheesham-wood-bed-with-headboard/">Sheesham wood bed with headboard</a></h3>
   <p class="product-card__detail">Sheesham wood · Queen</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹48,999</span>
@@ -973,6 +1010,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -987,8 +1025,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/bedroom.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/bedroom-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/bedroom-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/bedroom.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-door-wardrobe-walnut/">Three door wardrobe, walnut</a></h3>
   <p class="product-card__detail">Engineered wood · 3 door</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹58,999</span>
@@ -999,6 +1039,7 @@ Filter</button>
 
   <p class="product-card__tag">Made to order</p>
   
+  
 </article>
 
 </li>
@@ -1011,8 +1052,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/bedroom.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/bedroom-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/bedroom-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/bedroom.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/dressing-table-with-mirror/">Dressing table with mirror</a></h3>
   <p class="product-card__detail">Engineered wood · 90 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹17,999</span>
@@ -1023,6 +1066,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -1035,8 +1079,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/bedroom.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/bedroom-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/bedroom-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/bedroom.jpg 1300w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1300" height="1000" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/bedside-table-with-drawer/">Bedside table with drawer</a></h3>
   <p class="product-card__detail">Teak wood · 45 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹6,499</span>
@@ -1047,6 +1093,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -1059,8 +1106,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_kids.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_kids-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_kids-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_kids.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/kids-single-cot-with-two-drawers/">Kids single cot with two drawers</a></h3>
   <p class="product-card__detail">Engineered wood · Single</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹18,750</span>
@@ -1071,6 +1120,7 @@ Filter</button>
 
   
   
+  
 </article>
 
 </li>
@@ -1083,8 +1133,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_kids.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_kids-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_kids-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_kids.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/wooden-bunk-bed-with-ladder/">Wooden bunk bed with ladder</a></h3>
   <p class="product-card__detail">Teak wood · Single</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹32,999</span>
@@ -1094,6 +1146,7 @@ Filter</button>
 
 
   <p class="product-card__tag">Made to order</p>
+  
   
 </article>
 
@@ -1107,8 +1160,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_kids.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_kids-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_kids-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_kids.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/kids-study-table-with-shelf/">Kids study table with shelf</a></h3>
   <p class="product-card__detail">Engineered wood · 90 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹7,999</span>
@@ -1117,6 +1172,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1131,8 +1187,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_kids.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_kids-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_kids-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_kids.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/toy-storage-unit-six-boxes/">Toy storage unit, six boxes</a></h3>
   <p class="product-card__detail">Engineered wood · 6 boxes</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹5,499</span>
@@ -1141,6 +1199,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1155,8 +1214,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/c_acc.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/c_acc-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/c_acc-700.jpg 700w, /QNC-ECOM-WEB/static/images/sample/c_acc.jpg 1100w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1100" height="820" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/brass-floor-lamp-with-fabric-shade/">Brass floor lamp with fabric shade</a></h3>
   <p class="product-card__detail">Brass · 150 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹4,250</span>
@@ -1165,6 +1226,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1179,8 +1241,10 @@ Filter</button>
     <img class="pic product-card__alt" src="/QNC-ECOM-WEB/static/images/sample/living.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/living-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/living-900.jpg 900w, /QNC-ECOM-WEB/static/images/sample/living.jpg 1452w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="1452" height="840" alt="" loading="lazy" decoding="async">
 
   </div>
+  
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/ceramic-table-lamp-white/">Ceramic table lamp, white</a></h3>
   <p class="product-card__detail">Ceramic · 45 cm</p>
+  
   
 <p class="price">
   <span class="price__now"><span class="visually-hidden">Price </span>₹2,499</span>
@@ -1189,6 +1253,7 @@ Filter</button>
 </p>
 
 
+  
   
   
 </article>
@@ -1350,6 +1415,14 @@ Previous</a>
 </footer><p style="margin:0;background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;padding:6px 12px;text-align:center">Design preview with sample content. Search, sign-in, the cart and forms do not work here.</p>
 
 
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-modal="true" aria-labelledby="auth-title" data-auth-dialog>
+  <div class="auth-dialog__panel">
+    <button class="auth-dialog__close" type="button" aria-label="Close" data-auth-close><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+    <div class="auth-dialog__body" data-auth-body><h2 class="visually-hidden" id="auth-title">Log in</h2></div>
+  </div>
+</dialog>
 
   <script src="/QNC-ECOM-WEB/static/js/motion.js" defer></script>
 <script src="/QNC-ECOM-WEB/static/js/price-slider.js" defer></script>
