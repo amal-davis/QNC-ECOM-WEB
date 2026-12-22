@@ -84,7 +84,7 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 | C2 | Decimal quantities, units, HSN and SAC codes | S0 merge | **Agreed with changes** | 2026-12-17 |
 | C10 | Separate page and API URL files | S0 merge | **Agreed** | 2026-12-17 |
 | C9 | Stub planner release | End of week 2 | **Agreed, moved earlier** | 2026-12-17 |
-| C8 | Room parameter in planner links | Week 4 | Proposed | |
+| C8 | Room parameter in planner links | Week 4 | **Agreed, with dining added** | 2026-12-21 |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
 | C5 | Balance payments | S3 | Proposed | |
@@ -140,7 +140,7 @@ Payment may be confirmed by a verified webhook, or by our server checking the Ra
 
 ### C8. Room parameter
 
-The planner accepts `/planner/?room=kitchen`, `?room=living` and `?room=bedroom`, and ignores unknown values.
+The planner accepts `/planner/?room=kitchen`, `?room=living`, `?room=bedroom` and `?room=dining`, and ignores unknown values. Dining uses free placement, as living does.
 
 ### C9. Stub release
 
@@ -173,3 +173,4 @@ Both are included only when `PLANNER_ENABLED` is True. This replaces the single 
 |---|---|---|
 | 2026-12-17 | First version: base contract, with C1 to C10 proposed | |
 | 2026-12-17 | C1, C9 and C10 agreed. C2 agreed with a fixed unit list and `code_type`. C9 moved to the end of week 2 | Akhil, by message |
+| 2026-12-21 | C8 agreed, with `dining` added (free placement, as for living) | Akhil, by message |
