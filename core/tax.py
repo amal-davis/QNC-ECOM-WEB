@@ -1,4 +1,5 @@
-"""GST calculation. The only place in the project that does GST maths (PRD section 3, rule 2).
+"""GST calculation, and the names of the GST states. The only place in the project that does GST
+maths (PRD section 3, rule 2).
 
 Rules and rounding: DATA_MODEL.md section 2. Contract: INTEGRATION.md section 5, C1 and C2.
 
@@ -22,7 +23,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 
-from core.states import is_valid_state_code
+from core.states import STATES, is_valid_state_code
 
 PAISA = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -108,6 +109,17 @@ def gst_rate_error(rate: Decimal) -> str | None:
     if rate != rate.quantize(PAISA):
         return "'gst_rate' has more than 2 decimal places"
     return None
+
+
+def state_name(code: str) -> str:
+    """The state or union territory for a GST state code: "32" is "Kerala". Raises ValueError for
+    an unknown code. The names are core.states.STATES. Used by checkout, and by the planner
+    (INTEGRATION.md section 12)."""
+    if not is_valid_state_code(code):
+        raise ValueError(
+            f"Unknown state code {code!r}. Use a two-digit string from core.states, such as '32'."
+        )
+    return STATES[code]
 
 
 def calculate_gst(lines, place_of_supply_state_code) -> GstResult:

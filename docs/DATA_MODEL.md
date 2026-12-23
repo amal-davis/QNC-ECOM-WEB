@@ -38,7 +38,7 @@ core  <-  accounts  <-  catalog  <-  orders  <-  payments
                            |            +----- cart, notifications
                            +------------------ content, cart, notifications
 
-planner  ->  accounts (initial migration only), core.tax, orders.services, orders.signals
+planner  ->  accounts (initial migration only), core.tax, catalog.pricing, orders.services, orders.signals
 ```
 
 Imports follow the arrows only. To react in the other direction, use signals. The one exception: the pay view in `orders` calls `payments.services`.
@@ -265,6 +265,8 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 ### Pricing
 
 `catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result to the paisa. For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
+
+**S2 must keep `catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). S2 replaces only the inside: one query for the whole list instead of the sample catalogue, the live offer's price in `unit_price`, and SKUs still matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock.
 
 ---
 

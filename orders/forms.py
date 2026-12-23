@@ -8,7 +8,8 @@ from django import forms
 
 from accounts.forms import PHONE_ERROR, PHONE_HELP, normalise_phone
 from core.models import gstin_error
-from core.states import STATE_CHOICES, STATES
+from core.states import STATE_CHOICES, is_valid_state_code
+from core.tax import state_name
 
 PIN_ERROR = "Enter a 6-digit PIN code, such as 682001. It doesn't start with 0."
 STATE_ERROR = "Choose a state."
@@ -96,7 +97,7 @@ def address_lines(address: dict) -> list[str]:
     if address.get("landmark"):
         lines.append(f"Near {address['landmark']}")
     lines.append(f"{address['city']} {address['pincode']}")
-    lines.append(STATES.get(address["state_code"], ""))
+    lines.append(state_name(address["state_code"]))
     return lines
 
 
@@ -129,7 +130,7 @@ class BillingForm(forms.Form):
         problem = gstin_error(gstin)
         if problem:
             raise forms.ValidationError(problem)
-        if gstin[:2] not in STATES:
+        if not is_valid_state_code(gstin[:2]):
             raise forms.ValidationError(GSTIN_STATE_ERROR)
         return gstin
 

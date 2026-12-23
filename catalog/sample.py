@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.core.paginator import Paginator
 from django.http import QueryDict
 from django.urls import reverse
@@ -1989,9 +1990,10 @@ def _in_the_box(product):
     return [product.name]
 
 
-def product_page(slug) -> ProductPage | None:
-    """Everything the product page needs, or None for an unknown slug."""
-    products = sample_products()
+def product_page(slug, products=None) -> ProductPage | None:
+    """Everything the product page needs, or None for an unknown slug. `products` is
+    sample_products() when the caller already has it."""
+    products = sample_products() if products is None else products
     product = next((p for p in products if p.slug == slug), None)
     if product is None:
         return None
@@ -2043,6 +2045,55 @@ def product_page(slug) -> ProductPage | None:
         variants=variants,
         family=family,
     )
+
+
+def variants_by_sku(skus) -> dict[str, tuple[ProductPage, SampleVariant]]:
+    """The product and variant for each SKU such as STL-0017-183. Unknown SKUs are left out.
+    A variant may be unavailable: the caller checks variant.available. The catalogue is read
+    once, however many SKUs there are."""
+    products = sample_products()
+    categories = {prefix: name for name, prefix in SKU_PREFIX.items()}
+    pages: dict[str, ProductPage] = {}
+    found = {}
+    for sku in skus:
+        parts = sku.split("-")
+        if len(parts) != 3 or not (parts[1].isascii() and parts[1].isdigit()):
+            continue
+        index = int(parts[1]) - 1
+        if not 0 <= index < len(products):
+            continue
+        product = products[index]
+        if product.category != categories.get(parts[0]):
+            continue
+        if product.slug not in pages:
+            pages[product.slug] = product_page(product.slug, products)
+        page = pages[product.slug]
+        variant = next((v for v in page.variants if v.sku == sku), None)
+        if variant:
+            found[sku] = (page, variant)
+    return found
+
+
+# SAMPLE PLACEHOLDERS, NOT TAX ADVICE: seating 9401, lamps and lighting 9405, everything else
+# 9403, all at 18%. They only let the cart, checkout and catalog.pricing work with the sample
+# catalogue. Real HSN codes and rates come only from the client's CA (PRD D8), on each product,
+# in S2.
+SEATING = {("wooden", "dining-chairs")}  # and every sofa
+LIGHTING = {"floor-lamps", "table-lamps", "pendant-lamps"}
+SAMPLE_RATE = Decimal("18")
+
+
+def sample_tax(product) -> tuple[str, str, Decimal]:
+    """(hsn_code, code_type, gst_rate) for a sample product: placeholders, sample mode only."""
+    if not getattr(settings, "SHOW_SAMPLE_CONTENT", False):
+        raise ImproperlyConfigured(
+            "Sample HSN codes are for SHOW_SAMPLE_CONTENT only. Real codes come from the CA."
+        )
+    if product.category == "sofas" or (product.category, product.sub) in SEATING:
+        return "9401", "hsn", SAMPLE_RATE
+    if product.sub in LIGHTING:
+        return "9405", "hsn", SAMPLE_RATE
+    return "9403", "hsn", SAMPLE_RATE
 
 
 def rail_card(product) -> dict | None:

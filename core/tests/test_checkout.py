@@ -1140,6 +1140,25 @@ def test_no_colours_outside_the_tokens():
 
 
 @pytest.mark.django_db
+def test_checkout_takes_state_names_from_state_name(shopper, monkeypatch):
+    """The delivery line, the place of supply and the review's address all call it."""
+    asked = []
+
+    def fake(code):
+        asked.append(code)
+        return f"State {code}"
+
+    to_review(shopper)
+    for module in ("orders.views", "orders.forms"):
+        monkeypatch.setattr(f"{module}.state_name", fake)
+    html = html_of(shopper.get("/checkout/"))
+    assert "(place of supply: State 32)" in html
+    review = html.split('id="step-review"')[1].split("</ol>")[0]
+    assert "State 32" in review and "Kerala" not in review
+    assert set(asked) == {"32"}
+
+
+@pytest.mark.django_db
 def test_the_step_line_follows_the_servers_step(shopper):
     to_review(shopper)
     html = html_of(shopper.get("/checkout/?edit=address"))
