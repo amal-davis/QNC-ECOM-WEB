@@ -113,6 +113,7 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 | C8 | Room parameter in planner links | Week 4 | **Agreed, with dining added** | 2026-12-21 |
 | C11 | Login next parameter | Login pages | **Agreed** (Akhil's request) | 2026-12-22 |
 | C12 | Planner prices from the store | Planner: v0.4.0, by 2026-12-31. Store: S2, date to be confirmed | **Proposed, pending Akhil's review** | |
+| C13 | 3D model details for the product page | The product 3D viewer (S4) | **Proposed, pending Akhil's review** | |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
 | C5 | Balance payments | S3 | Proposed | |
@@ -218,6 +219,18 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - The planner's next migration turns a blank `store_sku` into NULL before making it unique. SKUs are sent exactly as stored: they are case-sensitive.
 - **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
 
+### C13. 3D model details for the product page
+
+**Status: Proposed, pending Akhil's review.**
+
+- `planner.services.get_model_info(skus: list[str])` returns a dict from SKU to model details. The store passes the product's SKU and all its variants' SKUs in one call. SKUs without a model are left out.
+- Each result has `url`, `size_bytes`, `matched_sku`, `ar_glb_url` and `ar_usdz_url`. The two AR fields are empty for now.
+- The store uses the variant's own result, or else the product's. `matched_sku` shows which one it was.
+- Models are 5 MB or less after compression. The planner refuses larger files instead of only warning.
+- Models are served from the store's public media storage with content type `model/gltf-binary` (`.usdz`: `model/vnd.usdz+zip`).
+- `get_model_url(sku)` stays until the store has moved to `get_model_info`.
+- **Needed before:** the product 3D viewer, phase S4 (`docs/VIEWER_PLAN.md` in the store repository).
+
 ---
 
 ## Change log
@@ -232,3 +245,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-23 | C12 proposed (prices from the store); state_name and get_variant_prices added to Part A | |
 | 2026-12-23 | v0.3.0 (272acc9) installed and checked on store develop | |
 | 2026-12-23 | C12 final wording (catalogue prices, surcharge line, quantities); SHOW_SAMPLE_CONTENT added to Part A | |
+| 2026-12-23 | C13 proposed (3D model details for the product page) | |
