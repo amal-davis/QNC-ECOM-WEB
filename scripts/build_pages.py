@@ -37,10 +37,11 @@ The preview is always built with sample content and with the planner off, whatev
 The build stops if a Home interior page is missing, or if it holds a private file (the list in
 export_static.py) or a page left out above.
 
-Checkout, tracking and the order pages are left out of the preview: /checkout/, /track/ and
-/order/ are not built, the /ui/ sections "Checkout" and "Order confirmation and tracking" are
-taken out, the "Track your order" links are removed, and the cart's checkout buttons stay on
-the cart with "Checkout works on the full site." under the summary's.
+Checkout, sample payment, order confirmation and tracking are built by scripts/pages_orders.py as
+a walk-through for one sample customer, without logging in, because account pages are left out.
+The answers of each checkout step are recorded in the page and scripts/pages_orders.js replays
+them: whatever is typed, the next step shows the sample address and amounts, and nothing is sent.
+The /ui/ sections "Checkout" and "Order confirmation and tracking" are taken out.
 
 Shop listings: the numbered pages (?page=N) are built as <path>page/N/ and their links
 rewritten to match. Filters and sort need the server, so on Pages they show the unfiltered
@@ -49,6 +50,7 @@ Django page never has it.)
 """
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -73,6 +75,7 @@ from django.template.loader import render_to_string  # noqa: E402
 from django.test import Client  # noqa: E402
 
 from core.models import SiteSettings  # noqa: E402
+from scripts import pages_orders  # noqa: E402
 from scripts.export_static import FORBIDDEN  # noqa: E402
 
 INTERIORS = [
@@ -83,19 +86,18 @@ INTERIORS = [
     "/home-interior/living-room/",
 ]
 START = ["/", "/ui/", *INTERIORS]
-SKIP_PREFIXES = (
-    "/static/",
+# Never in the preview (see the docstring).
+NOT_PUBLIC = (
     "/media/",
     "/admin",
     "/planner/",
     "/api/",
     "/healthz/",
-    "/checkout/",
-    "/track/",
-    "/order/",
     "/accounts/",
-    "/account/",  # not in the preview (see the docstring)
+    "/account/",
 )
+# Not followed: scripts/pages_orders.py builds the order pages.
+SKIP_PREFIXES = (*NOT_PUBLIC, "/static/", "/checkout/", "/track/", "/order/")
 # Under the footer, never above the header (see the docstring).
 NOTICE = (
     '<p style="margin:0;background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;'
@@ -109,16 +111,13 @@ COUPON = re.compile(r'<details class="coupon".*?</details>', re.S)
 COUPON_NOTE = '<p class="coupon__note">Coupons work on the full site.</p>'
 
 
-# Checkout and tracking are not in the preview (see the docstring).
+# The /ui/ sections on checkout and orders (see the docstring).
 UI_ORDERS = re.compile(
     r'  <section class="ui-section" aria-labelledby="ui-checkout">.*?'
     r'(?=  <section class="ui-section" aria-labelledby="ui-footers">)',
     re.S,
 )
-TRACK_LINK = re.compile(
-    r'\s*<li><a (?:class="cart-help__link" )?href="/track/">Track your order.*?</li>', re.S
-)
-# Account pages are not in the preview either.
+# Account pages are not in the preview.
 UI_ACCOUNT = re.compile(
     r'  <section class="ui-section" aria-labelledby="ui-account">.*?'
     r'(?=  <section class="ui-section" aria-labelledby="ui-checkout">)',
@@ -128,7 +127,17 @@ AUTH_DIALOG = re.compile(r"<dialog [^>]*data-auth-dialog>.*?</dialog>", re.S)
 ACCOUNT_LINK = re.compile(
     r'\s*(?:<li>)?<a [^>]*href="/accounts?/[^>]*>(?:(?!</a>).)*</a>(?:</li>)?', re.S
 )
-CHECKOUT_NOTE = '<p class="coupon__note">Checkout works on the full site.</p>'
+# The checkout, payment and tracking forms: method="dialog", as for the enquiry form below.
+ORDER_FORM = re.compile(
+    r'(<form [^>]*)method="post" action="/(?:checkout|track)/[^"]*"([^>]*>)(.*?</form>)', re.S
+)
+ORDER_SCRIPTED = re.compile(r'<form [^>]*method="dialog"[^>]*>')
+# At the top of those pages, Pages only.
+ORDER_NOTES = {
+    pages_orders.CHECKOUT: "This is a sample customer's order. You can change what is typed, but "
+    "the next steps always show the sample address and amounts. Nothing is sent or saved.",
+    pages_orders.TRACK: "Try order number {number} with {email}. Nothing is sent or saved.",
+}
 
 
 # Above the shop filters, Pages only.
@@ -201,14 +210,7 @@ def finish(html, base, path="/"):
     html = re.sub(r'\s*(?:<li>)?<a href="#ui-account">[^<]*</a>(?:</li>)?', "", html)
     html = AUTH_DIALOG.sub("", html)
     html = ACCOUNT_LINK.sub("", html)
-    html = TRACK_LINK.sub("", html)
-    html = re.sub(
-        r'(<a class="cart-summary__checkout" href=")/checkout/(".*?</a>)',
-        r"\1/cart/\2" + CHECKOUT_NOTE,
-        html,
-        flags=re.S,
-    )
-    html = html.replace('href="/checkout/"', 'href="/cart/"')
+    html = ORDER_FORM.sub(lambda m: f'{m[1]}method="dialog"{m[2]}{CSRF_INPUT.sub("", m[3])}', html)
     html = rewrite(html, base)
     # The canonical link and breadcrumb data hold full addresses of the test client.
     html = html.replace("http://localhost/", base)
@@ -217,15 +219,85 @@ def finish(html, base, path="/"):
     return html
 
 
+def order_pages(base):
+    """The checkout, payment, order and tracking pages, finished: path to HTML."""
+    pages, answers, tracked = pages_orders.render()
+    prefix = base.rstrip("/")
+
+    def ready(answer):
+        # The answers hold pieces of pages, changed in the same way.
+        return {
+            key: finish(value, base) if isinstance(value, str) else value
+            for key, value in answer.items()
+        }
+
+    tracking = {
+        "tracked": [{**order, "url": prefix + order["url"]} for order in tracked],
+        "notFound": prefix + pages_orders.NOT_FOUND,
+    }
+    payment = {
+        "placed": {m: prefix + pages_orders.placed_path(m) for m in pages_orders.sample.METHODS},
+        "failed": prefix + pages_orders.FAILED,
+    }
+    data = {
+        pages_orders.CHECKOUT: {
+            "answers": {
+                "next": [ready(answer) for answer in answers["next"]],
+                "edit": [{k: ready(a) for k, a in group.items()} for group in answers["edit"]],
+                "terms": ready(answers["terms"]),
+            },
+            "pay": prefix + pages_orders.PAY,
+        },
+        pages_orders.PAY: payment,
+        pages_orders.FAILED: payment,
+    }
+    script = (BASE_DIR / "scripts" / "pages_orders.js").read_text(encoding="utf-8")
+    finished = {}
+    for path, html in pages.items():
+        note = ORDER_NOTES.get(path)
+        if note:
+            fixed = tracked[1]
+            note = note.format(number=fixed["number"], email=fixed["email"])
+            strip = f'<p class="co-strip"><span><strong>Preview.</strong> {note}</span></p>'
+            if path == pages_orders.TRACK:
+                html = html.replace(
+                    "</main>",
+                    f'<div class="co-page"><div class="container">{strip}</div></div></main>',
+                    1,
+                )
+            else:
+                html = html.replace('<div class="co-layout">', strip + '<div class="co-layout">', 1)
+        html = finish(html, base, path)
+        if ORDER_SCRIPTED.search(html):
+            # "<" escaped, so no value can close the script. After finish, which must not
+            # change the finished pieces again.
+            value = json.dumps(data.get(path, tracking), ensure_ascii=False).replace("<", "\\u003c")
+            html = html.replace(
+                "</main>",
+                "</main>\n"
+                f'<script type="application/json" data-pages-orders>{value}</script>\n'
+                f"<script>\n{script}</script>",
+                1,
+            )
+        finished[path] = html
+    return finished
+
+
 def check(out, built):
     """Stop if a needed page is missing, or anything is there that must not be public."""
-    missing = [path for path in INTERIORS if path not in built]
+    missing = [path for path in [*INTERIORS, *pages_orders.PAGES] if path not in built]
     files = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
     private = [name for name in files if FORBIDDEN.search(name)]
-    private += [path for path in built if path.startswith(SKIP_PREFIXES)]
+    private += [path for path in built if path.startswith(NOT_PUBLIC)]
     if missing or private:
         shutil.rmtree(out)
         raise SystemExit(f"Stopped. Missing pages: {missing}. Must not be public: {private}")
+
+
+def write(out, path, html):
+    target = out / urlsplit(path).path.strip("/") / "index.html"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(html, encoding="utf-8")
 
 
 def build(out, base):
@@ -250,9 +322,10 @@ def build(out, base):
             continue
         html = response.content.decode()
         queue.extend(link for link in internal_links(html, path) if link not in seen)
-        target = out / urlsplit(path).path.strip("/") / "index.html"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(finish(html, base, path), encoding="utf-8")
+        write(out, path, finish(html, base, path))
+        built.append(path)
+    for path, html in order_pages(base).items():
+        write(out, path, html)
         built.append(path)
     missing = client.get("/this-page-does-not-exist/")
     (out / "404.html").write_text(finish(missing.content.decode(), base), encoding="utf-8")

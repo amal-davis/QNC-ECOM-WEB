@@ -152,8 +152,8 @@ A static copy of the pages, for showing the design to the client, is published a
 https://amal-davis.github.io/QNC-ECOM-WEB/ from the `gh-pages` branch. It has no server:
 search, sign-in, the cart, forms and the admin do not work there, and every page says so.
 It is public and carries a noindex tag. The enquiry form on the Home interior pages is checked in
-the browser and then says that nothing was sent. Checkout, payment, order, tracking and account
-pages are left out.
+the browser and then says that nothing was sent. Checkout, payment, order and tracking are a
+walk-through for one sample customer (`scripts\pages_orders.py`). Account pages are left out.
 
 Two scripts make the copy. Run either with MySQL and Redis running, into a folder outside
 the project:

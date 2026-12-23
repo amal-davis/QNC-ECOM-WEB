@@ -2,11 +2,14 @@
 (scripts/export_static.py and scripts/build_pages.py). No browser: markup and script text."""
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 
 BASE_DIR = Path(settings.BASE_DIR)
 
@@ -260,12 +263,14 @@ def test_build_pages_needs_the_planner_off_and_sample_content(tmp_path, settings
 
 
 def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
-    check = load_script("build_pages").check
+    script = load_script("build_pages")
+    check, needed = script.check, [*INTERIORS, *script.pages_orders.PAGES]
     for built, name in (
-        (INTERIORS[1:], "index.html"),
-        ([*INTERIORS, "/accounts/login/"], "index.html"),
-        ([*INTERIORS, "/checkout/"], "index.html"),
-        (INTERIORS, ".env"),
+        (needed[1:], "index.html"),
+        ([*needed, "/accounts/login/"], "index.html"),
+        ([*needed, "/admin/"], "index.html"),
+        (INTERIORS, "index.html"),  # no checkout pages
+        (needed, ".env"),
     ):
         out = tmp_path / "site"
         out.mkdir()
@@ -273,3 +278,66 @@ def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
         with pytest.raises(SystemExit, match="Stopped"):
             check(out, built)
         assert not out.exists()
+
+
+@pytest.mark.django_db
+def test_build_pages_checkout_walk_through(settings):
+    """Checkout, payment, order and tracking for the sample customer, with no server."""
+    settings.PLANNER_ENABLED = False
+    settings.SHOW_SAMPLE_CONTENT = True
+    script = load_script("build_pages")
+    users, sessions = get_user_model().objects.count(), Session.objects.count()
+    pages = script.order_pages(BASE)
+    # The sample customer and session are gone again.
+    assert (get_user_model().objects.count(), Session.objects.count()) == (users, sessions)
+    assert sorted(pages) == sorted(script.pages_orders.PAGES)
+
+    data = {}
+    for path, html in pages.items():
+        assert '<meta name="robots" content="noindex, nofollow">' in html, path
+        assert "/accounts/" not in html and "/account/" not in html, path
+        assert "localhost" not in html and "?t=" not in html, path
+        roots = re.findall(r'(?:href|src|action)="(/[^"]*)"', html)
+        assert roots and all(link.startswith(BASE) for link in roots), path
+        # No form can send anything: only the header's search has an address.
+        for form in re.findall(r"<form [^>]*>", html):
+            assert 'role="search"' in form or ('method="dialog"' in form and "action" not in form)
+        found = re.search(r"data-pages-orders>(.*?)</script>", html, re.S)
+        if found:
+            data[path] = json.loads(found.group(1))
+            assert "csrfmiddlewaretoken" not in found.group(1), path
+
+    checkout = data["/checkout/"]
+    names = ["contact", "address", "delivery", "billing", "review"]
+    answers = checkout["answers"]
+    assert [answer["open"] for answer in answers["next"]] == names
+    assert [sorted(group) for group in answers["edit"]] == [sorted(names[:n]) for n in range(5)]
+    for group in answers["edit"]:
+        assert all(answer["open"] == step for step, answer in group.items())
+    assert answers["terms"]["ok"] is False and "data-form-errors" in answers["terms"]["steps"]
+    assert 'value="682017"' in answers["next"][1]["steps"]
+    assert 'value="32" selected' in answers["next"][1]["steps"]
+    assert checkout["pay"] == f"{BASE}checkout/pay/"
+    # Every place the script goes to is a page that is built.
+    pay = data["/checkout/pay/"]
+    places = [checkout["pay"], pay["failed"], *pay["placed"].values(), data["/track/"]["notFound"]]
+    places += [order["url"] for order in data["/track/"]["tracked"]]
+    assert {f"/{place.removeprefix(BASE)}" for place in places} <= set(pages)
+    assert len(data["/track/"]["tracked"]) == 4
+    assert "Paid by UPI" in pages["/order/sample/upi/"]
+    assert "Paid by Netbanking" in pages["/order/sample/netbanking/"]
+    assert f'href="{BASE}order/sample/status/"' in pages["/order/sample/upi/"]
+
+
+@pytest.mark.django_db
+def test_build_pages_links_to_checkout_and_tracking(preview):
+    html = preview("/cart/")
+    assert f'href="{BASE}checkout/"' in html and f'href="{BASE}track/"' in html
+    assert "Checkout works on the full site." not in html
+
+
+def test_build_pages_order_script_makes_no_requests():
+    js = (BASE_DIR / "scripts" / "pages_orders.js").read_text(encoding="utf-8")
+    for word in ("XMLHttpRequest", "sendBeacon", ".submit(", "http", "Storage"):
+        assert word not in js, word
+    assert js.count("fetch") == 1 and "window.fetch = function" in js  # replaced, never called
