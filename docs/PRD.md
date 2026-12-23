@@ -46,11 +46,18 @@ This PRD covers A and B, plus the places where C plugs in. All three run in one 
 
 Sections 4 and 5 of this document.
 
+**Change request, pending client confirmation: coupon codes** (asked for on 22 December 2026). A customer can enter one coupon code in the cart. S1 shows it on the cart page with two sample codes only, while sample content shows (docs/DESIGN.md §8.7); the discount and its effect on GST follow the coupon allocation rule in docs/DATA_MODEL.md. S3 work, once the client confirms:
+
+- a coupon model: code, percentage or fixed amount, minimum order, start and end;
+- admin to add, change and switch off coupons;
+- limits: total uses, uses per customer, which products or categories it covers, and how it works with offers;
+- the coupon on the order and the GST invoice (each line's share of the discount);
+- refunds and cancellations of discounted orders (how much is refunded per line).
+
 ### Out of scope (store track)
 
 - 3D editor, 3D catalogue, designs, estimates, quotations, planner leads (part C)
 - Cash on delivery, EMI plans outside what Razorpay offers, wallets, loyalty points
-- Coupon codes (offers apply automatically)
 - Product reviews and ratings, wishlist, product comparison
 - Courier API integration **[D6]**, WhatsApp API messages **[D7]**
 - Multiple languages, multiple currencies, multiple sellers
@@ -91,23 +98,25 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
 | 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
-| 11 | Cart | `/cart/` | Items, quantity, price, total | S3 |
-| 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary | S3 |
-| 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button | S3 |
-| 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state | S3 |
-| 15 | Login | `/accounts/login/` | Email and password, supports `?next=` | S3 |
-| 16 | Register | `/accounts/register/` | Name, email, phone, password, supports `?next=` | S3 |
-| 17 | Forgot and reset password | `/accounts/password/...` | Request, sent, new password, done | S3 |
-| 18 | My account | `/account/` | Summary, recent orders, link to saved 3D designs | S3 |
-| 19 | Profile | `/account/profile/` | Name, phone, password change | S3 |
-| 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default | S3 |
-| 21 | Order history | `/account/orders/` | List with status | S3 |
-| 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents | S3 |
+| 11 | Cart | `/cart/` | Items, quantity, price, total. S1: the page, on a session cart with sample content and no models (docs/DESIGN.md §8.7) | S3 |
+| 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary. S1: the page on the session cart and session data, with a sample delivery charge and sample payment, no models (docs/DESIGN.md §8.9). Needs an account (CHK-01) | S3 |
+| 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button. S1: a sample payment page at `/checkout/pay/` (no UUID, no order yet), only while `SHOW_SAMPLE_CONTENT` is True: "Sample payment. No money is taken.", with the ways to pay, "Pay ₹x (sample)" and "Payment failed (sample)" (docs/DESIGN.md §8.9) | S3 |
+| 14 | Payment result | `/checkout/result/<order-uuid>/` | Confirmed, processing or failed state. S1: success opens the order confirmation (page 28); a failed payment stays on the payment page with "Your payment didn't go through. No money was taken. Your cart is saved, so you can try again or choose another way to pay.", the terms still agreed | S3 |
+| 15 | Login | `/accounts/login/` | Email and password, supports `?next=`. Built in S1 (docs/DESIGN.md §8.8) | S1 |
+| 16 | Register | `/accounts/register/` | Name, email, phone, password, supports `?next=`. Built in S1 | S1 |
+| 17 | Forgot and reset password | `/accounts/password/reset/...` | Request, sent, new password, done. Built in S1 | S1 |
+| 18 | My account | `/account/` | Summary, recent orders, link to saved 3D designs — not in scope for now (decision 22 Dec). The S1 placeholder with "Log out" stays; customers see order status on the tracking page (page 29) | S3 |
+| 19 | Profile | `/account/profile/` | Name, phone, password change — not in scope for now (decision 22 Dec) | S3 |
+| 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default — not in scope for now (decision 22 Dec). Checkout's address form (`orders.forms.AddressForm`) has the same fields as `accounts.Address`, so it can be reused | S3 |
+| 21 | Order history | `/account/orders/` | List with status — not in scope for now (decision 22 Dec) | S3 |
+| 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents — not in scope for now (decision 22 Dec). Order status comes from the tracking page (page 29) instead | S3 |
 | 23 | Careers | `/careers/` | Open jobs | S2 |
 | 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | S2 |
 | 25 | Contact | `/contact/` | Form, map, phone, email, WhatsApp | S2 |
 | 26 | Policy (one template: privacy, terms, refund, shipping) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/` | Text from admin | S4 |
 | 27 | Error pages | none | 404, 403, 500, maintenance | S1 |
+| 28 | Order confirmation | `/order/<order-uuid>/?t=<signed token>` | A tick, "Thank you, <first name>. Your order is placed.", the order number large, where the details were emailed, what happens next, items, addresses, price summary with the GST lines, "Track your order" and "Continue shopping". With `view=status` the same URL is the tracking result. The order number is never in a URL; the token is the order's UUID signed with `django.core.signing`, valid for 30 days. S1: sample orders in the session, numbered `SAMPLE-ORD/26-27/00001` (docs/DESIGN.md §8.10) | S1 (sample), S3 |
+| 29 | Track your order | `/track/` | Order number (as the customer sees it, spaces and capitals ignored) and the phone or email used for the order; one message for any mismatch; 5 failed tries per IP address in 15 minutes (ACC-06's helper and X-Real-IP rule). The result: number, date, status timeline (Order placed, Confirmed, In production or Being prepared, Dispatched with the courier and tracking number, Delivered; Cancelled on its own), items, delivery address with the phone partly hidden, "Need help?". Linked from the footer and the cart. S1: three fixed sample orders and the sample checkout's orders (docs/DESIGN.md §8.11) | S1 (sample), S3 |
 
 **Reserved for the planner:** `/planner/` and `/api/planner/`. No store URL may start with either.
 
@@ -133,11 +142,11 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 ### 5.1 Accounts (ACC)
 
 - **ACC-01** Register with name, email, phone and password. Email is the login and is unique regardless of capital letters.
-- **ACC-02** Log in with email and password. `?next=` returns the customer to where they were. Only same-site paths are accepted in `next`.
+- **ACC-02** Log in with email and password. `?next=` returns the customer to where they were. Only same-site paths are accepted in `next`. Login and register keep the whole `next` value, including its query string (for example `next=/planner/?room=kitchen&restore=draft`, URL-encoded; INTEGRATION.md C11), checked with Django's `url_has_allowed_host_and_scheme`: no other hosts, no protocol-relative `//`, no `javascript:`; anything else falls back to the home page. Register keeps `next` through to the logged-in redirect. Tests: a `next` with two query parameters kept exactly; an encoded `next`; an external URL refused; `//evil.example` refused; register keeping `next` through to the logged-in redirect.
 - **ACC-03** Reset a forgotten password by emailed link. The page shows the same message whether or not the email exists.
 - **ACC-04** A guest's cart is merged into their account cart on login. Quantities are added, up to available stock.
 - **ACC-05** Save several addresses, with one default. State is chosen from a fixed list, because it decides the GST type.
-- **ACC-06** Login, registration and reset are rate-limited by IP address and by email.
+- **ACC-06** Login, registration and reset are rate-limited by IP address and by email. Limits: 5 failed log ins per email and 20 per IP address in 15 minutes; 10 registrations per IP address an hour; 3 reset requests per email and 10 per IP address an hour (over the limit the reset page looks the same and nothing is sent). Behind Nginx the IP address comes only from `X-Real-IP`, set by Nginx (docs/DEPLOYMENT.md).
 - **ACC-07** A customer can only open their own orders, addresses and documents. Another customer's UUID returns 404.
 - **ACC-08** On an account deletion request, staff anonymise the profile and delete addresses. Orders and tax documents are kept.
 

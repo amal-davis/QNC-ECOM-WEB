@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load static money %}
+{% comment %}
+  The sample payment page (docs/DESIGN.md §8.9): /checkout/pay/, sample mode only. It stands
+  in for Razorpay (S3: /checkout/pay/<order-uuid>/, PRD page 13) so both results can be
+  reviewed. No money is taken and nothing is sent anywhere.
+{% endcomment %}
+{% block title %}Payment | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+{% block body_class %}checkout-body{% endblock %}
+{% block content %}
+{% include "orders/_band.html" with title="Payment" %}
+<div class="co-page">
+  <div class="container">{% include "orders/_pay_panel.html" with pid="" %}</div>
+</div>
+{% endblock %}

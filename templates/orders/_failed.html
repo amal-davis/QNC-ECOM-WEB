@@ -1,0 +1,4 @@
+{% comment %}
+  A failed payment (PAY-08), on the payment page under its buttons, and on the review step if
+  the customer goes back there. failed, failed_help  From orders.views.
+{% endcomment %}<div class="co-alert{% if payment %} co-alert--payment{% endif %}"{% if payment %} id="{{ pid }}failed"{% endif %} role="alert">{% include "includes/icon.html" with name="error" %}<p><strong>{{ failed }}</strong> {{ failed_help }}</p></div>

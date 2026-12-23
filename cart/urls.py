@@ -1,9 +1,11 @@
 from django.urls import path
 
-from core.views import coming_soon
+from cart import views
 
 app_name = "cart"
 
 urlpatterns = [
-    path("cart/", coming_soon, {"title": "Cart"}, name="cart"),
+    path("cart/", views.cart, name="cart"),
+    path("cart/add/", views.add, name="add"),
+    # Checkout is orders:checkout (orders/urls.py).
 ]

@@ -585,6 +585,9 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 
 /* The page behind does not scroll while the drawer is open. */
 html.has-drawer { overflow: hidden; }
+/* The page behind a full-screen layer (the product viewer, the log in pop-up) never scrolls;
+   site.js (window.QNCScrollLock) puts it back at the same place. */
+html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden; }
 
 /* Four shortcut tiles in one row, all the same size: icon on top, a short label under it
    on one line. Below 419 px "Showroom" (67 px at 13 px, measured with Archivo) no longer

@@ -1,0 +1,49 @@
+{% load money %}{% comment %}
+  The tracking result (docs/DESIGN.md §8.11), under the hero, for orders/order.html and /ui/:
+  the status with its progress line, the shipment, the items, the address, the total and the
+  help card. "Processing" reads "In production" or "Being prepared" (orders.status). A
+  cancelled order lists only the steps it reached.  oid, hl2, hl3  See _placed.html.
+{% endcomment %}<section class="co-panel co-status" aria-labelledby="{{ oid }}status-title">
+  <div class="co-status__top">
+    <div>
+      <p class="co-status__order">Order <strong>{{ order.number }}</strong> · placed <time datetime="{{ placed_at|date:'c' }}">{{ placed_at|date:"j F Y" }}</time>{% if order.sample %} <span class="co-sample">Sample</span>{% endif %}</p>
+      <{{ hl2|default:"h2" }} class="co-status__name" id="{{ oid }}status-title"><span class="visually-hidden">Status: </span>{{ status_label }}</{{ hl2|default:"h2" }}>
+      <p class="co-status__say">{{ headline.say }}</p>
+    </div>
+    {% if headline.tag %}<span class="co-status__tag{% if timeline.cancelled %} co-status__tag--error{% endif %}">{{ headline.tag }}</span>{% endif %}
+  </div>
+  <ol class="co-progress" style="--n: {{ timeline.steps|length }}; --p: {{ timeline.share }}" aria-label="Order progress" data-progress>
+    {% for step in timeline.steps %}
+    <li class="co-progress__step is-{% if step.state == "current" and step.key == "delivered" %}done{% else %}{{ step.state }}{% endif %}"{% if step.state == "current" %} aria-current="step"{% endif %}><span class="co-progress__mark" aria-hidden="true">{% if step.state == "done" or step.key == "delivered" and step.state == "current" %}{% include "includes/icon.html" with name="check" %}{% endif %}</span><span class="co-progress__name">{{ step.label }}<span class="visually-hidden">{% if step.state == "done" %} (done){% elif step.state == "current" %} (now){% else %} (to come){% endif %}</span></span><span class="co-progress__date">{% if step.at %}{% if step.state == "current" and step.key == "processing" %}Since {% endif %}<time datetime="{{ step.at|date:'c' }}">{{ step.at|date:"j M" }}</time>{% endif %}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+<div class="co-recap">
+  <div class="co-recap__main">
+    {% if not timeline.cancelled or order.courier %}
+    <section class="co-panel" aria-labelledby="{{ oid }}shipment-title">
+      <div class="co-panel__head"><{{ hl3|default:"h2" }} class="co-panel__title" id="{{ oid }}shipment-title">Shipment</{{ hl3|default:"h2" }}>{% if order.sample %}<span class="co-sample">Sample</span>{% endif %}</div>
+      <div class="co-panel__body">
+        {% if order.courier %}
+        <dl class="co-ship__facts">
+          <div><dt>Courier</dt><dd>{{ order.courier }}</dd></div>
+          {% if order.tracking_number %}<div><dt>Tracking number</dt><dd><span id="{{ oid }}awb">{{ order.tracking_number }}</span>{% with oid|add:"awb" as target %}{% include "orders/_copy.html" with small=True what="the tracking number" %}{% endwith %}</dd></div>{% endif %}
+          {% if dispatched_at %}<div><dt>Dispatched</dt><dd><time datetime="{{ dispatched_at|date:'c' }}">{{ dispatched_at|date:"j M Y" }}</time></dd></div>{% endif %}
+        </dl>
+        {% else %}
+        <div class="co-ship__wait"><span class="co-ship__icon">{% include "includes/icon.html" with name="truck" %}</span><p>You'll see the courier and tracking number here once it's dispatched.</p></div>
+        {% endif %}
+      </div>
+    </section>
+    {% endif %}
+    {% include "orders/_items_panel.html" with title="Items in this order" %}
+  </div>
+  <div class="co-recap__side">
+    {% include "orders/_address_panel.html" %}
+    <section class="co-panel" aria-labelledby="{{ oid }}total-title">
+      <div class="co-panel__head"><{{ hl3|default:"h2" }} class="co-panel__title" id="{{ oid }}total-title">Order total</{{ hl3|default:"h2" }}></div>
+      {% include "orders/_totals.html" with paid=True brief=True method_label="" %}
+    </section>
+    {% include "orders/_help_card.html" with title="Need help with this order?" text="Tell us your order number and we'll help." %}
+  </div>
+</div>

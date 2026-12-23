@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load static money %}
+{% comment %}
+  Checkout (PRD page 12, docs/DESIGN.md §8.9): /checkout/, from orders.views.checkout, built
+  from the approved checkout design. The navy band with the step line; then on the grey page
+  the step cards and the order summary (side by side from 901 px). Up to 900 px a button at
+  the top opens the summary, and a bar fixed at the bottom has the total and the open step's
+  main button. Logged out: "Log in or create an account to check out" in place of the steps.
+{% endcomment %}
+{% block title %}Checkout | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+{% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% if not user.is_authenticated %}<script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
+{% block body_class %}checkout-body{% if not logged_out %} has-co-bar{% endif %}{% endblock %}
+{% block content %}
+{% include "orders/_band.html" with title="Checkout" %}
+<div class="co-page" data-co>
+  <div class="container">
+    <p class="visually-hidden" aria-live="polite" data-co-announce></p>
+    {% if dropped %}<p class="co-notice" role="status">{% include "includes/icon.html" with name="error" %}<span>{{ dropped }}</span></p>{% endif %}
+    <div class="co-layout">
+      <button class="co-mini" type="button" aria-expanded="false" aria-controls="co-summary" data-co-mini>{% include "orders/_mini_summary_head.html" %}</button>
+      <div class="co-main">
+        {% if logged_out %}{% include "orders/_login.html" %}{% else %}<div data-co-steps>{% include "orders/_steps.html" %}</div>{% endif %}
+      </div>
+      <aside class="co-side" id="co-summary" aria-label="Order summary">
+        <div class="co-sum co-panel" data-co-summary>{% include "orders/_summary_body.html" %}</div>
+      </aside>
+    </div>
+  </div>
+</div>
+{% if not logged_out %}<div class="co-bar-box" data-co-bar>{% include "orders/_bar.html" %}</div>{% endif %}
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/checkout.js' %}" defer></script>{% endblock %}

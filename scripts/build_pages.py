@@ -19,6 +19,20 @@ Product pages (/product/<slug>/) are built from the cards' links. Choosing a var
 there too (static/js/product.js changes the price and URL without the server); only the
 no-JavaScript ?variant= form needs the server. Add to cart only shows its panel.
 
+Cart: /cart/ shows the sample cart (cart.sample), and every other page's header an empty
+cart. Add to cart only shows its panel, and the cart's buttons change the page only: there
+is no server to keep the cart. The coupon row says "Coupons work on the full site." instead
+of its form.
+
+Log in, register and password reset are built as full pages. The header's "Log in" falls
+back to the full page, since there is no server to load the pop-up's form (static/js/account.js
+checks the X-Auth-Part header); the forms cannot be sent.
+
+Checkout, tracking and the order pages are left out of the preview: /checkout/, /track/ and
+/order/ are not built, the /ui/ sections "Checkout" and "Order confirmation and tracking" are
+taken out, the "Track your order" links are removed, and the cart's checkout buttons stay on
+the cart with "Checkout works on the full site." under the summary's.
+
 Shop listings: the numbered pages (?page=N) are built as <path>page/N/ and their links
 rewritten to match. Filters and sort need the server, so on Pages they show the unfiltered
 page, and a note above the filters says "Filters work on the full site." (Pages only: the
@@ -44,13 +58,40 @@ django.setup()
 from django.test import Client  # noqa: E402
 
 START = ["/", "/ui/"]
-SKIP_PREFIXES = ("/static/", "/media/", "/admin", "/planner/", "/api/", "/healthz/")
+SKIP_PREFIXES = (
+    "/static/",
+    "/media/",
+    "/admin",
+    "/planner/",
+    "/api/",
+    "/healthz/",
+    "/checkout/",
+    "/track/",
+    "/order/",  # not in the preview (see the docstring)
+)
 # Under the footer, never above the header (see the docstring).
 NOTICE = (
     '<p style="margin:0;background:#16283A;color:#fff;font:500 14px/1.4 system-ui,sans-serif;'
     'padding:6px 12px;text-align:center">Design preview with sample content. '
     "Search, sign-in, the cart and forms do not work here.</p>"
 )
+
+
+# In place of the cart's coupon form, Pages only.
+COUPON = re.compile(r'<details class="coupon".*?</details>', re.S)
+COUPON_NOTE = '<p class="coupon__note">Coupons work on the full site.</p>'
+
+
+# Checkout and tracking are not in the preview (see the docstring).
+UI_ORDERS = re.compile(
+    r'  <section class="ui-section" aria-labelledby="ui-checkout">.*?'
+    r'(?=  <section class="ui-section" aria-labelledby="ui-footers">)',
+    re.S,
+)
+TRACK_LINK = re.compile(
+    r'\s*<li><a (?:class="cart-help__link" )?href="/track/">Track your order.*?</li>', re.S
+)
+CHECKOUT_NOTE = '<p class="coupon__note">Checkout works on the full site.</p>'
 
 
 # Above the shop filters, Pages only.
@@ -99,6 +140,16 @@ def finish(html, base, path="/"):
     html = html.replace(
         '<div class="filters__body">', FILTERS_NOTE + '\n    <div class="filters__body">', 1
     )
+    html = COUPON.sub(COUPON_NOTE, html)
+    html = UI_ORDERS.sub("", html)
+    html = TRACK_LINK.sub("", html)
+    html = re.sub(
+        r'(<a class="cart-summary__checkout" href=")/checkout/(".*?</a>)',
+        r"\1/cart/\2" + CHECKOUT_NOTE,
+        html,
+        flags=re.S,
+    )
+    html = html.replace('href="/checkout/"', 'href="/cart/"')
     html = rewrite(html, base)
     html = html.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">', 1)
     html = html.replace("</footer>", "</footer>" + NOTICE, 1)
@@ -117,6 +168,9 @@ def build(out, base):
             continue
         seen.add(path)
         number = re.search(r"page/(\d+)/$", path)
+        # A new session for every page, so each header shows an empty cart and /cart/ shows
+        # the sample cart, whatever order the pages are built in.
+        client.cookies.clear()
         response = client.get(listing_path(path) + (f"?page={number.group(1)}" if number else ""))
         if response.status_code != 200 or "text/html" not in response.get("Content-Type", ""):
             continue

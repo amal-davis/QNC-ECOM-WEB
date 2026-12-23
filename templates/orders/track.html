@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  Track your order (docs/DESIGN.md §8.11): /track/, from orders.views.track. The order number
+  as the customer sees it (spaces and capitals don't matter) and the phone or email used. Any
+  mismatch gets one message. A match opens the order's status page by its signed link.
+{% endcomment %}
+{% block title %}Track your order | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
+{% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% if not user.is_authenticated %}<script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
+{% block body_class %}checkout-body{% endblock %}
+{% block content %}
+{% include "orders/_track_hero.html" with tid="" %}
+{% if message or form.errors %}<div class="co-page" id="result"><div class="container">{% if message %}{% include "orders/_problem.html" %}{% else %}{% include "orders/_errors.html" with heading="h2" %}{% endif %}</div></div>{% endif %}
+{% endblock %}

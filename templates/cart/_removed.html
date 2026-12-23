@@ -1,0 +1,10 @@
+{% comment %}
+  In place of a removed line, after a reload without JavaScript (static/js/cart.js builds the
+  same notice itself). Undo puts the line back where it was.
+{% endcomment %}<li class="cart-line cart-line--removed">
+  <form class="cart-undo" method="post" action="{% url 'cart:cart' %}">
+    {% csrf_token %}<input type="hidden" name="action" value="restore"><input type="hidden" name="sku" value="{{ removed.sku }}"><input type="hidden" name="quantity" value="{{ removed.quantity }}"><input type="hidden" name="position" value="{{ removed.position }}">
+    <p role="status">{{ removed.name }} removed.</p>
+    <button class="cart-link" type="submit">Undo</button>
+  </form>
+</li>

@@ -1,0 +1,12 @@
+{% comment %}
+  The order summary panel (docs/DESIGN.md §8.7): sticky under the header from 901 px.
+  _totals.html (the rows, the total and GST) and _coupon.html are also what the server sends
+  back to static/js/cart.js after a change, so the page and the reply always match.
+  Delivery is worked out at checkout (CHK-06, PRD D3): no charge or "free delivery" here.
+{% endcomment %}<aside class="cart-panel cart-summary" aria-labelledby="summary-title">
+  <h2 class="cart-summary__title" id="summary-title">Order summary</h2>
+  <div class="cart-summary__numbers" data-cart-totals-box>{% include "cart/_totals.html" %}</div>
+  {% if coupons_on %}<div class="cart-summary__coupon" data-cart-coupon-box>{% include "cart/_coupon.html" %}</div>{% endif %}
+  <a class="cart-summary__checkout" href="{% url 'orders:checkout' %}" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true">{% include "includes/icon.html" with name="arrow-right" %}</span></a>
+  <a class="cart-summary__continue" href="{% url 'catalog:shop' %}">Continue shopping</a>
+</aside>

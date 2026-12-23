@@ -286,6 +286,16 @@ Keep `token` **inside** the session data. Don't look carts up by session key: Dj
 
 Guest carts untouched for 60 days are deleted by a scheduled job.
 
+### Coupon allocation (S3 addition)
+
+**S3 addition** (cart page, agreed 22 December 2026; coupons are a change request pending client confirmation, PRD section 2). S1 follows this rule with sample codes in `cart/coupons.py`; no coupon model exists yet.
+
+- One coupon per cart. It is checked again whenever the cart changes, and taken off with a message if the cart no longer qualifies (for example, below its minimum order).
+- A percentage coupon takes that share of the subtotal (GST included, before the discount), **rounded down to whole rupees**. A fixed-amount coupon is whole rupees, never more than the subtotal. So totals stay in whole rupees.
+- A coupon is a discount on the bill, so it lowers the taxable value. The discount is split across the lines **in paise**, in proportion to their line totals: each share is rounded down, and the paise left over go to the largest line (the next largest if it has no room). No line goes below 0, and the shares add up exactly to the discount.
+- GST: each discounted line goes to `core.tax.calculate_gst` as one amount (`unit_price` = line total less its share, `quantity` 1, `price_includes_tax` True). GST is never worked out anywhere else.
+- **S3 note on order lines.** That one-amount call is only how the tax is worked out, not how the line is stored. Each order line must store its **quantity**, **unit price**, **its share of the coupon discount** and its **taxable value** separately, because the GST invoice shows all four per line. `OrderLine` has no discount field yet; adding one touches the order line fields listed in `INTEGRATION.md` (planner orders use the same lines), so it is to be agreed with Akhil before S3.
+
 ---
 
 ## 6. orders
@@ -375,7 +385,11 @@ The PDF is drawn only from `snapshot`, so it can be rebuilt later with identical
 
 ### DeliveryRule
 
-`state_code` (char 2, unique, or blank for "all other states"), `is_served`, `charge`, `free_above` (null). `orders.delivery.quote(state_code, subtotal)` returns the charge, which becomes an order line with SKU `DELIVERY`. `DELIVERY` is reserved in `SkuRegistry`.
+`state_code` (char 2, unique, or blank for "all other states"), `is_served`, `charge`, `free_above` (null). `orders.delivery.delivery_quote(lines, address)` returns the charge (or that the state is not served), which becomes an order line with SKU `DELIVERY`. `DELIVERY` is reserved in `SkuRegistry`. It is the only place that decides delivery charges. S1 (no models): while `SHOW_SAMPLE_CONTENT` is True it returns a sample ₹1,500 an order, marked "Sample", with Lakshadweep (31) and Andaman and Nicobar (35) as sample "not served" states; otherwise it raises `DeliveryNotSetUp` and checkout asks the customer to contact us. S3 reads this table instead; its callers do not change.
+
+### Delivery GST (placeholder)
+
+**Placeholder until the client's CA confirms** (marked "placeholder until the client's CA confirms" in the code). `orders.delivery.delivery_tax_line(charge, product_tax_lines)` is the only place that decides how the delivery charge is taxed. For now delivery is treated as part of a composite supply with the goods: it is taxed at the highest GST rate among the order's lines, with that line's HSN code (the first such line when several share the highest rate), and the charge includes GST like the store's prices. It goes through `core.tax.calculate_gst` as its own line (CHK-06), after the coupon split, which never touches it. If the CA decides delivery is a separate supply, this function changes to use `SiteSettings.delivery_hsn_code`, `delivery_code_type` and `delivery_gst_rate` (section 2); nothing else changes.
 
 ---
 

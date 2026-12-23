@@ -1,0 +1,15 @@
+{% comment %}
+  The round icon button on a product card (docs/DESIGN.md "Card with an icon button"), from
+  components/product_card.html. 44 px, above the card's whole-card link.
+  - add_sku: a navy circle with a white cart-plus icon, in a POST form to /cart/add/ (works
+    without JavaScript). On the product page static/js/product.js sends it in the background
+    and shows "Added to cart"; on the cart page it reloads the cart.
+  - choose_url: a white circle with a navy border and an arrow, a link to the product page.
+  The tooltip ("Add to cart" or "Choose options") shows above it on hover or keyboard focus;
+  screen readers hear the aria-label instead.
+{% endcomment %}{% if add_sku %}<form class="card-action" method="post" action="{% url 'cart:add' %}" data-card-add>
+    {% csrf_token %}<input type="hidden" name="variant" value="{{ add_sku }}"><input type="hidden" name="quantity" value="1">{% if action_from %}<input type="hidden" name="from" value="{{ action_from }}">{% endif %}
+    <button class="card-action__button card-action__button--add" type="submit" aria-label="Add {{ name }} to cart">{% include "includes/icon.html" with name="cart-plus" %}<span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
+  </form>{% else %}<div class="card-action">
+    <a class="card-action__button card-action__button--choose" href="{{ choose_url }}" aria-label="Choose options for {{ name }}">{% include "includes/icon.html" with name="arrow-right" %}<span class="card-action__tip" aria-hidden="true">Choose options</span></a>
+  </div>{% endif %}

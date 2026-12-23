@@ -25,6 +25,24 @@ def field_widget(field):
 
 
 @register.filter
+def float_widget(field):
+    """field_widget for a floating-label field (templates/accounts/_float_field.html): a
+    placeholder of one space, so CSS can tell an empty box (:placeholder-shown) and keep the
+    label inside it until the box has focus or a value."""
+    described_by = []
+    if field.help_text:
+        described_by.append(f"{field.auto_id}_helptext")
+    if field.errors:
+        described_by.append(f"{field.auto_id}_error")
+    attrs = {"placeholder": " "}
+    if described_by:
+        attrs["aria-describedby"] = " ".join(described_by)
+    if field.errors:
+        attrs["aria-invalid"] = "true"
+    return field.as_widget(attrs=attrs)
+
+
+@register.filter
 def is_checkbox(field) -> bool:
     return getattr(field.field.widget, "input_type", None) == "checkbox"
 

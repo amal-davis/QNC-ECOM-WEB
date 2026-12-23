@@ -1,0 +1,12 @@
+{% comment %}
+  The password reset request (PRD page 17, ACC-03), on the full page and in the pop-up. It
+  always goes on to "Check your email" (_reset_sent.html), registered email or not.
+{% endcomment %}{% if in_dialog %}<h2 class="auth-form__title" id="{{ title_id|default:"auth-title" }}" tabindex="-1">Reset your password</h2>{% else %}<h1 class="auth-form__title" id="{{ title_id|default:"auth-title" }}">Reset your password</h1>{% endif %}
+<p class="auth-form__lead">Enter the email you use to log in. We'll send you a link to set a new password.</p>
+{% include "accounts/_errors.html" %}
+<form class="auth-form" method="post" action="{% url 'accounts:password_reset' %}" novalidate data-auth-form>
+  {% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  {% include "accounts/_float_field.html" with field=form.email password=False %}
+  <button class="btn btn--dark btn--block auth-form__submit" type="submit">Send link</button>
+</form>
+<p class="auth-form__switch"><a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>Back to log in</a></p>

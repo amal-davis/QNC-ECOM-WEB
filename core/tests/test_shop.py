@@ -1469,7 +1469,8 @@ def test_assets(client):
     assert '<link rel="stylesheet" href="/static/css/motion.css">' in html
     scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
     scripts = re.findall(r'<script src="/static/js/([a-z-]+)\.js" defer>', html)
-    assert scripts == ["site", "motion", "price-slider", "shop"]  # The slider before shop.js.
+    # account.js: the log in pop-up, for logged-out visitors (base.html). The slider before shop.js.
+    assert scripts == ["site", "account", "motion", "price-slider", "shop"]
 
 
 def test_sticky_filter_column_scrolls_on_its_own(settings):

@@ -61,11 +61,17 @@ def skus(slug):
 
 
 def css():
-    return (STATIC / "css" / "product.css").read_text(encoding="utf-8")
+    """product.css, then rail.css (the related slider, shared with the cart page)."""
+    return "\n".join(
+        (STATIC / "css" / name).read_text(encoding="utf-8") for name in ("product.css", "rail.css")
+    )
 
 
 def js():
-    return (STATIC / "js" / "product.js").read_text(encoding="utf-8")
+    """product.js, then rail.js (the row helpers and the related slider)."""
+    return "\n".join(
+        (STATIC / "js" / name).read_text(encoding="utf-8") for name in ("product.js", "rail.js")
+    )
 
 
 # ---------- URL ----------
@@ -506,7 +512,13 @@ def test_viewer_is_a_dialog(client):
 @pytest.mark.django_db
 def test_quantity_and_add_to_cart_markup(client):
     html = main(get(client, f"/product/{ALMIRAH}/"))
-    assert '<form class="buy" action="/cart/" method="get" data-buy>' in html
+    assert '<form class="buy" action="/cart/add/" method="post" data-buy>' in html
+    form = html[
+        html.index('<form class="buy"') : html.index("</form>", html.index('<form class="buy"'))
+    ]
+    assert 'name="csrfmiddlewaretoken"' in form
+    # A refused variant's reason shows under the button; the panel can carry a note.
+    assert '<p class="buy__error" role="alert" tabindex="-1" hidden data-buy-error></p>' in html
     assert (
         'id="quantity" name="quantity" type="number" inputmode="numeric" min="1" max="10"' in html
     )
@@ -519,15 +531,26 @@ def test_quantity_and_add_to_cart_markup(client):
     ]
     assert 'aria-labelledby="added-title" tabindex="-1" hidden data-added' in added
     assert "Added to cart" in added
+    assert '<p class="added__note" hidden data-added-note></p>' in added
     assert '<a class="btn btn--dark" href="/cart/">View cart</a>' in added
     assert "Continue shopping</button>" in added
 
 
-def test_cart_count_is_kept_for_the_visit_only():
+def test_add_to_cart_is_sent_to_the_session_cart():
     site = (STATIC / "js" / "site.js").read_text(encoding="utf-8")
-    assert "window.sessionStorage" in site and "localStorage" not in site
-    assert "window.QNCCart = {" in site
-    assert "cart.set(cart.get() + readQuantity())" in js()
+    # The header count comes from the server; nothing is kept in the browser.
+    assert "window.QNCCart = { set: showCartCount };" in site
+    assert "qnc-cart-preview" not in site and "localStorage" not in site
+    cart_part = site[site.index("Cart count") : site.index("window.QNCCart")]
+    assert "sessionStorage" not in cart_part
+    add = js()[js().index("function addToCart(") : js().index("if (buy) {")]
+    assert ".fetch(form.action, {" in add and 'method: "POST"' in add
+    assert "form = form || buy;" in add  # the buy block, or a related card's Add button
+    assert "body: new FormData(form)" in add and 'headers: { Accept: "application/json" }' in add
+    assert "window.QNCCart.set(result.answer.count)" in add
+    # No cart answer (the GitHub Pages preview): the panel only.
+    assert "return null; // Not the cart's answer" in add and 'showAdded("")' in add
+    assert "showRefused(result.answer.message)" in add
 
 
 @pytest.mark.django_db
@@ -982,11 +1005,17 @@ def test_viewer_history_scroll_lock_and_focus():
     close = close[: close.index("// The phone's Back button.")]
     assert "window.history.back();" in close and "inHistory = false;" in close
     # The page is locked and put back at the same place; focus returns.
-    assert 'document.body.style.top = -savedScroll + "px";' in script
+    # The shared lock in site.js (also used by the log in pop-up).
+    site = (STATIC / "js" / "site.js").read_text(encoding="utf-8")
+    assert 'document.body.style.top = -savedScroll + "px";' in site
+    assert "window.scrollTo(0, savedScroll);" in site
+    assert "window.QNCScrollLock.lock();" in script
     assert 'root.classList.add("has-viewer");' in script
-    assert "unlockPage();" in close and "window.scrollTo(0, savedScroll);" in script
+    assert "unlockPage();" in close and "window.QNCScrollLock.unlock();" in script
     assert "target.focus({ preventScroll: true });" in close
-    assert "position: fixed;" in blocks("html.has-viewer body")
+    base = (STATIC / "css" / "base.css").read_text(encoding="utf-8")
+    lock = "html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden; }"
+    assert lock in base
     # The entry is added before the page is locked, so it keeps the page's place.
     opening = script[script.index("var openViewer = function") :]
     assert opening.index("pushState") < opening.index("lockPage();") < opening.index("showModal")
@@ -1143,7 +1172,48 @@ def test_related_cards_per_view():
         "@media (min-width: 56.3125em) { .rail { grid-auto-columns: "
         "calc((100% - 3 * var(--rail-gap)) / 4); } }" in rules
     )  # 4 from 901 px
-    assert 43.8125 * 16 == 701 and 56.3125 * 16 == 901
+    assert (
+        "@media (max-width: 24.9375em) { .rail { grid-auto-columns: "
+        "calc((100% - var(--rail-gap)) / 1.5); } }" in rules
+    )  # 1 and a half below 400 px
+    assert 43.8125 * 16 == 701 and 56.3125 * 16 == 901 and 24.9375 * 16 == 399
+
+
+def test_related_leaves_out_what_cannot_be_bought():
+    for product in sample.sample_products():
+        for card in sample.related_products(product):
+            assert sample.product_page(card["url"].strip("/").split("/")[-1]).default.available
+    lamp_sub = sample.get_product(LAMP)
+    others = [p for p in sample.sample_products() if p.sub == lamp_sub.sub and p.slug != LAMP]
+    assert others and all(
+        "/product/" + LAMP + "/" not in [c["url"] for c in sample.related_products(p)]
+        for p in others
+    )
+
+
+@pytest.mark.django_db
+def test_related_cards_have_the_icon_button(client):
+    html = client.get("/product/two-door-steel-almirah-with-locker/").content.decode()
+    section = html[html.index('<section class="container section related"') :]
+    section = section[: section.index("</section>")]
+    cards = re.findall(r'<article class="product-card">.*?</article>', section, re.S)
+    assert cards
+    for card in cards:
+        name = re.search(r'class="product-card__link" href="[^"]+">([^<]+)</a>', card)[1]
+        assert '<div class="product-card__body">' in card
+        if "card-action__button--add" in card:
+            assert f'aria-label="Add {name} to cart"' in card
+            assert '<form class="card-action" method="post" action="/cart/add/" data-card-add>' in (
+                card
+            )
+            assert 'name="from"' not in card  # adds from a product page go to the cart page
+        else:
+            assert f'aria-label="Choose options for {name}"' in card
+    # No full-width button left in the row.
+    assert "btn " not in section.split('<div class="related__buttons"')[0].split("<ul")[1]
+    script = js()
+    assert 'document.querySelectorAll("[data-rail] [data-card-add]").forEach(' in script
+    assert 'addToCart(form.querySelector("button"), form);' in script
 
 
 def test_related_buttons_place_and_behaviour():

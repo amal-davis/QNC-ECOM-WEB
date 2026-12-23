@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+{% comment %}
+  The full account pages (docs/DESIGN.md §8.8): log in, register and password reset. The same
+  forms as the pop-up (the _*_form.html parts), in a centred white panel, 500 px, on the panel
+  colour; full width with 16 px inside on phones. No pop-up on these pages. Never indexed;
+  never stored by any cache (accounts/views.py).
+{% endcomment %}
+{% block title %}{% block page_title %}{% endblock %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block body_class %}account-body{% endblock %}
+{% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}">
+  <script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
+{% block auth_dialog %}{% endblock %}
+{% block content %}
+  <div class="account-page">
+    <div class="account-panel">
+      {% block panel %}{% endblock %}
+    </div>
+  </div>
+{% endblock %}

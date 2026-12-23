@@ -51,7 +51,7 @@ def css_rules(css):
 @pytest.mark.django_db
 @pytest.mark.parametrize("path", ["/", *LINKED_PAGES.values(), "/no-such-page/"])
 def test_every_page_has_the_fixed_header(client, path):
-    html = client.get(path).content.decode()
+    html = client.get(path, follow=True).content.decode()  # /account/ goes to log in first
     assert html.count("data-header-fixed") == 1
     assert (
         '<div class="site-header-space"></div>\n'
@@ -380,7 +380,8 @@ def test_no_animation_library():
         js = read(f"js/{name}")
         assert "import " not in js and "require(" not in js, name
     base = (Path(django_settings.BASE_DIR) / "templates" / "base.html").read_text()
-    assert base.count("<script") == 2  # The js class switch and site.js.
+    # The js class switch, site.js, and account.js (the log in pop-up, logged-out visitors).
+    assert base.count("<script") == 3
 
 
 # ---------- Shared motion (motion.js and motion.css): the home page as before ----------
@@ -451,7 +452,7 @@ def test_door_and_set_down_rules_moved_whole():
 def test_home_loads_motion_before_home_js(client):
     html = get_home(client)
     scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
-    assert scripts == ["site", "slider", "reviews", "motion", "home"]
+    assert scripts == ["site", "account", "slider", "reviews", "motion", "home"]
     assert '<link rel="stylesheet" href="/static/css/motion.css">' in html
     assert html.index("/static/css/home.css") < html.index("/static/css/motion.css")
 

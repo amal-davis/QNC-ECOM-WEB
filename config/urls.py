@@ -15,6 +15,7 @@ urlpatterns = [
     path("", include("content.urls")),
     path("", include("accounts.urls")),
     path("", include("cart.urls")),
+    path("", include("orders.urls")),
 ]
 
 # The planner gate (INTEGRATION.md section 4 and C10). With PLANNER_ENABLED False, both

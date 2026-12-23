@@ -1,0 +1,11 @@
+{% load ui %}{% comment %}
+  A select in the floating-label style (docs/DESIGN.md §8.9): the same 56 px box, with the
+  label always up small, since a select always shows a value ("Choose a state" at first).
+{% endcomment %}<div class="float-field float-field--select{% if field.errors %} float-field--invalid{% endif %}">
+  <div class="float-field__box">
+    {{ field|field_widget }}
+    <label class="float-field__label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span aria-hidden="true">*</span>{% endif %}</label>
+    <span class="float-field__chevron" aria-hidden="true">{% include "includes/icon.html" with name="chevron-down" %}</span>
+  </div>
+  {% if field.errors %}<p class="field__error" id="{{ field.auto_id }}_error">{% include "includes/icon.html" with name="error" %}<span>{{ field.errors|join:" " }}</span></p>{% endif %}
+</div>

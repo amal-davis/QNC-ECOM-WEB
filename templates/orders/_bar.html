@@ -1,0 +1,11 @@
+{% load money %}{% comment %}
+  The phone's checkout bar (up to 900 px, docs/DESIGN.md §8.9): fixed at the bottom, always
+  shown: the total, and the open step's main button (it submits that step's form, through
+  the form attribute). None while the delivery step cannot go on.
+  static=True: in the page flow (/ui/ only).
+{% endcomment %}<div class="co-bar{% if static %} co-bar--static{% endif %}">
+  <p class="co-bar__total"><span class="co-bar__label">Total</span> <span>{{ n.total|inr }}</span></p>
+  {% if open == "review" %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-review"{% if not can_pay %} disabled{% endif %}>Pay {{ n.total|inr }}</button>
+  {% elif open == "delivery" %}{% if quote and quote.served %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-delivery">Continue</button>{% endif %}
+  {% else %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-{{ open }}">Continue</button>{% endif %}
+</div>

@@ -10,6 +10,9 @@ CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS")
 # client sent, so Django can trust it. Gunicorn listens only on a Unix socket that Nginx can
 # reach, so no request gets to Django any other way.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+# The visitor's IP address, for the login, register and reset limits: Nginx always sets
+# X-Real-IP to the connecting address, replacing any value the browser sent.
+TRUST_X_REAL_IP = True
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
@@ -27,6 +30,12 @@ if ADMIN_URL == "admin/":
 REDIS_CACHE_URL = env("REDIS_CACHE_URL")
 CACHES["default"]["LOCATION"] = REDIS_CACHE_URL
 CELERY_BROKER_URL = env("CELERY_BROKER_URL")
+
+# Email through SMTP, such as smtp+tls://user:password@smtp.example.com:587 (django-environ).
+# Password reset links are sent this way.
+vars().update(env.email_url("EMAIL_URL"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 # JSON only. The browsable API is for local development.
 REST_FRAMEWORK = {

@@ -40,7 +40,7 @@
     {% if user.is_authenticated %}
       <a class="site-header__account" href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">My account</span></a>
     {% else %}
-      <a class="site-header__account" href="{% url 'accounts:login' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">Log in</span></a>
+      <a class="site-header__account" href="{% url 'accounts:login' %}" aria-haspopup="dialog" data-auth-open>{% include "includes/icon.html" with name="user" %}<span class="site-header__label">Log in</span></a>
     {% endif %}
     <a class="site-header__cart" href="{% url 'cart:cart' %}">
       {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>

@@ -1,0 +1,20 @@
+{% load money %}{% comment %}
+  The order summary (docs/DESIGN.md §8.9): the navy head with "Edit cart", the items, the
+  price rows (_totals.html) and three short facts. static/js/checkout.js puts the server's
+  new copy in its place after each step.
+{% endcomment %}<div class="co-sum__head surface-navy"><h2 class="co-panel__title">Your order <span>({{ item_count }} item{{ item_count|pluralize }})</span></h2><a class="co-sum__edit" href="{% url 'cart:cart' %}">Edit cart</a></div>
+<ul class="co-items">
+  {% for line in lines %}
+  <li class="co-item">
+    <span class="co-item__picture">{% include "components/image.html" with image=line.image sizes="64px" decorative=True %}<span class="co-item__qty"><span class="visually-hidden">Quantity </span>{{ line.quantity }}</span></span>
+    <span class="co-item__text"><span class="co-item__name">{{ line.name }}</span><span class="co-item__variant">{% if line.label %}{{ line.label }} · {% endif %}{{ line.material }}</span>{% if line.made_to_order %}<span class="co-tag">Made to order</span>{% endif %}</span>
+    <span class="co-item__total">{{ line.line_total|inr }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% include "orders/_totals.html" %}
+<ul class="co-trust">
+  <li>{% include "includes/icon.html" with name="lock" %}<span>Payments handled securely by Razorpay</span></li>
+  <li>{% include "includes/icon.html" with name="invoice" %}<span>GST invoice with your order</span></li>
+  <li>{% include "includes/icon.html" with name="chat" %}<span>Questions? <a href="{% url 'content:contact' %}">Contact us</a> before you pay</span></li>
+</ul>

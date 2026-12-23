@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  An order link that is missing its token, changed, expired (30 days) or for an unknown order
+  (docs/DESIGN.md §8.10): one 404 page for all, with a way to track the order instead.
+{% endcomment %}
+{% block title %}Order link not valid | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
+{% block body_class %}checkout-body{% endblock %}
+{% block content %}
+<div class="co-page">
+  <div class="container">
+    <section class="co-panel co-problem" aria-labelledby="link-title">{% include "includes/icon.html" with name="not-found" %}<div>
+      <h1 class="co-problem__title" id="link-title">This order link has expired or isn't right</h1>
+      <p class="co-problem__text">Order links work for 30 days. You can still see your order with its number and the phone or email you used.</p>
+      <a class="btn btn--dark" href="{% url 'orders:track' %}">Track your order {% include "orders/_arrow.html" %}</a>
+    </div></section>
+  </div>
+</div>
+{% endblock %}

@@ -112,6 +112,21 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+# Log in, register and password reset (accounts/, PRD ACC-01 to ACC-03). The planner sends
+# people to LOGIN_URL with ?next= (INTEGRATION.md C11).
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
+# A reset link works once, for 24 hours.
+PASSWORD_RESET_TIMEOUT = 24 * 60 * 60
+# The visitor's IP address for the rate limits (accounts/ratelimit.py): REMOTE_ADDR locally;
+# behind Nginx on servers, only X-Real-IP (server.py). X-Forwarded-For is never read.
+TRUST_X_REAL_IP = False
+
+# Email. Locally it is printed to the console; servers send through SMTP (server.py).
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="QNC Interior <no-reply@localhost>")
+
 # Sessions stay in the database, so a Redis outage never logs anyone out.
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 

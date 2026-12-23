@@ -1,0 +1,10 @@
+{% comment %}
+  The small panel under the summary (docs/DESIGN.md §8.7): the Returns policy, the Terms and
+  Track your order, each a full-width row with a chevron at the right.
+{% endcomment %}<nav class="cart-panel cart-help" aria-label="Before you order">
+  <ul class="cart-help__list">
+    <li><a class="cart-help__link" href="{% url 'content:refund_policy' %}">Returns policy{% include "includes/icon.html" with name="chevron-right" %}</a></li>
+    <li><a class="cart-help__link" href="{% url 'content:terms' %}">Terms and conditions{% include "includes/icon.html" with name="chevron-right" %}</a></li>
+    <li><a class="cart-help__link" href="{% url 'orders:track' %}">Track your order{% include "includes/icon.html" with name="chevron-right" %}</a></li>
+  </ul>
+</nav>

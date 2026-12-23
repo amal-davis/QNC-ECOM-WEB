@@ -1,0 +1,25 @@
+{% load money %}{% comment %}
+  Step 3 (docs/DESIGN.md §8.9): the charge from orders.delivery.delivery_quote, "Sample" while
+  it is one. There is one way to have it delivered, so its radio is always chosen (nothing
+  reads it). No dates: made-to-order items get "We'll confirm the delivery date after your
+  order." A state not served (CHK-07), or no delivery charges set up yet, stops here with a
+  way to contact us.
+{% endcomment %}{% if quote_error %}
+<div class="co-alert" role="alert">{% include "includes/icon.html" with name="error" %}<div><p><strong>{{ quote_error }}</strong> {{ contact_us }}</p><p><a href="{% url 'content:contact' %}">Contact us</a></p></div></div>
+{% elif quote and not quote.served %}
+<div class="co-alert" role="alert">{% include "includes/icon.html" with name="error" %}<div><p><strong>{{ quote.message }}</strong></p><p><a href="?edit=address#step-address" data-co-edit>Change the delivery address</a> or <a href="{% url 'content:contact' %}">contact us</a>.</p></div></div>
+{% elif quote %}
+<form class="co-form" id="co-form-delivery" method="post" action="{% url 'orders:checkout' %}" novalidate data-co-form>
+  {% csrf_token %}<input type="hidden" name="step" value="delivery">
+  {% include "orders/_errors.html" %}
+  <label class="co-option">
+    <input type="radio" name="delivery_option" value="home" checked>
+    <span class="co-option__icon">{% include "includes/icon.html" with name="truck" %}</span>
+    <span><span class="co-option__name">Home delivery to {{ delivery_address.city }} {{ delivery_address.pincode }}, {{ state_name }}</span><span class="co-option__text">Delivered to your address.</span></span>
+    <span class="co-option__price">{{ n.delivery|inr }}{% if quote.sample %} <span class="co-sample">Sample</span>{% endif %}</span>
+  </label>
+  {% if quote.made_to_order %}<div class="co-made">{% include "includes/icon.html" with name="clock" %}<p><strong>Made to order: {{ made_to_order_names|join:", " }}.</strong> {{ made_to_order_note }}</p></div>{% endif %}
+  {% if quote.sample %}<p class="co-note">A sample charge, for review. The shop sets the real delivery charges.</p>{% endif %}
+  {% include "orders/_go.html" %}
+</form>
+{% endif %}

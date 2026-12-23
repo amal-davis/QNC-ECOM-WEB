@@ -1,0 +1,15 @@
+{% comment %}
+  "There's a problem" at the top of a checkout or tracking form (the account forms' summary,
+  docs/DESIGN.md §8.8): a message, then each field's message as a link to its field.
+  form, extra  Up to two forms (billing and its address). message  A message of the step.
+  heading      The title's level: h3 in a step (the default), h2 on the tracking page.
+{% endcomment %}{% if form.errors or extra.errors or message %}
+<div class="form-errors" role="alert" tabindex="-1" data-form-errors>
+  <{{ heading|default:"h3" }} class="form-errors__title">{% include "includes/icon.html" with name="error" %}<span>There's a problem</span></{{ heading|default:"h3" }}>
+  <ul class="form-errors__list">
+    {% if message %}<li>{{ message }}</li>{% endif %}
+    {% if form %}{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ error }}</a></li>{% endfor %}{% endfor %}{% endif %}
+    {% if extra %}{% for field in extra %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ error }}</a></li>{% endfor %}{% endfor %}{% endif %}
+  </ul>
+</div>
+{% endif %}

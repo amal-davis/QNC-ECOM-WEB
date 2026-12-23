@@ -27,7 +27,8 @@ LINKED_PAGES = {
     "content:shipping_policy": "/shipping-policy/",
     "accounts:login": "/accounts/login/",
     "accounts:account": "/account/",
-    "cart:cart": "/cart/",
+    "orders:checkout": "/checkout/",
+    "orders:track": "/track/",
 }
 
 
@@ -84,8 +85,13 @@ def test_url_names_match_the_prd(name, path):
     assert reverse(name) == path
 
 
+# Linked pages that are built: the account pages (core/tests/test_account_pages.py). /account/
+# asks for a log in first, then shows its placeholder with Log out.
+BUILT = {"/accounts/login/", "/account/", "/checkout/", "/track/"}
+
+
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", LINKED_PAGES.values())
+@pytest.mark.parametrize("path", [p for p in LINKED_PAGES.values() if p not in BUILT])
 def test_linked_pages_show_the_placeholder(client, path):
     response = client.get(path)
     assert response.status_code == 200
@@ -161,7 +167,7 @@ def test_header_links(client):
     assert 'action="/shop/search/"' in html
     assert 'name="q"' in html
     # Signed out, the drawer's "My account" tile goes to the Log in page.
-    assert '<a href="/accounts/login/"><svg' in html
+    assert '<a href="/accounts/login/" aria-haspopup="dialog" data-auth-open><svg' in html
     assert 'href="/account/"' not in html
 
 
@@ -438,9 +444,11 @@ def test_ui_preview_ids_are_unique_and_each_button_has_its_own_target(client, se
     # Five full headers: the page's own and four samples. Each menu button opens its own drawer.
     assert len(page.drawer_buttons) == 5
     assert len(set(page.drawer_buttons)) == 5
-    # The other dialog is the product page's picture viewer.
-    assert sorted(page.drawer_buttons) == sorted(d for d in page.dialogs if d != "viewer")
-    assert "viewer" in page.dialogs
+    # The other dialogs: the product page's picture viewer and the log in pop-up (opened by
+    # the Log in links, not a menu button).
+    others = {"viewer", "auth-dialog"}
+    assert sorted(page.drawer_buttons) == sorted(d for d in page.dialogs if d not in others)
+    assert "viewer" in page.dialogs and "auth-dialog" in page.dialogs
     assert len(set(page.search_buttons)) == 5
     assert set(page.search_buttons) <= set(page.forms)
 

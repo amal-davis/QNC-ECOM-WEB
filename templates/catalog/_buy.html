@@ -55,8 +55,8 @@
   {% url 'cart:cart' as cart_url %}
   <div class="product__block product__actions">
     {% if chosen.available %}
-    <form class="buy" action="{{ cart_url }}" method="get" data-buy>
-      <input type="hidden" name="variant" value="{{ chosen.sku }}" data-buy-sku>
+    <form class="buy" action="{% url 'cart:add' %}" method="post" data-buy>
+      {% csrf_token %}<input type="hidden" name="variant" value="{{ chosen.sku }}" data-buy-sku>
       <div class="qty">
         <label class="qty__label visually-hidden" for="quantity">Quantity</label>
         <div class="qty__box">
@@ -67,6 +67,7 @@
       </div>
       <button class="btn btn--dark buy__add" type="submit" data-add>Add to cart</button>
     </form>
+    <p class="buy__error" role="alert" tabindex="-1" hidden data-buy-error></p>
     {% endif %}
 
     {% if current.js.whatsapp %}
@@ -83,6 +84,7 @@
 
   <section class="added" id="added" aria-labelledby="added-title" tabindex="-1" hidden data-added>
     <p class="added__title" id="added-title">{% include "includes/icon.html" with name="success" %}Added to cart</p>
+    <p class="added__note" hidden data-added-note></p>
     <div class="added__actions">
       <a class="btn btn--dark" href="{{ cart_url }}">View cart</a>
       <button class="btn btn--secondary" type="button" data-added-close>Continue shopping</button>

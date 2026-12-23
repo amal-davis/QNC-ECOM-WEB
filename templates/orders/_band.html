@@ -1,0 +1,12 @@
+{% comment %}
+  The navy band under the header (docs/DESIGN.md §8.9): breadcrumb, title and step line.
+  title   The page's h1.   crumbs  For components/breadcrumb.html.
+  line    orders.views._line, or nothing (logged out, link not valid): no step line.
+  hl      The title's level (default h1; lower in /ui/).
+{% endcomment %}<div class="co-band surface-navy">
+  <div class="container co-band__inner">
+    {% include "components/breadcrumb.html" with items=crumbs %}
+    <{{ hl|default:"h1" }} class="co-band__title">{{ title }}</{{ hl|default:"h1" }}>
+    {% if line %}<div data-co-line>{% include "orders/_line.html" %}</div>{% endif %}
+  </div>
+</div>

@@ -1,0 +1,13 @@
+{% comment %}
+  The error summary at the top of an account form: "There's a problem", then each message.
+  Field messages link to their field (and also show next to it, components/field.html).
+  Focused on load by static/js/account.js; announced at once (role="alert").
+{% endcomment %}{% if form.errors %}
+<div class="form-errors" role="alert" tabindex="-1" data-form-errors>
+  <h2 class="form-errors__title">{% include "includes/icon.html" with name="error" %}<span>There's a problem</span></h2>
+  <ul class="form-errors__list">
+    {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+    {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}">{{ error }}</a></li>{% endfor %}{% endfor %}
+  </ul>
+</div>
+{% endif %}
