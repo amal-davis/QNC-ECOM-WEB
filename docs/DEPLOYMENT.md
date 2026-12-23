@@ -727,10 +727,14 @@ qnc-planner @ git+ssh://git@github.com-planner/SoftversesITSolutions/QNC_3D_plan
 Commit the file to `develop`, set `PLANNER_ENABLED=True` in `/etc/store/store.env`, and deploy.
 The deploy script installs the file when it exists. Planner migrations run with the store's.
 
-**Never run `planner_load_placeholders` on any server, staging included.** It creates active
-products with made-up prices and tax details, and nothing in the command stops it on a server.
-Use it only in local development. This rule stays until the planner itself refuses to run it
-outside development (`docs/PLANNER_REVIEW.md`).
+**`planner_load_placeholders`: never on production.** It creates active products with made-up
+prices and tax details.
+
+- **Staging:** only once the planner is v0.3.0 or later, and only with `--allow-sample`. From
+  that version the sample items are marked, and `--remove` deletes them. Up to v0.2.0 nothing in
+  the command stops it on a server, so don't run it on staging either
+  (`docs/PLANNER_REVIEW.md`).
+- **Local development:** allowed.
 
 **Node.js 22 LTS (from week 4).** The planner's bulk 3D import runs Node tools (the glTF
 validator and compression) from a Celery task, so the server will need Node.js 22 LTS. Not
