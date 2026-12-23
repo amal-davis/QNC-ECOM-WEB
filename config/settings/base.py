@@ -4,6 +4,7 @@ dev.py is for local development. staging.py and prod.py build on server.py, whic
 real values for everything that differs on a server.
 """
 
+import mimetypes
 from pathlib import Path
 
 import environ
@@ -162,6 +163,12 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+# 3D models, which Python may not know. Registered for runserver, and set on every upload to
+# the public bucket (core.storage.PublicS3Storage).
+MODEL_CONTENT_TYPES = {".glb": "model/gltf-binary", ".usdz": "model/vnd.usdz+zip"}
+for _extension, _content_type in MODEL_CONTENT_TYPES.items():
+    mimetypes.add_type(_content_type, _extension)
 
 # Redis. The defaults match docker-compose.yml, for local development only. server.py requires
 # both URLs.

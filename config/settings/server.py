@@ -54,7 +54,7 @@ S3_CONNECTION = {
 }
 STORAGES = {
     "default": {
-        "BACKEND": "storages.backends.s3.S3Storage",
+        "BACKEND": "core.storage.PublicS3Storage",
         "OPTIONS": {
             **S3_CONNECTION,
             "bucket_name": env("S3_PUBLIC_BUCKET"),

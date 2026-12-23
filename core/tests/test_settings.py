@@ -128,7 +128,7 @@ def test_servers_use_buckets_and_no_browsable_api(name):
         "auth": ["rest_framework.authentication.SessionAuthentication"],
         "permissions": ["rest_framework.permissions.IsAuthenticated"],
         "storages": {
-            "default": "storages.backends.s3.S3Storage",
+            "default": "core.storage.PublicS3Storage",
             "private": "core.storage.PrivateS3Storage",
             "staticfiles": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
         },
