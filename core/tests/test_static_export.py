@@ -164,3 +164,112 @@ def test_build_pages_shop_note_and_page_links(client):
     # Other pages keep their ?page= links (/ui/ has a sample pagination).
     assert script.page_path("/shop/sofas/page/3/", "1") == "/shop/sofas/"
     assert not [p for p in script.internal_links('<a href="?page=2">', "/ui/") if "page" in p]
+
+
+INTERIORS = [
+    "/home-interior/",
+    "/home-interior/kitchen/",
+    "/home-interior/bedroom/",
+    "/home-interior/dining/",
+    "/home-interior/living-room/",
+]
+BASE = "/QNC-ECOM-WEB/"
+
+
+@pytest.fixture
+def preview(client, settings):
+    """A page as build_pages writes it."""
+    settings.PLANNER_ENABLED = False
+    settings.SHOW_SAMPLE_CONTENT = True
+    script = load_script("build_pages")
+
+    def page(path):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        return script.finish(response.content.decode(), BASE, path)
+
+    return page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", INTERIORS)
+def test_build_pages_interiors(preview, path):
+    html = preview(path)
+    assert html.count('<meta name="robots" content="noindex, nofollow">') == 1
+    assert "Opening soon" in html and "/planner/" not in html
+    # Every root link has the subfolder, and nothing names this PC.
+    roots = re.findall(r'(?:href|src|action|poster)="(/[^"]*)"', html)
+    assert roots and all(link.startswith(BASE) for link in roots)
+    assert "localhost" not in html and "/accounts/" not in html
+    for other in INTERIORS:
+        if other != path:
+            assert f'href="{BASE.rstrip("/")}{other}"' in html
+    assert f'href="{BASE}home-interior/#enquiry"' in html  # the menu's Book a consultation
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", INTERIORS)
+def test_build_pages_enquiry_never_leaves_the_page(preview, path):
+    html = preview(path)
+    form = re.search(r"<form [^>]*data-enquiry-form>.*?</form>", html, re.S).group(0)
+    tag = form[: form.index(">") + 1]
+    # A dialog form outside a <dialog> sends nothing, even without JavaScript.
+    assert 'method="dialog"' in tag and "action=" not in tag
+    assert "csrfmiddlewaretoken" not in form and "formaction" not in form
+    # The full site's checks: the same fields and wording, read by the same script.
+    for name in ("name", "phone", "consent"):
+        assert re.search(rf'data-field="{name}" data-required="[^"]+"', form), name
+    assert f'src="{BASE}static/js/interiors.js"' in html
+    # The thank-you is already in the page.
+    sent = re.search(r"<template data-sent-template>(.*?)</template>", html, re.S).group(1)
+    assert "Sample: this enquiry was not sent" in sent and "again=1" not in html
+    assert 'href="#enquiry" data-again' in sent
+
+
+def test_build_pages_enquiry_script_makes_no_requests():
+    js = (BASE_DIR / "scripts" / "pages_enquiry.js").read_text(encoding="utf-8")
+    assert "event.defaultPrevented) return;" in js and "event.preventDefault();" in js
+    for word in ("fetch", "XMLHttpRequest", "sendBeacon", "location", ".submit(", "http"):
+        assert word not in js, word
+
+
+@pytest.mark.django_db
+def test_build_pages_has_no_account_links(preview, settings):
+    settings.DEBUG = True  # /ui/ is there only in development.
+    for path in ("/", "/ui/", "/cart/", "/home-interior/kitchen/"):
+        html = preview(path)
+        assert not re.search(r'(?:href|action)="[^"]*/accounts?/', html), path
+        assert "data-auth-dialog" not in html and "data-auth-open" not in html, path
+        assert "ui-account" not in html, path
+        assert "site-header__cart" in html, path
+
+
+@pytest.mark.django_db
+def test_home_page_links_to_the_rooms_on_pages(preview):
+    html = preview("/")
+    for path in INTERIORS:
+        assert f'href="{BASE.rstrip("/")}{path}"' in html, path
+
+
+def test_build_pages_needs_the_planner_off_and_sample_content(tmp_path, settings):
+    script = load_script("build_pages")
+    for planner, sample in ((True, True), (False, False)):
+        settings.PLANNER_ENABLED, settings.SHOW_SAMPLE_CONTENT = planner, sample
+        with pytest.raises(SystemExit, match="PLANNER_ENABLED off"):
+            script.build(tmp_path / "site", BASE)
+
+
+def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
+    check = load_script("build_pages").check
+    for built, name in (
+        (INTERIORS[1:], "index.html"),
+        ([*INTERIORS, "/accounts/login/"], "index.html"),
+        ([*INTERIORS, "/checkout/"], "index.html"),
+        (INTERIORS, ".env"),
+    ):
+        out = tmp_path / "site"
+        out.mkdir()
+        (out / name).write_text("x", encoding="utf-8")
+        with pytest.raises(SystemExit, match="Stopped"):
+            check(out, built)
+        assert not out.exists()

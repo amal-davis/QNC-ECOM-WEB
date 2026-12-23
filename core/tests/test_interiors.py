@@ -18,7 +18,6 @@ from content.forms import CONSENT, CONSENT_HELP, EnquiryForm
 from core import nav_sample
 from core.models import SiteSettings
 from core.tests.test_motion import css_rules
-from core.tests.test_static_export import load_script
 from core.tests.test_ui import fill_settings, parse
 
 HUB = "/home-interior/"
@@ -642,11 +641,3 @@ def test_script_checks_the_form_like_the_server():
     # The wording comes from the page, so it can't differ from content/forms.py.
     assert "Enter your name" not in script and "10-digit" not in script
     assert "website" not in script  # the honeypot is the server's
-
-
-@pytest.mark.django_db
-def test_the_pages_preview_replaces_the_form(client):
-    finish = load_script("build_pages").finish
-    html = finish(client.get(HUB).content.decode(), "/QNC-ECOM-WEB/", HUB)
-    assert "data-enquiry-form" not in html
-    assert "The enquiry form works on the full site." in html

@@ -24,11 +24,18 @@ cart. Add to cart only shows its panel, and the cart's buttons change the page o
 is no server to keep the cart. The coupon row says "Coupons work on the full site." instead
 of its form.
 
-Log in, register and password reset are built as full pages. The header's "Log in" falls
-back to the full page, since there is no server to load the pop-up's form (static/js/account.js
-checks the X-Auth-Part header); the forms cannot be sent.
+Account pages are left out (the user's decision, 23 December 2026): /accounts/ and /account/
+are not built, and the "Log in" and "My account" links, the log in pop-up and the /ui/ section
+"Account pages" are taken out.
 
-Home interior pages: the enquiry form is replaced by "The enquiry form works on the full site."
+Home interior pages: the enquiry form is checked in the browser as on the full site
+(static/js/interiors.js), then the page shows "Sample: this enquiry was not sent"
+(scripts/pages_enquiry.js). The form has no address and never sends anything, with or without
+JavaScript.
+
+The preview is always built with sample content and with the planner off, whatever .env says.
+The build stops if a Home interior page is missing, or if it holds a private file (the list in
+export_static.py) or a page left out above.
 
 Checkout, tracking and the order pages are left out of the preview: /checkout/, /track/ and
 /order/ are not built, the /ui/ sections "Checkout" and "Order confirmation and tracking" are
@@ -52,14 +59,30 @@ from urllib.parse import urldefrag, urlsplit
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
+if __name__ == "__main__":
+    # Before Django starts: these win over .env.
+    os.environ["PLANNER_ENABLED"] = "False"
+    os.environ["SHOW_SAMPLE_CONTENT"] = "True"
 
 import django  # noqa: E402
 
 django.setup()
 
+from django.conf import settings  # noqa: E402
+from django.template.loader import render_to_string  # noqa: E402
 from django.test import Client  # noqa: E402
 
-START = ["/", "/ui/"]
+from core.models import SiteSettings  # noqa: E402
+from scripts.export_static import FORBIDDEN  # noqa: E402
+
+INTERIORS = [
+    "/home-interior/",
+    "/home-interior/kitchen/",
+    "/home-interior/bedroom/",
+    "/home-interior/dining/",
+    "/home-interior/living-room/",
+]
+START = ["/", "/ui/", *INTERIORS]
 SKIP_PREFIXES = (
     "/static/",
     "/media/",
@@ -69,7 +92,9 @@ SKIP_PREFIXES = (
     "/healthz/",
     "/checkout/",
     "/track/",
-    "/order/",  # not in the preview (see the docstring)
+    "/order/",
+    "/accounts/",
+    "/account/",  # not in the preview (see the docstring)
 )
 # Under the footer, never above the header (see the docstring).
 NOTICE = (
@@ -93,14 +118,26 @@ UI_ORDERS = re.compile(
 TRACK_LINK = re.compile(
     r'\s*<li><a (?:class="cart-help__link" )?href="/track/">Track your order.*?</li>', re.S
 )
+# Account pages are not in the preview either.
+UI_ACCOUNT = re.compile(
+    r'  <section class="ui-section" aria-labelledby="ui-account">.*?'
+    r'(?=  <section class="ui-section" aria-labelledby="ui-checkout">)',
+    re.S,
+)
+AUTH_DIALOG = re.compile(r"<dialog [^>]*data-auth-dialog>.*?</dialog>", re.S)
+ACCOUNT_LINK = re.compile(
+    r'\s*(?:<li>)?<a [^>]*href="/accounts?/[^>]*>(?:(?!</a>).)*</a>(?:</li>)?', re.S
+)
 CHECKOUT_NOTE = '<p class="coupon__note">Checkout works on the full site.</p>'
 
 
 # Above the shop filters, Pages only.
 FILTERS_NOTE = '<p class="filters__note">Filters work on the full site.</p>'
-# The Home interior enquiry form needs the server.
-ENQUIRY = re.compile(r"<form [^>]*data-enquiry-form>.*?</form>", re.S)
-ENQUIRY_NOTE = '<p class="in-enquiry__form">The enquiry form works on the full site.</p>'
+# The Home interior enquiry form (see the docstring). method="dialog" outside a <dialog> never
+# sends anything, even without JavaScript.
+ENQUIRY = re.compile(r"<form [^>]*data-enquiry-form>(.*?)</form>", re.S)
+CSRF_INPUT = re.compile(r'<input type="hidden" name="csrfmiddlewaretoken"[^>]*>')
+SEND_AGAIN = re.compile(r'href="[^"]*\?again=1#enquiry"')
 PAGE_LINK = re.compile(r'href="\?page=(\d+)"')
 
 
@@ -139,15 +176,31 @@ def rewrite(html, base):
     return html.replace(f"{prefix}{prefix}/", f"{prefix}/")
 
 
+def static_enquiry(match):
+    """The enquiry form for a page without a server, with its thank-you ready beside it."""
+    fields = CSRF_INPUT.sub("", match.group(1))
+    sent = render_to_string("content/_sent.html", {"site_settings": SiteSettings.load()})
+    sent = SEND_AGAIN.sub('href="#enquiry" data-again', sent.strip())
+    script = (BASE_DIR / "scripts" / "pages_enquiry.js").read_text(encoding="utf-8")
+    return (
+        f'<form class="in-form" method="dialog" novalidate data-enquiry-form>{fields}</form>\n'
+        f"<template data-sent-template>{sent}</template>\n<script>\n{script}</script>"
+    )
+
+
 def finish(html, base, path="/"):
     if path.startswith("/shop/"):
         html = PAGE_LINK.sub(lambda m: f'href="{page_path(path, m.group(1))}"', html)
     html = html.replace(
         '<div class="filters__body">', FILTERS_NOTE + '\n    <div class="filters__body">', 1
     )
-    html = ENQUIRY.sub(ENQUIRY_NOTE, html)
+    html = ENQUIRY.sub(static_enquiry, html)
     html = COUPON.sub(COUPON_NOTE, html)
+    html = UI_ACCOUNT.sub("", html)  # before UI_ORDERS, which removes the section it ends at
     html = UI_ORDERS.sub("", html)
+    html = re.sub(r'\s*(?:<li>)?<a href="#ui-account">[^<]*</a>(?:</li>)?', "", html)
+    html = AUTH_DIALOG.sub("", html)
+    html = ACCOUNT_LINK.sub("", html)
     html = TRACK_LINK.sub("", html)
     html = re.sub(
         r'(<a class="cart-summary__checkout" href=")/checkout/(".*?</a>)',
@@ -157,12 +210,27 @@ def finish(html, base, path="/"):
     )
     html = html.replace('href="/checkout/"', 'href="/cart/"')
     html = rewrite(html, base)
+    # The canonical link and breadcrumb data hold full addresses of the test client.
+    html = html.replace("http://localhost/", base)
     html = html.replace("<head>", '<head>\n<meta name="robots" content="noindex, nofollow">', 1)
     html = html.replace("</footer>", "</footer>" + NOTICE, 1)
     return html
 
 
+def check(out, built):
+    """Stop if a needed page is missing, or anything is there that must not be public."""
+    missing = [path for path in INTERIORS if path not in built]
+    files = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
+    private = [name for name in files if FORBIDDEN.search(name)]
+    private += [path for path in built if path.startswith(SKIP_PREFIXES)]
+    if missing or private:
+        shutil.rmtree(out)
+        raise SystemExit(f"Stopped. Missing pages: {missing}. Must not be public: {private}")
+
+
 def build(out, base):
+    if settings.PLANNER_ENABLED or not settings.SHOW_SAMPLE_CONTENT:
+        raise SystemExit("Build the preview with PLANNER_ENABLED off and SHOW_SAMPLE_CONTENT on.")
     client = Client(HTTP_HOST="localhost")
     if out.exists():
         shutil.rmtree(out)
@@ -191,6 +259,7 @@ def build(out, base):
     shutil.copytree(BASE_DIR / "static", out / "static")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     (out / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    check(out, built)
     return built
 
 

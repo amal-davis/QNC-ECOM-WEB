@@ -23,13 +23,7 @@
 
     <div class="in-enquiry__card">
       {% if sent %}
-      <div class="in-sent" role="status" tabindex="-1" data-sent>
-        <span class="in-sent__tick" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-        <p class="in-sample">Sample: this enquiry was not sent</p>
-        <h3>Thank you. We have your enquiry.</h3>
-        {% if s.whatsapp_url %}<p>If you'd like to add photos or your room size, send them on WhatsApp.</p>{% endif %}
-        <div class="in-actions">{% if s.whatsapp_url %}<a class="btn btn--dark" href="{{ s.whatsapp_url }}" rel="noopener">Message us on WhatsApp</a>{% endif %}<a class="btn btn--secondary" href="{{ request.path }}?again=1#enquiry">Send another enquiry</a></div>
-      </div>
+      {% include "content/_sent.html" %}
       {% elif form %}
       <form class="in-form" action="{{ request.path }}#enquiry" method="post" novalidate data-enquiry-form>
         {% csrf_token %}
