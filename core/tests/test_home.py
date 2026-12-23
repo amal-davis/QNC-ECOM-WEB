@@ -533,10 +533,15 @@ def test_every_link_on_the_home_page_works(client, settings, enabled):
 
 
 @pytest.mark.django_db
-def test_every_room_links_to_home_interior(client):
+def test_every_room_tile_opens_its_room_page(client):
     html = get_home(client)
     rooms = section(html, 'id="home-interior"')
-    assert rooms.count('<a class="tile" href="/home-interior/">') == 4
+    assert re.findall(r'<a class="tile" href="([^"]+)">', rooms) == [
+        "/home-interior/kitchen/",
+        "/home-interior/bedroom/",
+        "/home-interior/dining/",
+        "/home-interior/living-room/",
+    ]
 
 
 @pytest.mark.django_db

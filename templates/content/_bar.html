@@ -1,0 +1,8 @@
+{% comment %}
+  The phone's bottom bar (up to 900 px): "Send an enquiry" and WhatsApp. interiors.js shows it
+  once the banner has scrolled away and hides it while the form is on screen. Only on a page
+  with a form; without JavaScript it is never shown.
+{% endcomment %}<div class="in-bar{% if not site_settings.whatsapp_url %} in-bar--one{% endif %}" hidden data-enquiry-bar>
+  <a class="btn btn--primary" href="#enquiry">Send an enquiry</a>
+  {% if site_settings.whatsapp_url %}<a class="in-bar__whatsapp surface-navy" href="{{ site_settings.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="whatsapp" %}<span class="visually-hidden">Message us on WhatsApp</span></a>{% endif %}
+</div>

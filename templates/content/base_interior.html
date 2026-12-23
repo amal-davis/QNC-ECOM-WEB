@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  Shared by /home-interior/ and /home-interior/<room>/ (docs/DESIGN.md section 8.12), from the
+  approved design in design/interiors-reference/. home.css has the showroom section;
+  interiors.css everything else. static/js/interiors.js adds motion, the photo row's lines, the
+  form's inline checks and the phone bar: the pages work without it.
+{% endcomment %}
+{% block title %}{{ page.title }}{% if crumbs|length > 2 %} | Home interior{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="description" content="{{ page.intro }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% if page.photos %}<link rel="stylesheet" href="{% static 'css/product.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/motion.css' %}"><link rel="stylesheet" href="{% static 'css/interiors.css' %}">{% endblock %}
+{% block extra_scripts %}{% if form and not sent %}{% include "content/_bar.html" %}{% endif %}<script src="{% static 'js/motion.js' %}" defer></script>
+{% if page.photos %}<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>
+{% endif %}<script src="{% static 'js/interiors.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "content/base_interior.html" %}
+{% comment %} PRD page 4: /home-interior/. "How it works" shows only once the client's own steps are filled in. {% endcomment %}
+{% block content %}{% url 'catalog:shop' as shop_url %}{% url 'content:contact' as contact_url %}
+<section class="in-hero surface-navy{% if not page.image %} in-hero--plain{% endif %}" aria-labelledby="page-title" data-hero>
+  {% if page.image %}{% include "components/image.html" with image=page.image priority=True decorative=True class="in-hero__picture" %}{% endif %}
+  <div class="container in-hero__text">
+    {% include "components/breadcrumb.html" with items=crumbs %}
+    <h1 id="page-title">Interiors, room&nbsp;by&nbsp;room</h1>
+    <p class="in-hero__lead">{{ page.intro }}</p>
+    <div class="in-actions">{% include "components/button.html" with label="Send an enquiry" href="#enquiry" %}{% include "components/button.html" with label="Plan your space in 3D" href="#plan" variant="secondary" %}</div>
+  </div>
+  {% if page.image %}{% include "content/_sample.html" %}{% endif %}
+</section>
+
+<nav class="container in-bar-rooms" aria-label="Rooms">
+  <ul>
+    {% for room in page.rooms %}<li><a href="{{ room.url }}">{% if room.image %}{% include "components/image.html" with image=room.image sizes="(max-width: 56.25em) 40vw, 96px" decorative=True %}{% endif %}<span>{{ room.name }}</span>{% include "includes/icon.html" with name="arrow-right" %}</a></li>{% endfor %}
+  </ul>
+</nav>
+
+<section class="container in-spreads{% if not page.image %} in-spreads--plain{% endif %}" aria-labelledby="rooms-title">
+  {% include "components/section_heading.html" with title="Choose a room" heading_id="rooms-title" view_all_url=shop_url view_all_label="Shop furniture" %}
+  {% for room in page.rooms %}
+  <article class="in-spread{% cycle '' ' in-spread--flip' %}">
+    {% if room.image %}<a class="in-spread__media" href="{{ room.url }}" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=room.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 62vw, 875px" decorative=True %}{% include "content/_sample.html" %}</a>{% endif %}
+    <div class="in-spread__text">
+      <h3>{{ room.name }}</h3>
+      <p>{{ room.line }}</p>
+      <div class="in-spread__links">{% include "components/button.html" with label=room.ideas_label href=room.url variant="dark" %}<a class="in-link" href="{{ room.plan_url }}">{{ room.plan_label }}</a></div>
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+{% if page.process %}
+<section class="container in-process" aria-labelledby="process-title">
+  {% include "components/section_heading.html" with title="How it works" heading_id="process-title" %}
+  <ol class="in-steps">
+    {% for step in page.process %}<li><h3>{{ step.title }}</h3><p>{{ step.text }}</p></li>{% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% include "content/_plan.html" with plan=page.plan %}
+{% include "content/_enquiry.html" with showroom_url="#visit" %}
+{% include "home/showroom.html" with s=site_settings image=page.showroom_image sample=True lead="See the finishes and sit on the furniture before you decide." contact_url=contact_url %}
+{% endblock %}

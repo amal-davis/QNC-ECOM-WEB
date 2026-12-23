@@ -1,6 +1,7 @@
-"""Limits on log in, register and password reset (PRD ACC-06), kept in the cache (Redis).
+"""Limits on log in, register and password reset (PRD ACC-06), and on the Home interior enquiry
+form (CON-07), kept in the cache (Redis).
 
-Each limit counts attempts in a fixed window. Keys hold a hash of the email or IP address,
+Each limit counts attempts in a fixed window. Keys hold a hash of the email, phone or IP address,
 never the value itself. If the cache cannot be reached the limits let people through, so a
 Redis outage never stops anyone logging in; a warning is logged, without the email or IP.
 
@@ -31,6 +32,9 @@ LOGIN_IP = Limit("login-ip", 20, 15 * 60)  # failed log ins from one address
 REGISTER_IP = Limit("register-ip", 10, 60 * 60)
 RESET_EMAIL = Limit("reset-email", 3, 60 * 60)
 RESET_IP = Limit("reset-ip", 10, 60 * 60)
+ENQUIRY_PHONE = Limit("enquiry-phone", 5, 60 * 60)  # accepted enquiries from one number
+# Higher per address, because many mobile users share one.
+ENQUIRY_IP = Limit("enquiry-ip", 20, 60 * 60)
 
 
 def client_ip(request) -> str:

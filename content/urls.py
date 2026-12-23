@@ -1,12 +1,13 @@
 from django.urls import path
 
-from core.views import coming_soon, interior_room
+from content.views import home_interior, interior_room
+from core.views import coming_soon
 
 app_name = "content"
 
 # Pages from PRD section 4 that are linked from the header or footer.
 urlpatterns = [
-    path("home-interior/", coming_soon, {"title": "Home interior"}, name="home_interior"),
+    path("home-interior/", home_interior, name="home_interior"),
     path("home-interior/<slug:room>/", interior_room, name="home_interior_room"),
     path("about/", coming_soon, {"title": "About us"}, name="about"),
     path("careers/", coming_soon, {"title": "Careers"}, name="careers"),

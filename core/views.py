@@ -27,17 +27,6 @@ def coming_soon(request, title, **kwargs):
     return render(request, "pages/coming_soon.html", {"page_title": title})
 
 
-def interior_room(request, room):
-    """/home-interior/<room>/ (PRD page 5): kitchen, bedroom, dining and living, from the
-    sample menu until S2. Any other room is a 404."""
-    from core.nav_sample import rooms
-
-    name = rooms().get(room)
-    if name is None:
-        raise Http404
-    return coming_soon(request, title=name)
-
-
 def ui_preview(request):
     """Every shared component in every state (docs/DESIGN.md). Only when DEBUG is True."""
     if not settings.DEBUG:

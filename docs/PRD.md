@@ -92,7 +92,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 2 | About Us | `/about/` | Story, showroom photos, team or values | S2 |
 | 3 | Category pages (Steel, Wooden, Sofas, Kids, Accessories) | `/shop/<category>/`, the shop listing (page 6). The old showroom URLs `/steel-furniture/`, `/wooden-furniture/` and `/sofas/` redirect permanently (301) to `/shop/steel/`, `/shop/wooden/` and `/shop/sofas/` | See page 6. There is no separate showroom category page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
-| 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/` | Photos, details, video, planner link, enquiry form | S2 |
+| 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/`: `kitchen`, `bedroom`, `dining` or `living-room` | Photos, details, video, planner link, enquiry form | S2 |
 | 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` (short sub-category slugs, such as `/shop/sofas/3-seater/`). Filters, sort and page are GET parameters | Breadcrumb, intro, product grid, filters (price, product type, discount), sort, pagination, Plan in 3D band, help section (docs/DESIGN.md section 8.5) | S2 |
 | 7 | Product | `/product/<slug>/`, outside the category path, so moving a product to another category never breaks its link. `?variant=<sku>` picks a variant; the canonical URL has no query | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now (from S3, with the cart and checkout), specifications | S2 (3D in S4) |
 | 8 | Search results | `/shop/search/` | Same grid as listing | S2 |

@@ -510,7 +510,7 @@ Offline payments recorded by staff go through the same service as step 4.
 
 ### RoomPage
 
-`room` (unique: `kitchen`, `bedroom`, `dining`, `living`), `title`, `intro`, `body`, `hero_image`, `video_url`, `planner_room` (blank, `kitchen`, `living` or `bedroom`), `seo_title`, `seo_description`, `is_published`.
+`room` (unique: `kitchen`, `bedroom`, `dining`, `living`), `title`, `intro`, `body`, `hero_image`, `video_url`, `planner_room` (blank, `kitchen`, `living`, `bedroom` or `dining`, as agreed in C8), `seo_title`, `seo_description`, `is_published`. The page of `living` is `/home-interior/living-room/`; the others use the room's own name.
 
 ### RoomPhoto
 
@@ -526,7 +526,7 @@ Offline payments recorded by staff go through the same service as step 4.
 
 ### Enquiry
 
-`kind` (`contact`, `product`, `interior`), `name`, `phone`, `email`, `message`, `product` (FK, null, set null), `room`, `page_url`, `status` (`new`, `contacted`, `closed`), `staff_note`, `consent_at`. Index on `(status, created_at)`.
+`kind` (`contact`, `product`, `interior`), `name`, `phone`, `area` (char 80, blank: "City or area"), `email` (blank), `message` (blank, up to 1,000 characters), `product` (FK, null, set null), `room`, `page_url`, `status` (`new`, `contacted`, `closed`), `staff_note`, `consent_at`. Index on `(status, created_at)`.
 
 Planner leads live in the planner's own tables, not here.
 

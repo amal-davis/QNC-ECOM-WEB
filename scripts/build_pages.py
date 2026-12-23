@@ -28,6 +28,8 @@ Log in, register and password reset are built as full pages. The header's "Log i
 back to the full page, since there is no server to load the pop-up's form (static/js/account.js
 checks the X-Auth-Part header); the forms cannot be sent.
 
+Home interior pages: the enquiry form is replaced by "The enquiry form works on the full site."
+
 Checkout, tracking and the order pages are left out of the preview: /checkout/, /track/ and
 /order/ are not built, the /ui/ sections "Checkout" and "Order confirmation and tracking" are
 taken out, the "Track your order" links are removed, and the cart's checkout buttons stay on
@@ -96,6 +98,9 @@ CHECKOUT_NOTE = '<p class="coupon__note">Checkout works on the full site.</p>'
 
 # Above the shop filters, Pages only.
 FILTERS_NOTE = '<p class="filters__note">Filters work on the full site.</p>'
+# The Home interior enquiry form needs the server.
+ENQUIRY = re.compile(r"<form [^>]*data-enquiry-form>.*?</form>", re.S)
+ENQUIRY_NOTE = '<p class="in-enquiry__form">The enquiry form works on the full site.</p>'
 PAGE_LINK = re.compile(r'href="\?page=(\d+)"')
 
 
@@ -140,6 +145,7 @@ def finish(html, base, path="/"):
     html = html.replace(
         '<div class="filters__body">', FILTERS_NOTE + '\n    <div class="filters__body">', 1
     )
+    html = ENQUIRY.sub(ENQUIRY_NOTE, html)
     html = COUPON.sub(COUPON_NOTE, html)
     html = UI_ORDERS.sub("", html)
     html = TRACK_LINK.sub("", html)

@@ -1,0 +1,37 @@
+{% comment %}
+  The 3D band on the Home interior pages: full width, navy, id "plan". Wording and links from
+  content.interiors (core.planner_cta). Planner on: room buttons on Home interior, one button on
+  a room page, all to /planner/. Planner off: "Opening soon", and the enquiry on the same page.
+
+  plan  enabled, label, title, text, button_label and button_url (blank: no button), rooms (the
+        room buttons), stages (four sample pictures, from the empty to the furnished room) and
+        estimate (sample lines, GST and total). stages and estimate are empty without sample
+        content.
+
+  Without JavaScript or with reduced motion the furnished room and the estimate simply show;
+  otherwise interiors.css brings in one stage after another, then the estimate.
+{% endcomment %}{% load money %}<section class="in-plan surface-navy" id="plan" aria-labelledby="plan-title">
+  <div class="container in-plan__inner{% if not plan.stages %} in-plan__inner--plain{% endif %}">
+    <div class="in-plan__text">
+      {% if plan.label %}<p class="in-plan__label">{% include "components/badge.html" with text=plan.label tone="amber" %}</p>{% endif %}
+      <h2 id="plan-title">{{ plan.title }}</h2>
+      <p class="in-plan__lead">{{ plan.text }}</p>
+      {% if plan.rooms %}<p class="in-plan__pick" id="plan-rooms">Start with a room</p>
+      <ul class="in-chips" aria-labelledby="plan-rooms">{% for room in plan.rooms %}<li><a href="{{ room.url }}">{{ room.name }}</a></li>{% endfor %}</ul>{% endif %}
+      {% if plan.button_url %}<a class="btn btn--primary in-big" href="{{ plan.button_url }}">{{ plan.button_label }}{% include "content/_arrow.html" %}</a>{% endif %}
+    </div>
+    {% if plan.stages %}
+    <div class="in-stage" data-stage>
+      {% for stage in plan.stages %}{% include "components/image.html" with image=stage sizes="(max-width: 56.25em) 92vw, 640px" decorative=True %}{% endfor %}
+      {% if plan.estimate %}<div class="in-estimate">
+        <h3>Sample estimate</h3>
+        <dl>
+          {% for line in plan.estimate.lines %}<div><dt>{{ line.label }}</dt><dd>{{ line.amount|inr }}</dd></div>{% endfor %}
+          <div class="in-estimate__gst"><dt>GST {{ plan.estimate.gst_rate|floatformat:"-2" }}%</dt><dd>{{ plan.estimate.gst|inr }}</dd></div>
+          <div class="in-estimate__total"><dt>Total</dt><dd>{{ plan.estimate.total|inr }}</dd></div>
+        </dl>
+      </div>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
