@@ -1,10 +1,14 @@
-"""Private file storage for CVs, invoices and receipt vouchers (DATA_MODEL.md section 11).
+"""File storage (DATA_MODEL.md section 11): the public bucket for product, banner and room
+files and 3D models, and private storage for CVs, invoices and receipt vouchers.
 
 A private storage never gives a public URL: url() raises PublicUrlNotAllowed. On the servers,
 PrivateS3Storage.signed_url() gives a link that expires within 5 minutes. Call it only after
 checking that the user may see the file.
 """
 
+from pathlib import PurePosixPath
+
+from django.conf import settings as django_settings
 from django.core.files.storage import FileSystemStorage
 from storages.backends.s3 import S3Storage
 
@@ -13,6 +17,18 @@ SIGNED_URL_SECONDS = 300
 
 class PublicUrlNotAllowed(Exception):
     pass
+
+
+class PublicS3Storage(S3Storage):
+    """Staging and production: the public bucket."""
+
+    def get_object_parameters(self, name):
+        """3D models always get their own content type. Without this, S3Storage uses the type
+        the browser sent with the upload, which is often application/octet-stream."""
+        params = super().get_object_parameters(name)
+        extension = PurePosixPath(name).suffix.lower()
+        content_type = django_settings.MODEL_CONTENT_TYPES.get(extension)
+        return {**params, "ContentType": content_type} if content_type else params
 
 
 class PrivateStorageMixin:
