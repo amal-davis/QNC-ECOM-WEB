@@ -1,0 +1,13 @@
+{% load ui %}{% comment %}
+  One enquiry field: a 58 px box with a floating label, its error under it. The error line is
+  always there, and empty (hidden) while the field is right: interiors.js fills it in.
+
+  field   A bound field.
+  prefix  "+91" for the mobile number.
+  wide    True across both columns.
+{% endcomment %}<div class="in-field{% if prefix %} in-field--prefix{% endif %}{% if wide %} in-field--wide{% endif %}{% if field.errors %} is-invalid{% endif %}" data-field="{{ field.name }}" data-required="{% if field.field.required %}{{ field.field.error_messages.required }}{% endif %}" data-invalid="{{ field.field.error_messages.invalid }}">
+  {% if prefix %}<span class="in-field__prefix" aria-hidden="true">{{ prefix }}</span>{% endif %}
+  <div class="in-field__box">{{ field|float_widget }}<label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <i>(optional)</i>{% endif %}</label></div>
+  <p class="in-error" id="{{ field.auto_id }}_error">{{ field.errors|join:" " }}</p>
+  {% if field.name == "message" %}<p class="in-field__count" hidden data-count></p>{% endif %}
+</div>

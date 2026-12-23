@@ -51,6 +51,13 @@ WIDTHS = {
     "dining.jpg": (600, 900),
     "living.jpg": (600, 900),
     "showroom.jpg": (600, 1000, 1400),
+    # The Home interior pages: crops of the kitchen, and the banner's phone picture.
+    "k-wide.jpg": (600,),
+    "k-island.jpg": (600,),
+    "k-cabinets.jpg": (400,),
+    "k-tall.jpg": (340,),
+    "k-dining.jpg": (600,),
+    "slide-3-phone.jpg": (450, 600),
     # Sample product pictures, set 2 (720 x 720): the shop listing.
     "products/p_alm1_grey.jpg": (400, 600),
     "products/p_alm2_beige.jpg": (400, 600),

@@ -8,7 +8,9 @@
                links. With no address at all, the whole section is hidden.
   image        The picture dict (core.home_sample.showroom_image until the client sends a photo
                of the real showroom). Its alt text stays empty: the heading says what it is.
-  sample       True shows a "Sample" label on the picture (the Home interior page).
+  sample       True shows a "Sample picture" label (the Home interior page).
+  lead         Another line under the heading (the Home interior page).
+  contact_url  Shows "Contact us" to this address instead of "Call the showroom".
   section_id   The section's id prefix (default "showroom"). /ui/ shows two copies. Without
                it the section also gets id="visit", the drawer's "Visit showroom" target.
 
@@ -24,7 +26,7 @@
     <a class="showroom__media" href="{{ s.directions_url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 69vw, 985px" decorative=True label="Showroom photo" %}{% if sample and image %}{% include "content/_sample.html" %}{% endif %}</a>
     <div class="showroom__card surface-navy">
       <h2 id="{{ sid }}-title">Visit our showroom</h2>
-      <p class="showroom__lead">Sit on the sofas, open the almirahs and see the finishes before you order.</p>
+      <p class="showroom__lead">{% firstof lead "Sit on the sofas, open the almirahs and see the finishes before you order." %}</p>
       <dl class="showroom__facts">
         <div><dt>{% include "includes/icon.html" with name="pin" %}Address</dt><dd>{% for line in lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>
         {% if s.opening_hours %}<div><dt>{% include "includes/icon.html" with name="clock" %}Opening hours</dt><dd>{{ s.opening_hours }}</dd></div>{% endif %}
@@ -32,7 +34,7 @@
       </dl>
       <div class="showroom__actions">
         <a class="btn btn--primary" href="{{ s.directions_url }}" target="_blank" rel="noopener">Get directions<span class="visually-hidden"> (opens Google Maps in a new tab)</span></a>
-        {% if s.phone_url %}<a class="btn btn--secondary" href="{{ s.phone_url }}">Call the showroom</a>{% endif %}
+        {% if contact_url %}<a class="btn btn--secondary" href="{{ contact_url }}">Contact us</a>{% elif s.phone_url %}<a class="btn btn--secondary" href="{{ s.phone_url }}">Call the showroom</a>{% endif %}
       </div>
     </div>
   </div>

@@ -56,6 +56,14 @@ PICTURES = {
     "dining.jpg": (1300, 1000, (600, 900)),
     "living.jpg": (1452, 840, (600, 900)),
     "showroom.jpg": (2000, 1150, (600, 1000, 1400)),
+    # The Home interior pages (content/interiors.py): crops of the kitchen, and the banner's
+    # phone picture.
+    "k-wide.jpg": (1050, 1050, (600,)),
+    "k-island.jpg": (1013, 760, (600,)),
+    "k-cabinets.jpg": (795, 600, (400,)),
+    "k-tall.jpg": (510, 720, (340,)),
+    "k-dining.jpg": (1150, 900, (600,)),
+    "slide-3-phone.jpg": (900, 945, (450, 600)),
     # Sample product pictures, set 2: the shop listing (catalog/sample.py).
     "products/p_alm1_grey.jpg": (720, 720, (400, 600)),
     "products/p_alm2_beige.jpg": (720, 720, (400, 600)),
@@ -111,7 +119,7 @@ def get_home_content() -> dict:
         "ranges": _ranges(),
         "products": _products(),
         "offer": _offer(),
-        "planner": _planner(),
+        "planner": planner_sample(),
         "rooms": _rooms(),
         "showroom_image": showroom_image(),
         "testimonials": testimonials(),
@@ -268,7 +276,7 @@ def _offer():
 PLANNER_STAGE_LINES = (0, 1, 3, 4)
 
 
-def _planner():
+def planner_sample():
     """The 3D section's room pictures and sample estimate. The section itself always shows;
     its label, button and links come from core.planner_cta.
 

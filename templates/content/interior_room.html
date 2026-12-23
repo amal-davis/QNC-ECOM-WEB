@@ -1,40 +1,57 @@
 {% extends "content/base_interior.html" %}
-{% comment %} PRD page 5: /home-interior/<room>/, one template for the four rooms. Photos, details and video show only when there are any. {% endcomment %}
-{% block content %}
-<div class="container in-crumbs">{% include "components/breadcrumb.html" with items=crumbs %}</div>
-{% include "content/_hero.html" with page=page %}
-
-{% if page.photos %}
-<section class="container section" aria-labelledby="photos-title">
-  {% include "components/section_heading.html" with title="Look around" heading_id="photos-title" %}
-  <ul class="in-photos" aria-labelledby="photos-title" data-photo-row>
-    {% for photo in page.photos %}<li class="in-photo">{% include "components/image.html" with image=photo sizes="(max-width: 56.25em) 86vw, 760px" %}{% include "content/_sample.html" %}</li>{% endfor %}
-  </ul>
+{% comment %}
+  PRD page 5: /home-interior/<room>/, one template for the four rooms. Photos, details and video
+  show only when there are any. A photo opens the product page's picture viewer
+  (catalog/_viewer.html, product.js).
+{% endcomment %}
+{% block content %}{% url 'content:home_interior' as hub_url %}{% url 'catalog:shop' as shop_url %}
+<section class="in-room surface-navy{% if not page.image %} in-room--plain{% endif %}" aria-labelledby="page-title" data-hero>
+  {% if page.image %}<div class="in-room__media">{% include "components/image.html" with image=page.image sizes="(max-width: 56.25em) 100vw, 59vw" priority=True decorative=True %}{% include "content/_sample.html" %}</div>{% endif %}
+  <div class="in-room__text">
+    {% include "components/breadcrumb.html" with items=crumbs %}
+    <h1 id="page-title">{{ page.title }}</h1>
+    <p class="in-room__lead">{{ page.intro }}</p>
+    <div class="in-actions">{% include "components/button.html" with label="Send an enquiry" href="#enquiry" %}{% include "components/button.html" with label=page.plan_label href="#plan" variant="secondary" %}</div>
+    <nav class="in-room__others" aria-label="Other rooms">
+      <p aria-hidden="true">Other rooms</p>
+      <ul>{% for other in page.others %}<li><a href="{{ other.url }}">{{ other.name }}</a></li>{% endfor %}</ul>
+    </nav>
+  </div>
 </section>
-{% endif %}
+
+{% if page.photos %}{% with total=page.photos|length %}
+<section class="container in-photos" aria-labelledby="photos-title">
+  <div class="in-head"><h2 id="photos-title">{{ page.photos_title }}</h2>{% if page.photos_note %}<p>{{ page.photos_note }}</p>{% endif %}</div>
+  <ul class="in-gallery in-gallery--{% if total > 4 %}4{% else %}{{ total }}{% endif %}" data-photo-row>
+    {% for photo in page.photos %}<li><button class="in-photo" type="button" data-viewer-open="{{ forloop.counter0 }}" aria-haspopup="dialog" aria-controls="viewer" aria-label="Open picture {{ forloop.counter }} of {{ total }} full screen: {{ photo.alt }}">{% include "components/image.html" with image=photo sizes="(max-width: 56.25em) 86vw, (max-width: 90em) 50vw, 700px" decorative=True %}</button></li>{% endfor %}
+  </ul>
+  {% if total > 1 %}<div class="in-lines" aria-hidden="true" data-photo-lines>{% for photo in page.photos %}<i{% if forloop.first %} class="is-on"{% endif %}></i>{% endfor %}</div>{% endif %}
+</section>
+{% include "catalog/_viewer.html" with item=page pictures=page.photos %}
+{% endwith %}{% endif %}
 
 {% if page.details %}
-<section class="container section" aria-labelledby="details-title">
-  {% include "components/section_heading.html" with title="Details" heading_id="details-title" %}
-  <div class="in-details">{% for paragraph in page.details %}<p>{{ paragraph }}</p>{% endfor %}</div>
+<section class="container in-details" aria-labelledby="details-title">
+  <h2 id="details-title">{{ page.details_title }}</h2>
+  <div>{% for paragraph in page.details %}<p>{{ paragraph }}</p>{% endfor %}</div>
 </section>
 {% endif %}
 
 {% if page.video %}
-<section class="container section" aria-labelledby="video-title">
+<section class="container in-process" aria-labelledby="video-title">
   {% include "components/section_heading.html" with title="Watch the video" heading_id="video-title" %}
   <div class="in-video surface-navy" data-video="{{ page.video.embed }}" data-video-title="{{ page.title }} video"><a class="btn btn--primary" href="{{ page.video.url }}" rel="noopener">Play video</a></div>
 </section>
 {% endif %}
 
-{% include "content/_plan.html" with plan=page.plan image=page.plan_image %}
-{% include "content/_enquiry.html" with form=form sent=sent %}
+{% include "content/_plan.html" with plan=page.plan %}
+{% include "content/_enquiry.html" with showroom_url=hub_url|add:"#visit" %}
 
-<section class="container section" aria-labelledby="others-title">
-  {% url 'catalog:shop' as shop_url %}
-  {% include "components/section_heading.html" with title="Other rooms" heading_id="others-title" view_all_url=shop_url view_all_label="Shop all furniture" %}
-  <ul class="in-cards in-cards--three">
-    {% for card in page.others %}<li>{% include "content/_card.html" with card=card %}</li>{% endfor %}
+<section class="container in-more" aria-labelledby="others-title">
+  {% include "components/section_heading.html" with title="Other rooms" heading_id="others-title" view_all_url=hub_url view_all_label="All of home interior" %}
+  <ul class="in-more__grid">
+    {% for other in page.others %}<li><a class="in-more__room{% if not other.image %} in-more__room--plain{% endif %}" href="{{ other.url }}">{% if other.image %}{% include "components/image.html" with image=other.image sizes="(max-width: 56.25em) 50vw, 330px" decorative=True %}{% endif %}<span>{{ other.name }}</span></a></li>{% endfor %}
+    <li><a class="in-more__shop surface-navy" href="{{ shop_url }}"><b>Shop furniture</b><span>Sofas, almirahs, beds and dining sets to order online</span>{% include "includes/icon.html" with name="arrow-right" %}</a></li>
   </ul>
 </section>
 {% endblock %}

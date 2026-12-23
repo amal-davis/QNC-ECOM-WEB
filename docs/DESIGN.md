@@ -618,22 +618,26 @@ PRD page 12, CHK-01 to CHK-09: `/checkout/`, from `orders.views.checkout`, built
 
 ### 8.12 Home interior (`templates/content/`, `static/css/interiors.css`, `static/js/interiors.js`)
 
-PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedroom, dining, living-room; others are a 404). Data: `content/interiors.py` until S2 (RoomPage, RoomPhoto). The wording names no services, areas, prices, projects or timelines, because the client has not supplied any.
+PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedroom, dining, living-room; others are a 404), from the approved design in `design/interiors-reference/`. Data: `content/interiors.py` until S2 (RoomPage, RoomPhoto). The wording names no services, areas, prices, projects or timelines; the client still has to approve it.
 
-- **Home interior:** breadcrumb; top; "Choose a room"; "How it works" (hidden until the client's steps are filled in); Plan your space in 3D; the enquiry; Visit our showroom (section 8.3); "Not sure what fits?".
-- **Room:** breadcrumb; top; "Look around" (photos); Details and "Watch the video" (each hidden until the client supplies it); Plan your space in 3D; the enquiry with the room chosen; "Other rooms", with "Shop all furniture".
-- **Top** (`_hero.html`): a large picture (2.1:1 from 901 px, 1.2:1 on phones) with a navy panel over its lower left, hanging 56 px below it: the `h1`, one line and "Send an enquiry" (amber).
-- **Room cards** (`_card.html`): the picture with a white panel over its lower edge (name, arrow, one line); the whole card is one link. From 901 px: 7 and 5 columns, then 5 and 7, the second of each pair 64 px lower. "Other rooms" has three equal cards, the middle one 40 px lower. Phones: one column.
-- **Photos:** up to 900 px a row that swipes sideways with scroll snap (86% of the width each, to the screen's right edge; it can be focused and scrolled by keyboard while it scrolls); from 901 px uneven pairs, like the cards.
-- **3D band** (`_plan.html`): full width, navy. Planner on: "Start designing" to `/planner/`, with `?room=` on a room page (`living` for the living room). Planner off: "Opening soon", and the button goes to the enquiry on the same page. The planned-room picture shows on Home interior and the living room.
-- **Video:** the YouTube or Vimeo player loads only when "Play video" is pressed (CON-03). Without JavaScript the link opens the video's page.
-- **Sample pictures:** the project's own renders, each with a "Sample" label (`_sample.html`, the sample colours), only while `SHOW_SAMPLE_CONTENT` is True. Without them the top is the navy panel alone, the cards are navy blocks, and Photos is hidden.
-- **Enquiry** (`_enquiry.html`, `content/forms.py`, id `enquiry`): a navy panel with the heading and the phone, WhatsApp and Contact links, and the form on the light panel over its right edge from 901 px. Phones: one column, the form and its button full width. Fields are 16 px and at least 48 px tall.
-  - Fields in order: Name; Mobile number (register's rule, `+91XXXXXXXXXX`); City or area (optional, 80 characters); Email (optional); Room (optional); Message (optional, 1,000 characters); consent, never ticked in advance: "I agree that QNC Interior may contact me about this enquiry." with "We use your details only for this enquiry."
-  - Errors show beside each field, with a line at the top, and what was typed is kept.
+- **Home interior:** banner; room bar; "Choose a room"; "How it works" (hidden until the client's steps are filled in); the 3D band; the enquiry; Visit our showroom (section 8.3) with its own line and "Contact us".
+- **Room:** banner; photos; "About QNC kitchens" and "Watch the video" (each hidden until the client supplies it); the 3D band; the enquiry with the room chosen; "Other rooms".
+- **Banner, Home interior:** a full-width picture with the breadcrumb, `h1`, one line and two buttons. The shade behind the text is at least 78% `--color-deep`, so the text can be read over any picture; keep that when changing it. Phones have their own picture, clear above the text.
+- **Room bar:** white, over the banner's lower edge: four rooms in a row from 1181 px, two by two from 901 px, and a row that swipes sideways on phones.
+- **"Choose a room":** a wide picture (8 of 12 columns) with a white panel over its lower corner and an amber line on top, sides alternating. Phones: the picture edge to edge, the panel over it. "Plan a kitchen in 3D" goes to `/planner/?room=kitchen`, or to the 3D band while the planner is off.
+- **Banner, room:** a navy text column (5 parts) and the picture to the screen's right edge (7 parts), with links to the other rooms at the foot. Phones: the picture first.
+- **Photos:** one tall picture and three around it; one, two or three pictures fill the same height. Phones: a swipe row with a line for each picture. Tapping a photo opens the product page's picture viewer (section 8.6), from `product.js` and `product.css`.
+- **3D band** (`_plan.html`): full width, navy, id `plan`. Planner on: room buttons on Home interior; one button on a room page, with `?room=` (`living` for the living room). Planner off: "Opening soon", and the button goes to the enquiry on the same page. The room and the sample estimate (the home page's numbers, GST from `calculate_gst`) show only while `SHOW_SAMPLE_CONTENT` is True.
+- **"Other rooms":** three pictures with the name on a white corner, and a navy "Shop furniture" tile. Two by two on phones.
+- **Sample pictures:** the project's own renders, only while `SHOW_SAMPLE_CONTENT` is True. "Sample picture" labels on the banners, the room pictures and the showroom; a line beside the photos' heading covers the photos. Without them the banners and room panels are plain.
+- **Enquiry** (`_enquiry.html`, `_field.html`, `content/forms.py`, id `enquiry`): a navy side panel (WhatsApp, Call and Showroom, each only when site settings have the value; it stays in view beside the card from 1181 px) and a white card on the light panel.
+  - Which room? (optional): four picture tiles, a navy frame and an amber tick on the chosen one. Tapping the chosen tile again, or Space, clears it.
+  - Then Full name; Mobile number with a "+91" box (register's rule, `+91XXXXXXXXXX`); City or area (optional, 80 characters); Email (optional); the message (optional, 1,000 characters, with a count); consent, never ticked in advance: "I agree that QNC Interior may contact me about this enquiry." with "We use your details only for this enquiry."
+  - Fields are 58 px boxes with 16 px text; the label sits inside and moves up small. Errors show under each field and focus goes to the first; they clear once right. The server checks everything again, and what was typed is kept.
   - Spam: a honeypot field that people never see or reach, and limits of 5 accepted enquiries an hour per phone and 20 per IP address (`accounts/ratelimit.py`).
-  - **Sample mode (until S2):** the form is checked, but nothing is saved or sent, and the page says "Sample: this enquiry was not sent". With `SHOW_SAMPLE_CONTENT` False there is no form: the section becomes "Talk to us about your room" with the contact links.
-- **Motion** (section 8.2): the picture door on the cards, photos and showroom; the top picture shows at once.
+  - **Sample mode (until S2):** the form is checked, but nothing is saved or sent. A label by the button says so, and so does the thank-you with the tick ("Sample: this enquiry was not sent"). With `SHOW_SAMPLE_CONTENT` False there is no form: "Talk to us about your room" with the contact buttons.
+- **Phone bar** (`_bar.html`, up to 900 px): "Send an enquiry" and WhatsApp. It shows after the banner and hides while the form is on screen; the floating WhatsApp button is hidden while it shows. Not on a page without a form.
+- **Motion,** only with JavaScript and without reduced motion. Beyond section 8.2, for these pages only: the banner text rises and its picture settles or opens as the page loads; the panels beside the room pictures and the enquiry rise; the 3D room fills in stage by stage, then its estimate.
 
 ## 9. Content rules
 
