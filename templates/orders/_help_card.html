@@ -1,0 +1,5 @@
+{% comment %}The navy help card (docs/DESIGN.md §8.10, §8.11).  title, text  Its words. WhatsApp shows only when SiteSettings has the number.{% endcomment %}<section class="co-help surface-navy" aria-labelledby="{{ oid }}help-title">
+  <{{ hl3|default:"h2" }} class="co-help__title" id="{{ oid }}help-title">{{ title }}</{{ hl3|default:"h2" }}>
+  <p class="co-help__text">{{ text }}</p>
+  <div class="co-help__actions">{% if site_settings.whatsapp_url %}<a class="btn btn--primary" href="{{ site_settings.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="chat" %}WhatsApp us</a>{% endif %}<a class="btn btn--secondary" href="{{ help_url }}">Contact us</a></div>
+</section>

@@ -1,33 +1,32 @@
 {% load money %}{% comment %}
-  Step 5 (docs/DESIGN.md §8.9): the whole order, the terms box (never ticked for the customer)
-  and "Pay ₹x". Sample mode: Pay goes to the sample payment page. Otherwise it is disabled with
-  "Online payment is being set up." (S3: Razorpay, PRD section 5.5). After a failed payment,
-  the message at the top.
-{% endcomment %}{% if failed %}<div class="co-alert" role="alert"><p><strong>{{ failed }}</strong></p></div>{% endif %}
+  Step 5 (docs/DESIGN.md §8.9): who it goes to (with the email and the full phone, to check),
+  the delivery and the bill; the terms box (never ticked for the customer); and "Pay ₹x".
+  The items and prices are in the order summary. Sample mode: Pay goes to the sample payment
+  page. Otherwise it is disabled with "Online payment is being set up." (S3: Razorpay, PRD
+  section 5.5).
+{% endcomment %}{% if failed %}{% include "orders/_failed.html" %}{% endif %}
 <div class="co-review">
-  <section class="co-review__part" aria-labelledby="review-items">
-    <h3 class="co-review__title" id="review-items">Items</h3>
-    <ul class="co-review__items">{% for line in lines %}<li><span>{{ line.name }}{% if line.label %} ({{ line.label }}){% endif %} × {{ line.quantity }}</span><span>{{ line.line_total|inr }}</span></li>{% endfor %}</ul>
-  </section>
   <section class="co-review__part" aria-labelledby="review-ship">
     <h3 class="co-review__title" id="review-ship">Deliver to</h3>
     <p>{% for line in review.shipping %}{{ line }}<br>{% endfor %}{{ review.shipping_phone }}</p>
+    <p>Order updates: {{ user.email }}, {{ review.contact_phone }}</p>
+  </section>
+  <section class="co-review__part" aria-labelledby="review-delivery">
+    <h3 class="co-review__title" id="review-delivery">Delivery</h3>
+    <p>Home delivery · {{ n.delivery|inr }}{% if delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</p>
+    {% if quote.made_to_order %}<p>Made-to-order items: {{ made_to_order_note }}</p>{% endif %}
   </section>
   <section class="co-review__part" aria-labelledby="review-bill">
     <h3 class="co-review__title" id="review-bill">Bill to</h3>
     <p>{% if review.billing %}{% for line in review.billing %}{{ line }}<br>{% endfor %}{{ review.billing_phone }}{% else %}Same as delivery address{% endif %}{% if review.gstin %}<br>GSTIN {{ review.gstin }}, {{ review.company_name }}{% endif %}</p>
   </section>
-  <section class="co-review__part" aria-labelledby="review-contact">
-    <h3 class="co-review__title" id="review-contact">Contact</h3>
-    <p>{{ user.email }}<br>{{ review.contact_phone }}</p>
-  </section>
 </div>
-<div class="co-review__totals">{% include "orders/_totals.html" %}</div>
 <form class="co-form" id="co-form-review" method="post" action="{% url 'orders:checkout' %}" novalidate data-co-form>
   {% csrf_token %}<input type="hidden" name="step" value="review">
   {% include "orders/_errors.html" with form=forms.review %}
-  <div class="co-check co-check--terms{% if forms.review.agree.errors %} is-invalid{% endif %}"><input type="checkbox" name="agree" id="{{ forms.review.agree.id_for_label }}" required{% if forms.review.agree.errors %} aria-invalid="true" aria-describedby="{{ forms.review.agree.auto_id }}_error"{% endif %}><label for="{{ forms.review.agree.id_for_label }}">I agree to the <a href="{% url 'content:terms' %}" target="_blank" rel="noopener">Terms<span class="visually-hidden"> (opens in a new tab)</span></a>, <a href="{% url 'content:refund_policy' %}" target="_blank" rel="noopener">Refund<span class="visually-hidden"> policy (opens in a new tab)</span></a> and <a href="{% url 'content:shipping_policy' %}" target="_blank" rel="noopener">Shipping<span class="visually-hidden"> policy (opens in a new tab)</span></a> policies</label></div>
+  <div class="co-check co-check--terms{% if forms.review.agree.errors %} is-invalid{% endif %}"><input type="checkbox" name="agree" id="{{ forms.review.agree.id_for_label }}" required{% if forms.review.agree.errors %} aria-invalid="true" aria-describedby="{{ forms.review.agree.auto_id }}_error"{% endif %}><label for="{{ forms.review.agree.id_for_label }}">I agree to the <a href="{% url 'content:terms' %}" target="_blank" rel="noopener">Terms<span class="visually-hidden"> (opens in a new tab)</span></a>, <a href="{% url 'content:refund_policy' %}" target="_blank" rel="noopener">Refund policy<span class="visually-hidden"> (opens in a new tab)</span></a> and <a href="{% url 'content:shipping_policy' %}" target="_blank" rel="noopener">Shipping policy<span class="visually-hidden"> (opens in a new tab)</span></a>.</label></div>
   {% if forms.review.agree.errors %}<p class="field__error" id="{{ forms.review.agree.auto_id }}_error">{% include "includes/icon.html" with name="error" %}<span>{{ forms.review.agree.errors|join:" " }}</span></p>{% endif %}
-  {% if can_pay %}<button class="btn btn--dark btn--block co-pay" type="submit">Pay {{ n.total|inr }}</button>
-  {% else %}<button class="btn btn--dark btn--block co-pay" type="submit" disabled aria-describedby="co-pay-note">Pay {{ n.total|inr }}</button><p class="co-note co-note--muted" id="co-pay-note">{{ pay_not_ready }}</p>{% endif %}
+  {% if can_pay %}<button class="btn btn--primary btn--block co-button-big co-pay" type="submit">Pay {{ n.total|inr }} {% include "orders/_arrow.html" %}</button>
+  <p class="co-secure">{% include "includes/icon.html" with name="lock" %}<span>You'll pay on the next page by UPI, card, netbanking or wallet.</span></p>
+  {% else %}<button class="btn btn--primary btn--block co-button-big co-pay" type="submit" disabled aria-describedby="co-pay-note">Pay {{ n.total|inr }}</button><p class="co-secure" id="co-pay-note">{{ pay_not_ready }}</p>{% endif %}
 </form>

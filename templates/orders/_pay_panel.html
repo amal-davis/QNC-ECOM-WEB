@@ -1,16 +1,45 @@
 {% load money %}{% comment %}
-  The sample payment panel (docs/DESIGN.md §8.9), for orders/pay.html and /ui/.
+  The sample payment page's content (docs/DESIGN.md §8.9), for orders/pay.html and /ui/: the
+  sample notice, the ways to pay (kept only to show "Paid by UPI (sample)" on the sample
+  order), both sample buttons, the failed message, and the navy amount card, which comes
+  first on phones.
   pid  A prefix for the ids ("" on the page).
-  hl, hl2      Heading levels: h1 and h2 on the page, lower in /ui/.
-{% endcomment %}<section class="cart-panel co-paysample" aria-labelledby="{{ pid }}pay-title">
-  <p class="co-sample co-sample--large">Sample</p>
-  <{{ hl|default:"h1" }} class="co-paysample__title" id="{{ pid }}pay-title">Sample payment — no money is taken</{{ hl|default:"h1" }}>
-  <p class="co-note co-note--muted">This page stands in for online payment until it is set up, so both results can be reviewed.</p>
-  <p class="co-paysample__amount"><span class="co-paysample__label">Amount</span> <span>{{ n.total|inr }}</span></p>
-  <form class="co-paysample__actions" method="post" action="{% url 'orders:pay' %}">
-    {% csrf_token %}
-    <button class="btn btn--dark btn--block" type="submit" name="outcome" value="paid">Pay (sample)</button>
-    <button class="btn btn--secondary btn--block" type="submit" name="outcome" value="failed">Payment failed (sample)</button>
-  </form>
-  <p class="co-paysample__back"><a href="{% url 'orders:checkout' %}">Back to checkout</a></p>
-</section>
+  hl   The panel title's level: h2 on the page, lower in /ui/.
+{% endcomment %}<p class="co-strip co-rise">{% include "includes/icon.html" with name="info" %}<span><strong>Sample payment.</strong> No money is taken. Use the buttons below to see a successful and a failed payment.</span></p>
+<div class="co-paygrid">
+  <section class="co-panel co-rise" style="--i: 1" aria-labelledby="{{ pid }}pay-title">
+    <div class="co-panel__head"><{{ hl|default:"h2" }} class="co-panel__title" id="{{ pid }}pay-title">Choose how to pay</{{ hl|default:"h2" }}><span class="co-lock">{% include "includes/icon.html" with name="lock" %}Secure payment</span></div>
+    <form class="co-panel__body co-form" method="post" action="{% url 'orders:pay' %}">
+      {% csrf_token %}
+      <div class="co-methods" role="radiogroup" aria-labelledby="{{ pid }}pay-title">
+        {% for key, label in methods.items %}
+        <label class="co-method"><input type="radio" name="method" value="{{ key }}"{% if key == method %} checked{% endif %}><span class="co-method__icon">{% include "includes/icon.html" with name=key %}</span><span><span class="co-method__name">{{ label }}</span><span class="co-method__text">{% if key == "upi" %}Google Pay, PhonePe, Paytm or any UPI app{% elif key == "card" %}Visa, Mastercard, RuPay{% elif key == "netbanking" %}All major Indian banks{% else %}Supported mobile wallets{% endif %}</span></span><span class="co-method__radio" aria-hidden="true"></span></label>
+        {% endfor %}
+      </div>
+      <p class="co-methods__how">Once online payment is set up, Pay opens a secure Razorpay window. Your card or UPI details are never stored on our site.</p>
+      <div class="co-pay-actions">
+        <button class="btn btn--primary co-button-big" type="submit" name="outcome" value="paid">Pay {{ n.total|inr }} (sample) {% include "orders/_arrow.html" %}</button>
+        <button class="btn btn--secondary co-button-big" type="submit" name="outcome" value="failed">Payment failed (sample)</button>
+      </div>
+      {% if failed %}{% include "orders/_failed.html" with payment=True %}{% endif %}
+    </form>
+  </section>
+  <aside class="co-amount surface-navy co-rise" style="--i: 2" aria-label="Amount to pay">
+    <p class="co-amount__label">Amount to pay</p>
+    <p class="co-amount__total">{{ n.total|inr }}</p>
+    <p class="co-amount__gst">Including GST of {{ n.gst_total|inr }}</p>
+    <ul class="co-thumbs" aria-label="Items">
+      {% for line in lines %}<li>{% include "components/image.html" with image=line.image sizes="64px" decorative=True %}<span class="visually-hidden">{{ line.name }}, quantity {{ line.quantity }}</span>{% if line.quantity > 1 %}<span class="co-thumbs__qty" aria-hidden="true">{{ line.quantity }}</span>{% endif %}</li>{% endfor %}
+    </ul>
+    <dl class="co-facts">
+      <div><dt>Products ({{ item_count }})</dt><dd>{{ n.subtotal|inr }}</dd></div>
+      {% if coupon %}<div><dt>Coupon {{ coupon }}</dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
+      <div><dt>Delivery{% if delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</dt><dd>{{ n.delivery|inr }}</dd></div>
+    </dl>
+    <div class="co-amount__to">
+      <p class="co-amount__label">Delivering to</p>
+      <p class="co-amount__address">{{ delivery_address.name }}, {{ delivery_address.line2 }}, {{ delivery_address.city }} {{ delivery_address.pincode }}, {{ state_name }}</p>
+      <a class="co-amount__change" href="{% url 'orders:checkout' %}?edit=address#step-address">Change<span class="visually-hidden"> the delivery address</span></a>
+    </div>
+  </aside>
+</div>

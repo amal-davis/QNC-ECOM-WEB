@@ -1,0 +1,12 @@
+{% load money %}{% comment %}The items of an order (docs/DESIGN.md §8.10, §8.11).  title  The panel's title.  oid, hl3  See _placed.html.{% endcomment %}<section class="co-panel" aria-labelledby="{{ oid }}items-title">
+  <div class="co-panel__head"><{{ hl3|default:"h2" }} class="co-panel__title" id="{{ oid }}items-title">{{ title }}</{{ hl3|default:"h2" }}><span class="co-panel__side">{{ item_count }} item{{ item_count|pluralize }}</span></div>
+  <ul class="co-items co-items--large">
+    {% for item in items %}
+    <li class="co-item">
+      <span class="co-item__picture">{% include "components/image.html" with image=item.image sizes="64px" decorative=True %}<span class="co-item__qty"><span class="visually-hidden">Quantity </span>{{ item.quantity }}</span></span>
+      <span class="co-item__text"><a class="co-item__name" href="{{ item.url }}">{{ item.name }}</a><span class="co-item__variant">{% if item.label %}{{ item.label }} · {% endif %}{{ item.material }}</span>{% if item.made_to_order %}<span class="co-tag">Made to order</span>{% endif %}</span>
+      <span class="co-item__total">{{ item.line_total|inr }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

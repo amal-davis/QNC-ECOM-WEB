@@ -46,6 +46,41 @@ def current_label(order) -> str:
     return _label(order["status"], order)
 
 
+def happened_at(key, order) -> datetime | None:
+    """When the order reached a status, or None."""
+    for event in order["events"]:
+        if event["status"] == key:
+            return datetime.fromisoformat(event["at"])
+    return None
+
+
+def headline(order) -> dict:
+    """The tracking page's sentence under the status ("say") and its label ("tag", may be
+    empty). Only what is known: no promised dates."""
+    status = order["status"]
+    at = happened_at(status, order)
+    on = f" on {at.day} {at:%B %Y}" if at else ""
+    made = order["made_to_order"]
+    if status == "processing" and made:
+        return {
+            "say": "Your made-to-order items are being made. "
+            "We'll confirm the delivery date with you.",
+            "tag": "Made to order",
+        }
+    if status == "dispatched":
+        say = f"Your order was dispatched{on}."
+        if order.get("tracking_number"):
+            say += " Use the courier's tracking number below to follow it."
+        return {"say": say, "tag": "On the way"}
+    return {
+        "pending_payment": {"say": "We're waiting for your payment.", "tag": ""},
+        "confirmed": {"say": "Your payment is received and your order is confirmed.", "tag": ""},
+        "processing": {"say": "We're getting your order ready.", "tag": ""},
+        "delivered": {"say": f"Your order was delivered{on}.", "tag": "Delivered"},
+        "cancelled": {"say": f"This order was cancelled{on}.", "tag": "Cancelled"},
+    }[status]
+
+
 def timeline(order) -> dict:
     """The steps for the tracking page: each with its label, "done", "current" or "upcoming",
     the date it happened and a detail line. A cancelled order lists only the steps it reached,
@@ -78,6 +113,8 @@ def timeline(order) -> dict:
         )
     return {
         "steps": steps,
+        # How far along the progress line is, 0 to 1. A cancelled order's steps are all done.
+        "share": f"{reached / (len(STEPS) - 1):g}" if not cancelled else "1",
         "cancelled": {"at": at.get("cancelled")} if cancelled else None,
     }
 

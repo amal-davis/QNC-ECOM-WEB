@@ -1,27 +1,30 @@
 {% load money %}{% comment %}
-  The price summary (docs/DESIGN.md §8.9): checkout's summary and review step, the sample
-  payment page and the order page. Every amount from the server: the subtotal and GST from
-  core.tax.calculate_gst (place of supply: the delivery state), the coupon from cart.coupons,
-  delivery from orders.delivery.delivery_quote.
+  The price rows (docs/DESIGN.md §8.9): checkout's summary and the order page. Every amount
+  comes from the server: the subtotal and GST from core.tax.calculate_gst (place of supply:
+  the delivery state), the coupon from cart.coupons, delivery from
+  orders.delivery.delivery_quote.
 
   n             The amounts (cart.views.summary, or orders.sample.amounts).
   item_count, coupon, delivery_sample, state_name, intra_state
   has_address   False until the delivery address is known (checkout only).
   quote_error, quote   Checkout only: delivery not set up, or the state not served.
-{% endcomment %}<dl class="cart-totals">
-  <div class="cart-totals__row"><dt>Products ({{ item_count }})</dt><dd>{{ n.subtotal|inr }}</dd></div>
-  {% if coupon %}<div class="cart-totals__row cart-totals__discount"><dt>Coupon ({{ coupon }})</dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
-  {% if n.delivery is not None %}<div class="cart-totals__row"><dt>Delivery{% if delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</dt><dd>{{ n.delivery|inr }}</dd></div>
-  {% elif quote_error %}<div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt><dd>Please contact us</dd></div>
-  {% elif quote and not quote.served %}<div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt><dd>Not available to this state</dd></div>
-  {% else %}<div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt><dd>After your address</dd></div>{% endif %}
-  <div class="cart-totals__row cart-totals__grand"><dt>Total including GST</dt><dd>{{ n.total|inr }}</dd></div>
-</dl>
-<div class="co-tax">
-  <p class="co-tax__title">GST included{% if state_name %} <span class="co-tax__place">(place of supply: {{ state_name }})</span>{% endif %}</p>
-  <dl class="co-tax__rows">
-    {% if intra_state %}<div class="co-tax__row"><dt>CGST</dt><dd>{{ n.cgst|inr }}</dd></div><div class="co-tax__row"><dt>SGST</dt><dd>{{ n.sgst|inr }}</dd></div>
-    {% else %}<div class="co-tax__row"><dt>IGST</dt><dd>{{ n.igst|inr }}</dd></div>{% endif %}
+  paid          True on the order page: "Total paid".
+  brief         True on the tracking page: no CGST, SGST or IGST rows.
+  method_label  How a sample order was paid, such as "UPI".
+{% endcomment %}<div class="co-rows">
+  <dl class="co-rows__list">
+    <div class="co-row"><dt>Products ({{ item_count }})</dt><dd>{{ n.subtotal|inr }}</dd></div>
+    {% if coupon %}<div class="co-row co-row--saving"><dt>Coupon <span class="co-tag">{{ coupon }}</span></dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
+    {% if n.delivery is not None %}<div class="co-row"><dt>Delivery{% if delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</dt><dd>{{ n.delivery|inr }}</dd></div>
+    {% elif quote_error %}<div class="co-row co-row--waiting"><dt>Delivery</dt><dd>Please contact us</dd></div>
+    {% elif quote and not quote.served %}<div class="co-row co-row--waiting"><dt>Delivery</dt><dd>Not available to this state</dd></div>
+    {% else %}<div class="co-row co-row--waiting"><dt>Delivery</dt><dd>After your address</dd></div>{% endif %}
+    {% if not brief %}{% if intra_state %}<div class="co-row co-row--tax"><dt>CGST</dt><dd>{{ n.cgst|inr }}</dd></div>
+    <div class="co-row co-row--tax"><dt>SGST</dt><dd>{{ n.sgst|inr }}</dd></div>
+    {% else %}<div class="co-row co-row--tax"><dt>IGST</dt><dd>{{ n.igst|inr }}</dd></div>{% endif %}{% endif %}
+    <div class="co-row co-row--total"><dt>{% if paid %}Total paid{% else %}Total including GST{% endif %}</dt><dd>{{ n.total|inr }}</dd></div>
   </dl>
-  {% if has_address is False %}<p class="co-tax__note">Worked out again for your delivery state.</p>{% endif %}
+  {% if brief %}<p class="co-rows__note">Including GST</p>
+  {% else %}<p class="co-rows__note">GST is included in the prices above{% if state_name %} (place of supply: {{ state_name }}){% endif %}.{% if has_address is False %} Worked out again for your delivery state.{% endif %}</p>{% endif %}
+  {% if method_label %}<p class="co-rows__note">Paid by {{ method_label }} (sample)</p>{% endif %}
 </div>

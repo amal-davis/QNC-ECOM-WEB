@@ -50,6 +50,17 @@ PAIRS = [
     ("error", "white", NON_TEXT, "invalid input border"),
     ("navy", "white", NON_TEXT, "checkbox"),
     ("ink", "white", NON_TEXT, "secondary button outline"),
+    ("navy-soft", "navy", TEXT, "checkout steps still to come"),
+    ("navy-link", "deep", TEXT, "the tracking page's lead text"),
+    ("sample-text", "sample-panel", TEXT, "'Sample' labels"),
+    ("ink", "sample-panel", TEXT, "the sample payment notice"),
+    ("ink", "note-panel", TEXT, "the made-to-order note"),
+    ("note-icon", "note-panel", NON_TEXT, "the made-to-order note's icon"),
+    ("ink", "error-panel", TEXT, "failed payment message"),
+    ("navy", "error-panel", TEXT, "links in the failed payment message"),
+    ("error", "error-panel", NON_TEXT, "failed payment icon"),
+    ("muted", "selected", TEXT, "text in a selected box"),
+    ("navy", "white", NON_TEXT, "selected payment method's edge"),
 ]
 
 
@@ -90,6 +101,16 @@ def test_tokens_have_the_agreed_colours():
         "navy-small": "#C3CED8",
         "navy-rule": "#3C5269",
         "navy-line": "#48607A",
+        "navy-soft": "#AAB8C6",
+        "sample-panel": "#FFF4DC",
+        "sample-text": "#7A4B00",
+        "sample-line": "#F0C56B",
+        "note-panel": "#FFF8EA",
+        "note-icon": "#8A5600",
+        "error-panel": "#FBECEB",
+        "selected": "#F8FAFB",
+        "card-line": "#B9C4CF",
+        "field-hover": "#A9B5C1",
     }
 
 
@@ -125,7 +146,7 @@ def test_amber_text_is_used_only_on_navy():
     # which is decorative and hidden from screen readers (checked in test_testimonials.py).
     decorative = {".reviews__quote"}
     css_dir = Path(settings.BASE_DIR) / "static" / "css"
-    for name in ("base.css", "components.css", "home.css"):
+    for name in ("base.css", "components.css", "home.css", "checkout.css", "orders.css"):
         css = re.sub(r"/\*.*?\*/", "", css_dir.joinpath(name).read_text(), flags=re.S)
         for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
             if re.search(r"(?<![-\w])color:\s*var\(--color-amber\)", body):

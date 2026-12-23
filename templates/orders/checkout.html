@@ -1,41 +1,29 @@
 {% extends "base.html" %}{% load static money %}
 {% comment %}
-  Checkout (PRD page 12, docs/DESIGN.md §8.9): /checkout/, from orders.views.checkout.
-  The cart's grey page and white panels. From 901 px: the steps (about 62%) and the order
-  summary (about 38%, sticky under the header). Up to 900 px: "Order summary ₹x" at the top,
-  which opens; the steps; and a bar fixed at the bottom with the total and the open step's
+  Checkout (PRD page 12, docs/DESIGN.md §8.9): /checkout/, from orders.views.checkout, built
+  from the approved checkout design. The navy band with the step line; then on the grey page
+  the step cards and the order summary (side by side from 901 px). Up to 900 px a button at
+  the top opens the summary, and a bar fixed at the bottom has the total and the open step's
   main button. Logged out: "Log in or create an account to check out" in place of the steps.
 {% endcomment %}
 {% block title %}Checkout | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% if not user.is_authenticated %}<script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
-{% block body_class %}cart-body checkout-body{% if not logged_out %} has-co-bar{% endif %}{% endblock %}
+{% block body_class %}checkout-body{% if not logged_out %} has-co-bar{% endif %}{% endblock %}
 {% block content %}
-<div class="cart-page co-page" data-co>
+{% include "orders/_band.html" with title="Checkout" %}
+<div class="co-page" data-co>
   <div class="container">
-    <h1 class="co-title">Checkout</h1>
     <p class="visually-hidden" aria-live="polite" data-co-announce></p>
-    {% if dropped %}<p class="cart-notice cart-notice--error" role="status">{% include "includes/icon.html" with name="error" %}<span>{{ dropped }}</span></p>{% endif %}
-    <details class="cart-panel co-mini">
-      <summary class="co-mini__head" data-co-mini>{% include "orders/_mini_summary_head.html" %}</summary>
-      <div class="co-mini__body" data-co-summary>{% include "orders/_summary_body.html" %}</div>
-    </details>
-    <div class="cart-layout co-layout">
+    {% if dropped %}<p class="co-notice" role="status">{% include "includes/icon.html" with name="error" %}<span>{{ dropped }}</span></p>{% endif %}
+    <div class="co-layout">
+      <button class="co-mini" type="button" aria-expanded="false" aria-controls="co-summary" data-co-mini>{% include "orders/_mini_summary_head.html" %}</button>
       <div class="co-main">
         {% if logged_out %}{% include "orders/_login.html" %}{% else %}<div data-co-steps>{% include "orders/_steps.html" %}</div>{% endif %}
       </div>
-      <aside class="cart-side co-side" aria-labelledby="co-summary-title">
-        <div class="cart-panel cart-summary">
-          <h2 class="cart-summary__title" id="co-summary-title">Order summary</h2>
-          <div data-co-summary>{% include "orders/_summary_body.html" %}</div>
-        </div>
-        <nav class="cart-panel cart-help" aria-label="Before you order">
-          <ul class="cart-help__list">
-            <li><a class="cart-help__link" href="{% url 'cart:cart' %}">Back to cart{% include "includes/icon.html" with name="chevron-right" %}</a></li>
-            <li><a class="cart-help__link" href="{% url 'content:refund_policy' %}">Returns policy{% include "includes/icon.html" with name="chevron-right" %}</a></li>
-          </ul>
-        </nav>
+      <aside class="co-side" id="co-summary" aria-label="Order summary">
+        <div class="co-sum co-panel" data-co-summary>{% include "orders/_summary_body.html" %}</div>
       </aside>
     </div>
   </div>

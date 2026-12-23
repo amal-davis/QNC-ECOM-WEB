@@ -6,13 +6,10 @@
 {% endcomment %}
 {% block title %}Track your order | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% if not user.is_authenticated %}<script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
-{% block body_class %}cart-body checkout-body{% endblock %}
+{% block body_class %}checkout-body{% endblock %}
 {% block content %}
-<div class="cart-page co-page">
-  <div class="container co-narrow co-narrow--form">
-    {% include "orders/_track_panel.html" with tid="" %}
-  </div>
-</div>
+{% include "orders/_track_hero.html" with tid="" %}
+{% if message or form.errors %}<div class="co-page" id="result"><div class="container">{% if message %}{% include "orders/_problem.html" %}{% else %}{% include "orders/_errors.html" with heading="h2" %}{% endif %}</div></div>{% endif %}
 {% endblock %}

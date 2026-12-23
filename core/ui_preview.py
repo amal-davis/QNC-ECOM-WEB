@@ -261,6 +261,7 @@ def _checkout_sample(request):
     from django.utils.safestring import mark_safe
 
     from cart.session_cart import sample_lines
+    from core.home_sample import picture
     from orders import checkout as co
     from orders import sample, status
     from orders import views as order_views
@@ -327,17 +328,18 @@ def _checkout_sample(request):
     before_address = co.current(session(contact=contact))
     review_context = order_views._context(fake, at_review)
 
-    def order_part(order, status_view, oid):
+    def order_part(name, order, oid):
         context = order_views._order_context(order)
         context.update(
-            status_view=status_view,
             oid=oid,
-            hl="h3",
+            hl="h4",
             hl2="h4",
+            hl3="h5",
+            hero_image=picture("living.jpg"),
             track_url=order_url(order["uuid"], status=True),
             help_url=reverse("content:contact") + "?order=" + order["number"],
         )
-        return mark_safe(render_to_string("orders/_order_body.html", context, request=request))
+        return mark_safe(render_to_string(f"orders/{name}.html", context, request=request))
 
     fixed = sample.fixed_orders()
     track_form = TrackForm(
@@ -345,7 +347,29 @@ def _checkout_sample(request):
         auto_id="ui-track-%s",
     )
     track_form.is_valid()
+    cancelled = {
+        **fixed[2],
+        "status": "cancelled",
+        "courier": "",
+        "tracking_number": "",
+        "events": [
+            {"status": "confirmed", "at": "2026-11-20T11:00:00+05:30"},
+            {"status": "cancelled", "at": "2026-11-21T11:00:00+05:30"},
+        ],
+    }
     return {
+        "band": mark_safe(
+            render_to_string(
+                "orders/_band.html",
+                {
+                    "title": "Checkout",
+                    "hl": "h4",
+                    "crumbs": review_context["crumbs"],
+                    "line": order_views._line("address"),
+                },
+                request=request,
+            )
+        ),
         "steps": mark_safe(
             render_to_string(
                 "orders/_steps.html",
@@ -377,20 +401,32 @@ def _checkout_sample(request):
         "pay": mark_safe(
             render_to_string(
                 "orders/_pay_panel.html",
-                {"n": review_context["n"], "pid": "ui-", "hl": "h3"},
+                {**order_views._pay_context(at_review), "pid": "ui-", "hl": "h4"},
                 request=request,
             )
         ),
-        "confirmation": order_part(fixed[0], False, "ui-done-"),
-        "status": order_part(fixed[1], True, "ui-status-"),
+        "confirmation": order_part("_placed", fixed[0], "ui-done-"),
+        "status": order_part("_tracked", fixed[1], "ui-status-"),
+        "status_made": order_part("_tracked", fixed[0], "ui-made-"),
+        "status_cancelled": order_part("_tracked", cancelled, "ui-cancelled-"),
         "track": mark_safe(
             render_to_string(
-                "orders/_track_panel.html",
+                "orders/_track_hero.html",
                 {
                     "form": track_form,
-                    "message": order_views.NOT_FOUND,
+                    "hero_image": picture("showroom.jpg"),
                     "tid": "ui-",
-                    "hl": "h3",
+                    "hl": "h4",
+                },
+                request=request,
+            )
+        ),
+        "not_found": mark_safe(
+            render_to_string(
+                "orders/_problem.html",
+                {
+                    "message": order_views.NOT_FOUND,
+                    "message_help": order_views.NOT_FOUND_HELP,
                     "hl2": "h4",
                 },
                 request=request,

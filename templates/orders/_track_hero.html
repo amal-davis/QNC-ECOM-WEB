@@ -1,0 +1,20 @@
+{% comment %}
+  The tracking hero (docs/DESIGN.md §8.11), on /track/, on the status page (for another
+  order) and in /ui/: the showroom picture, the title and the form in a white bar.
+  form  The TrackForm. The phone or email is never filled in for the customer.
+  tid   A prefix for the title's id.   hl  The title's level (default h1).
+{% endcomment %}<section class="co-track surface-navy" aria-labelledby="{{ tid }}track-title">
+  {% include "components/image.html" with image=hero_image sizes="100vw" decorative=True priority=True class="co-track__picture" %}
+  <div class="container co-track__grid">
+    <div>
+      <{{ hl|default:"h1" }} class="co-track__title co-rise" id="{{ tid }}track-title">Track your order</{{ hl|default:"h1" }}>
+      <p class="co-track__lead co-rise" style="--i: 1">Enter your order number and the phone or email you used. You'll find the number in your order confirmation.</p>
+    </div>
+    <form class="co-track__form co-rise" style="--i: 2" method="post" action="{% url 'orders:track' %}#result" novalidate data-track-form>
+      {% csrf_token %}
+      {% include "accounts/_float_field.html" with field=form.number %}
+      {% include "accounts/_float_field.html" with field=form.contact %}
+      <button class="btn btn--primary co-button-big co-track__button" type="submit">Track {% include "orders/_arrow.html" %}</button>
+    </form>
+  </div>
+</section>

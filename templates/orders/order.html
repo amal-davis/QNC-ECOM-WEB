@@ -1,17 +1,19 @@
-{% extends "base.html" %}{% load static money %}
+{% extends "base.html" %}{% load static %}
 {% comment %}
   The order page (docs/DESIGN.md §8.10 and §8.11): /order/<uuid>/?t=<signed token>, from
-  orders.views.order. The confirmation after payment; with view=status, the tracking result.
-  The number shows large, never in the URL. Phones are partly hidden.
+  orders.views.order. The confirmation after payment; with view=status, the tracking result
+  under the tracking hero. The number is on the page, never in the URL. Phones are partly
+  hidden.
 {% endcomment %}
 {% block title %}{% if status_view %}Order {{ order.number }}{% else %}Order placed{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
-{% block body_class %}cart-body checkout-body{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
+{% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}">{% if not user.is_authenticated %}<script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
+{% block body_class %}checkout-body{% endblock %}
 {% block content %}
-<div class="cart-page co-page">
-  <div class="container co-narrow">
-    {% include "orders/_order_body.html" with oid="" %}
-  </div>
-</div>
+{% if status_view %}
+{% include "orders/_track_hero.html" with tid="" %}
+<div class="co-page" id="result"><div class="container">{% include "orders/_tracked.html" with oid="" %}</div></div>
+{% else %}{% include "orders/_placed.html" with oid="" %}{% endif %}
 {% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}

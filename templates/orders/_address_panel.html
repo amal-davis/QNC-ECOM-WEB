@@ -1,0 +1,10 @@
+{% comment %}"Delivering to" (docs/DESIGN.md §8.10, §8.11), the phone partly hidden.  billing  True on the confirmation: the billing address and GSTIN under it.{% endcomment %}<section class="co-panel" aria-labelledby="{{ oid }}ship-title">
+  <div class="co-panel__head"><{{ hl3|default:"h2" }} class="co-panel__title" id="{{ oid }}ship-title">Delivering to</{{ hl3|default:"h2" }}></div>
+  <div class="co-panel__body">
+    <p class="co-address">{% for line in shipping_lines %}{{ line }}<br>{% endfor %}{{ shipping_phone }}</p>
+    {% if billing %}
+    <p class="co-address__title">Billing address</p>
+    <p class="co-address">{% if billing_lines %}{% for line in billing_lines %}{{ line }}<br>{% endfor %}{{ billing_phone }}{% else %}Same as delivery address{% endif %}{% if order.gstin %}<br>GSTIN {{ order.gstin }}, {{ order.company_name }}{% endif %}</p>
+    {% endif %}
+  </div>
+</section>

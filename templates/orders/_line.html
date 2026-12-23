@@ -1,0 +1,10 @@
+{% comment %}
+  The step line (docs/DESIGN.md §8.9; orders.views._line): from 901 px numbered squares on a
+  line that fills with amber; on phones a five-part bar with the current step named under it.
+  static/js/checkout.js moves it to the server's current step.
+{% endcomment %}<ol class="co-line" style="--p: {{ line.share }}" aria-label="Checkout steps">
+  {% for step in line.steps %}
+  <li class="co-line__step is-{{ step.state }}"{% if step.state == "now" %} aria-current="step"{% endif %}><span class="co-line__mark" aria-hidden="true"><span class="co-line__number">{{ step.number }}</span>{% include "includes/icon.html" with name="check" %}</span><span class="co-line__name">{{ step.title }}{% if step.state == "done" %}<span class="visually-hidden"> (done)</span>{% endif %}</span></li>
+  {% endfor %}
+</ol>
+<p class="co-line-now" aria-hidden="true"><strong>{{ line.title }}</strong><span>Step {{ line.number }} of 5</span></p>

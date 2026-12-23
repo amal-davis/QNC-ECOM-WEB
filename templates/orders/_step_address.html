@@ -2,5 +2,6 @@
   {% csrf_token %}<input type="hidden" name="step" value="address">
   {% include "orders/_errors.html" with form=forms.address %}
   {% include "orders/_address_fields.html" with form=forms.address %}
-  <button class="btn btn--dark btn--block co-form__submit" type="submit">{{ step.button }}</button>
+  <p class="co-note">{% include "includes/icon.html" with name="info" %}<span>The state decides the GST on your bill: CGST and SGST in {{ seller_state }}, IGST elsewhere.</span></p>
+  {% include "orders/_go.html" %}
 </form>

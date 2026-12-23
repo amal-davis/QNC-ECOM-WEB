@@ -36,6 +36,13 @@ KEEP = 20
 PREFIX = "SAMPLE-ORD"
 FIXED_VALUES = {9001, 9002, 9003}
 INDIA = ZoneInfo("Asia/Kolkata")
+# The sample payment page's tiles, and "Paid by UPI (sample)" on the confirmation.
+METHODS = {
+    "upi": "UPI",
+    "card": "Debit or credit card",
+    "netbanking": "Netbanking",
+    "wallet": "Wallet",
+}
 MONEY = (
     "subtotal",
     "discount",
@@ -128,8 +135,9 @@ def build_order(
     }
 
 
-def place(request, state) -> dict:
-    """A paid sample order from the checkout (orders.checkout.State), kept in the session."""
+def place(request, state, method="") -> dict:
+    """A paid sample order from the checkout (orders.checkout.State), kept in the session.
+    method is a key of METHODS, or "" when none was sent."""
     saved = state.saved
     billing = saved["billing"]
     user = request.user
@@ -148,6 +156,7 @@ def place(request, state) -> dict:
         number=next_number(),
         placed_at=timezone.now(),
     )
+    order["method"] = method
     orders = request.session.get(SESSION_KEY) or {}
     orders[order["uuid"]] = order
     request.session[SESSION_KEY] = dict(list(orders.items())[-KEEP:])

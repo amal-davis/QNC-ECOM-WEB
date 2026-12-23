@@ -158,12 +158,11 @@ class TrackForm(forms.Form):
     number = forms.CharField(
         label="Order number",
         max_length=40,
-        help_text="As in your order email, such as ORD/26-27/00001.",
         widget=forms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "characters"}),
         error_messages={"required": "Enter your order number."},
     )
     contact = forms.CharField(
-        label="Phone or email used for the order",
+        label="Phone or email",
         max_length=254,
         widget=forms.TextInput(attrs={"autocomplete": "email"}),
         error_messages={"required": "Enter the phone number or email used for the order."},

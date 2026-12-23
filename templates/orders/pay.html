@@ -4,14 +4,13 @@
   in for Razorpay (S3: /checkout/pay/<order-uuid>/, PRD page 13) so both results can be
   reviewed. No money is taken and nothing is sent anywhere.
 {% endcomment %}
-{% block title %}Sample payment | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block title %}Payment | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
-{% block body_class %}cart-body checkout-body{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}">{% endblock %}
+{% block body_class %}checkout-body{% endblock %}
 {% block content %}
-<div class="cart-page co-page">
-  <div class="container co-narrow">
-    {% include "orders/_pay_panel.html" with pid="" %}
-  </div>
+{% include "orders/_band.html" with title="Payment" %}
+<div class="co-page">
+  <div class="container">{% include "orders/_pay_panel.html" with pid="" %}</div>
 </div>
 {% endblock %}

@@ -1,22 +1,23 @@
 {% comment %}
-  Step 4 (docs/DESIGN.md §8.9): "Same as delivery address" (ticked at first); unticked, the
-  address form (static/js/checkout.js hides it while ticked; without JavaScript it shows,
-  and is used only if the box is unticked). "Add GSTIN for a business invoice" opens GSTIN and
-  the business name (CHK-04), checked with the official format and check character.
+  Step 4 (docs/DESIGN.md §8.9): the billing address is the delivery address (ticked at
+  first); unticked, the address form (static/js/checkout.js hides it while ticked; without
+  JavaScript it shows, and is used only if the box is unticked). "Add GSTIN for a business
+  invoice" opens GSTIN and the business name (CHK-04), checked with the official format and
+  check character.
 {% endcomment %}<form class="co-form" id="co-form-billing" method="post" action="{% url 'orders:checkout' %}" novalidate data-co-form>
   {% csrf_token %}<input type="hidden" name="step" value="billing">
   {% include "orders/_errors.html" with form=forms.billing extra=forms.billing_address %}
-  <div class="co-check">{{ forms.billing.same_as_delivery }}<label for="{{ forms.billing.same_as_delivery.id_for_label }}">{{ forms.billing.same_as_delivery.label }}</label></div>
+  <div class="co-check">{{ forms.billing.same_as_delivery }}<label for="{{ forms.billing.same_as_delivery.id_for_label }}">Billing address is the same as the delivery address</label></div>
   <div class="co-billing-address" data-co-billing-address>
-    <p class="co-note co-note--muted co-no-js">Fill these in only if you untick the box above.</p>
+    <p class="co-note co-no-js">Fill these in only if you untick the box above.</p>
     {% include "orders/_address_fields.html" with form=forms.billing_address %}
   </div>
   <details class="co-gstin"{% if forms.billing.gstin.value or forms.billing.company_name.value or forms.billing.errors %} open{% endif %}>
-    <summary class="co-gstin__toggle">Add GSTIN for a business invoice<span class="coupon__sign" aria-hidden="true"></span></summary>
-    <div class="co-gstin__body">
+    <summary class="co-gstin__toggle">{% include "includes/icon.html" with name="plus" %}Add GSTIN for a business invoice</summary>
+    <div class="co-fields">
       {% include "accounts/_float_field.html" with field=forms.billing.gstin %}
       {% include "accounts/_float_field.html" with field=forms.billing.company_name %}
     </div>
   </details>
-  <button class="btn btn--dark btn--block co-form__submit" type="submit">{{ step.button }}</button>
+  {% include "orders/_go.html" %}
 </form>

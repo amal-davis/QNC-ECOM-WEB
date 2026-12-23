@@ -1,0 +1,177 @@
+/* Order confirmation and tracking (docs/DESIGN.md 8.10 and 8.11), from the approved checkout
+   design. Loaded after checkout.css, which holds the shared parts (panels, item list, price
+   rows, help card, copy button, buttons with an arrow). */
+
+/* ---------- Order placed: the navy hero ---------- */
+
+.co-done { overflow: hidden; border-top: 1px solid var(--color-navy-rule); background: var(--color-navy); color: var(--color-white); }
+.co-done__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 4.5rem);
+  align-items: center;
+  padding-block: clamp(2.5rem, 5vw, 5rem);
+}
+.co-done__tick { display: grid; width: 4.5rem; height: 4.5rem; margin-bottom: 1.375rem; place-items: center; background: var(--color-amber); animation: co-pop 0.6s var(--co-ease) both; }
+.co-done__tick svg { width: 2.75rem; height: 2.75rem; fill: none; stroke: var(--color-navy); stroke-width: 4.5; stroke-linecap: square; stroke-dasharray: 40; stroke-dashoffset: 40; animation: co-draw 0.5s 0.35s var(--co-ease) forwards; }
+@keyframes co-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes co-draw { to { stroke-dashoffset: 0; } }
+.surface-navy .co-done__kicker { margin: 0 0 0.625rem; color: var(--color-amber); font-weight: 620; }
+.co-done__title { max-width: 14em; margin: 0; font-size: clamp(2.125rem, 4.2vw, 3.75rem); }
+
+.co-ordno { display: flex; align-items: stretch; width: max-content; max-width: 100%; margin-top: 1.75rem; background: var(--color-white); color: var(--color-ink); --focus-color: var(--color-ink); }
+.co-ordno__text { min-width: 0; margin: 0; padding: 0.875rem 1.25rem; }
+.co-ordno__label { display: block; color: var(--color-muted); font-size: var(--text-xs); }
+.co-number { display: block; font-size: clamp(1.1875rem, 1.9vw, 1.625rem); font-stretch: 108%; font-weight: 700; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+
+.co-done__sent { margin: 1.125rem 0 0; color: var(--color-navy-link); font-size: 1rem; line-height: 1.9; overflow-wrap: anywhere; }
+.co-done__sent strong { color: var(--color-white); font-weight: 600; }
+.co-done__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+
+/* The picture opens like a door, from the right, over an amber bar. */
+.co-done__picture { position: relative; align-self: stretch; min-height: 22.5rem; margin: 0; background: var(--color-deep); clip-path: inset(0 0 0 100%); animation: co-door 1.1s 0.2s var(--co-ease) forwards; }
+.co-done__picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.co-done__picture::after { position: absolute; bottom: 0; left: -1px; width: 38%; height: 0.625rem; background: var(--color-amber); content: ""; }
+@keyframes co-door { to { clip-path: inset(0); } }
+
+/* ---------- What happens next: across the page, down it on phones ---------- */
+
+.co-next { padding-block: clamp(3rem, 6vw, 5.5rem); background: var(--color-white); }
+.co-next__title { margin: 0 0 clamp(1.5rem, 3vw, 2.5rem); font-size: clamp(1.75rem, 3.2vw, 2.75rem); }
+.co-next__steps { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
+.co-next__steps::before { position: absolute; top: 1.375rem; right: 10%; left: 1.375rem; height: 2px; background: var(--color-line); content: ""; }
+.co-next__steps::after { position: absolute; top: 1.375rem; left: 1.375rem; width: 0; height: 2px; background: var(--color-amber); content: ""; animation: co-grow 1s 0.5s var(--co-ease) forwards; }
+@keyframes co-grow { to { width: 18%; } }
+.co-next__step { position: relative; padding-right: 1.5rem; opacity: 0; transform: translateY(14px); animation: co-rise 0.6s var(--co-ease) forwards; animation-delay: calc(var(--i, 0) * 110ms + 300ms); }
+.co-next__mark { position: relative; z-index: 1; display: grid; width: 2.75rem; height: 2.75rem; margin-bottom: 1rem; place-items: center; background: var(--color-white); box-shadow: inset 0 0 0 2px var(--color-line); color: var(--color-muted); font-weight: 660; }
+.co-next__mark svg { width: 1.375rem; height: 1.375rem; stroke-width: 2.4; }
+.co-next__step.is-done .co-next__mark { background: var(--color-amber); box-shadow: none; color: var(--color-navy); }
+.co-next__name { display: block; font-size: var(--text-lg); font-stretch: 108%; font-weight: 640; }
+.co-next__when { display: block; margin-top: 0.125rem; color: var(--color-muted); font-size: var(--text-xs); }
+.co-next__text { max-width: 22em; margin: 0.5rem 0 0; font-size: var(--text-sm); line-height: 1.5; }
+
+/* ---------- The panels under both pages ---------- */
+
+.co-recap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr); gap: clamp(1rem, 2.6vw, 2.5rem); align-items: start; }
+.co-recap__main,
+.co-recap__side { display: grid; min-width: 0; gap: 1rem; }
+
+/* ---------- Tracking: the hero with the form ---------- */
+
+.co-track { position: relative; overflow: hidden; border-top: 1px solid var(--color-navy-rule); background: var(--color-deep); color: var(--color-white); }
+.co-track .co-track__picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; transform: scale(1.06); animation: co-settle 1.6s var(--co-ease) forwards; }
+.co-track::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, rgb(26 46 66 / 0.96) 0, rgb(26 46 66 / 0.82) 45%, rgb(26 46 66 / 0.35) 100%); content: ""; }
+@keyframes co-settle { to { transform: none; } }
+.co-track__grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: end; padding-block: clamp(3rem, 6vw, 6rem); }
+.co-track__title { margin: 0; font-size: clamp(2.375rem, 5vw, 4.5rem); }
+.co-track__lead { max-width: 32em; margin: 0.875rem 0 0; color: var(--color-navy-link); font-size: clamp(1rem, 1.35vw, 1.1875rem); }
+.co-track__form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.625rem; align-items: start; margin: 0; padding: 0.75rem; background: var(--color-white); color: var(--color-ink); --focus-color: var(--color-ink); }
+.co-track__form .float-field { margin: 0; }
+.co-track__button { min-width: 9.375rem; }
+
+/* ---------- Tracking: the status panel ---------- */
+
+.co-status { margin-bottom: clamp(1rem, 2vw, 1.5rem); padding: clamp(1.375rem, 2.6vw, 2.25rem); overflow: hidden; }
+.co-status__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.co-status__order { margin: 0; color: var(--color-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.co-status__order strong { color: var(--color-ink); font-weight: 620; }
+.co-status__name { margin: 0.375rem 0 0; color: var(--color-navy); font-size: clamp(2rem, 3.6vw, 3.25rem); }
+.co-status__say { max-width: 46em; margin: 0.625rem 0 0; }
+.co-status__tag { padding: 0.375rem 0.75rem; background: var(--color-amber); color: var(--color-navy); font-size: var(--text-sm); font-weight: 640; white-space: nowrap; }
+.co-status__tag--error { background: var(--color-error); color: var(--color-white); }
+
+/* The progress line: --n steps, --p how far along (0 to 1). It fills once the page settles
+   (static/js/orders.js adds is-go); without JavaScript it is simply filled. */
+.co-progress { --edge: calc(50% / var(--n, 5)); position: relative; display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); margin: clamp(1.625rem, 3vw, 2.5rem) 0 0; padding: 0; list-style: none; }
+.co-progress::before,
+.co-progress::after { position: absolute; top: 1.3125rem; right: var(--edge); left: var(--edge); height: 4px; background: var(--color-panel); content: ""; }
+.co-progress::after { right: auto; width: calc((100% - 2 * var(--edge)) * var(--p, 0)); background: var(--color-amber); transition: width 1s var(--co-ease); }
+.js .co-progress:not(.is-go)::after { width: 0; }
+.co-progress__step { position: relative; display: flex; flex-direction: column; gap: 0.375rem; align-items: center; text-align: center; }
+.co-progress__mark { position: relative; z-index: 1; display: grid; width: 2.875rem; height: 2.875rem; margin-bottom: 0.5rem; place-items: center; background: var(--color-white); box-shadow: inset 0 0 0 2px var(--color-line); }
+.co-progress__mark svg { width: 1.375rem; height: 1.375rem; stroke-width: 2.4; }
+.co-progress__step.is-done .co-progress__mark { background: var(--color-amber); box-shadow: none; color: var(--color-navy); }
+.co-progress__step.is-current .co-progress__mark { background: var(--color-navy); box-shadow: none; }
+.co-progress__step.is-current .co-progress__mark::before { width: 0.75rem; height: 0.75rem; background: var(--color-amber); content: ""; }
+.co-progress__step.is-current .co-progress__mark::after { position: absolute; inset: -7px; border: 2px solid var(--color-amber); content: ""; animation: co-pulse 1.8s ease-out infinite; }
+@keyframes co-pulse { 0% { opacity: 1; transform: scale(0.9); } 100% { opacity: 0; transform: scale(1.25); } }
+.co-progress__name { font-size: 1rem; font-weight: 620; }
+.co-progress__step.is-upcoming .co-progress__name { color: var(--color-muted); font-weight: 500; }
+.co-progress__date { min-height: 1.55em; color: var(--color-muted); font-size: var(--text-xs); }
+
+/* ---------- Tracking: the shipment ---------- */
+
+.co-ship__wait { display: flex; gap: 0.875rem; align-items: center; color: var(--color-muted); font-size: 1rem; }
+.co-ship__wait p { margin: 0; }
+.co-ship__icon { display: grid; flex: none; width: 3.625rem; height: 3.625rem; place-items: center; background: var(--color-panel); color: var(--color-navy); }
+.co-ship__icon svg { width: 2.5rem; height: 2.5rem; }
+.co-ship__facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 0; }
+.co-ship__facts dt { color: var(--color-muted); font-size: var(--text-xs); }
+.co-ship__facts dd { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0; font-weight: 640; overflow-wrap: anywhere; }
+
+/* Not found, too many tries, or an order link that no longer works. */
+.co-problem { display: flex; gap: 1rem; margin-bottom: 1rem; padding: 1.5rem; border-left: 4px solid var(--color-error); }
+.co-problem > svg { width: 2.25rem; height: 2.25rem; color: var(--color-error); }
+.co-problem__title { margin: 0; font-size: 1.3125rem; font-stretch: 108%; line-height: 1.3; letter-spacing: normal; }
+.co-problem__text { margin: 0.25rem 0 0; color: var(--color-muted); }
+.co-problem .btn { margin-top: 1.25rem; }
+
+/* ---------- Narrower screens ---------- */
+
+@media (max-width: 68.75em) { /* 1100 px */
+  .co-next__steps { grid-template-columns: repeat(3, 1fr); row-gap: 1.75rem; }
+  .co-next__steps::before,
+  .co-next__steps::after { display: none; }
+  .co-track__grid { grid-template-columns: minmax(0, 1fr); align-items: start; }
+}
+
+@media (max-width: 56.25em) { /* 900 px */
+  .co-done__grid { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
+  .co-done__picture { order: -1; min-height: 0; margin-inline: calc(-1 * var(--page-gutter)); aspect-ratio: 16 / 9; }
+  .co-ordno { width: 100%; }
+  .co-ordno__text { flex: 1; }
+  .co-done__actions .btn { flex: 1 1 100%; }
+
+  /* The timeline goes down the page. */
+  .co-next__steps { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
+  .co-next__step { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); column-gap: 1rem; padding: 0 0 1.5rem; }
+  .co-next__step::before { position: absolute; top: 2.75rem; bottom: 0; left: 1.3125rem; width: 2px; background: var(--color-line); content: ""; }
+  .co-next__step.is-done::before { background: var(--color-amber); }
+  .co-next__step:last-child::before { display: none; }
+  .co-next__mark { margin: 0; }
+
+  .co-recap { grid-template-columns: minmax(0, 1fr); }
+  .co-track::before { background: linear-gradient(180deg, rgb(26 46 66 / 0.9), rgb(26 46 66 / 0.96)); }
+  .co-track__form { grid-template-columns: minmax(0, 1fr); padding: 0.625rem; }
+  .co-track__button { width: 100%; }
+  .co-status__top { flex-direction: column; }
+
+  /* The progress runs down the page. */
+  .co-progress { grid-template-columns: minmax(0, 1fr); }
+  .co-progress::before,
+  .co-progress::after { top: 1.375rem; right: auto; bottom: 1.375rem; left: 1.3125rem; width: 4px; height: auto; }
+  .co-progress::after { bottom: auto; width: 4px; height: calc((100% - 2.75rem) * var(--p, 0)); transition: height 1s var(--co-ease); }
+  .js .co-progress:not(.is-go)::after { width: 4px; height: 0; }
+  .co-progress__step { flex-direction: row; gap: 0.875rem; padding-bottom: 1.125rem; text-align: left; }
+  .co-progress__step:last-child { padding-bottom: 0; }
+  .co-progress__mark { flex: none; margin: 0; }
+  .co-progress__name { flex: 1; }
+  .co-ship__facts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Reduced motion: everything simply shows. */
+@media (prefers-reduced-motion: reduce) {
+  .co-done__tick,
+  .co-done__tick svg,
+  .co-done__picture,
+  .co-next__step,
+  .co-next__steps::after,
+  .co-track .co-track__picture,
+  .co-progress__step.is-current .co-progress__mark::after { animation: none; }
+  .co-done__tick svg { stroke-dashoffset: 0; }
+  .co-done__picture { clip-path: none; }
+  .co-next__step { opacity: 1; transform: none; }
+  .co-next__steps::after { width: 18%; }
+  .co-track .co-track__picture { transform: none; }
+  .co-progress::after { transition: none; }
+}

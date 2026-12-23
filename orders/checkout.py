@@ -5,7 +5,8 @@ request.session["checkout"] holds what each step saved, never money:
   {"contact": {"phone"}, "address": {AddressForm fields}, "delivery": True,
    "billing": {"same": bool, "address": {...} or None, "gstin", "company_name"},
    "agreed": True (the terms box, until the payment), "failed": True (after a failed
-   payment), "cart": the cart's fingerprint when the delivery step was confirmed}
+   payment), "method": the way to pay chosen then (sample payment only), "cart": the cart's
+   fingerprint when the delivery step was confirmed}
 
 Every amount is worked out again on each request: the coupon split by cart.coupons (through
 cart.views.summary), the delivery charge by orders.delivery.delivery_quote, its tax line by

@@ -40,7 +40,13 @@ from orders.forms import (
     BillingForm,
 )
 from orders.links import order_token, order_url, token_ok
-from orders.views import NOT_FOUND, PAYMENT_FAILED, PAYMENT_NOT_READY
+from orders.views import (
+    NOT_FOUND,
+    NOT_FOUND_HELP,
+    PAYMENT_FAILED,
+    PAYMENT_FAILED_HELP,
+    PAYMENT_NOT_READY,
+)
 
 BASE_DIR = Path(settings.BASE_DIR)
 User = get_user_model()
@@ -108,8 +114,15 @@ def lines_of(client):
     return session_cart.lines(client.session)
 
 
-def css():
-    return (BASE_DIR / "static" / "css" / "checkout.css").read_text(encoding="utf-8")
+def css(name="checkout"):
+    return (BASE_DIR / "static" / "css" / f"{name}.css").read_text(encoding="utf-8")
+
+
+def progress(html):
+    """The tracking progress line: [(state, label), ...]."""
+    return re.findall(
+        r'<li class="co-progress__step is-(\w+)".*?co-progress__name">([^<]+)<', html, re.S
+    )
 
 
 def js():
@@ -136,7 +149,7 @@ def test_logged_out_visitors_log_in_first(client):
     html = html_of(client.get("/checkout/"))
     assert "Log in or create an account to check out" in html
     assert (
-        '<a class="btn btn--dark btn--block co-form__submit" '
+        '<a class="btn btn--dark co-go" '
         'href="/accounts/login/?next=%2Fcheckout%2F" '
         'aria-haspopup="dialog" data-auth-open>Log in</a>' in html
     )
@@ -146,6 +159,7 @@ def test_logged_out_visitors_log_in_first(client):
     )
     assert 'id="auth-dialog"' in html and "js/account.js" in html  # the pop-up is there
     assert "data-co-steps" not in html and "co-bar" not in html
+    assert "data-co-line" not in html  # no step line until the steps can start
     assert "Order summary" in html  # the cart's summary still shows
     response = post(client, "contact", {"phone": "98765 43210"})
     assert response["Location"] == "/accounts/login/?next=%2Fcheckout%2F"
@@ -213,9 +227,10 @@ def test_every_form_needs_csrf(user):
 @pytest.mark.django_db
 def test_steps_open_in_turn_without_javascript(shopper):
     html = html_of(shopper.get("/checkout/"))
-    assert '<li class="cart-panel co-step is-open" id="step-contact" aria-current="step">' in html
+    assert '<li class="co-step is-open" id="step-contact" aria-current="step">' in html
     for key in ("address", "delivery", "billing", "review"):
-        assert f'<li class="cart-panel co-step is-waiting" id="step-{key}">' in html
+        assert f'<li class="co-step is-waiting" id="step-{key}">' in html
+    assert html.count('<div class="co-step__inner"></div>') == 4  # closed cards hold no form
     expected = ["address", "delivery", "billing", "review"]
     steps = [
         ("contact", {"phone": "98765 43210"}),
@@ -350,7 +365,8 @@ def test_billing_step(shopper):
     assert (
         '<input type="checkbox" name="same_as_delivery" id="id_same_as_delivery" checked>' in html
     )
-    assert '<summary class="co-gstin__toggle">Add GSTIN for a business invoice' in html
+    assert '<summary class="co-gstin__toggle">' in html
+    assert "Add GSTIN for a business invoice</summary>" in html
     assert '<details class="co-gstin">' in html  # closed until used
     # Unticked: the billing address is checked too.
     html = html_of(post(shopper, "billing", {"billing-pincode": "0"}))
@@ -425,7 +441,9 @@ def test_delivery_step(shopper):
     post(shopper, "contact", {"phone": "98765 43210"})
     post(shopper, "address", KERALA)
     html = html_of(shopper.get("/checkout/"))
-    assert 'Delivery to Kerala <span class="co-sample">Sample</span></dt><dd>₹1,500</dd>' in html
+    assert "Home delivery to Kochi 682017, Kerala</span>" in html
+    assert 'co-option__price">₹1,500 <span class="co-sample">Sample</span></span>' in html
+    assert "Delivered to your address." in html
     assert "A sample charge, for review." in html
     # No promised dates, no "free delivery", no courier names.
     for claim in ("Free delivery", "free delivery", "Delivered by", "days", "Sample Courier"):
@@ -590,7 +608,7 @@ def test_gst_follows_the_delivery_state(shopper, code, address):
         assert "<dt>IGST</dt>" in html and "<dt>CGST</dt>" not in html
         assert "(place of supply: Karnataka)" in html
     if code:
-        assert f"<dt>Coupon ({code})</dt>" in html
+        assert f'<dt>Coupon <span class="co-tag">{code}</span></dt>' in html
 
 
 @pytest.mark.django_db
@@ -633,8 +651,9 @@ def test_steps_in_the_background(shopper):
     data = answer.json()
     assert data["ok"] is True and data["open"] == "address"
     assert 'id="step-address" aria-current="step"' in data["steps"]
-    assert '<dl class="cart-totals">' in data["summary"]
-    assert '<span class="co-mini__label">Order summary</span>' in data["mini"]
+    assert '<dl class="co-rows__list">' in data["summary"]
+    assert "<span data-co-mini-label>Order summary</span>" in data["mini"]
+    assert 'style="--p: 0.25"' in data["line"] and "Step 2 of 5" in data["line"]
     assert 'form="co-form-address"' in data["bar"]
     bad = post(
         shopper, "address", {**KERALA, "pincode": "0"}, HTTP_ACCEPT="application/json"
@@ -678,7 +697,9 @@ def test_the_terms_box_is_required_and_never_ticked(shopper):
     assert 'href="/terms/"' in html and 'href="/refund-policy/"' in html
     assert 'href="/shipping-policy/"' in html
     assert re.search(
-        r'<button class="btn btn--dark btn--block co-pay" type="submit">Pay ₹[\d,]+</button>', html
+        r'<button class="btn btn--primary btn--block co-button-big co-pay" type="submit">'
+        r"Pay ₹[\d,]+ <span",
+        html,
     )
     html = html_of(post(shopper, "review", {}))
     assert TERMS_ERROR in html and "agreed" not in co.data(shopper.session)
@@ -700,9 +721,10 @@ def test_review_shows_the_whole_order(shopper):
         "GSTIN 27AAPFU0939F1ZV, Acme",
         EMAIL,
         "98765 43210",
-        "Total including GST",
+        'Home delivery · ₹1,500 <span class="co-sample">Sample</span>',
     ):
-        assert part in review, part
+        assert part in review.split("</ol>")[0], part
+    assert "Total including GST" in html  # the items and prices are in the summary panel
 
 
 @pytest.mark.django_db
@@ -711,11 +733,12 @@ def test_pay_is_disabled_when_online_payment_is_not_set_up(shopper):
     with mock.patch("orders.views.sample.enabled", return_value=False):
         html = html_of(shopper.get("/checkout/"))
         assert re.search(
-            r'<button class="btn btn--dark btn--block co-pay" type="submit" disabled '
+            r'<button class="btn btn--primary btn--block co-button-big co-pay" type="submit" '
+            r"disabled "
             r'aria-describedby="co-pay-note">Pay ₹[\d,]+</button>',
             html,
         )
-        assert f'<p class="co-note co-note--muted" id="co-pay-note">{PAYMENT_NOT_READY}</p>' in html
+        assert f'<p class="co-secure" id="co-pay-note">{PAYMENT_NOT_READY}</p>' in html
         assert PAYMENT_NOT_READY in html_of(post(shopper, "review", {"agree": "on"}))
         assert shopper.get("/checkout/pay/")["Location"].startswith("/checkout/")
 
@@ -725,14 +748,21 @@ def test_sample_payment_page(shopper):
     to_review(shopper)
     post(shopper, "review", {"agree": "on"})
     html = html_of(shopper.get("/checkout/pay/"))
-    assert "Sample payment — no money is taken" in html
-    assert (
-        '<button class="btn btn--dark btn--block" type="submit" name="outcome" value="paid">Pay '
-        "(sample)</button>" in html
-    )
+    assert "<strong>Sample payment.</strong> No money is taken." in html
+    numbers = co.current(shopper.session).numbers
+    total = inr(numbers["total"])
+    assert f'type="submit" name="outcome" value="paid">Pay {total} (sample) <span' in html
     assert 'name="outcome" value="failed">Payment failed (sample)</button>' in html
-    total = co.current(shopper.session).numbers["total"]
-    assert f"<span>{inr(total)}</span>" in html
+    assert f'<p class="co-amount__total">{total}</p>' in html
+    assert f"Including GST of {inr(numbers['gst_total'])}" in html
+    # The four ways to pay, UPI chosen at first; no failed message yet.
+    assert re.findall(r'name="method" value="(\w+)"', html) == list(sample.METHODS)
+    assert 'value="upi" checked' in html and html.count(" checked") == 1
+    assert 'id="failed"' not in html
+    # The step line: all four steps done, on "Pay".
+    assert 'style="--p: 1"' in html and html.count("co-line__step is-done") == 4
+    assert "<strong>Pay</strong><span>Step 5 of 5</span>" in html
+    assert 'href="/checkout/?edit=address#step-address">Change<' in html
 
 
 @pytest.mark.django_db
@@ -781,18 +811,41 @@ def test_sample_numbers_never_clash():
 def test_sample_payment_failure(shopper):
     count = session_cart.count(shopper.session)
     response = pay(shopper, outcome="failed")
-    assert response["Location"] == "/checkout/#step-review"
+    # Back on the payment page, with the message and the terms still agreed.
+    assert response["Location"] == "/checkout/pay/#failed"
     assert session_cart.count(shopper.session) == count  # the cart stays (PAY-08)
+    assert sample.SESSION_KEY not in shopper.session  # no order
+    message = f"<strong>{text(PAYMENT_FAILED)}</strong> {PAYMENT_FAILED_HELP}</p>"
+    html = html_of(shopper.get("/checkout/pay/"))
+    assert '<div class="co-alert co-alert--payment" id="failed" role="alert">' in html
+    assert message in html
+    # Going back to the review step shows it there too.
     html = html_of(shopper.get("/checkout/"))
-    assert (
-        f'<div class="co-alert" role="alert"><p><strong>{text(PAYMENT_FAILED)}</strong></p></div>'
-        in html
-    )
-    assert 'id="step-review" aria-current="step"' in html
-    # The terms box must be ticked again.
-    assert shopper.get("/checkout/pay/")["Location"] == "/checkout/#step-review"
+    assert message in html and 'id="step-review" aria-current="step"' in html
+    # Trying again from the payment page works, and clears the message with the checkout.
+    paid = shopper.post("/checkout/pay/", {"outcome": "paid", "method": "upi"})
+    assert paid["Location"].startswith("/order/") and co.data(shopper.session) == {}
+
+
+@pytest.mark.django_db
+def test_the_way_to_pay_is_kept_for_the_sample_order(shopper):
+    pay(shopper, outcome="failed")
+    shopper.post("/checkout/pay/", {"outcome": "failed", "method": "wallet"})
+    assert 'value="wallet" checked' in html_of(shopper.get("/checkout/pay/"))
+    location = shopper.post("/checkout/pay/", {"outcome": "paid", "method": "netbanking"})
+    order = list(shopper.session[sample.SESSION_KEY].values())[0]
+    assert order["method"] == "netbanking"
+    assert "Paid by Netbanking (sample)" in html_of(shopper.get(location["Location"]))
+
+
+@pytest.mark.django_db
+def test_an_unknown_way_to_pay_is_dropped(shopper):
+    to_review(shopper)
     post(shopper, "review", {"agree": "on"})
-    assert shopper.get("/checkout/pay/").status_code == 200
+    data = {"outcome": "paid", "method": "<b>gold</b>"}
+    html = html_of(shopper.get(shopper.post("/checkout/pay/", data)["Location"]))
+    assert list(shopper.session[sample.SESSION_KEY].values())[0]["method"] == ""
+    assert "gold" not in html and "Paid by" not in html
 
 
 # ---------- The order page ----------
@@ -804,19 +857,23 @@ def test_confirmation(shopper):
     response = shopper.get(pay(shopper)["Location"])
     html = html_of(response)
     order = list(shopper.session[sample.SESSION_KEY].values())[0]
-    assert (
-        '<h1 class="co-head__title" id="order-title">Thank you, Asha. Your order is placed.</h1>'
-        in html
-    )
-    assert f'<span class="co-number">{order["number"]}</span>' in html
+    assert 'id="order-title">Thank you, Asha. Your order is placed.</h1>' in html
+    assert f'<strong class="co-number" id="order-number">{order["number"]}</strong>' in html
+    assert 'data-copy="order-number"' in html
     assert f"We've sent the details to <strong>{EMAIL}</strong>." in html
-    assert "No email was sent." in html
+    assert "Sample: no email was sent" in html
     assert "What happens next" in html and text(MADE_TO_ORDER) in html
+    # What happens next promises no times, calls or installation.
+    steps = html.split('<ol class="co-next__steps">')[1].split("</ol>")[0]
+    assert steps.count("<li") == 5 and "Delivered to your address." in steps
+    for claim in ("working day", "days", "call", "install", "in your room", "our team"):
+        assert claim not in steps.lower(), claim
+    assert "Billing address" in html and "Same as delivery address" in html
     assert "+91 98•••••210" in html and "9876543210" not in html
     assert "<dt>CGST</dt>" in html and "(place of supply: Kerala)" in html
     assert re.search(
-        r'<a class="btn btn--dark" href="/order/[0-9a-f-]{36}/\?t=[^"]+&amp;view=status">Track '
-        r"your order</a>",
+        r'<a class="btn btn--primary" href="/order/[0-9a-f-]{36}/\?t=[^"]+&amp;view=status">'
+        r"Track your order <span",
         html,
     )
     assert '<a class="btn btn--secondary" href="/shop/">Continue shopping</a>' in html
@@ -894,7 +951,8 @@ def test_wrong_details_get_the_same_message(client):
     )
     pages = [html_of(r) for r in (wrong_number, wrong_phone, wrong_email)]
     for html in pages:
-        assert f"<li>{text(NOT_FOUND)}</li>" in html
+        assert f'<h2 class="co-problem__title">{text(NOT_FOUND)}</h2>' in html
+        assert NOT_FOUND_HELP in html
     strip = lambda h: re.sub(r'name="csrfmiddlewaretoken" value="[^"]+"|value="[^"]*"', "", h)  # noqa: E731
     assert strip(pages[0]) == strip(pages[1]) == strip(pages[2])
 
@@ -918,13 +976,27 @@ def test_tracking_result(client):
         "/track/", {"number": "SAMPLE-ORD/26-27/09002", "contact": "9812345678"}
     )["Location"]
     html = html_of(client.get(location))
-    assert '<span class="co-number">SAMPLE-ORD/26-27/09002</span>' in html
-    assert 'Placed on <time datetime="2026-12-05T10:00:00+05:30">5 December 2026</time>' in html
-    assert "Status: <strong>Dispatched</strong>" in html
-    labels = re.findall(r'<p class="co-timeline__label">([^<]+)<', html)
-    assert labels == ["Order placed", "Confirmed", "Being prepared", "Dispatched", "Delivered"]
-    assert "With Sample Courier, tracking number SMPL1234567890." in html
-    assert '<li class="co-timeline__step is-current" aria-current="step">' in html
+    assert "Order <strong>SAMPLE-ORD/26-27/09002</strong>" in html
+    assert 'placed <time datetime="2026-12-05T10:00:00+05:30">5 December 2026</time>' in html
+    assert "Status: </span>Dispatched</h2>" in html
+    assert progress(html) == [
+        ("done", "Order placed"),
+        ("done", "Confirmed"),
+        ("done", "Being prepared"),
+        ("current", "Dispatched"),
+        ("upcoming", "Delivered"),
+    ]
+    assert "--n: 5; --p: 0.75" in html
+    assert "<dt>Courier</dt><dd>Sample Courier</dd>" in html
+    assert '<span id="awb">SMPL1234567890</span>' in html and 'data-copy="awb"' in html
+    assert '<li class="co-progress__step is-current" aria-current="step">' in html
+    # The current step has no tick; it pulses.
+    current = html.split('co-progress__step is-current"')[1].split("</li>")[0]
+    assert "<svg" not in current
+    # The form is there for another order, with the number but never the phone or email.
+    assert 'action="/track/#result"' in html
+    contact = re.search(r'<input[^>]*name="contact"[^>]*>', html)[0]
+    assert "value=" not in contact
     assert "+91 98•••••678" in html and "9812345678" not in html
     assert (
         '<a class="btn btn--secondary" href="/contact/?order=SAMPLE-ORD%2F26-27%2F09002">Contact '
@@ -937,12 +1009,15 @@ def test_tracking_result(client):
 @pytest.mark.django_db
 def test_in_production_and_delivered_samples(client):
     html = html_of(client.get(order_url(FIXED_UUIDS["in-production"], status=True)))
-    assert "Status: <strong>In production</strong>" in html
+    assert "Status: </span>In production</h2>" in html
     assert "Your made-to-order items are being made." in html
+    assert ("current", "In production") in progress(html) and "--p: 0.5" in html
+    assert "here once it's dispatched." in html.replace("&#x27;", "'") and "<dt>Courier" not in html
     html = html_of(client.get(order_url(FIXED_UUIDS["delivered"], status=True)))
-    assert "Status: <strong>Delivered</strong>" in html
-    assert html.count("co-timeline__step is-done") == 4
-    assert '<li class="co-timeline__step is-current" aria-current="step">' in html
+    assert "Status: </span>Delivered</h2>" in html
+    # Delivered is the end: every step is ticked, and nothing pulses.
+    assert [state for state, _ in progress(html)] == ["done"] * 5
+    assert '<li class="co-progress__step is-done" aria-current="step">' in html
 
 
 @pytest.mark.django_db
@@ -954,7 +1029,7 @@ def test_orders_from_the_sample_checkout_can_be_tracked(shopper):
     )
     assert response.status_code == 302
     html = html_of(shopper.get(response["Location"]))
-    assert "Status: <strong>Confirmed</strong>" in html
+    assert "Status: </span>Confirmed</h2>" in html
 
 
 def test_no_sample_orders_outside_sample_mode(settings):
@@ -977,6 +1052,9 @@ def test_timeline_rules():
     assert line["cancelled"] is not None
     assert [s["key"] for s in line["steps"]] == ["placed", "confirmed"]
     assert all(s["state"] == "done" for s in line["steps"])
+    assert line["share"] == "1"
+    cancelled = status.headline(order)
+    assert cancelled == {"say": "This order was cancelled on 2 December 2026.", "tag": "Cancelled"}
     order.update(
         status="processing", events=[{"status": "processing", "at": "2026-12-02T10:00:00+05:30"}]
     )
@@ -1005,43 +1083,75 @@ def test_track_links_in_the_footer_and_cart_help(client):
 @pytest.mark.django_db
 def test_phone_bar_and_summary(shopper):
     html = html_of(shopper.get("/checkout/"))
-    assert '<details class="cart-panel co-mini">' in html
-    assert re.search(
-        r'<span class="co-mini__label">Order summary</span><span '
-        r'class="co-mini__total">₹[\d,]+</span>',
-        html,
-    )
+    assert '<button class="co-mini" type="button" aria-expanded="false" ' in html
+    assert 'aria-controls="co-summary"' in html and 'id="co-summary"' in html
+    assert re.search(r'<span class="co-mini__total">₹[\d,]+</span>', html)
     assert (
         '<button class="btn btn--dark co-bar__button" type="submit" '
         'form="co-form-contact">Continue</button>' in html
     )
-    assert 'class="cart-body checkout-body has-co-bar"' in html
-    assert html.count("data-co-summary") == 2
+    assert 'class="checkout-body has-co-bar"' in html
+    assert html.count("data-co-summary") == 1  # one summary, opened by the button on phones
 
 
 def test_layout_rules():
     r = css()
-    assert "@media (min-width: 56.3125em) { .co-mini { display: none; } }" in r
-    assert ".co-side { display: none; } /* the same summary is at the top */" in r
-    assert ".co-bar:not(.co-bar--static) { display: none; }" in r
-    assert ".has-co-bar main { padding-bottom: 4.5rem; }" in r
-    bar = r.split(".co-bar {")[1].split("}")[0]
-    assert "position: fixed;" in bar and "bottom: 0;" in bar
-    # Fields 56 px, buttons and links at least 44 px, nothing wider than the screen.
-    assert "height: 3.5rem;" in r.split(".float-field--select select {")[1].split("}")[0]
-    assert ".co-bar__button { flex: 0 1 12rem; min-height: var(--tap-size); }" in r
-    assert "min-height: var(--tap-size);" in r.split(".co-step__edit {")[1].split("}")[0]
-    assert (
-        ".co-check { display: flex; align-items: flex-start; gap: var(--space-3); min-height: "
-        "var(--tap-size);" in r
-    )
-    assert "overflow-wrap: anywhere;" in r.split(".co-number {")[1].split("}")[0]
-    assert ".co-fields__pair { grid-template-columns: 1fr 1fr; }" in r
-    sticky = (BASE_DIR / "static" / "css" / "cart.css").read_text(encoding="utf-8")
-    assert (
-        ".cart-side { position: sticky; top: calc(var(--header-fixed-height) + var(--space-5)); }"
-        in sticky
-    )
+    phone = r.split("@media (max-width: 56.25em)")[1]
+    # The bar: fixed at the bottom on phones only, never over the end of the page.
+    assert ".co-bar { display: none; }" in r.split("@media")[0]
+    assert ".co-bar { position: fixed;" in phone
+    assert ".has-co-bar { padding-bottom: 5rem; }" in phone
+    # The summary: sticky under the fixed header, opened by its button on phones, and simply
+    # shown there without JavaScript.
+    assert ".co-sum { position: sticky; top: calc(var(--header-fixed-height) + 1.5rem); }" in r
+    assert ".js .co-side:not(.is-shown) { grid-template-rows: 0fr; visibility: hidden;" in phone
+    assert ".no-js .co-mini { display: none; }" in phone
+    # Fields 58 px, links and tick boxes at least 44 px, nothing wider than the screen.
+    assert "height: 3.625rem;" in r
+    for rule in (".co-step__edit {", ".co-check {", ".co-gstin__toggle {"):
+        assert "min-height: var(--tap-size);" in r.split(rule)[1].split("}")[0], rule
+    assert "overflow-wrap: anywhere;" in css("orders").split(".co-number {")[1].split("}")[0]
+
+
+def test_cards_open_and_close_with_the_grid_rows_animation():
+    r = css()
+    assert "grid-template-rows: 0fr; transition: grid-template-rows 0.55s var(--co-ease);" in r
+    assert ".co-step.is-open .co-step__body { grid-template-rows: 1fr; }" in r
+    script = js()
+    assert "var CLOSING = 600;" in script
+    assert "}, closing && !reduced.matches ? CLOSING : 0);" in script  # then the page scrolls
+    assert 'behavior: reduced.matches ? "auto" : "smooth",' in script
+
+
+def test_reduced_motion_stops_everything():
+    """Every animated or hidden-at-first part of the four pages shows at once."""
+    for name in ("checkout", "orders"):
+        sheet = css(name)
+        moving, still = sheet.split("@media (prefers-reduced-motion: reduce)")
+        for selector in re.findall(r"^\s*([^{}@/]+?) \{[^}]*\banimation: co-", moving, re.M):
+            key = selector.split()[-1]
+            assert key in still, (name, selector)
+    assert "transition: none !important;" in css()
+
+
+def test_no_colours_outside_the_tokens():
+    for name in ("checkout", "orders"):
+        assert not re.search(r"#[0-9A-Fa-f]{3,6}\b", css(name)), name
+
+
+@pytest.mark.django_db
+def test_the_step_line_follows_the_servers_step(shopper):
+    to_review(shopper)
+    html = html_of(shopper.get("/checkout/?edit=address"))
+    line = html.split('<ol class="co-line"')[1].split("</ol>")[0]
+    assert re.findall(r"co-line__step is-(\w+)", line) == ["done", "now", "next", "next", "next"]
+    assert line.count('aria-current="step"') == 1 and "--p: 0.25" in line
+
+
+def test_copy_buttons_only_say_copied_when_it_worked():
+    script = (BASE_DIR / "static" / "js" / "orders.js").read_text(encoding="utf-8")
+    assert 'label.textContent = ok ? "Copied" : "Not copied";' in script
+    assert ".no-js .co-copy { display: none; }" in css()
 
 
 @pytest.mark.django_db
@@ -1056,7 +1166,9 @@ def test_ui_preview_has_checkout_and_orders(client, settings):
         ("09003", "99001 12233"),
     ):
         assert f">SAMPLE-ORD/26-27/{number}</a></td><td>{phone}</td>" in html
-    assert "Sample payment — no money is taken" in html
+    assert "<strong>Sample payment.</strong> No money is taken." in html
+    assert "css/orders.css" in html and "js/orders.js" in html
+    assert "This order was cancelled on 21 November 2026." in html
     assert "Thank you, Asha. Your order is placed." in html
     assert text(NOT_FOUND) in html
     assert "css/checkout.css" in html

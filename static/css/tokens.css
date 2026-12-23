@@ -48,6 +48,19 @@
   --color-navy-rule: #3C5269;
   --color-navy-line: #48607A;
 
+  --color-navy-soft: #AAB8C6;   /* Steps still to come, on the navy band */
+
+  /* Checkout and orders (docs/DESIGN.md 8.9): "Sample" labels, notes and selected boxes. */
+  --color-sample-panel: #FFF4DC;
+  --color-sample-text: #7A4B00;
+  --color-sample-line: #F0C56B;
+  --color-note-panel: #FFF8EA;
+  --color-note-icon: #8A5600;
+  --color-error-panel: #FBECEB;
+  --color-selected: #F8FAFB;
+  --color-card-line: #B9C4CF;
+  --color-field-hover: #A9B5C1;
+
   /* The focus outline colour. Each surface sets its own (see base.css). */
   --focus-color: var(--color-ink);
   --focus-width: 3px;

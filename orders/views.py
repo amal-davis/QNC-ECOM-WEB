@@ -25,7 +25,9 @@ from django.views.decorators.http import require_http_methods
 from accounts import ratelimit
 from accounts.forms import TOO_MANY
 from cart import session_cart
+from core.home_sample import picture
 from core.states import STATES
+from core.templatetags.money import inr
 from orders import checkout as co
 from orders import sample, status
 from orders.delivery import CONTACT_US, MADE_TO_ORDER, SAMPLE_NOT_SERVED
@@ -40,7 +42,13 @@ from orders.forms import (
 from orders.links import order_url, token_ok
 
 NOT_FOUND = "We couldn't find an order with those details."
-PAYMENT_FAILED = "Your payment didn't go through. No money was taken. Please try again."
+NOT_FOUND_HELP = (
+    "Check the order number in your confirmation and use the same phone or email as on the order."
+)
+PAYMENT_FAILED = "Your payment didn't go through."
+PAYMENT_FAILED_HELP = (
+    "No money was taken. Your cart is saved, so you can try again or choose another way to pay."
+)
 PAYMENT_NOT_READY = "Online payment is being set up."
 TRACK_IP = ratelimit.Limit("track-ip", 5, 15 * 60)  # failed tracking tries from one address
 
@@ -115,7 +123,7 @@ def _step_summary(step, state, user):
     if step == "address" and state.address:
         return [", ".join(address_lines(state.address)), _national(state.address["phone"])]
     if step == "delivery" and state.quote and state.quote.served:
-        return ["Delivery charge (sample)" if state.quote.sample else "Delivery charge"]
+        return ["Home delivery", inr(state.quote.charge)]
     if step == "billing" and saved.get("billing"):
         billing = saved["billing"]
         lines = (
@@ -127,6 +135,34 @@ def _step_summary(step, state, user):
             lines.append(f"GSTIN {billing['gstin']}, {billing['company_name']}")
         return lines
     return []
+
+
+def _line(current, last="Review and pay") -> dict:
+    """The step line in the navy band (orders/_line.html): the steps before the current one
+    done, and how far along the line is (0 to 1). The payment page calls the last step "Pay"."""
+    at = co.STEPS.index(current)
+    titles = {**co.TITLES, "review": last}
+    return {
+        "steps": [
+            {
+                "number": index + 1,
+                "title": titles[key],
+                "state": "done" if index < at else "now" if index == at else "next",
+            }
+            for index, key in enumerate(co.STEPS)
+        ],
+        "share": f"{at / (len(co.STEPS) - 1):g}",
+        "number": at + 1,
+        "title": titles[current],
+    }
+
+
+def _crumbs(*names) -> list[dict]:
+    """The band's breadcrumb; the last name is the page itself."""
+    urls = {"Home": "home", "Cart": "cart:cart", "Checkout": "orders:checkout"}
+    return [
+        {"label": name, "url": "" if name == names[-1] else reverse(urls[name])} for name in names
+    ]
 
 
 def _context(request, state, forms=None, message=None):
@@ -147,6 +183,8 @@ def _context(request, state, forms=None, message=None):
         )
     return {
         "steps": steps,
+        "line": _line(state.open),
+        "crumbs": _crumbs("Home", "Cart", "Checkout"),
         "open": state.open,
         "forms": forms,
         "lines": _line_views(state.lines),
@@ -154,10 +192,15 @@ def _context(request, state, forms=None, message=None):
         "review": _review(state),
         "contact_us": CONTACT_US,
         "made_to_order_note": MADE_TO_ORDER,
+        "made_to_order_names": [
+            line.page.product.name for line in state.lines if line.variant.made_to_order
+        ],
+        "seller_state": STATES[settings.SELLER_STATE_CODE],
         "not_served": SAMPLE_NOT_SERVED,
         "message": message,
         "dropped": state.dropped,
         "failed": PAYMENT_FAILED if state.saved.get("failed") else "",
+        "failed_help": PAYMENT_FAILED_HELP,
         "can_pay": sample.enabled(),
         "pay_not_ready": PAYMENT_NOT_READY,
         "user": request.user,
@@ -175,6 +218,7 @@ def _money(state) -> dict:
         "has_address": numbers["has_address"],
         "state_name": STATES.get(numbers["state"], ""),
         "intra_state": numbers["state"] == settings.SELLER_STATE_CODE,
+        "delivery_address": state.address,
         "quote": state.quote,
         "quote_error": state.quote_error,
     }
@@ -210,6 +254,7 @@ def _render(request, state, forms=None, message=None, status_code=200):
             {
                 "ok": not forms or not any(f.errors for f in forms.values() if f is not None),
                 "open": state.open,
+                "line": part("_line"),
                 "steps": part("_steps"),
                 "summary": part("_summary_body"),
                 "mini": part("_mini_summary_head"),
@@ -249,6 +294,7 @@ def checkout(request):
 def _context_logged_out(request, state):
     return {
         "logged_out": True,
+        "crumbs": _crumbs("Home", "Cart", "Checkout"),
         "login_url": _login_url(),
         "register_url": _login_url("accounts:register"),
         "lines": _line_views(state.lines),
@@ -346,8 +392,10 @@ def _post_step(request):
 def pay(request):
     """/checkout/pay/: the sample payment page (sample mode only), after the review step with
     the terms ticked. "Pay (sample)" places a sample order, empties the cart (CHK-09: once
-    paid) and opens the confirmation; "Payment failed (sample)" goes back to the review step
-    with the cart kept (PAY-08). S3: /checkout/pay/<order-uuid>/ with Razorpay instead."""
+    paid) and opens the confirmation; "Payment failed (sample)" shows this page again with the
+    failed message, the cart kept and the terms still agreed, so the customer can try again
+    (PAY-08). The way to pay chosen is kept for the sample order only.
+    S3: /checkout/pay/<order-uuid>/ with Razorpay instead, which reports the method itself."""
     session = request.session
     if not request.user.is_authenticated:
         return redirect(_login_url())
@@ -358,20 +406,31 @@ def pay(request):
         return redirect(_checkout_url(state.open))
     if request.method == "POST":
         saved = dict(state.saved)
+        method = request.POST.get("method", "")
+        method = method if method in sample.METHODS else ""
         if request.POST.get("outcome") == "paid":
-            order = sample.place(request, state)
+            order = sample.place(request, state, method)
             session_cart.clear(session)
             co.clear(session)
             return redirect(order_url(order["uuid"]))
         saved["failed"] = True
-        saved.pop("agreed", None)
+        saved["method"] = method
         co.save(session, saved)
-        return redirect(_checkout_url("review"))
-    return render(
-        request,
-        "orders/pay.html",
-        {"lines": _line_views(state.lines), **_money(state)},
-    )
+        return redirect(reverse("orders:pay") + "#failed")
+    return render(request, "orders/pay.html", _pay_context(state))
+
+
+def _pay_context(state) -> dict:
+    return {
+        "lines": _line_views(state.lines),
+        **_money(state),
+        "line": _line("review", last="Pay"),
+        "crumbs": _crumbs("Cart", "Checkout", "Payment"),
+        "methods": sample.METHODS,
+        "method": state.saved.get("method") or next(iter(sample.METHODS)),
+        "failed": PAYMENT_FAILED if state.saved.get("failed") else "",
+        "failed_help": PAYMENT_FAILED_HELP,
+    }
 
 
 # ---------- The order page: confirmation and tracking result ----------
@@ -379,7 +438,6 @@ def pay(request):
 
 def _order_context(order):
     from catalog import sample as catalog_sample
-    from core.home_sample import picture
 
     items = []
     for item in order["items"]:
@@ -418,6 +476,9 @@ def _order_context(order):
         "billing_phone": status.mask_phone(billing["phone"]) if billing else "",
         "timeline": status.timeline(order),
         "status_label": status.current_label(order),
+        "headline": status.headline(order),
+        "dispatched_at": status.happened_at("dispatched", order),
+        "method_label": sample.METHODS.get(order.get("method"), ""),
         "processing_label": status.processing_label(order["made_to_order"]),
         "made_to_order_note": MADE_TO_ORDER,
     }
@@ -444,6 +505,12 @@ def order(request, order_id):
     context["status_view"] = request.GET.get("view") == "status"
     context["track_url"] = order_url(found["uuid"], status=True)
     context["help_url"] = f"{reverse('content:contact')}?{urlencode({'order': found['number']})}"
+    if context["status_view"]:
+        # The tracking form again, for another order. The phone or email is never filled in.
+        context["form"] = TrackForm(initial={"number": found["number"]})
+        context["hero_image"] = picture("showroom.jpg")
+    else:
+        context["hero_image"] = picture("living.jpg")
     return render(request, "orders/order.html", context)
 
 
@@ -473,4 +540,13 @@ def track(request):
             message = NOT_FOUND
     else:
         form = TrackForm(initial={"number": request.GET.get("number", "")})
-    return render(request, "orders/track.html", {"form": form, "message": message})
+    return render(
+        request,
+        "orders/track.html",
+        {
+            "form": form,
+            "message": message,
+            "message_help": NOT_FOUND_HELP if message == NOT_FOUND else "",
+            "hero_image": picture("showroom.jpg"),
+        },
+    )
