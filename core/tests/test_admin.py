@@ -73,7 +73,8 @@ def test_admin_needs_login(client):
 
 
 @pytest.mark.django_db
-def test_sidebar_groups_for_a_superuser(superuser, owner_client):
+def test_sidebar_groups_for_a_superuser(superuser, owner_client, settings):
+    settings.PLANNER_ENABLED = False
     groups = sidebar(superuser)
     assert list(groups) == ["Store", "Content", "Customers", "Settings"]
     # Store and Content have no models until S2 and S3, so Unfold hides them.
@@ -91,6 +92,10 @@ def test_sidebar_groups_for_a_superuser(superuser, owner_client):
     html = owner_client.get(reverse("admin:index")).content.decode()
     for text in ["Customers", "Settings", "Site settings", "Periodic tasks"]:
         assert text in html
+    # On a page with the sidebar only: the index also lists every app loaded when Django
+    # started, which has the planner when the tests run with it on.
+    html = owner_client.get(reverse("admin:accounts_user_changelist")).content.decode()
+    assert "Site settings" in html and "Periodic tasks" in html
     assert "3D Planner" not in html
 
 

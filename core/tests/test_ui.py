@@ -9,6 +9,7 @@ from django.urls import resolve, reverse
 
 from catalog.sample import CATEGORIES
 from core.models import SiteSettings
+from core.tests.test_planner_gate import run_probe
 
 PLACEHOLDER_TEXT = "This page is being prepared."
 
@@ -232,9 +233,11 @@ def test_with_the_planner_off_no_page_links_to_the_planner(client, settings):
     for path in PAGES_TO_SCAN:
         hrefs = parse(client.get(path).content.decode()).hrefs
         assert not [h for h in hrefs if "/planner" in h], path
-    # And its URLs are still not there.
-    for path in ["/planner/", "/planner/?room=kitchen", "/api/planner/"]:
-        assert client.get(path).status_code == 404, path
+    # And its URLs are not there. They are fixed when Django starts, so this needs a process
+    # started with the planner off.
+    probe = run_probe(False)
+    for key in ["page", "page_with_room", "page_under_api_prefix"]:
+        assert probe[key] == 404, key
 
 
 def test_drawer_closes_before_going_to_a_part_of_the_page(settings):
