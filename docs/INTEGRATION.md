@@ -65,7 +65,9 @@ The URL name `orders:pay` (`/checkout/pay/<order-uuid>/`) takes any unpaid order
 
 ### 10. Settings
 
-The store owns `PLANNER_ENABLED`, `SELLER_STATE_CODE`, storage, email, Celery and Redis. The planner reads them and never defines its own.
+The store owns `PLANNER_ENABLED`, `SELLER_STATE_CODE`, `SHOW_SAMPLE_CONTENT`, storage, email, Celery and Redis. The planner reads them and never defines its own.
+
+`SHOW_SAMPLE_CONTENT` (bool) says whether made-up sample content may show. It is True on dev and staging and False on production, and production refuses to start if it is True. The planner treats a missing setting as False. From planner v0.4.0, its sample-data command refuses to run when it is False.
 
 ### 11. Migrations and admin
 
@@ -110,7 +112,7 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 | C9 | Stub planner release | End of week 2 | **Agreed, moved earlier** | 2026-12-17 |
 | C8 | Room parameter in planner links | Week 4 | **Agreed, with dining added** | 2026-12-21 |
 | C11 | Login next parameter | Login pages | **Agreed** (Akhil's request) | 2026-12-22 |
-| C12 | Planner prices from the store | To be agreed | **Proposed, pending Akhil's review** | |
+| C12 | Planner prices from the store | Planner: v0.4.0, by 2026-12-31. Store: S2, date to be confirmed | **Agreed** | 2026-12-23 |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
 | C5 | Balance payments | S3 | Proposed | |
@@ -200,16 +202,21 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 
 ### C12. Planner prices from the store
 
-**Status: Proposed, pending Akhil's review.**
+**Status: Agreed on 2026-12-23.** Reviewed by Akhil.
 
 - The planner's `CatalogueItem` gets an optional, unique `store_sku`. `CatalogueItemFinish` may also have a `store_sku`, for a finish sold as a separate store variant.
 - The planner calls `catalog.pricing.get_variant_prices(skus)` (section 12) once per estimate, with all the `store_sku` values in the design.
+- The planner also calls it for the catalogue list (`catalogue/?room=`), so the editor's live preview shows store prices.
 - An item with a `store_sku` uses the store's `unit_price`, `price_includes_tax`, `hsn_code`, `code_type`, `gst_rate` and `unit`, and ignores the planner's own price fields. If its finish has its own `store_sku`, that variant's price is used and no planner surcharge is added.
+- If an item has a `store_sku` but its chosen finish has none, the planner's finish surcharge is sent as a separate estimate line, with `price_includes_tax` False and the item's `hsn_code`, `code_type` and `gst_rate`. The store-priced line stays at the store's price.
+- Quantities for store-priced items are worked out in the store's unit by the planner's pricing rules: `sqft` from the visible face area (end panels are priced by their side face), `rft` from the length, `nos` per piece, and `set` counted per set, like `nos`. A filler sold per piece counts as 1 per filler. If the store's unit can't be worked out for that item type, the item shows "Not available".
 - A `store_sku` that is missing from the result, or has `is_available` False, shows "Not available", is left out of the estimate total and blocks issuing a quotation.
 - Items without a `store_sku` (interior-only items, such as finishes and worktops priced per sqft or rft) keep the planner's own catalogue prices.
 - **C1 note:** lines priced by the store send `price_includes_tax` as the store gives it. The rule "the planner always sends False" now covers only lines priced by the planner.
 - Prices are fixed when a quotation is issued (P3). Later store price changes do not alter an issued quotation.
 - The default place of supply comes from `settings.SELLER_STATE_CODE`, and its name from `core.tax.state_name`.
+- The planner's next migration turns a blank `store_sku` into NULL before making it unique. SKUs are sent exactly as stored: they are case-sensitive.
+- **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
 
 ---
 
@@ -224,3 +231,5 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-23 | v0.2.0 (07e37d9) installed and checked on store develop | |
 | 2026-12-23 | C12 proposed (prices from the store); state_name and get_variant_prices added to Part A | |
 | 2026-12-23 | v0.3.0 (272acc9) installed and checked on store develop | |
+| 2026-12-23 | C12 final wording (catalogue prices, surcharge line, quantities); SHOW_SAMPLE_CONTENT added to Part A | |
+| 2026-12-23 | C12 agreed | Akhil |
