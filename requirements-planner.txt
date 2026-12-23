@@ -1,1 +1,1 @@
-qnc-planner @ git+ssh://git@github.com-planner/SoftversesITSolutions/QNC_3D_planner.git@07e37d927945ec42b3cde3b8d499deaad8490bff#subdirectory=backend
+qnc-planner @ git+ssh://git@github.com-planner/SoftversesITSolutions/QNC_3D_planner.git@272acc99d165a5117b4f7f493830068cb260b9c7#subdirectory=backend

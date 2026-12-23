@@ -196,6 +196,8 @@ Small lookup tables so filters stay clean. Material: `name`, `slug`. Colour: `na
 
 This is how "unique across products and variants, never reused" is enforced. Saving a product or variant first inserts its code here in the same transaction. Rows are never deleted, even if the product is.
 
+**Reserved prefixes.** Product and variant SKUs must not start with `PH-` or `SAMPLE-`: they are reserved for the planner's sample data, which `planner_load_placeholders --remove` finds by these prefixes. S2 must reject them in validation (the admin form and the CSV import), in any mix of capitals.
+
 ### Product
 
 | Field | Type | Notes |
