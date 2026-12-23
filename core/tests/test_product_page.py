@@ -2,8 +2,11 @@
 Products come from catalog.sample until S2."""
 
 import json
+import logging
 import re
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import quote
 
 import pytest
@@ -387,6 +390,110 @@ def test_planner_link_on_and_off(client, settings):
     html = main(get(client, f"/product/{ALMIRAH}/"))
     assert '<a class="product__planner" href="/planner/">' in html
     assert "Plan this in your room</a>" in html
+
+
+# ---------- View in 3D ----------
+
+VIEW_3D = "View in 3D</a>"
+
+
+@pytest.fixture
+def models(monkeypatch, settings):
+    """The planner on, with get_model_url() answering from this dict (SKU: URL). A stand-in for
+    the planner, so these tests run whether or not it is installed. asked: the SKUs asked for."""
+    settings.PLANNER_ENABLED = True
+    urls = {}
+    asked = []
+
+    def get_model_url(sku):
+        asked.append(sku)
+        return urls.get(sku)
+
+    services = SimpleNamespace(get_model_url=get_model_url)
+    monkeypatch.setitem(sys.modules, "planner", SimpleNamespace(services=services))
+    monkeypatch.setitem(sys.modules, "planner.services", services)
+    return SimpleNamespace(urls=urls, asked=asked, services=services)
+
+
+@pytest.mark.django_db
+def test_view_in_3d_with_a_model(client, models):
+    sku = skus(ALMIRAH)[1]
+    models.urls[sku] = "https://cdn.example.com/a.glb?x=1&y=2"
+    html = get(client, f"/product/{ALMIRAH}/?variant={sku}")
+    assert (
+        '<a class="btn btn--secondary btn--block product__view-3d" '
+        'href="https://cdn.example.com/a.glb?x=1&amp;y=2" data-view-3d><svg' in html
+    )
+    assert html.count(VIEW_3D) == 1
+    # Looked up on the server; product.js gets the links of the variants that have one.
+    data = {v["sku"]: v.get("model") for v in variant_data(html)}
+    assert data == {s: models.urls.get(s) for s in skus(ALMIRAH)}
+
+
+@pytest.mark.django_db
+def test_view_in_3d_is_hidden_for_a_variant_without_a_model(client, models):
+    first, second = skus(ALMIRAH)[:2]
+    models.urls[second] = "/media/planner/models/a.glb"
+    html = get(client, f"/product/{ALMIRAH}/?variant={first}")
+    # Not shown, but there for product.js when the other variant is chosen.
+    assert '<a class="btn btn--secondary btn--block product__view-3d" hidden data-view-3d>' in html
+    assert ".product__view-3d[hidden] { display: none; }" in css()
+
+
+@pytest.mark.django_db
+def test_view_in_3d_uses_the_variants_model_before_the_products(client, models):
+    first, second = skus(ALMIRAH)[:2]
+    product_sku = sample.product_page(ALMIRAH).sku
+    models.urls.update({product_sku: "/media/product.glb", second: "/media/variant.glb"})
+    data = {v["sku"]: v["model"] for v in variant_data(get(client, f"/product/{ALMIRAH}/"))}
+    assert data[first] == "/media/product.glb" and data[second] == "/media/variant.glb"
+    assert sorted(models.asked) == sorted([product_sku, *skus(ALMIRAH)])  # each once
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("nothing", [None, ""])
+def test_no_view_in_3d_without_a_model(client, models, nothing):
+    models.urls.update(dict.fromkeys(skus(ALMIRAH), nothing))
+    html = get(client, f"/product/{ALMIRAH}/")
+    assert models.asked  # the planner was asked
+    assert VIEW_3D not in html and "data-view-3d" not in html
+    assert not any("model" in variant for variant in variant_data(html))
+
+
+@pytest.mark.django_db
+def test_no_view_in_3d_with_the_planner_off(client, models, settings):
+    settings.PLANNER_ENABLED = False
+    models.urls.update(dict.fromkeys(skus(ALMIRAH), "/media/a.glb"))
+    html = get(client, f"/product/{ALMIRAH}/")
+    assert models.asked == []  # never asked
+    assert VIEW_3D not in html and "data-view-3d" not in html and "a.glb" not in html
+
+
+@pytest.mark.django_db
+def test_the_page_loads_when_the_planner_fails(client, models, monkeypatch, caplog):
+    def broken(sku):
+        raise RuntimeError("planner down")
+
+    monkeypatch.setattr(models.services, "get_model_url", broken)
+    with caplog.at_level(logging.ERROR, logger="catalog.views"):
+        html = get(client, f"/product/{ALMIRAH}/")
+    assert "data-view-3d" not in html and "Add to cart" in html
+    (record,) = [r for r in caplog.records if r.name == "catalog.views"]
+    assert "get_model_url failed" in record.getMessage()
+    assert record.exc_info[1].args == ("planner down",)
+
+
+@pytest.mark.django_db
+def test_the_page_loads_when_the_planner_cannot_be_imported(client, monkeypatch, settings):
+    settings.PLANNER_ENABLED = True
+    monkeypatch.setitem(sys.modules, "planner.services", None)  # import raises ImportError
+    assert "data-view-3d" not in get(client, f"/product/{ALMIRAH}/")
+
+
+def test_product_js_only_uses_the_servers_3d_link():
+    script = js()
+    assert "view3d.hidden = !data.model;" in script and "view3d.href = data.model;" in script
+    assert "get_model_url" not in script and "/api/planner" not in script
 
 
 # ---------- Status: made to order and out of stock ----------

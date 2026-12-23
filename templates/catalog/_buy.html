@@ -77,6 +77,10 @@
       {% include "components/button.html" with label="Ask us about this product" href=contact_url variant="secondary" block=True %}
     {% endif %}
 
+    {% if has_models %}{# Hidden while the chosen variant has no model but another one has. #}
+      <a class="btn btn--secondary btn--block product__view-3d"{% if current.js.model %} href="{{ current.js.model }}"{% else %} hidden{% endif %} data-view-3d>{% include "includes/icon.html" with name="cube" %}View in 3D</a>
+    {% endif %}
+
     {% if planner_cta.product_url %}
       <a class="product__planner" href="{{ planner_cta.product_url }}">{% include "includes/icon.html" with name="cube" %}{{ planner_cta.product_label }}</a>
     {% endif %}

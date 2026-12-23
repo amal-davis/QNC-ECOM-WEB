@@ -1,4 +1,5 @@
 import json
+import logging
 from urllib.parse import quote
 
 from django.conf import settings
@@ -10,6 +11,8 @@ from django.views.decorators.http import require_safe
 from catalog import sample
 from core.home_sample import picture
 from core.templatetags.money import inr, percent_off
+
+logger = logging.getLogger(__name__)
 
 
 @require_safe
@@ -202,7 +205,26 @@ def _drawing(variant):
     }
 
 
-def _variant_view(page, variant, url, whatsapp):
+def _model_urls(page) -> dict[str, str]:
+    """The 3D model's URL by variant SKU, for "View in 3D" (PRD CAT-09, INTEGRATION.md section
+    9): the variant's own model, else the product's. Variants without one are left out.
+
+    Empty while the planner is off, which never imports it. If the planner fails, the error is
+    logged and the page shows without the button."""
+    if not settings.PLANNER_ENABLED:
+        return {}
+    try:
+        from planner.services import get_model_url
+
+        product_url = get_model_url(page.sku)
+        urls = {v.sku: get_model_url(v.sku) or product_url for v in page.variants}
+    except Exception:
+        logger.exception("No 3D view for product %s: get_model_url failed.", page.sku)
+        return {}
+    return {sku: url for sku, url in urls.items() if url}
+
+
+def _variant_view(page, variant, url, whatsapp, model_url=""):
     """What the page shows for one variant, for the template and for product.js."""
     off = percent_off(variant.mrp, variant.price)
     size_line = (
@@ -240,6 +262,7 @@ def _variant_view(page, variant, url, whatsapp):
             "whatsapp": f"{whatsapp}?text={quote(f'Hi, I am interested in {name}: {link}')}"
             if whatsapp
             else "",
+            **({"model": model_url} if model_url else {}),
         },
     }
 
@@ -271,7 +294,10 @@ def product_context(request, slug, variant_sku=None):
 
     site_settings = SiteSettings.load()
     whatsapp = site_settings.whatsapp_url
-    variants = [_variant_view(page, v, canonical, whatsapp) for v in page.variants]
+    models = _model_urls(page)
+    variants = [
+        _variant_view(page, v, canonical, whatsapp, models.get(v.sku, "")) for v in page.variants
+    ]
     current = next(v for v in variants if v["variant"] is chosen)
 
     pictures = []
@@ -357,6 +383,7 @@ def product_context(request, slug, variant_sku=None):
         "product_json": _json(product_ld),
         "breadcrumb_json": _json(breadcrumb_ld),
         "variant_data": [v["js"] for v in variants],
+        "has_models": bool(models),
         "delivery_info": delivery_info,
         "show_delivery": show_delivery,
         "related": sample.related_products(item),

@@ -757,6 +757,13 @@
     if (skuField) skuField.value = data.sku;
     var whatsapp = document.querySelector("[data-whatsapp]");
     if (whatsapp && data.whatsapp) whatsapp.href = data.whatsapp;
+    // The server gives each variant's 3D model, if it has one.
+    var view3d = document.querySelector("[data-view-3d]");
+    if (view3d) {
+      view3d.hidden = !data.model;
+      if (data.model) view3d.href = data.model;
+      else view3d.removeAttribute("href");
+    }
     document.querySelectorAll("[data-dims]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-dims") !== data.sku;
     });
