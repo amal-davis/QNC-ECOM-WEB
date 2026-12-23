@@ -26,7 +26,7 @@ from accounts import ratelimit
 from accounts.forms import TOO_MANY
 from cart import session_cart
 from core.home_sample import picture
-from core.states import STATES
+from core.tax import state_name
 from core.templatetags.money import inr
 from orders import checkout as co
 from orders import sample, status
@@ -195,7 +195,7 @@ def _context(request, state, forms=None, message=None):
         "made_to_order_names": [
             line.page.product.name for line in state.lines if line.variant.made_to_order
         ],
-        "seller_state": STATES[settings.SELLER_STATE_CODE],
+        "seller_state": state_name(settings.SELLER_STATE_CODE),
         "not_served": SAMPLE_NOT_SERVED,
         "message": message,
         "dropped": state.dropped,
@@ -216,7 +216,7 @@ def _money(state) -> dict:
         "coupon": numbers["coupon"],
         "delivery_sample": numbers["delivery_sample"],
         "has_address": numbers["has_address"],
-        "state_name": STATES.get(numbers["state"], ""),
+        "state_name": state_name(numbers["state"]),
         "intra_state": numbers["state"] == settings.SELLER_STATE_CODE,
         "delivery_address": state.address,
         "quote": state.quote,
@@ -466,7 +466,7 @@ def _order_context(order):
         "n": sample.amounts(order),
         "item_count": order["item_count"],
         "coupon": order["coupon"],
-        "state_name": STATES.get(order["state"], ""),
+        "state_name": state_name(order["state"]),
         "intra_state": order["state"] == settings.SELLER_STATE_CODE,
         "delivery_sample": order["delivery_sample"],
         "placed_at": _datetime(order["placed_at"]),

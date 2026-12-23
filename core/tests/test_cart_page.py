@@ -16,8 +16,9 @@ from django.test import Client, override_settings
 from django.urls import reverse
 
 from cart import coupons, session_cart, views
-from cart.sample import SAMPLE_CART, SAMPLE_COUPONS, sample_tax
+from cart.sample import SAMPLE_CART, SAMPLE_COUPONS
 from catalog import sample
+from catalog.sample import sample_tax
 from core.tax import calculate_gst
 from core.templatetags.money import inr
 
@@ -291,7 +292,7 @@ def test_every_lamp_is_9405():
 
 
 def test_placeholders_are_marked_in_code_and_docs():
-    code = (BASE_DIR / "cart" / "sample.py").read_text(encoding="utf-8")
+    code = (BASE_DIR / "catalog" / "sample.py").read_text(encoding="utf-8")
     assert "SAMPLE PLACEHOLDERS, NOT TAX ADVICE" in code and "PRD D8" in code
     design = (BASE_DIR / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     assert "**The HSN codes and GST rates are sample placeholders**" in design

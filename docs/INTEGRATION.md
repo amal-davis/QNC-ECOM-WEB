@@ -72,6 +72,30 @@ The store owns `PLANNER_ENABLED`, `SELLER_STATE_CODE`, storage, email, Celery an
 - Planner migrations depend only on the initial migration of `accounts`.
 - The planner registers its models in the store's Unfold admin under a "3D Planner" group.
 
+### 12. Store functions the planner may call
+
+Python functions for code on the server. None of them has a public URL. `calculate_gst` (section 5) and `create_order` (section 6) are described above.
+
+**`core.tax.state_name(code: str) -> str`** returns the state or union territory for a GST state code, so `"32"` gives `"Kerala"`. It raises `ValueError` for an unknown code. The store's checkout uses the same function.
+
+**`catalog.pricing.get_variant_prices(skus: list[str]) -> dict[str, VariantPrice]`** returns today's price and tax details for store variants, by SKU. `VariantPrice` is a frozen dataclass:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `unit_price` | `Decimal`, 2 places | What the customer pays today |
+| `price_includes_tax` | bool | As in C1 |
+| `hsn_code` | str | HSN or SAC code |
+| `code_type` | str | `hsn` or `sac` |
+| `gst_rate` | `Decimal` | A percentage |
+| `unit` | str | `nos`, `rft`, `sqft` or `set` (C2) |
+| `is_available` | bool | False when the variant is inactive, or tracked and out of stock. Made to order counts as available |
+
+- Pass all the SKUs in one call: it makes one lookup for the whole list.
+- It accepts up to 500 SKUs. More than that, or anything that isn't a list of strings, raises `ValueError`.
+- SKUs must match exactly. Unknown SKUs are left out of the result.
+- Coupons and delivery are never applied. They belong to the cart.
+- Until the store's phase S2 it reads the sample catalogue, with placeholder tax codes, and only while `SHOW_SAMPLE_CONTENT` is True. With it False the result is empty. S2 replaces the inside with real products; the signature and the output stay the same.
+
 ---
 
 ## Part B: Proposed changes
@@ -86,6 +110,7 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 | C9 | Stub planner release | End of week 2 | **Agreed, moved earlier** | 2026-12-17 |
 | C8 | Room parameter in planner links | Week 4 | **Agreed, with dining added** | 2026-12-21 |
 | C11 | Login next parameter | Login pages | **Agreed** (Akhil's request) | 2026-12-22 |
+| C12 | Planner prices from the store | To be agreed | **Proposed, pending Akhil's review** | |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
 | C5 | Balance payments | S3 | Proposed | |
@@ -173,6 +198,19 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - Login and register keep the whole `next` value, including its query string, and send the person there once they are logged in. Register carries `next` through to the logged-in redirect.
 - Only same-site paths are allowed (PRD ACC-02), checked with Django's `url_has_allowed_host_and_scheme`: no other hosts, no protocol-relative `//host`, no `javascript:`. Anything else falls back to the home page.
 
+### C12. Planner prices from the store
+
+**Status: Proposed, pending Akhil's review.**
+
+- The planner's `CatalogueItem` gets an optional, unique `store_sku`. `CatalogueItemFinish` may also have a `store_sku`, for a finish sold as a separate store variant.
+- The planner calls `catalog.pricing.get_variant_prices(skus)` (section 12) once per estimate, with all the `store_sku` values in the design.
+- An item with a `store_sku` uses the store's `unit_price`, `price_includes_tax`, `hsn_code`, `code_type`, `gst_rate` and `unit`, and ignores the planner's own price fields. If its finish has its own `store_sku`, that variant's price is used and no planner surcharge is added.
+- A `store_sku` that is missing from the result, or has `is_available` False, shows "Not available", is left out of the estimate total and blocks issuing a quotation.
+- Items without a `store_sku` (interior-only items, such as finishes and worktops priced per sqft or rft) keep the planner's own catalogue prices.
+- **C1 note:** lines priced by the store send `price_includes_tax` as the store gives it. The rule "the planner always sends False" now covers only lines priced by the planner.
+- Prices are fixed when a quotation is issued (P3). Later store price changes do not alter an issued quotation.
+- The default place of supply comes from `settings.SELLER_STATE_CODE`, and its name from `core.tax.state_name`.
+
 ---
 
 ## Change log
@@ -184,3 +222,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-21 | C8 agreed, with `dining` added (free placement, as for living) | Akhil, by message |
 | 2026-12-22 | C11 added at Akhil's request | Akhil, by message |
 | 2026-12-23 | v0.2.0 (07e37d9) installed and checked on store develop | |
+| 2026-12-23 | C12 proposed (prices from the store); state_name and get_variant_prices added to Part A | |

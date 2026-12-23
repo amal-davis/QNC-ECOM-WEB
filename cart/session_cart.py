@@ -5,7 +5,7 @@ The session holds only SKUs and quantities, never prices (CHK-03): request.sessi
 catalog.sample (S2: catalog.pricing.get_price) each time the cart is shown.
 
 The whole cart works only while SHOW_SAMPLE_CONTENT is True: the products are samples and
-their tax codes are placeholders (cart.sample). With it False the cart is always empty and
+their tax codes are placeholders (catalog.sample). With it False the cart is always empty and
 nothing can be added, until S3.
 
 "opened" is set the first time /cart/ is opened in a session. If the cart is still empty then,
@@ -49,20 +49,7 @@ def find(sku):
     variant may be unavailable: the caller checks variant.available."""
     from catalog import sample
 
-    parts = str(sku).split("-")
-    if len(parts) != 3 or not parts[1].isdigit():
-        return None
-    category = {prefix: name for name, prefix in sample.SKU_PREFIX.items()}.get(parts[0])
-    products = sample.sample_products()
-    index = int(parts[1]) - 1
-    if category is None or not 0 <= index < len(products):
-        return None
-    product = products[index]
-    if product.category != category:
-        return None
-    page = sample.product_page(product.slug)
-    variant = next((v for v in page.variants if v.sku == sku), None)
-    return (page, variant) if variant else None
+    return sample.variants_by_sku([str(sku)]).get(str(sku))
 
 
 def describe(page, variant) -> str:
@@ -268,7 +255,7 @@ def set_coupon(session, code) -> None:
 
 def tax_line(line: Line, quantity: int | None = None) -> dict:
     """The core.tax.calculate_gst input for a line. Store prices include GST (PRD D1)."""
-    from cart.sample import sample_tax
+    from catalog.sample import sample_tax
 
     hsn, code_type, rate = sample_tax(line.page.product)
     return {

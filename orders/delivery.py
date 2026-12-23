@@ -20,11 +20,12 @@ from decimal import Decimal
 
 from django.conf import settings
 
-from core.states import STATES, is_valid_state_code
+from core.states import is_valid_state_code
+from core.tax import state_name
 
 SAMPLE_CHARGE = Decimal("1500")
 # Sample "not served" states, so checkout's refusal can be reviewed (sample mode only).
-SAMPLE_NOT_SERVED = {"31": STATES["31"], "35": STATES["35"]}  # Lakshadweep, Andaman and Nicobar
+SAMPLE_NOT_SERVED = {code: state_name(code) for code in ("31", "35")}
 
 NOT_SET_UP = "Delivery charges are not set up yet."
 CONTACT_US = "Please contact us to complete this order."

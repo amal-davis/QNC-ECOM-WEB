@@ -1,4 +1,7 @@
+import pytest
+
 from core.states import STATE_CHOICES, STATES, is_valid_state_code
+from core.tax import state_name
 from core.units import DEFAULT_UNIT, Unit
 
 
@@ -26,6 +29,21 @@ def test_choices_are_sorted_by_name():
     names = [name for _, name in STATE_CHOICES]
     assert names == sorted(names)
     assert dict(STATE_CHOICES) == STATES
+
+
+@pytest.mark.parametrize("code", STATES)
+def test_state_name_for_every_code(code):
+    assert state_name(code) == STATES[code]
+
+
+def test_state_name_for_kerala():
+    assert state_name("32") == "Kerala"
+
+
+@pytest.mark.parametrize("code", ["25", "28", "99", "00", "", "kerala", " 32", 32, None, ["32"]])
+def test_state_name_refuses_an_unknown_code(code):
+    with pytest.raises(ValueError, match="Unknown state code"):
+        state_name(code)
 
 
 def test_units_match_the_contract():
