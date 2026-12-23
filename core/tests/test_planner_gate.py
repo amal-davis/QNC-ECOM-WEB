@@ -50,6 +50,7 @@ print(json.dumps({
     "installed": "planner" in settings.INSTALLED_APPS,
     "imported": "planner" in sys.modules,
     "page": status("/planner/"),
+    "page_with_room": status("/planner/?room=kitchen"),
     "page_body": client.get("/planner/").content.decode(),
     "api": status("/api/planner/ping/"),
     "page_under_api_prefix": status("/api/planner/"),
@@ -63,11 +64,12 @@ print(json.dumps({
 """
 
 
-def run_probe(enabled):
+def run_probe(enabled, fake=True):
+    """fake=False leaves the fake planner out, so only a really installed one can be found."""
     env = os.environ | {
         "DJANGO_SETTINGS_MODULE": "config.settings.dev",
         "PLANNER_ENABLED": str(enabled),
-        "PYTHONPATH": str(FAKE_PLANNER),
+        "PYTHONPATH": str(FAKE_PLANNER) if fake else "",
     }
     result = subprocess.run(
         [sys.executable, "-c", PROBE],
@@ -130,7 +132,9 @@ def test_enabled_planner_has_its_admin_group(enabled):
     assert list(enabled["sidebar"]) == ["Store", "Content", "Customers", "Settings", "3D Planner"]
 
 
-def test_main_test_process_runs_without_the_planner():
-    assert "planner" not in sys.modules
-    if not settings.PLANNER_ENABLED:
-        assert "planner" not in settings.INSTALLED_APPS
+def test_store_runs_without_the_planner():
+    """As above without the fake: the store's own environment, planner installed or not."""
+    probe = run_probe(False, fake=False)
+    assert probe["installed"] is False
+    assert probe["imported"] is False
+    assert probe["page"] == probe["api"] == 404

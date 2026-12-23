@@ -347,6 +347,7 @@ def test_drawer_tiles_and_contact_links(client, django_capture_on_commit_callbac
 @pytest.mark.django_db
 def test_ui_preview_shows_an_open_panel_and_an_open_drawer(client, settings):
     settings.DEBUG = True
+    settings.PLANNER_ENABLED = False
     html = client.get("/ui/").content.decode()
     assert '<div class="mega mega--static" id="ui-mega-steel" data-mega-panel>' in html
     assert '<div class="mega mega--static" id="ui-mega-interior" data-mega-panel>' in html

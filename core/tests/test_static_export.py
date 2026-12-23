@@ -67,8 +67,10 @@ def exported(tmp_path):
 
 
 @pytest.mark.django_db
-def test_export_has_relative_paths_and_noindex(exported):
-    out, _ = exported
+def test_export_has_relative_paths_and_noindex(tmp_path, settings):
+    settings.PLANNER_ENABLED = False  # Before the export, which renders the page.
+    out = tmp_path / "site"
+    load_script("export_static").export(out)
     html = (out / "index.html").read_text(encoding="utf-8")
     assert html.count('<meta name="robots" content="noindex, nofollow">') == 1
     assert not re.search(r'(?:href|src|action|srcset|data-[a-z-]+)="/(?!/)', html)

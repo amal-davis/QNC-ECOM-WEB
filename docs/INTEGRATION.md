@@ -183,3 +183,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-17 | C1, C9 and C10 agreed. C2 agreed with a fixed unit list and `code_type`. C9 moved to the end of week 2 | Akhil, by message |
 | 2026-12-21 | C8 agreed, with `dining` added (free placement, as for living) | Akhil, by message |
 | 2026-12-22 | C11 added at Akhil's request | Akhil, by message |
+| 2026-12-23 | v0.2.0 (07e37d9) installed and checked on store develop | |
