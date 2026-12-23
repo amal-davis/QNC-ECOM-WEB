@@ -1,11 +1,18 @@
+import mimetypes
 from urllib.parse import parse_qs, urlparse
 
 import pytest
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage, storages
+from django.core.files.uploadedfile import SimpleUploadedFile
 
-from core.storage import PrivateFileSystemStorage, PrivateS3Storage, PublicUrlNotAllowed
+from core.storage import (
+    PrivateFileSystemStorage,
+    PrivateS3Storage,
+    PublicS3Storage,
+    PublicUrlNotAllowed,
+)
 
 
 def test_private_storage_refuses_a_public_url():
@@ -66,3 +73,33 @@ def test_signed_links_last_at_most_5_minutes():
     for expire in [0, 301, 3600]:
         with pytest.raises(ValueError, match="at most 300 seconds"):
             storage.signed_url("a.pdf", expire=expire)
+
+
+# ---------- 3D model content types ----------
+
+MODELS = [
+    ("planner/models/a.glb", "model/gltf-binary"),
+    ("planner/models/A.GLB", "model/gltf-binary"),
+    ("planner/models/a.usdz", "model/vnd.usdz+zip"),
+]
+
+
+@pytest.mark.parametrize(("name", "content_type"), MODELS)
+def test_model_types_are_registered(name, content_type):
+    assert mimetypes.guess_type(name) == (content_type, None)
+
+
+@pytest.mark.parametrize("sent", ["application/octet-stream", "", "text/plain"])
+@pytest.mark.parametrize(("name", "content_type"), MODELS)
+def test_the_public_bucket_ignores_the_browsers_type_for_models(name, content_type, sent):
+    storage = PublicS3Storage(bucket_name="public-bucket", object_parameters={"CacheControl": "x"})
+    upload = SimpleUploadedFile("a.glb", b"glTF", content_type=sent)
+    params = storage._get_write_parameters(name, upload)
+    assert params["ContentType"] == content_type
+    assert params["CacheControl"] == "x"  # other options are kept
+
+
+def test_the_public_bucket_leaves_other_files_alone():
+    storage = PublicS3Storage(bucket_name="public-bucket")
+    upload = SimpleUploadedFile("a.jpg", b"jpeg", content_type="image/jpeg")
+    assert storage._get_write_parameters("products/a.jpg", upload)["ContentType"] == "image/jpeg"

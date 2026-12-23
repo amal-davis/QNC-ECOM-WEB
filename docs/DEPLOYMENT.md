@@ -307,9 +307,9 @@ Create three buckets. Names below are examples.
 `s3:GetObject` for everyone on `arn:aws:s3:::store-staging-public/*`. If you put a CDN in
 front, set `S3_PUBLIC_DOMAIN` to its domain.
 
-**Public bucket CORS (needed by the 3D planner).** The planner's editor fetches `.glb` models
-from the bucket, or from its CDN domain, so the bucket must allow `GET` and `HEAD` from the
-site's own address. Without this rule no model loads. On Amazon S3, in the bucket's
+**Public bucket CORS (needed by the 3D planner and the product page's 3D viewer, C13 in
+`INTEGRATION.md`).** Both fetch `.glb` models from the bucket, or from its CDN domain, so the
+bucket must allow `GET` (and `HEAD`) from the store's own domains, and only those. Without this rule no model loads. On Amazon S3, in the bucket's
 **Permissions → Cross-origin resource sharing (CORS)**:
 
 ```json
@@ -327,6 +327,21 @@ Add the production address (`https://` and the production domain) to `AllowedOri
 production is set up. On other providers, set the same rule in their CORS settings. If a CDN
 sits in front, make it pass on the `Origin` request header and the CORS response headers, or
 it will cache a response without them.
+
+**3D models and thumbnails (C13).** The planner puts models at `planner/models/<sha256>.glb` and
+thumbnails at `planner/thumbs/<sha256>.webp`, with
+`Cache-Control: public, max-age=31536000, immutable`: a changed file gets a new name, so
+browsers may keep each one for a year.
+
+**3D model content types.** The site uploads `.glb` files as `model/gltf-binary` and `.usdz`
+files as `model/vnd.usdz+zip` (`MODEL_CONTENT_TYPES` in `config/settings/base.py`), whatever
+type the browser sends. The type is stored with the file at upload, so a model uploaded before
+this change keeps its old type: **save it again** (upload the file again in the admin). A file
+put in the bucket by hand needs its type set by hand. To check one:
+
+```bash
+curl -sI https://<public bucket or CDN address>/planner/models/<file>.glb | grep -i content-type
+```
 
 **Private bucket: block all public access.** These files are personal data. Only signed
 links, made by the site after a permission check and valid for 5 minutes, may open them.
@@ -511,6 +526,21 @@ replaces the file).
 
 The upload limit (25 MB) is set in one place: `client_max_body_size` in
 `deploy/nginx/store-staging.conf`.
+
+**Compression.** Nginx compresses only `/static/`: CSS, JavaScript, SVG and JSON files of 1 KB
+or more. Pages are never compressed, because they carry CSRF tokens and compression can leak
+them (the BREACH attack). Ubuntu's `/etc/nginx/nginx.conf` has `gzip on;`, which covers HTML, so
+keep the site's own `gzip off;`, and put both parts in the production site too. On a server that
+is already set up, copy the file into place again (section 13), then check:
+
+```bash
+# Prints "content-encoding: gzip"
+curl -s -o /dev/null -D - -u reviewer -H "Accept-Encoding: gzip" \
+  https://staging.example.com/static/admin/css/base.css | grep -i content-encoding
+# Prints nothing
+curl -s -o /dev/null -D - -u reviewer -H "Accept-Encoding: gzip" \
+  https://staging.example.com/ | grep -i content-encoding
+```
 
 **The visitor's IP address.** The login, register and password reset limits (PRD ACC-06) count
 tries per IP address. Behind Nginx, Django reads the address **only** from the `X-Real-IP`
