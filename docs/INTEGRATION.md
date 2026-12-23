@@ -223,3 +223,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-22 | C11 added at Akhil's request | Akhil, by message |
 | 2026-12-23 | v0.2.0 (07e37d9) installed and checked on store develop | |
 | 2026-12-23 | C12 proposed (prices from the store); state_name and get_variant_prices added to Part A | |
+| 2026-12-23 | v0.3.0 (272acc9) installed and checked on store develop | |

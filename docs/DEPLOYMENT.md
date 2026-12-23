@@ -730,11 +730,15 @@ The deploy script installs the file when it exists. Planner migrations run with 
 **`planner_load_placeholders`: never on production.** It creates active products with made-up
 prices and tax details.
 
-- **Staging:** only once the planner is v0.3.0 or later, and only with `--allow-sample`. From
-  that version the sample items are marked, and `--remove` deletes them. Up to v0.2.0 nothing in
-  the command stops it on a server, so don't run it on staging either
-  (`docs/PLANNER_REVIEW.md`).
-- **Local development:** allowed.
+- **Production:** never, not even with `--allow-sample`. The command checks only `DEBUG`, so
+  with that flag it does run on production settings: nothing but this rule stops it.
+- **Staging:** with planner v0.3.0 or later, and only with `--allow-sample`. Add `--remove` to
+  delete the samples again. It stops if saved designs or other products use them.
+- **Local development:** allowed, without a flag.
+
+Codes that start with `PH-` or `SAMPLE-` are reserved for this sample data. Never give them to a
+real product, finish or worktop material: `--remove` deletes everything in the planner's
+catalogue that has one.
 
 **Node.js 22 LTS (from week 4).** The planner's bulk 3D import runs Node tools (the glTF
 validator and compression) from a Celery task, so the server will need Node.js 22 LTS. Not
