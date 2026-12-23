@@ -1,0 +1,40 @@
+{% extends "content/base_interior.html" %}
+{% comment %} PRD page 5: /home-interior/<room>/, one template for the four rooms. Photos, details and video show only when there are any. {% endcomment %}
+{% block content %}
+<div class="container in-crumbs">{% include "components/breadcrumb.html" with items=crumbs %}</div>
+{% include "content/_hero.html" with page=page %}
+
+{% if page.photos %}
+<section class="container section" aria-labelledby="photos-title">
+  {% include "components/section_heading.html" with title="Look around" heading_id="photos-title" %}
+  <ul class="in-photos" aria-labelledby="photos-title" data-photo-row>
+    {% for photo in page.photos %}<li class="in-photo">{% include "components/image.html" with image=photo sizes="(max-width: 56.25em) 86vw, 760px" %}{% include "content/_sample.html" %}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if page.details %}
+<section class="container section" aria-labelledby="details-title">
+  {% include "components/section_heading.html" with title="Details" heading_id="details-title" %}
+  <div class="in-details">{% for paragraph in page.details %}<p>{{ paragraph }}</p>{% endfor %}</div>
+</section>
+{% endif %}
+
+{% if page.video %}
+<section class="container section" aria-labelledby="video-title">
+  {% include "components/section_heading.html" with title="Watch the video" heading_id="video-title" %}
+  <div class="in-video surface-navy" data-video="{{ page.video.embed }}" data-video-title="{{ page.title }} video"><a class="btn btn--primary" href="{{ page.video.url }}" rel="noopener">Play video</a></div>
+</section>
+{% endif %}
+
+{% include "content/_plan.html" with plan=page.plan image=page.plan_image %}
+{% include "content/_enquiry.html" with form=form sent=sent %}
+
+<section class="container section" aria-labelledby="others-title">
+  {% url 'catalog:shop' as shop_url %}
+  {% include "components/section_heading.html" with title="Other rooms" heading_id="others-title" view_all_url=shop_url view_all_label="Shop all furniture" %}
+  <ul class="in-cards in-cards--three">
+    {% for card in page.others %}<li>{% include "content/_card.html" with card=card %}</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

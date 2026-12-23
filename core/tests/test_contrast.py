@@ -34,6 +34,8 @@ PAIRS = [
     ("amber", "deep", TEXT, "amber accents if they sit on the deep navy"),
     ("success", "white", TEXT, "'N% off' on cards and the product page"),
     ("error", "white", TEXT, "field errors"),
+    ("error", "panel", TEXT, "field errors in the Home interior enquiry"),
+    ("error", "error-panel", TEXT, "the enquiry's error line"),
     ("white", "success", TEXT, "success badge"),
     ("white", "error", TEXT, "error badge"),
     ("success", "panel", NON_TEXT, "success message icon"),

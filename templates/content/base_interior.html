@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  Shared by /home-interior/ and /home-interior/<room>/ (docs/DESIGN.md section 8.12). home.css
+  has the showroom section; interiors.css everything else. static/js/interiors.js adds motion,
+  the tapped video and keyboard scrolling for the photo row: the pages work without it.
+{% endcomment %}
+{% block title %}{{ page.title }}{% if crumbs|length > 2 %} | Home interior{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="description" content="{{ page.intro }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}"><link rel="stylesheet" href="{% static 'css/interiors.css' %}">{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/motion.js' %}" defer></script>
+<script src="{% static 'js/interiors.js' %}" defer></script>{% endblock %}

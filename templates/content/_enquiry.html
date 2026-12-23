@@ -1,0 +1,40 @@
+{% comment %}
+  The enquiry (docs/DESIGN.md section 8.12): a navy panel with the heading and contact details,
+  and the form on a light panel over its edge. The form posts to its own page.
+  form  EnquiryForm, or None: then the section shows ways to contact QNC instead.
+  sent  True once after the form was sent. In sample mode nothing is saved or sent, and the
+        message says so.
+{% endcomment %}{% load ui %}{% url 'content:contact' as contact_url %}<section class="container section in-enquiry" id="enquiry" tabindex="-1" aria-labelledby="enquiry-title">
+  <div class="in-enquiry__intro surface-navy">
+    <h2 id="enquiry-title">{% if form %}Send an enquiry{% else %}Talk to us about your room{% endif %}</h2>
+    <p>{% if form %}Tell us about your room and how to reach you.{% else %}Contact us with your room size and what you need.{% endif %}</p>
+    <ul class="in-enquiry__contact">
+      {% if site_settings.phone_url %}<li><a href="{{ site_settings.phone_url }}">{% include "includes/icon.html" with name="phone" %}{{ site_settings.phone }}</a></li>{% endif %}
+      {% if site_settings.whatsapp_url %}<li><a href="{{ site_settings.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="whatsapp" %}Chat on WhatsApp</a></li>{% endif %}
+      <li><a href="{{ contact_url }}">{% include "includes/icon.html" with name="pin" %}Contact us</a></li>
+    </ul>
+  </div>
+  {% if sent %}
+  <div class="in-enquiry__form in-enquiry__sent" role="status">
+    <p class="in-enquiry__sent-title">Sample: this enquiry was not sent</p>
+    <p>The form is a preview. Nothing was saved, and nobody has been told about it.</p>
+    {% if site_settings.whatsapp_url %}<a class="btn btn--dark" href="{{ site_settings.whatsapp_url }}" rel="noopener">Chat on WhatsApp</a>{% else %}<a class="btn btn--dark" href="{{ contact_url }}">Contact us</a>{% endif %}
+  </div>
+  {% elif form %}
+  <form class="in-enquiry__form" action="{{ request.path }}#enquiry" method="post" novalidate data-enquiry-form>
+    {% csrf_token %}
+    {% if form.errors %}<p class="in-enquiry__problem" role="alert">{% include "includes/icon.html" with name="error" %}<span>{% if form.non_field_errors %}{{ form.non_field_errors|join:" " }}{% else %}Please check the marked fields.{% endif %}</span></p>{% endif %}
+    <div class="in-enquiry__fields">
+      {% include "components/field.html" with field=form.name %}
+      {% include "components/field.html" with field=form.phone %}
+      {% include "components/field.html" with field=form.area %}
+      {% include "components/field.html" with field=form.email %}
+      {% include "components/field.html" with field=form.room %}
+      {% include "components/field.html" with field=form.message %}
+      {% include "components/field.html" with field=form.consent %}
+    </div>
+    <div class="in-enquiry__trap" aria-hidden="true"><label for="{{ form.website.id_for_label }}">{{ form.website.label }}</label>{{ form.website }}</div>
+    <button class="btn btn--primary in-enquiry__send" type="submit">Send enquiry</button>
+  </form>
+  {% endif %}
+</section>

@@ -1,0 +1,12 @@
+{% comment %}
+  One room card: the picture with a white text panel over its lower edge. The whole card is one
+  link. The picture is decorative (the panel names the room), so its alt text is empty.
+  card   name, line, url and image (None: the panel stands alone on navy).
+  level  The heading level, 3 by default.
+{% endcomment %}<a class="in-card{% if not card.image %} in-card--plain{% endif %}" href="{{ card.url }}">
+  {% if card.image %}<div class="in-card__media zoom">{% include "components/image.html" with image=card.image sizes="(max-width: 56.25em) 100vw, 760px" decorative=True %}{% include "content/_sample.html" %}</div>{% endif %}
+  <div class="in-card__panel">
+    <h3 class="in-card__name">{{ card.name }}{% include "includes/icon.html" with name="arrow-right" %}</h3>
+    <p class="in-card__line">{{ card.line }}</p>
+  </div>
+</a>

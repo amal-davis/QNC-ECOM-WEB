@@ -1,0 +1,27 @@
+{% extends "content/base_interior.html" %}
+{% comment %} PRD page 4: /home-interior/. The process section shows only once the client's own steps are filled in. {% endcomment %}
+{% block content %}
+<div class="container in-crumbs">{% include "components/breadcrumb.html" with items=crumbs %}</div>
+{% include "content/_hero.html" with page=page %}
+
+<section class="container section" aria-labelledby="rooms-title">
+  {% include "components/section_heading.html" with title="Choose a room" heading_id="rooms-title" %}
+  <ul class="in-cards">
+    {% for card in page.rooms %}<li>{% include "content/_card.html" with card=card %}</li>{% endfor %}
+  </ul>
+</section>
+
+{% if page.process %}
+<section class="container section" aria-labelledby="process-title">
+  {% include "components/section_heading.html" with title="How it works" heading_id="process-title" %}
+  <ol class="in-steps">
+    {% for step in page.process %}<li><h3>{{ step.title }}</h3><p>{{ step.text }}</p></li>{% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+{% include "content/_plan.html" with plan=page.plan image=page.plan_image %}
+{% include "content/_enquiry.html" with form=form sent=sent %}
+{% include "home/showroom.html" with s=site_settings image=page.showroom_image sample=True %}
+{% include "includes/help.html" with heading_id="interior-help" %}
+{% endblock %}

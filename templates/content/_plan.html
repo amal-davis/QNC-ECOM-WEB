@@ -1,0 +1,17 @@
+{% comment %}
+  "Plan your space in 3D" on the Home interior pages: full width, navy. Wording and link from
+  content.interiors (core.planner_cta): /planner/ (with ?room= on a room page) when the planner
+  is on; "Opening soon" and the enquiry form when it is off.
+  plan   label, note, enabled, button_label and button_url.
+  image  The sample planned room, or None.
+{% endcomment %}<section class="in-plan surface-navy" aria-labelledby="plan-title">
+  <div class="container in-plan__inner{% if not image %} in-plan__inner--plain{% endif %}">
+    <div class="in-plan__text">
+      {% if plan.label %}<p class="in-plan__label">{% include "components/badge.html" with text=plan.label tone="amber" %}</p>{% endif %}
+      <h2 id="plan-title">Plan your space in 3D</h2>
+      <p>{% if plan.enabled %}Place furniture in your own room plan and see what fits before you buy.{% else %}{{ plan.note }}{% endif %}</p>
+      {% include "components/button.html" with label=plan.button_label href=plan.button_url variant="primary" %}
+    </div>
+    {% if image %}<div class="in-plan__media">{% include "components/image.html" with image=image sizes="(max-width: 56.25em) 92vw, 560px" decorative=True %}{% include "content/_sample.html" %}</div>{% endif %}
+  </div>
+</section>

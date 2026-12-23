@@ -88,7 +88,7 @@ def test_url_names_match_the_prd(name, path):
 
 # Linked pages that are built: the account pages (core/tests/test_account_pages.py). /account/
 # asks for a log in first, then shows its placeholder with Log out.
-BUILT = {"/accounts/login/", "/account/", "/checkout/", "/track/"}
+BUILT = {"/accounts/login/", "/account/", "/checkout/", "/track/", "/home-interior/"}
 
 
 @pytest.mark.django_db

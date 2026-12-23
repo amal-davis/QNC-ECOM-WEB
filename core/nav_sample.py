@@ -132,7 +132,7 @@ ROOMS = [
     ("Kitchen", "kitchen"),
     ("Bedroom", "bedroom"),
     ("Dining", "dining"),
-    ("Living room", "living"),
+    ("Living room", "living-room"),
 ]
 
 # The 3D link's short name in the one-row header.
@@ -192,7 +192,11 @@ def _interior_groups(planner_url):
             "links": [
                 # The planner rule (core.planner_cta): /#design-3d while the planner is off.
                 {"label": "Plan your space in 3D", "url": planner_url},
-                {"label": "Book a consultation", "url": reverse("content:contact")},
+                # The enquiry form on the Home interior page.
+                {
+                    "label": "Book a consultation",
+                    "url": f"{reverse('content:home_interior')}#enquiry",
+                },
             ],
         },
     ]

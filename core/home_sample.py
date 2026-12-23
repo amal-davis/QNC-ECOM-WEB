@@ -330,14 +330,19 @@ def _sample_gst(lines, gst_rate):
 
 
 def _rooms():
-    """Interiors, room by room. All link to the Home interior page until the room pages
-    exist."""
-    interior = reverse("content:home_interior")
+    """Interiors, room by room: each tile opens its room page (/home-interior/<room>/)."""
     return [
-        {"name": "Kitchen", "url": interior, "image": picture("kitchen.jpg")},
-        {"name": "Bedroom", "url": interior, "image": picture("bedroom.jpg")},
-        {"name": "Dining", "url": interior, "image": picture("dining.jpg")},
-        {"name": "Living room", "url": interior, "image": picture("living.jpg")},
+        {
+            "name": name,
+            "url": reverse("content:home_interior_room", args=[slug]),
+            "image": picture(image),
+        }
+        for name, slug, image in [
+            ("Kitchen", "kitchen", "kitchen.jpg"),
+            ("Bedroom", "bedroom", "bedroom.jpg"),
+            ("Dining", "dining", "dining.jpg"),
+            ("Living room", "living-room", "living.jpg"),
+        ]
     ]
 
 

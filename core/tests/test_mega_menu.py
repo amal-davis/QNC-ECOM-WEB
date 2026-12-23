@@ -10,7 +10,7 @@ from django.conf import settings as django_settings
 from PIL import ImageFont
 
 from core import nav_sample
-from core.tests.test_ui import PLACEHOLDER_TEXT, fill_settings, parse
+from core.tests.test_ui import fill_settings, parse
 
 STATIC = Path(django_settings.BASE_DIR) / "static"
 FONT = STATIC / "fonts" / "archivo" / "archivo-latin-wdth-normal.woff2"
@@ -85,13 +85,16 @@ def test_top_links_in_order_with_their_groups():
 def test_interior_panel_follows_the_planner_rule():
     menu = nav_sample.get_menu("/#design-3d")
     plan = {link["label"]: link["url"] for link in menu[5]["groups"][1]["links"]}
-    assert plan == {"Plan your space in 3D": "/#design-3d", "Book a consultation": "/contact/"}
+    assert plan == {
+        "Plan your space in 3D": "/#design-3d",
+        "Book a consultation": "/home-interior/#enquiry",
+    }
     rooms = [link["url"] for link in menu[5]["groups"][0]["links"]]
     assert rooms == [
         "/home-interior/kitchen/",
         "/home-interior/bedroom/",
         "/home-interior/dining/",
-        "/home-interior/living/",
+        "/home-interior/living-room/",
     ]
 
 
@@ -114,25 +117,26 @@ def test_every_menu_link_works(client):
     header = header_of(client)
     links = re.findall(r'<a [^>]*href="(/[^"#]*)', header)
     hrefs = sorted(set(links))
-    # 57: the Steel, Wooden and Sofas links go to the same /shop/<category>/ pages as the
-    # menus' "All ..." links, so they are counted once.
-    assert len(hrefs) >= 57
+    # 56: the Steel, Wooden and Sofas links go to the same /shop/<category>/ pages as the
+    # menus' "All ..." links, and "Book a consultation" to the Home interior page, so each is
+    # counted once.
+    assert len(hrefs) >= 56
     for href in hrefs:
         assert client.get(href).status_code == 200, href
 
 
 @pytest.mark.django_db
 def test_sub_category_listings_and_room_pages(client):
-    # Sub-categories are shop listings now (test_shop.py); rooms are still being prepared.
+    # Sub-categories are shop listings now (test_shop.py). Rooms: test_interiors.py.
     for (category, sub), name in nav_sample.subcategories().items():
         response = client.get(f"/shop/{category}/{sub}/")
         assert response.status_code == 200, (category, sub)
         html = response.content.decode()
         assert f"<h1>{name}</h1>" in html, (category, sub)
         assert "catalog/listing.html" in [t.name for t in response.templates]
-    for room in ("kitchen", "bedroom", "dining", "living"):
+    for room, name in nav_sample.rooms().items():
         html = client.get(f"/home-interior/{room}/").content.decode()
-        assert PLACEHOLDER_TEXT in html, room
+        assert f'<h1 id="page-title">{name}</h1>' in html, room
 
 
 @pytest.mark.django_db
