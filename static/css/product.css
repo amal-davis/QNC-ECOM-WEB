@@ -649,7 +649,7 @@
 .dims__face--top { fill: var(--color-panel); }
 .dims__face--side { fill: var(--color-mist); }
 .dims__measure { fill: none; stroke: var(--color-muted); stroke-width: 1; }
-.dims__label { fill: var(--color-ink); font-family: var(--font-sans); font-size: 12px; font-weight: 600; }
+.dims__label { fill: var(--color-ink); font-family: var(--font-sans); font-size: 16px; font-weight: 600; } /* in a 320 wide drawing: 14 px or more on every phone */
 
 /* ---------- The phone's buy bar ---------- */
 
