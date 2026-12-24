@@ -52,7 +52,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 1.5rem;
+  min-height: var(--tap-size);
   padding: 0;
   border: 0;
   background: none;
@@ -143,10 +143,10 @@
 .field--checkbox input {
   width: 1.375rem;
   height: 1.375rem;
-  margin: 0.1rem 0 0;
+  margin: 0.725rem 0 0;
   accent-color: var(--color-navy);
 }
-.field--checkbox .field__label { margin: 0; font-weight: 400; }
+.field--checkbox .field__label { margin: 0; padding-block: 0.625rem; font-weight: 400; }
 .field--checkbox .field__help,
 .field--checkbox .field__error { grid-column: 2; }
 .field--invalid.field--checkbox input { outline: 2px solid var(--color-error); outline-offset: 1px; }
@@ -248,11 +248,10 @@ a:hover .zoom .pic,
    second picture that shows over the first when a mouse is over the card, from 1100 px. */
 .product-card__detail {
   margin: 0.25rem 0 0;
-  overflow: hidden;
   color: var(--color-muted);
   font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .product-card__tag {
   display: inline-block;
@@ -328,15 +327,15 @@ a:hover .zoom .pic,
 
 /* Small phones, below 400 px: smaller labels on one line, so the white tab covers at most a
    quarter of the picture. Measured with Archivo (weight 600, width 108%): "Wooden furniture"
-   is the longest, and from 340 px it fits the small tile at 14 px. Below 340 px it needs
-   13 px (133 px wide in a 140 px tile at 320 px), the one size step lowered there. */
+   is the longest, and from 340 px it fits the small tile at 14 px. Below 340 px it fits with
+   8 px at the sides (138 px wide in a 140 px tile at 320 px), and wraps with large text. */
 @media (max-width: 24.99em) { /* below 400 px */
   .category-panels .tile__tag { max-width: 100%; padding: 6px 10px; font-size: clamp(14px, 3.9vw, 16px); font-weight: 600; line-height: 1.2; white-space: nowrap; }
   .category-panels > li:first-child .tile__tag { font-size: clamp(16px, 4.5vw, 18px); }
   .category-panels .tile:hover .tile__tag { text-underline-offset: 3px; }
 }
 @media (max-width: 21.24em) { /* below 340 px */
-  .category-panels > li:not(:first-child) .tile__tag { font-size: 13px; }
+  .category-panels > li:not(:first-child) .tile__tag { padding-inline: 8px; white-space: normal; }
 }
 
 /* ---------- Section heading ---------- */
@@ -354,6 +353,7 @@ a:hover .zoom .pic,
 
 /* "Shop all", "View all": ink text with an amber line under it. */
 .section-heading__link {
+  position: relative;
   padding-bottom: 3px;
   border-bottom: 2px solid var(--color-amber);
   color: var(--color-ink);
@@ -361,6 +361,8 @@ a:hover .zoom .pic,
   text-decoration: none;
   white-space: nowrap;
 }
+/* 44 px to tap, without moving the line (::after draws the line on the home page). */
+.section-heading__link::before { position: absolute; inset: -0.5rem 0; content: ""; }
 .section-heading__link:hover { border-bottom-color: var(--color-ink); }
 
 @media (min-width: 56.3125em) {
@@ -373,18 +375,19 @@ a:hover .zoom .pic,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  margin: 0 0 var(--space-4);
+  /* The links are 44 px tall; the margins take back the 10 px above and below the text. */
+  margin: -0.625rem 0 calc(var(--space-4) - 0.625rem);
   padding: 0;
   list-style: none;
   font-size: var(--text-sm);
 }
-.breadcrumb li { display: inline-flex; align-items: center; min-width: 0; }
+.breadcrumb li { display: inline-flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
 .breadcrumb li + li::before {
   content: "/" / "";
   margin-inline: var(--space-2);
   color: var(--color-muted);
 }
-.breadcrumb a { display: inline-flex; align-items: center; min-height: 1.5rem; }
+.breadcrumb a { display: inline-flex; align-items: center; min-width: var(--tap-size); min-height: var(--tap-size); }
 .breadcrumb [aria-current="page"] { color: var(--color-muted); }
 
 /* ---------- Badge ---------- */

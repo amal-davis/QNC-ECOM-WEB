@@ -13,7 +13,6 @@ html {
 
 body {
   margin: 0;
-  min-width: 20rem;
   background: var(--color-white);
   color: var(--color-ink);
   font-family: var(--font-sans);
@@ -168,7 +167,7 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 
 .site-header__menu-button { margin-left: -0.625rem; }
 
-.site-header__logo { display: block; flex: none; width: 7.375rem; } /* 118 px */
+.site-header__logo { display: flex; flex: none; align-items: center; width: 7.375rem; min-height: var(--tap-size); } /* 118 px */
 .site-header__logo img { width: 100%; height: auto; }
 
 .site-header__search-button { margin-left: auto; }
@@ -222,7 +221,7 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   flex-basis: 100%;
   height: 3rem;
   margin-bottom: var(--space-3);
-  padding: 0 0.3125rem 0 1.125rem;
+  padding: 0 0.125rem 0 1.125rem;
   background: var(--color-white);
   color: var(--color-ink);
 }
@@ -249,8 +248,8 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.5rem;
-  height: 2.375rem;
+  width: var(--tap-size);
+  height: var(--tap-size);
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -435,10 +434,17 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   }
   .js .site-header:not(.is-small) .site-header__menu-button { display: inline-flex; }
   .js .site-header:not(.is-small) .site-nav { display: none; }
+  /* No menu in the one-row header here, so its icons have room for the full 44 px. */
+  .site-header.is-small .site-header__search-button,
+  .site-header.is-small .site-header__account,
+  .site-header.is-small .site-header__cart { min-width: var(--tap-size); }
 }
 
 @media (min-width: 68.75em) { /* 1100 px */
   .js .mega-toggle { display: inline-flex; }
+  /* The one-row header's icons are 16 px apart: each is tapped up to half way to the next. */
+  .site-header.is-small :is(.site-header__search-button, .site-header__account, .site-header__cart) { position: relative; }
+  .site-header.is-small :is(.site-header__search-button, .site-header__account, .site-header__cart)::before { position: absolute; inset: 0 -0.5rem; content: ""; }
   .site-header.is-small .site-header__bar {
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
@@ -556,7 +562,7 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 .mega__group a {
   display: flex;
   align-items: center;
-  min-height: 2.25rem;
+  min-height: var(--tap-size);
   color: var(--color-ink);
   text-decoration: none;
 }
@@ -590,7 +596,7 @@ html.has-drawer { overflow: hidden; }
 html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden; }
 
 /* Four shortcut tiles in one row, all the same size: icon on top, a short label under it
-   on one line. Below 419 px "Showroom" (67 px at 13 px, measured with Archivo) no longer
+   on one line. Below 433 px "Showroom" (70 px at 14 px, measured with Archivo) no longer
    fits a quarter of the drawer, so the tiles become two rows of two, icon at the left. */
 .drawer-tiles {
   display: grid;
@@ -617,10 +623,9 @@ html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden
 }
 .drawer-tiles a:hover { background: var(--color-line); }
 .drawer-tiles svg { flex: none; width: 22px; height: 22px; }
-/* 13 px, below the 14 px minimum elsewhere: the one exception, so each label fits its tile. */
-.drawer-tiles__label { font-size: 13px; font-weight: 560; line-height: 1.2; white-space: nowrap; }
+.drawer-tiles__label { font-size: 14px; font-weight: 560; line-height: 1.2; white-space: nowrap; }
 
-@media (max-width: 26.18em) { /* below 419 px */
+@media (max-width: 27.05em) { /* below 433 px */
   .drawer-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .drawer-tiles a { flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 12px; text-align: left; }
 }
@@ -792,10 +797,10 @@ body.fullscreen .messages-region {
 }
 .site-footer__base p { margin: 0; }
 .site-footer__legal { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
-/* The policy links: always one line, at the right (four short words fit at 360 px). */
+/* The policy links: one line at the right; with large text they wrap. */
 .site-footer__policies { order: -1; margin-left: auto; }
-.site-footer__policies ul { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 0 var(--space-4); white-space: nowrap; }
-.site-footer__policies a { display: flex; align-items: center; min-height: var(--tap-size); }
+.site-footer__policies ul { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-4); }
+.site-footer__policies a { display: flex; align-items: center; justify-content: center; min-width: var(--tap-size); min-height: var(--tap-size); }
 
 @media (min-width: 56.3125em) {
   .site-footer__grid {
