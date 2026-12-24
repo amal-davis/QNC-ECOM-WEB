@@ -1,4 +1,4 @@
-{% load money %}{% comment %}
+{% load money ui %}{% comment %}
   The tracking result (docs/DESIGN.md §8.11), under the hero, for orders/order.html and /ui/:
   the status with its progress line, the shipment, the items, the address, the total and the
   help card. "Processing" reads "In production" or "Being prepared" (orders.status). A
@@ -14,7 +14,7 @@
   </div>
   <ol class="co-progress" style="--n: {{ timeline.steps|length }}; --p: {{ timeline.share }}" aria-label="Order progress" data-progress>
     {% for step in timeline.steps %}
-    <li class="co-progress__step is-{% if step.state == "current" and step.key == "delivered" %}done{% else %}{{ step.state }}{% endif %}"{% if step.state == "current" %} aria-current="step"{% endif %}><span class="co-progress__mark" aria-hidden="true">{% if step.state == "done" or step.key == "delivered" and step.state == "current" %}{% include "includes/icon.html" with name="check" %}{% endif %}</span><span class="co-progress__name">{{ step.label }}<span class="visually-hidden">{% if step.state == "done" %} (done){% elif step.state == "current" %} (now){% else %} (to come){% endif %}</span></span><span class="co-progress__date">{% if step.at %}{% if step.state == "current" and step.key == "processing" %}Since {% endif %}<time datetime="{{ step.at|date:'c' }}">{{ step.at|date:"j M" }}</time>{% endif %}</span></li>
+    <li class="co-progress__step is-{% if step.state == "current" and step.key == "delivered" %}done{% else %}{{ step.state }}{% endif %}"{% if step.state == "current" %} aria-current="step"{% endif %}><span class="co-progress__mark" aria-hidden="true">{% if step.state == "done" or step.key == "delivered" and step.state == "current" %}{% include "includes/icon.html" with name="check" %}{% endif %}</span><span class="co-progress__name">{{ step.label }}<span class="visually-hidden">{% if step.state == "done" %} (done){% elif step.state == "current" %} (now){% else %} (to come){% endif %}</span></span><span class="co-progress__date">{% if step.at %}{% if step.state == "current" and step.key == "processing" %}Since {% endif %}<time datetime="{{ step.at|date:'c' }}">{{ step.at|short_time }}</time>{% endif %}</span></li>
     {% endfor %}
   </ol>
 </section>

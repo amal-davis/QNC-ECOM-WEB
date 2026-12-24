@@ -1033,7 +1033,7 @@ def test_floating_label_rules():
     assert (
         ".float-field__box input:focus + .float-field__label, "
         ".float-field__box input:not(:placeholder-shown) + .float-field__label { top: 0.875rem; "
-        "font-size: 0.75rem; }" in r
+        "font-size: 0.875rem; }" in r
     )
     assert ".float-field__box input:-webkit-autofill + .float-field__label" in r
     label = r.split(".float-field__label {")[1].split("}")[0]

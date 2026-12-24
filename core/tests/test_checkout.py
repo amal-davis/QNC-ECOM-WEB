@@ -4,6 +4,7 @@ to ORD-03; docs/DESIGN.md §8.9 to §8.11). S1: session data only, sample mode."
 import re
 import time
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest import mock
@@ -14,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail, signing
 from django.core.cache import cache
+from django.template import Context, Template
 from django.test import Client
 
 from accounts.forms import PHONE_ERROR, TOO_MANY
@@ -1209,3 +1211,38 @@ def test_docs():
     design = (BASE_DIR / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     for heading in ("### 8.9 Checkout", "### 8.10 Order confirmation", "### 8.11 Track your order"):
         assert heading in design
+
+
+# ---------- The timelines on phones (docs/DESIGN.md section 12) ----------
+
+
+def test_timeline_times_are_in_india():
+    """ "23 Dec 2026, 5:37 pm", whatever time zone the value is in."""
+    utc = datetime(2026, 12, 23, 12, 7, tzinfo=UTC)
+    page = Template("{% load ui %}{{ at|short_time }}|{{ none|short_time }}")
+    assert page.render(Context({"at": utc, "none": None})) == "23 Dec 2026, 5:37 pm|"
+    morning = datetime(2026, 12, 23, 18, 35, tzinfo=UTC)
+    assert page.render(Context({"at": morning})) == "24 Dec 2026, 12:05 am|"
+
+
+@pytest.mark.django_db
+def test_timelines_show_the_date_and_time(client):
+    html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=True)))
+    line = html.split('<ol class="co-progress"')[1].split("</ol>")[0]
+    assert ">5 Dec 2026, 10:00 am</time>" in line and ">9 Dec 2026, 11:00 am</time>" in line
+    placed = html_of(client.get(order_url(FIXED_UUIDS["dispatched"])))
+    assert ">5 Dec 2026, 10:00 am</time>" in placed.split('class="co-next__steps"')[1]
+
+
+def test_every_part_of_a_timeline_step_has_its_place():
+    """The marker in a 44 px column over every row; everything else in the second column."""
+    phone = css("orders").split("@media (max-width: 56.25em)")[1]
+    step = phone.split(".co-progress__step { display: grid;")[1].split("}")[0]
+    assert "grid-template-columns: 44px minmax(0, 1fr);" in step
+    assert "grid-template-rows: repeat(5, auto) 1fr;" in step  # so 1 / -1 is every row
+    rest = phone.split(".co-progress__step > * {")[1].split("}")[0]
+    assert "grid-column: 2;" in rest and "min-width: 0;" in rest
+    mark = phone.split(".co-progress__step > .co-progress__mark {")[1].split("}")[0]
+    assert "grid-row: 1 / -1; grid-column: 1; width: 44px;" in mark
+    for name in ("co-next", "co-progress"):
+        assert f".{name}__step > *" in phone and f".{name}__step > .{name}__mark" in phone

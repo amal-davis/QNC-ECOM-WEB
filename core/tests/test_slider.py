@@ -100,7 +100,7 @@ def test_sizes_and_controls_css(css):
     assert "touch-action: pan-y;" in css
     assert "width: 2.625rem;\n  height: 2.625rem;" in css  # 42 px
     assert ".hero__round { width: 2.25rem; height: 2.25rem; }" in css  # 36 px up to 900 px
-    assert '.hero__round::before { content: ""; position: absolute; inset: -4px; }' in css
+    assert '.hero__round::before { content: ""; position: absolute; inset: -6px; }' in css
     assert (
         "linear-gradient(to top, rgb(20 36 52 / 0.88), rgb(20 36 52 / 0.66) 48%, transparent)"
         in css

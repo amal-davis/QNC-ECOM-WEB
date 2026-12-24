@@ -169,10 +169,14 @@ def _drawing(variant):
     face, the top and the right side in an oblique view, in a 320 x 230 SVG, with W, D and H
     measuring lines. Proportions follow the real sizes."""
     w, d, h = variant.width_mm, variant.depth_mm, variant.height_mm
-    scale = min(210 / (w + 0.39 * d), 150 / (h + 0.225 * d))
+    # Room for the 16 px labels at the sides: "H 180 cm" and "D 45 cm", about 9 px a character.
+    h_room = 9 * len(f"H {_cm(h)} cm") + 24
+    d_room = 9 * len(f"D {_cm(d)} cm") + 16
+    room = 320 - h_room - d_room
+    scale = min(room / (w + 0.39 * d), 150 / (h + 0.225 * d))
     fw, fh = w * scale, max(h * scale, 6)
     ox, oy = 0.39 * d * scale, 0.225 * d * scale
-    left = 60 + (210 - fw - ox) / 2
+    left = h_room + (room - fw - ox) / 2
     base = 190
     top = base - fh
 
@@ -191,7 +195,7 @@ def _drawing(variant):
             (left + fw, base),
         ),
         "w_line": pts((left, base + 14), (left + fw, base + 14)),
-        "w_text": (f"{left + fw / 2:.1f}", f"{base + 30:.1f}"),
+        "w_text": (f"{left + fw / 2:.1f}", f"{base + 32:.1f}"),
         "h_line": pts((left - 14, top), (left - 14, base)),
         "h_text": (f"{left - 20:.1f}", f"{top + fh / 2 + 4:.1f}"),
         "d_line": pts((left + fw + 10, base), (left + fw + ox + 10, base - oy)),

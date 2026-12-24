@@ -115,6 +115,18 @@ Other checks, all expected to pass:
 To run two test runs at once, give each its own database name, such as
 `$env:DB_NAME = "qnc_ecom_b"` in the second window. The test database becomes `test_qnc_ecom_b`.
 
+### Layout check (by hand)
+
+`tools/layout_check.py` opens every page in a browser at phone and tablet widths and measures it
+(docs/DESIGN.md, section 12). It takes no pictures, uses its own test database and takes about a
+minute. It is not part of the tests. Playwright is in `requirements-dev.txt` only, never on a
+server; its browser is downloaded once:
+
+```powershell
+.venv\Scripts\python -m playwright install --only-shell chromium
+.venv\Scripts\python tools\layout_check.py
+```
+
 ## Background worker (Celery)
 
 Background jobs run in a Celery worker, with Redis as the broker. In tests, tasks run straight

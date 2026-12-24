@@ -1,0 +1,729 @@
+r"""Layout check of every page at phone and tablet widths: measurements only, no pictures.
+
+Run by hand from the project folder, with Docker's MySQL and Redis running (docs/DESIGN.md
+"Responsive rules"). Not part of the test suite:
+
+    .venv\Scripts\pip install -r requirements-dev.txt
+    .venv\Scripts\python -m playwright install --only-shell chromium
+    .venv\Scripts\python tools\layout_check.py [--page TEXT] [--width 360]
+
+It makes its own test database (test_layout_check, deleted at the end) and Redis key prefix,
+so the local data is never read or changed; starts Django's test server with sample content
+on; opens every page and state; and measures each at 320 to 768 px, with normal text and with
+the root font size at 125%. It prints a table and the details of each finding, and exits
+with 1 if there are any. The browser is always closed at the end. It never takes a screenshot.
+
+What it looks for:
+  a  the page is wider than the screen (measured with the page's overflow-x: clip off)
+  b  an element whose content is wider than its box
+  c  a text box under 80 px wide with more than 12 characters
+  d  buttons, links or fields that overlap each other
+  e  tap targets under 44 x 44 px, text under 14 px, and field text under 16 px
+
+What it leaves out on purpose: rows meant to be swiped (SWIPE); pictures cropped by their
+frame; text for screen readers only; links inside a sentence, which are as tall as their
+line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar.
+"""
+
+import argparse
+import os
+import sys
+import time
+import uuid
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+from unittest import mock
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(BASE_DIR))
+os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.dev"
+os.environ["DB_NAME"] = "layout_check"  # so the test database is test_layout_check
+# Playwright runs an event loop in this thread. The database is only used here before the
+# browser starts and after it closes; the pages are served from another thread.
+os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
+
+import django  # noqa: E402
+
+django.setup()
+
+from django.conf import settings  # noqa: E402
+from django.contrib.staticfiles.handlers import StaticFilesHandler  # noqa: E402
+from django.core.cache import cache  # noqa: E402
+from django.db import connection, connections  # noqa: E402
+from django.template.loader import render_to_string  # noqa: E402
+from django.test import Client, override_settings  # noqa: E402
+from django.test.testcases import LiveServerThread  # noqa: E402
+from django.test.utils import setup_test_environment, teardown_test_environment  # noqa: E402
+from django.utils import timezone  # noqa: E402
+
+WIDTHS = [320, 360, 375, 390, 412, 430, 768]
+TEXT_SIZES = ["100%", "125%"]
+HEIGHT = 800
+CHECKS = "abcde"
+BROWSERS = 4  # at the same time; about 200 MB each
+# Rows meant to be swiped sideways, and moving tracks. Their own width is not a finding; what
+# is inside them is still checked.
+SWIPE = [
+    ".rail",
+    ".shop-chips ul",
+    ".gallery__slides",
+    ".thumbs__list",
+    ".viewer__track",
+    ".viewer__stage",
+    ".in-gallery",
+    ".in-bar-rooms ul",
+    ".reviews__track",
+    ".hero",
+]
+
+MEASURE = r"""
+({width, swipe}) => {
+  const found = [];
+  const round = (n) => Math.round(n * 10) / 10;
+  const name = (el) => {
+    const cls = typeof el.className === "string" ? el.className : el.getAttribute("class") || "";
+    const own = cls.split(/\s+/).filter((c) => c && !/^(is|js|has)-/.test(c)).slice(0, 2);
+    let label = el.tagName.toLowerCase() + own.map((c) => "." + c).join("");
+    if (!own.length && el.parentElement && el !== document.body) {
+      const p = el.parentElement.closest("[class]");
+      const first = p && (p.getAttribute("class") || "").split(/\s+/)[0];
+      if (first) label = "." + first + " " + label;
+    }
+    if (el.name) label += "[" + el.name + "]";
+    return label;
+  };
+  const say = (check, el, text) => found.push({check, el: name(el), text});
+  const swipeRows = swipe.join(",");
+  const modal = document.querySelector("dialog[open]");
+  const root = modal || document.body;
+
+  // The page's overflow-x: clip would hide a page that is too wide.
+  const style = document.createElement("style");
+  style.textContent = "html, body { overflow-x: visible !important; }";
+  document.head.append(style);
+  const pageWidth = document.documentElement.scrollWidth;
+
+  const all = [root, ...root.querySelectorAll("*")].filter((el) => {
+    if (el.closest("script, style, template, noscript, option")) return false;
+    return el.checkVisibility({visibilityProperty: true, opacityProperty: false});
+  });
+  const styles = new Map(all.map((el) => [el, getComputedStyle(el)]));
+  const css = (el) => styles.get(el) || getComputedStyle(el);
+  // Text for screen readers only: the helper class, or a label clipped to 1 px on phones.
+  const tiny = new Set(all.filter((el) => el.matches(".visually-hidden, .skip-link, .in-trap") ||
+    (css(el).position === "absolute" && css(el).overflowX === "hidden" && el.offsetWidth <= 1)));
+  const hiddenText = (el) => {
+    for (let p = el; p; p = p.parentElement) if (tiny.has(p)) return true;
+    return false;
+  };
+  const fixedBox = (el) => {
+    for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+      const position = css(p).position;
+      if (position === "fixed" || position === "sticky") return p;
+    }
+    return null;
+  };
+  // The part of a box that is not cut off by a clipping or scrolling parent.
+  const visibleBox = (el, box) => {
+    let {left, top, right, bottom} = box;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = css(p);
+      if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+      const b = p.getBoundingClientRect();
+      left = Math.max(left, b.left); right = Math.min(right, b.right);
+      top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom);
+    }
+    return right - left > 1 && bottom - top > 1 ? {left, top, right, bottom} : null;
+  };
+  const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3)
+    .map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim();
+
+  if (pageWidth > width) {
+    const wide = all.filter((el) => {
+      const box = el.getBoundingClientRect();
+      if (box.right <= width + 1 || hiddenText(el) || el.closest(swipeRows)) return false;
+      return visibleBox(el, box) && ![...el.children].some(
+        (c) => c.getBoundingClientRect().right >= box.right);
+    });
+    say("a", wide[0] || document.body, "page " + pageWidth + " px wide");
+  }
+
+  for (const el of all) {
+    const s = css(el);
+    if (hiddenText(el)) continue;
+    const svg = el.closest("svg");
+
+    // b: content wider than its box
+    if (!svg && el.clientWidth && s.display !== "inline" && !el.matches(swipeRows) &&
+        el.scrollWidth > el.clientWidth + 1 && !/^(IMG|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) {
+      // Only text, controls and pictures count, not shadows, badges and other parts placed
+      // on purpose over an edge (position: absolute), nor a picture its frame crops.
+      const edge = el.getBoundingClientRect().left + el.clientLeft + el.clientWidth + 1;
+      const range = document.createRange();
+      const past = [el, ...el.querySelectorAll("*")].some((c) => {
+        if (hiddenText(c) || c.closest("svg")) return false;
+        for (let p = c; p !== el; p = p.parentElement) {
+          // A picture or bar that runs to the screen's edge, over the page's own margin.
+          if (parseFloat(css(p).marginRight) < 0) return false;
+          if (css(p).position === "absolute" || p.matches(swipeRows)) return false;
+          // The nearest box that is too small is the one to name.
+          if (p !== c && p.clientWidth && css(p).display !== "inline" &&
+              p.scrollWidth > p.clientWidth + 1) return false;
+        }
+        if (c.matches("img, video") && c !== el && css(el).overflowX === "visible") {
+          return c.getBoundingClientRect().right > edge;
+        }
+        if (c.matches("input, select, textarea, button")) {
+          return c !== el && c.getBoundingClientRect().right > edge;
+        }
+        return [...c.childNodes].some((n) => {
+          if (n.nodeType !== 3 || !n.textContent.trim()) return false;
+          range.selectNodeContents(n);
+          return range.getBoundingClientRect().right > edge;
+        });
+      });
+      if (past) say("b", el, el.scrollWidth + " in " + el.clientWidth + " px");
+    }
+
+    const text = parseFloat(s.fontSize) ? ownText(el) : ""; // 0 px: for screen readers only
+    if (text) {
+      // c: squashed text
+      let block = el;
+      while (css(block).display === "inline" && block.parentElement) block = block.parentElement;
+      const space = block.clientWidth -
+        parseFloat(css(block).paddingLeft) - parseFloat(css(block).paddingRight);
+      if (!svg && text.length > 12 && space > 0 && space < 80) {
+        say("c", el, '"' + text.slice(0, 24) + '" in ' + round(space) + " px");
+      }
+      // e: small text. SVG text is scaled with its drawing.
+      let size = parseFloat(s.fontSize);
+      if (svg && el.getScreenCTM) size *= Math.hypot(el.getScreenCTM().a, el.getScreenCTM().b);
+      if (size < 13.95) say("e", el, "text " + round(size) + " px");
+    }
+    if (el.matches("input:not([type=checkbox], [type=radio], [type=range]), select, textarea") &&
+        parseFloat(s.fontSize) < 16) say("e", el, "field text " + s.fontSize);
+  }
+
+  // The controls, each with the boxes it can be tapped in.
+  const controls = all.filter((el) => el.matches(
+    "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button]") &&
+    !hiddenText(el) && css(el).pointerEvents !== "none" && !el.closest("[inert]") &&
+    !(el.matches("a") && el.getAttribute("aria-hidden") === "true"));
+  const pseudo = (el) => ["::before", "::after"].map((p) => getComputedStyle(el, p))
+    .filter((p) => p.content !== "none" && p.position === "absolute" && p.pointerEvents !== "none")
+    .map((p) => [parseFloat(p.width) || 0, parseFloat(p.height) || 0]);
+  for (const el of controls) {
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) continue;
+    // A link in a sentence: other text beside it in the same line of text.
+    if (el.tagName === "A" && css(el).display === "inline") {
+      let block = el.parentElement;
+      while (css(block).display === "inline") block = block.parentElement;
+      const links = [...block.querySelectorAll("a")].map((a) => a.textContent).join("");
+      const letters = (t) => t.replace(/[\s,.|·&]+/g, "").length;
+      if (letters(block.textContent) > letters(links)) continue;
+    }
+    let w = box.width, h = box.height;
+    for (const [pw, ph] of pseudo(el)) { w = Math.max(w, pw); h = Math.max(h, ph); }
+    if (el.matches("input")) {
+      for (const label of el.labels || []) {
+        const b = label.getBoundingClientRect();
+        const left = Math.min(b.left, box.left), right = Math.max(b.right, box.right);
+        const top = Math.min(b.top, box.top), bottom = Math.max(b.bottom, box.bottom);
+        w = Math.max(w, right - left); h = Math.max(h, bottom - top);
+      }
+    }
+    if (w < 43.9 || h < 43.9) say("e", el, "tap area " + round(w) + " x " + round(h) + " px");
+  }
+
+  // d: overlapping controls. Lines of a link are separate boxes. Controls under a fixed or
+  // sticky bar are passed by scrolling, so a bar's controls are compared with each other only.
+  // A small button placed on purpose in a wider control's empty part, such as the eye in a
+  // password field: not a finding while it covers none of that control's text.
+  const inside = (wide, small, box) => {
+    if (css(small).position !== "absolute") return false;
+    let texts;
+    if (wide.matches("input")) {
+      const b = wide.getBoundingClientRect(), s = css(wide);
+      texts = [{left: b.left, right: b.right - parseFloat(s.paddingRight)}];
+    } else {
+      const range = document.createRange();
+      const words = document.createTreeWalker(wide, NodeFilter.SHOW_TEXT);
+      texts = [];
+      while (words.nextNode()) {
+        range.selectNodeContents(words.currentNode);
+        texts.push(...[...range.getClientRects()].filter((t) => t.width > 1));
+      }
+    }
+    return !texts.some((t) => t.right > box.left + 1 && t.left < box.right - 1);
+  };
+  const boxes = controls.map((el) => ({
+    el, bar: fixedBox(el),
+    rects: [...el.getClientRects()].map((r) => visibleBox(el, r)).filter(Boolean),
+  }));
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const one = boxes[i], two = boxes[j];
+      if (one.bar !== two.bar || one.el.contains(two.el) || two.el.contains(one.el)) continue;
+      for (const p of one.rects) for (const q of two.rects) {
+        const x = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+        const y = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+        if (x > 1 && y > 1 && !inside(one.el, two.el, q) && !inside(two.el, one.el, p)) {
+          say("d", one.el, "over " + name(two.el) + " by " + round(x) + " x " + round(y) + " px");
+        }
+      }
+    }
+  }
+  style.remove();
+  return found;
+}
+"""
+
+SCROLL_THROUGH = """async () => {
+  for (let y = 0; y < document.body.scrollHeight; y += 500) {
+    window.scrollTo(0, y);
+    await new Promise((done) => setTimeout(done, 120));
+  }
+  window.scrollTo(0, 0);
+  await new Promise((done) => setTimeout(done, 1200));
+}"""
+
+ADDRESS = {
+    "name": "Anantha Padmanabhan Venkateswaran",
+    "phone": "98765 43210",
+    "pincode": "682017",
+    "line1": "Flat 12/406, Sree Padmanabha Nilayam Apartments",
+    "line2": "Kaloor Kadavanthra Road",
+    "landmark": "Opposite the public library",
+    "city": "Thiruvananthapuram",
+    "state_code": "32",
+}
+EMAIL = "anantha.padmanabhan.venkateswaran@example.com"
+
+
+class Pages:
+    """Every page and state to measure: name, URL, the visitor's session and what to press."""
+
+    def __init__(self):
+        self.list = []
+        self.build()
+
+    def add(self, name, url, client=None, press=None, html=None, motion=False):
+        cookie = client.cookies.get(settings.SESSION_COOKIE_NAME) if client else None
+        self.list.append(
+            {
+                "name": name,
+                "url": url,
+                "session": cookie.value if cookie else None,
+                "press": press,
+                "html": html,
+                "motion": motion,
+            }
+        )
+
+    def shopper(self, *steps):
+        """A logged-in customer with the sample cart, after these checkout steps."""
+        client = Client(HTTP_HOST="127.0.0.1")
+        client.force_login(self.user)
+        client.get("/cart/")
+        for step, data in steps:
+            client.post("/checkout/", {"step": step, **data})
+        return client
+
+    def build(self):
+        from django.contrib.auth import get_user_model
+
+        from catalog import sample as catalog
+        from core.models import SiteSettings, gstin_check_character
+        from orders import sample as orders
+        from orders.links import order_url
+
+        site = SiteSettings.load()
+        for field, value in {
+            "business_name": "QNC Interior",
+            "address_line1": "First Floor, Example Shopping Complex",
+            "address_line2": "Near the Example Bus Stand, Example Road",
+            "city": "Thiruvananthapuram",
+            "district": "Thiruvananthapuram",
+            "pincode": "695001",
+            "phone": "+919876543210",
+            "whatsapp_number": "+919876543210",
+            "opening_hours": "Monday to Saturday, 9:30 am to 8 pm",
+            "email": "customer.support@qnc-interior.example.com",
+            "gstin": "32ABCDE1234F1Z" + gstin_check_character("32ABCDE1234F1Z"),
+            "facebook_url": "https://example.com/f",
+            "instagram_url": "https://example.com/i",
+            "youtube_url": "https://example.com/y",
+        }.items():
+            setattr(site, field, value)
+        site.save()
+        self.user = get_user_model().objects.create_user(
+            EMAIL, uuid.uuid4().hex, first_name=ADDRESS["name"], phone="+919876543210"
+        )
+
+        # The shop
+        self.add("Home", "/")
+        self.add("Home, with motion", "/", motion=True)
+        self.add("Home, menu drawer", "/", press="drawer")
+        self.add("Home, log in dialog", "/", press="login")
+        self.add("Shop", "/shop/")
+        self.add("Shop, filters open", "/shop/", press="filters")
+        self.add("Shop, filters open and chosen", "/shop/steel/?discount=10", press="filters")
+        self.add("Shop, sort open", "/shop/", press="sort")
+        self.add(
+            "Shop, category, filtered", "/shop/steel/?price=1000-20000&discount=10&sort=price_asc"
+        )
+        self.add("Shop, last page", "/shop/?page=5")
+        self.add("Shop, nothing found", "/shop/?price=1-2")
+        products = catalog.sample_products()
+        chosen = {max(products, key=lambda p: len(p.name)).slug}
+        for wanted in (
+            lambda page: len(page.variants) > 1 and page.key_features,
+            lambda page: not any(v.available for v in page.variants),
+        ):
+            for product in products:
+                if wanted(catalog.product_page(product.slug)):
+                    chosen.add(product.slug)
+                    break
+        for slug in sorted(chosen):
+            self.add(f"Product, {slug[:28]}", f"/product/{slug}/", press="details")
+        self.add("Product, photo viewer", f"/product/{sorted(chosen)[0]}/", press="viewer")
+
+        # The cart
+        self.add("Cart", "/cart/")
+        coupon = self.shopper()
+        coupon.post("/cart/", {"action": "coupon", "code": "SAMPLE10"})
+        self.add("Cart, with a coupon", "/cart/", coupon)
+        wrong = self.shopper()
+        wrong.post("/cart/", {"action": "coupon", "code": "NOTACOUPONCODE12345"})
+        self.add("Cart, wrong coupon", "/cart/", wrong)
+        empty = self.shopper()
+        empty.post("/cart/", {"action": "clear"})
+        self.add("Cart, empty", "/cart/", empty)
+
+        # Accounts
+        self.add("Log in", "/accounts/login/")
+        self.add("Log in, errors", "/accounts/login/", press="submit")
+        self.add("Register", "/accounts/register/")
+        self.add("Register, errors", "/accounts/register/", press="submit")
+        self.add("Password reset", "/accounts/password/reset/")
+        self.add("Password reset, sent", "/accounts/password/reset/sent/")
+        self.add("Password reset, old link", "/accounts/password/reset/MQ/x-y/")
+        self.add("Password changed", "/accounts/password/reset/done/")
+        self.add("My account", "/account/", self.shopper())
+
+        # Checkout: every step, then with errors
+        steps = [
+            ("contact", {"phone": "98765 43210"}),
+            ("address", ADDRESS),
+            ("delivery", {}),
+            ("billing", {"same_as_delivery": "on"}),
+        ]
+        self.add("Checkout, logged out", "/checkout/", self.guest())
+        for index, name in enumerate(["contact", "address", "delivery", "billing", "review"]):
+            visitor = self.shopper(*steps[:index])
+            self.add(f"Checkout, {name}", "/checkout/", visitor, press="summary")
+            if name in ("address", "billing", "review"):
+                self.add(
+                    f"Checkout, {name}, errors", "/checkout/", visitor, press="checkout-errors"
+                )
+        far = dict(ADDRESS, state_code="31", pincode="682555")
+        self.add("Checkout, not served", "/checkout/", self.shopper(steps[0], ("address", far)))
+        business = {
+            **{f"billing-{key}": value for key, value in ADDRESS.items()},
+            "gstin": site.gstin,
+            "company_name": "Ananthapadmanabha Furniture and Interiors Private Limited",
+        }
+        full = steps[:3] + [("billing", business), ("review", {"agree": "on"})]
+        self.add("Checkout, review, business", "/checkout/", self.shopper(*full[:4]))
+        self.add("Payment", "/checkout/pay/", self.shopper(*full))
+        failed = self.shopper(*full)
+        failed.post("/checkout/pay/", {"outcome": "failed"})
+        self.add("Payment, failed", "/checkout/pay/", failed)
+
+        # The order placed, and tracking in every state
+        paid = self.shopper(*full)
+        placed = paid.post("/checkout/pay/", {"outcome": "paid", "method": "netbanking"})[
+            "Location"
+        ]
+        self.add("Order placed", placed, paid)
+        session = paid.session
+        order = next(iter(session[orders.SESSION_KEY].values()))
+        for status, made in [
+            ("pending_payment", False),
+            ("confirmed", True),
+            ("processing", True),
+            ("processing", False),
+            ("dispatched", True),
+            ("delivered", True),
+            ("cancelled", True),
+        ]:
+            copy = dict(order, uuid=str(uuid.uuid4()), status=status, made_to_order=made)
+            reached = ["confirmed", "processing", "dispatched", "delivered"]
+            if status == "cancelled":
+                reached = ["confirmed", "processing", "cancelled"]
+            elif status == "pending_payment":
+                reached = []
+            else:
+                reached = reached[: reached.index(status) + 1]
+            # Long dates: 23 December 2026, 5:37 pm in India.
+            at = datetime(2026, 12, 23, 12, 7, tzinfo=timezone.get_fixed_timezone(0)).isoformat()
+            copy["events"] = [{"status": key, "at": at} for key in reached]
+            if status in ("dispatched", "delivered"):
+                copy.update(courier="Sample Courier", tracking_number="SMPL12345678901234567890")
+            session[orders.SESSION_KEY] = {**session[orders.SESSION_KEY], copy["uuid"]: copy}
+            label = f"{status}{', made to order' if made and status == 'processing' else ''}"
+            self.add(f"Tracking, {label}", order_url(copy["uuid"], status=True), paid)
+        session.save()
+        self.add("Track", "/track/")
+        self.add("Track, not found", "/track/", press="track")
+        self.add("Order link, expired", f"/order/{uuid.uuid4()}/?t=x")
+
+        # Interiors
+        self.add("Interiors", "/home-interior/")
+        for room in ("kitchen", "bedroom", "dining", "living-room"):
+            self.add(f"Interiors, {room}", f"/home-interior/{room}/")
+        self.add("Interiors, with motion", "/home-interior/", motion=True)
+        self.add("Interiors, form errors", "/home-interior/", press="enquiry")
+        self.add("Interiors, form sent", "/home-interior/", press="enquiry-sent")
+
+        # The rest
+        self.add("Coming soon page", "/about/")
+        self.add("Error 404", "/no-such-page/")
+        self.add("Error 500", None, html=render_to_string("500.html"))
+
+    def guest(self):
+        client = Client(HTTP_HOST="127.0.0.1")
+        client.get("/cart/")
+        return client
+
+
+def press(page, action):
+    """Puts the page in the state to measure, as a visitor would. The width is 360 px."""
+    if action == "drawer":
+        page.click("[data-drawer-open]")
+        page.wait_for_selector("dialog[open]")
+        page.evaluate("document.querySelectorAll('dialog details').forEach((d) => d.open = true)")
+        page.evaluate(
+            "document.querySelectorAll('dialog[open] [aria-expanded=false]')"
+            ".forEach((b) => b.click())"
+        )
+    elif action == "login":
+        page.evaluate("document.querySelector('[data-auth-open]').click()")
+        page.wait_for_selector("dialog[open] [data-auth-form]")
+    elif action == "filters":
+        page.click("[data-filters-open]")
+        page.evaluate(
+            "document.querySelectorAll('#shop-filters [aria-expanded=false], [data-shop] "
+            ".filters__body [aria-expanded=false]').forEach((b) => b.click())"
+        )
+    elif action == "sort":
+        page.click("[data-sort-toggle]")
+    elif action == "viewer":
+        page.click("[data-viewer-open]")
+        page.wait_for_selector("dialog[open]")
+    elif action == "details":
+        page.evaluate("document.querySelectorAll('details').forEach((d) => d.open = true)")
+    elif action == "submit":
+        page.click(".auth-form__submit")
+        page.wait_for_selector(".form-errors")
+    elif action == "summary":
+        page.click("[data-co-mini]")
+    elif action == "checkout-errors":
+        page.evaluate("""() => {
+          const form = document.querySelector("[data-co-form]");
+          form.querySelectorAll("input[type=text], input[type=tel], input:not([type])")
+            .forEach((i) => { i.value = ""; });
+          form.querySelectorAll("input[type=checkbox]").forEach((i) => { i.checked = false; });
+          HTMLFormElement.prototype.submit.call(form);
+        }""")
+        page.wait_for_selector(".form-errors")
+    elif action == "track":
+        page.fill("[name=number]", "ORD/26-27/00001")
+        page.fill("[name=contact]", EMAIL)
+        page.click(".co-track__button")
+        page.wait_for_selector(".co-problem")
+    elif action in ("enquiry", "enquiry-sent"):
+        if action == "enquiry-sent":
+            page.fill("#enquiry [name=name]", ADDRESS["name"])
+            page.fill("#enquiry [name=phone]", "9876543210")
+            page.evaluate("document.querySelector('#enquiry [name=consent]').checked = true")
+        page.evaluate("document.querySelector('#enquiry form [type=submit]').click()")
+        page.wait_for_timeout(700)
+
+
+def check_part(pages, base, widths):
+    """One browser's share of the pages. See check()."""
+    from playwright.sync_api import Error, sync_playwright
+
+    results, failures = {}, []
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=["--disable-gpu", "--disable-dev-shm-usage"])
+        try:
+            for item in pages:
+                # Reduced motion, so nothing is measured part way through an animation; the
+                # pages "with motion" are scrolled through first, so every part has come in.
+                context = browser.new_context(
+                    viewport={"width": 360, "height": HEIGHT},
+                    is_mobile=True,
+                    has_touch=True,
+                    reduced_motion="no-preference" if item["motion"] else "reduce",
+                )
+                context.set_default_timeout(20000)
+                if item["session"]:
+                    context.add_cookies(
+                        [
+                            {
+                                "name": settings.SESSION_COOKIE_NAME,
+                                "value": item["session"],
+                                "url": base,
+                            }
+                        ]
+                    )
+                page = context.new_page()
+                # A page without one of its CSS or JavaScript files is not a fair check.
+                missing = []
+                page.on(
+                    "requestfailed",
+                    lambda r, m=missing: (
+                        r.resource_type in ("stylesheet", "script") and m.append(r.url)
+                    ),
+                )
+                page.on(
+                    "response",
+                    lambda r, m=missing: (
+                        r.status >= 400 and "/static/" in r.url and m.append(r.url)
+                    ),
+                )
+                try:
+                    if item["html"]:
+                        page.set_content(item["html"])
+                    else:
+                        page.goto(base + item["url"], wait_until="load")
+                    page.evaluate("document.fonts.ready.then(() => true)")
+                    if item["motion"]:
+                        page.evaluate(SCROLL_THROUGH)
+                    if item["press"]:
+                        press(page, item["press"])
+                    for width in widths:
+                        page.set_viewport_size({"width": width, "height": HEIGHT})
+                        for size in TEXT_SIZES:
+                            page.evaluate(
+                                """(size) => {
+                                  document.documentElement.style.fontSize = size;
+                                  return new Promise((done) => requestAnimationFrame(
+                                    () => requestAnimationFrame(() => done(true))));
+                                }""",
+                                size,
+                            )
+                            results[item["name"], width, size] = page.evaluate(
+                                MEASURE, {"width": width, "swipe": SWIPE}
+                            )
+                    if missing:
+                        failures.append(f"{item['name']}: did not load {missing[0]}")
+                except Error as error:
+                    failures.append(f"{item['name']}: {str(error).splitlines()[0]}")
+                finally:
+                    context.close()
+        finally:
+            browser.close()
+    return results, failures
+
+
+def check(pages, base, widths):
+    """{(page name, width, text size): [finding, ...]}, and the pages that did not open."""
+    results, failures = {}, []
+    with ThreadPoolExecutor(BROWSERS) as pool:
+        parts = [pool.submit(check_part, pages[n::BROWSERS], base, widths) for n in range(BROWSERS)]
+        for part in parts:
+            found, failed = part.result()
+            results.update(found)
+            failures += failed
+    return results, failures
+
+
+def report(pages, widths, results, failures) -> int:
+    columns = [(width, size) for width in widths for size in TEXT_SIZES]
+    print("\nEach cell: ok, or the number of findings per check (a to e). L = 125% text.\n")
+    print(
+        "page".ljust(36) + "".join(f"{w}{'L' if s != '100%' else ''}".rjust(8) for w, s in columns)
+    )
+    details = defaultdict(set)
+    total = 0
+    for item in pages:
+        row = item["name"][:35].ljust(36)
+        for width, size in columns:
+            found = results.get((item["name"], width, size))
+            if found is None:
+                row += "-".rjust(8)
+                continue
+            total += len(found)
+            counts = [(c, sum(f["check"] == c for f in found)) for c in CHECKS]
+            row += ("".join(f"{c}{n}" for c, n in counts if n) or "ok").rjust(8)
+            for f in found:
+                key = (f["check"], f["el"], f["text"].split(" by ")[0] if f["check"] == "d" else "")
+                details[key].add(
+                    (item["name"], f"{width}{'L' if size != '100%' else ''}", f["text"])
+                )
+        print(row)
+    if details:
+        print("\nFindings (one example each):")
+        for (kind, element, _), places in sorted(details.items()):
+            names = sorted({place[0] for place in places})
+            at = sorted({place[1] for place in places})
+            example = sorted(places)[0]
+            print(
+                f"  {kind}  {element}: {example[2]} [{example[0]} at {example[1]}]"
+                f"  pages: {len(names)}, at: {' '.join(at)}"
+            )
+    for failure in failures:
+        print(f"  NOT CHECKED  {failure}")
+    print(f"\n{len(pages)} pages and states, {len(results)} measurements, {total} findings.")
+    return 1 if total or failures else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Layout check: measurements only.")
+    parser.add_argument("--page", default="", help="only pages whose name contains this")
+    parser.add_argument("--width", type=int, action="append", help="only this width")
+    options = parser.parse_args()
+    widths = options.width or WIDTHS
+    started = time.monotonic()
+    caches = {name: dict(config) for name, config in settings.CACHES.items()}
+    for config in caches.values():
+        config["KEY_PREFIX"] = f"layout-check:{uuid.uuid4().hex}"
+    setup_test_environment(debug=False)  # the real 404 page
+    status = 1
+    with override_settings(CACHES=caches, SHOW_SAMPLE_CONTENT=True, ALLOWED_HOSTS=["*"]):
+        connection.creation.create_test_db(verbosity=0, autoclobber=True, serialize=False)
+        server = None
+        try:
+            pages = [p for p in Pages().list if options.page.lower() in p["name"].lower()]
+            server = LiveServerThread("127.0.0.1", StaticFilesHandler)
+            server.daemon = True
+            # Room for every browser's connections at once (the default queue is 10).
+            LiveServerThread.server_class.request_queue_size = 128
+            server.start()
+            server.is_ready.wait()
+            if server.error:
+                raise server.error
+            # The error states post wrong details on purpose; the limits must not stop them.
+            with mock.patch("accounts.ratelimit.blocked", return_value=False):
+                results, failures = check(pages, f"http://127.0.0.1:{server.port}", widths)
+            status = report(pages, widths, results, failures)
+        finally:
+            if server:
+                server.terminate()
+            cache.delete_pattern("*")
+            connections.close_all()
+            connection.creation.destroy_test_db("layout_check", verbosity=0)
+            teardown_test_environment()
+    print(f"Finished in {time.monotonic() - started:.0f} s. The browser is closed.")
+    return status
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

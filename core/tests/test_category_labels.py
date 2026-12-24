@@ -1,4 +1,4 @@
-"""Shop by range labels on small phones (below 400 px): one line, smaller sizes, and every
+"""Shop by range labels on small phones (below 400 px): one line, 14 px or more, and every
 name fits its tile. Widths are measured with the Archivo font file, as the browser draws it
 (weight 600, width 108%). No browser."""
 
@@ -47,7 +47,11 @@ def small_tile(screen):
 
 
 def small_label_size(screen):
-    return 13 if screen < 340 else clamp(14, 3.9, 16, screen)
+    return clamp(14, 3.9, 16, screen)
+
+
+def side_padding(screen):
+    return 8 if screen < 340 else PADDING_X
 
 
 def test_rules_below_400_px():
@@ -73,9 +77,12 @@ def test_rules_below_400_px():
     ]
 
 
-def test_one_step_lower_below_340_px():
+def test_less_padding_below_340_px():
     rule = media("max-width: 21.24em")
-    assert ".category-panels > li:not(:first-child) .tile__tag { font-size: 13px; }" in rule
+    assert (
+        ".category-panels > li:not(:first-child) .tile__tag "
+        "{ padding-inline: 8px; white-space: normal; }"
+    ) in rule
 
 
 def test_from_400_px_up_unchanged():
@@ -93,7 +100,7 @@ def test_every_name_fits_on_one_line(screen):
     width, height = small_tile(screen)
     size = small_label_size(screen)
     for name in names[1:]:
-        box = text_width(name, size) + 2 * PADDING_X
+        box = text_width(name, size) + 2 * side_padding(screen)
         assert box <= width - 2, (screen, name, round(box, 1), round(width, 1))
     # The large first tile, full width, shape 1.2.
     full = screen - 2 * clamp(16, 4.4, 64, screen)
@@ -107,7 +114,7 @@ def test_tab_covers_at_most_a_quarter(screen):
     assert tab <= 0.25 * height, (screen, tab, height)
 
 
-def test_wooden_furniture_needs_the_lower_step_at_320_px():
+def test_wooden_furniture_needs_the_smaller_padding_at_320_px():
     width, _ = small_tile(320)
     assert text_width("Wooden furniture", 14) + 2 * PADDING_X > width  # 141.7 > 140
-    assert text_width("Wooden furniture", 13) + 2 * PADDING_X <= width - 4  # 133.0
+    assert text_width("Wooden furniture", 14) + 2 * side_padding(320) <= width - 2  # 137.7
