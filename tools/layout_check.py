@@ -1,4 +1,4 @@
-r"""Layout check of every page at phone and tablet widths: measurements only, no pictures.
+r"""Layout check of every page from phone to small desktop widths: measurements only, no pictures.
 
 Run by hand from the project folder, with Docker's MySQL and Redis running (docs/DESIGN.md
 "Responsive rules"). Not part of the test suite:
@@ -9,7 +9,7 @@ Run by hand from the project folder, with Docker's MySQL and Redis running (docs
 
 It makes its own test database (test_layout_check, deleted at the end) and Redis key prefix,
 so the local data is never read or changed; starts Django's test server with sample content
-on; opens every page and state; and measures each at 320 to 768 px, with normal text and with
+on; opens every page and state; and measures each at 320 to 1181 px, with normal text and with
 the root font size at 125%. It prints a table and the details of each finding, and exits
 with 1 if there are any. The browser is always closed at the end. It never takes a screenshot.
 
@@ -22,7 +22,9 @@ What it looks for:
 
 What it leaves out on purpose: rows meant to be swiped (SWIPE); pictures cropped by their
 frame; text for screen readers only; links inside a sentence, which are as tall as their
-line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar.
+line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar. The header from
+1100 px has no room for 44 px wide menu links, arrows and icons: there they must be at least
+24 px wide (WCAG 2.5.8) and still 44 px high.
 """
 
 import argparse
@@ -58,7 +60,7 @@ from django.test.testcases import LiveServerThread  # noqa: E402
 from django.test.utils import setup_test_environment, teardown_test_environment  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
-WIDTHS = [320, 360, 375, 390, 412, 430, 768]
+WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181]
 TEXT_SIZES = ["100%", "125%"]
 HEIGHT = 800
 CHECKS = "abcde"
@@ -235,7 +237,9 @@ MEASURE = r"""
         w = Math.max(w, right - left); h = Math.max(h, bottom - top);
       }
     }
-    if (w < 43.9 || h < 43.9) say("e", el, "tap area " + round(w) + " x " + round(h) + " px");
+    const narrow = width >= 1100 && !modal && el.closest(".site-header__bar"); // 24 px: above
+    const least = narrow ? 23.9 : 43.9;
+    if (w < least || h < 43.9) say("e", el, "tap area " + round(w) + " x " + round(h) + " px");
   }
 
   // d: overlapping controls. Lines of a link are separate boxes. Controls under a fixed or

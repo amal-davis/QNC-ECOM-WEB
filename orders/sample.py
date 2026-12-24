@@ -274,7 +274,7 @@ def fixed_orders() -> list[dict]:
                 contact=spec["contact"],
                 shipping=_address(*spec["address"]),
                 billing=None,
-                number=f"{PREFIX}/{financial_year(placed.date())}/{9000 + index:05d}",
+                number=f"{PREFIX}/{financial_year(india_date(placed))}/{9000 + index:05d}",
                 placed_at=placed,
                 status=spec["status"],
                 events=_events(*spec["events"]),

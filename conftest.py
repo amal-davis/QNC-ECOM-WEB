@@ -1,7 +1,21 @@
 import uuid
+from importlib import import_module
 
 import pytest
+from django.conf import settings as django_settings
 from django.core.cache import cache
+
+
+@pytest.fixture(autouse=True, scope="session")
+def urls_loaded_with_the_real_settings():
+    """Load the URLs before any test changes a setting.
+
+    config/urls.py reads PLANNER_ENABLED once, when it is first loaded. Without this, the first
+    test to open a page with the planner switched off would leave every later test without the
+    planner's URLs. The `settings` fixture already puts the setting itself back after each test,
+    so tests pass in any order.
+    """
+    import_module(django_settings.ROOT_URLCONF)
 
 
 @pytest.fixture(autouse=True)

@@ -68,6 +68,11 @@
 .co-track__form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 0.625rem; align-items: start; margin: 0; padding: 0.75rem; background: var(--color-white); color: var(--color-ink); --focus-color: var(--color-ink); }
 .co-track__form .float-field { margin: 0; }
 .co-track__button { min-width: 9.375rem; }
+/* 1101 to 1320 px, beside the title: the button goes under the two fields, so their labels fit. */
+@media (min-width: 68.8125em) and (max-width: 82.5em) {
+  .co-track__form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .co-track__button { grid-column: 1 / -1; }
+}
 
 /* ---------- Tracking: the status panel ---------- */
 

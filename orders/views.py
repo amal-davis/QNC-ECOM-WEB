@@ -469,7 +469,7 @@ def _order_context(order):
         "state_name": state_name(order["state"]),
         "intra_state": order["state"] == settings.SELLER_STATE_CODE,
         "delivery_sample": order["delivery_sample"],
-        "placed_at": _datetime(order["placed_at"]),
+        "placed_at": status.india_time(order["placed_at"]),
         "shipping_lines": address_lines(shipping),
         "shipping_phone": status.mask_phone(shipping["phone"]),
         "billing_lines": address_lines(billing) if billing else None,
@@ -482,12 +482,6 @@ def _order_context(order):
         "processing_label": status.processing_label(order["made_to_order"]),
         "made_to_order_note": MADE_TO_ORDER,
     }
-
-
-def _datetime(value):
-    from datetime import datetime
-
-    return datetime.fromisoformat(value)
 
 
 @private_page

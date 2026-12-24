@@ -316,9 +316,11 @@ a.co-item__name:hover { text-decoration: underline; }
 
 /* ---------- Narrower screens ---------- */
 
+/* Beside the summary, three columns need a screen over 1280 px. */
+@media (max-width: 80em) { .co-review { grid-template-columns: minmax(0, 1fr); } }
+
 @media (max-width: 68.75em) { /* 1100 px */
   .co-layout { grid-template-columns: minmax(0, 1fr) 22.5rem; }
-  .co-review,
   .co-methods { grid-template-columns: minmax(0, 1fr); }
   .co-option { grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; }
   .co-option__icon { display: none; }

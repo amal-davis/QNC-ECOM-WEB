@@ -1226,6 +1226,23 @@ def test_timeline_times_are_in_india():
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("key", ["dispatched", "delivered", "cancelled"])
+def test_dates_just_after_midnight_in_india(client, monkeypatch, key):
+    """Stored in UTC, 18:35 on 9 December is 12:05 am on 10 December in India."""
+    late = "2026-12-09T18:35:00+00:00"
+    order = {**sample.find(None, FIXED_UUIDS["dispatched"]), "status": key, "placed_at": late}
+    order["events"] = [{"status": s, "at": late} for s in ("confirmed", "dispatched", key)]
+    assert " on 10 December 2026." in status.headline(order)["say"]
+    assert status.happened_at("dispatched", order).isoformat() == "2026-12-10T00:05:00+05:30"
+    monkeypatch.setattr(sample, "find", lambda session, order_uuid: order)
+    for page in (True, False):
+        html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=page)))
+        assert "10 Dec 2026, 12:05 am" in html
+        assert "9 Dec 2026" not in html and "9 December 2026" not in html
+        assert "2026-12-09" not in html
+
+
+@pytest.mark.django_db
 def test_timelines_show_the_date_and_time(client):
     html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=True)))
     line = html.split('<ol class="co-progress"')[1].split("</ol>")[0]

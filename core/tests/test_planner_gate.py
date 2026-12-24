@@ -2,7 +2,7 @@
 
 INSTALLED_APPS and the URLs are fixed when Django starts, so each case runs in a new process.
 A fake planner package (tests/fake_planner) is importable in both cases, which proves the gate
-itself keeps it out when PLANNER_ENABLED is False. No database is used.
+itself keeps it out when PLANNER_ENABLED is False. The new processes use no database.
 """
 
 import json
@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.urls import get_resolver
 
 FAKE_PLANNER = Path(__file__).parent / "fake_planner"
 
@@ -62,6 +63,17 @@ print(json.dumps({
     },
 }))
 """
+
+
+@pytest.mark.django_db
+def test_changing_the_setting_in_a_test_leaves_the_urls_alone(client, settings):
+    """conftest.py loads the URLs first, so tests pass in any order."""
+    started_with = "planner" in settings.INSTALLED_APPS
+    settings.PLANNER_ENABLED = not started_with
+    assert client.get("/").status_code == 200
+    prefixes = {str(url.pattern) for url in get_resolver().url_patterns}
+    assert ("planner/" in prefixes) is started_with
+    assert ("api/planner/" in prefixes) is started_with
 
 
 def run_probe(enabled, fake=True):
