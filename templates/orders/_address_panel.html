@@ -4,7 +4,7 @@
     <p class="co-address">{% for line in shipping_lines %}{{ line }}<br>{% endfor %}{{ shipping_phone }}</p>
     {% if billing %}
     <p class="co-address__title">Billing address</p>
-    <p class="co-address">{% if billing_lines %}{% for line in billing_lines %}{{ line }}<br>{% endfor %}{{ billing_phone }}{% else %}Same as delivery address{% endif %}{% if order.gstin %}<br>GSTIN {{ order.gstin }}, {{ order.company_name }}{% endif %}</p>
+    <p class="co-address">{% if billing_lines %}{% for line in billing_lines %}{{ line }}<br>{% endfor %}{{ billing_phone }}{% else %}Same as delivery address{% endif %}{% if order.gstin %}<br>GSTIN <span class="code">{{ order.gstin }}</span>, {{ order.company_name }}{% endif %}</p>
     {% endif %}
   </div>
 </section>

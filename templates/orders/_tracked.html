@@ -6,7 +6,7 @@
 {% endcomment %}<section class="co-panel co-status" aria-labelledby="{{ oid }}status-title">
   <div class="co-status__top">
     <div>
-      <p class="co-status__order">Order <strong>{{ order.number }}</strong> · placed <time datetime="{{ placed_at|date:'c' }}">{{ placed_at|date:"j F Y" }}</time>{% if order.sample %} <span class="co-sample">Sample</span>{% endif %}</p>
+      <p class="co-status__order">Order <strong class="code">{{ order.number }}</strong> · placed <time datetime="{{ placed_at|date:'c' }}">{{ placed_at|date:"j F Y" }}</time>{% if order.sample %} <span class="co-sample">Sample</span>{% endif %}</p>
       <{{ hl2|default:"h2" }} class="co-status__name" id="{{ oid }}status-title"><span class="visually-hidden">Status: </span>{{ status_label }}</{{ hl2|default:"h2" }}>
       <p class="co-status__say">{{ headline.say }}</p>
     </div>
@@ -27,7 +27,7 @@
         {% if order.courier %}
         <dl class="co-ship__facts">
           <div><dt>Courier</dt><dd>{{ order.courier }}</dd></div>
-          {% if order.tracking_number %}<div><dt>Tracking number</dt><dd><span id="{{ oid }}awb">{{ order.tracking_number }}</span>{% with oid|add:"awb" as target %}{% include "orders/_copy.html" with small=True what="the tracking number" %}{% endwith %}</dd></div>{% endif %}
+          {% if order.tracking_number %}<div><dt>Tracking number</dt><dd><span class="code" id="{{ oid }}awb">{{ order.tracking_number }}</span>{% with oid|add:"awb" as target %}{% include "orders/_copy.html" with small=True what="the tracking number" %}{% endwith %}</dd></div>{% endif %}
           {% if dispatched_at %}<div><dt>Dispatched</dt><dd><time datetime="{{ dispatched_at|date:'c' }}">{{ dispatched_at|date:"j M Y" }}</time></dd></div>{% endif %}
         </dl>
         {% else %}

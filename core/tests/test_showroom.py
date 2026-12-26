@@ -249,7 +249,10 @@ def compact(text):
 def test_layout_matches_the_design():
     home = compact(css())
     # Phones: picture, then the card 44 px up over it, 14 px in from each side.
-    assert ".showroom__card { position: relative; z-index: 1; margin: -2.75rem 0.875rem 0;" in home
+    assert (
+        ".showroom__card { position: relative; z-index: 1; margin: -2.75rem min(0.875rem, 4.4vw) 0;"
+        in home
+    )
     assert "aspect-ratio: 1.35; object-position: 40% 50%;" in home
     assert ".showroom__actions .btn { flex: 1 1 9.375rem; }" in home
     # From 901 px: picture on columns 1 to 9, card on 8 to 12, hanging below the picture.

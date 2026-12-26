@@ -11,7 +11,7 @@
       <span class="co-step__number" aria-hidden="true">{% if step.done and not step.open %}{% include "includes/icon.html" with name="check" %}{% else %}{{ step.number }}{% endif %}</span>
       <div class="co-step__text">
         <h2 class="co-step__title" id="step-{{ step.key }}-title" tabindex="-1"><span class="visually-hidden">Step {{ step.number }} of 5: </span>{{ step.title }}{% if step.done and not step.open %}<span class="visually-hidden"> (done)</span>{% endif %}</h2>
-        {% if step.done and not step.open %}<p class="co-step__summary">{{ step.summary|join:" · " }}{% if step.key == "delivery" and delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</p>{% endif %}
+        {% if step.done and not step.open %}<p class="co-step__summary{% if step.key == "contact" %} code{% endif %}">{{ step.summary|join:" · " }}{% if step.key == "delivery" and delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</p>{% endif %}
       </div>
       <div class="co-step__action">{% if step.done and not step.open %}<a class="co-step__edit" href="?edit={{ step.key }}#step-{{ step.key }}" data-co-edit>Edit<span class="visually-hidden"> {{ step.title|lower }}</span></a>{% endif %}</div>
     </div>

@@ -33,7 +33,7 @@
     </ul>
     <dl class="co-facts">
       <div><dt>Products ({{ item_count }})</dt><dd>{{ n.subtotal|inr }}</dd></div>
-      {% if coupon %}<div><dt>Coupon {{ coupon }}</dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
+      {% if coupon %}<div><dt>Coupon <span class="code">{{ coupon }}</span></dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
       <div><dt>Delivery{% if delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</dt><dd>{{ n.delivery|inr }}</dd></div>
     </dl>
     <div class="co-amount__to">

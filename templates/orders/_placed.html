@@ -15,7 +15,7 @@
         <p class="co-ordno__text"><span class="co-ordno__label">Order number</span> <strong class="co-number" id="{{ oid }}order-number">{{ order.number }}</strong></p>
         {% with oid|add:"order-number" as target %}{% include "orders/_copy.html" with what="the order number" %}{% endwith %}
       </div>
-      <p class="co-done__sent co-rise" style="--i: 4">We've sent the details to <strong>{{ order.email }}</strong>.{% if order.sample %} <span class="co-sample">Sample: no email was sent</span>{% endif %}</p>
+      <p class="co-done__sent co-rise" style="--i: 4">We've sent the details to <strong class="code">{{ order.email }}</strong>.{% if order.sample %} <span class="co-sample">Sample: no email was sent</span>{% endif %}</p>
       <div class="co-done__actions co-rise" style="--i: 5">
         <a class="btn btn--primary" href="{{ track_url }}">Track your order {% include "orders/_arrow.html" %}</a>
         <a class="btn btn--secondary" href="{% url 'catalog:shop' %}">Continue shopping</a>

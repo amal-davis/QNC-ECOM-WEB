@@ -1,4 +1,4 @@
-r"""Layout check of every page from phone to small desktop widths: measurements only, no pictures.
+r"""Layout check of every page from phone to wide desktop widths: measurements only, no pictures.
 
 Run by hand from the project folder, with Docker's MySQL and Redis running (docs/DESIGN.md
 "Responsive rules"). Not part of the test suite:
@@ -9,7 +9,7 @@ Run by hand from the project folder, with Docker's MySQL and Redis running (docs
 
 It makes its own test database (test_layout_check, deleted at the end) and Redis key prefix,
 so the local data is never read or changed; starts Django's test server with sample content
-on; opens every page and state; and measures each at 320 to 1181 px, with normal text and with
+on; opens every page and state; and measures each at 320 to 1920 px, with normal text and with
 the root font size at 125%. It prints a table and the details of each finding, and exits
 with 1 if there are any. The browser is always closed at the end. It never takes a screenshot.
 
@@ -19,6 +19,8 @@ What it looks for:
   c  a text box under 80 px wide with more than 12 characters
   d  buttons, links or fields that overlap each other
   e  tap targets under 44 x 44 px, text under 14 px, and field text under 16 px
+  f  a word cut in two: part of it on one line and the rest on the next, in a heading, button,
+     menu link, room tile or card title (HEADINGS). Long codes (.code) may break
 
 What it leaves out on purpose: rows meant to be swiped (SWIPE); pictures cropped by their
 frame; text for screen readers only; links inside a sentence, which are as tall as their
@@ -60,11 +62,11 @@ from django.test.testcases import LiveServerThread  # noqa: E402
 from django.test.utils import setup_test_environment, teardown_test_environment  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
-WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181]
+WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1280, 1440, 1680, 1920]
 TEXT_SIZES = ["100%", "125%"]
 HEIGHT = 800
-CHECKS = "abcde"
-BROWSERS = 4  # at the same time; about 200 MB each
+CHECKS = "abcdef"
+BROWSERS = 8  # at the same time; about 200 MB each
 # Rows meant to be swiped sideways, and moving tracks. Their own width is not a finding; what
 # is inside them is still checked.
 SWIPE = [
@@ -80,9 +82,22 @@ SWIPE = [
     ".hero",
 ]
 
+# Headings and display text: a word in these never breaks (docs/DESIGN.md "Responsive rules").
+HEADINGS = [
+    "h1, h2, h3, h4, legend, summary, button, .btn, .text-link, nav a, .drawer a",
+    ".tile, .product-card__name, .cart-line__name, .co-item__name, .co-status__name",
+    ".in-bar-rooms a, .in-tile__name, .in-more__grid a",
+]
+
 MEASURE = r"""
-({width, swipe}) => {
+({width, swipe, headings}) => {
   const found = [];
+  // The banner moves on its own: measure it settled, never part way through a movement.
+  for (const a of document.getAnimations()) {
+    if (a instanceof CSSTransition || a.animationName !== "hero-fill") {
+      try { a.finish(); } catch { /* one that never ends */ }
+    }
+  }
   const round = (n) => Math.round(n * 10) / 10;
   const name = (el) => {
     const cls = typeof el.className === "string" ? el.className : el.getAttribute("class") || "";
@@ -203,6 +218,22 @@ MEASURE = r"""
       let size = parseFloat(s.fontSize);
       if (svg && el.getScreenCTM) size *= Math.hypot(el.getScreenCTM().a, el.getScreenCTM().b);
       if (size < 13.95) say("e", el, "text " + round(size) + " px");
+    }
+    // f: a word cut in two. A word is one line box; more, on different lines, means it broke.
+    // A hyphen, dash or slash is a fair place for a new line.
+    if (text && !svg && el.closest(headings) && !el.closest(".code")) {
+      const range = document.createRange();
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3) continue;
+        for (const word of n.textContent.matchAll(/[^\s\u00a0\u200b\-\u2013\u2014\/]+/g)) {
+          range.setStart(n, word.index);
+          range.setEnd(n, word.index + word[0].length);
+          const lines = [...range.getClientRects()].filter((r) => r.width > 0.5);
+          if (lines.some((r) => Math.abs(r.top - lines[0].top) > r.height / 2)) {
+            say("f", el, '"' + word[0] + '" cut in two');
+          }
+        }
+      }
     }
     if (el.matches("input:not([type=checkbox], [type=radio], [type=range]), select, textarea") &&
         parseFloat(s.fontSize) < 16) say("e", el, "field text " + s.fontSize);
@@ -382,7 +413,9 @@ class Pages:
         self.add("Shop, last page", "/shop/?page=5")
         self.add("Shop, nothing found", "/shop/?price=1-2")
         products = catalog.sample_products()
+        # The longest name, and the name with the longest word.
         chosen = {max(products, key=lambda p: len(p.name)).slug}
+        chosen.add(max(products, key=lambda p: max(map(len, p.name.split()))).slug)
         for wanted in (
             lambda page: len(page.variants) > 1 and page.key_features,
             lambda page: not any(v.available for v in page.variants),
@@ -623,7 +656,8 @@ def check_part(pages, base, widths):
                                 size,
                             )
                             results[item["name"], width, size] = page.evaluate(
-                                MEASURE, {"width": width, "swipe": SWIPE}
+                                MEASURE,
+                                {"width": width, "swipe": SWIPE, "headings": ", ".join(HEADINGS)},
                             )
                     if missing:
                         failures.append(f"{item['name']}: did not load {missing[0]}")
@@ -650,7 +684,7 @@ def check(pages, base, widths):
 
 def report(pages, widths, results, failures) -> int:
     columns = [(width, size) for width in widths for size in TEXT_SIZES]
-    print("\nEach cell: ok, or the number of findings per check (a to e). L = 125% text.\n")
+    print("\nEach cell: ok, or the number of findings per check (a to f). L = 125% text.\n")
     print(
         "page".ljust(36) + "".join(f"{w}{'L' if s != '100%' else ''}".rjust(8) for w, s in columns)
     )
