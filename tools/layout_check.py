@@ -7,8 +7,8 @@ Run by hand from the project folder, with Docker's MySQL and Redis running (docs
     .venv\Scripts\python -m playwright install --only-shell chromium
     .venv\Scripts\python tools\layout_check.py [--page TEXT] [--width 360]
 
-It makes its own test database (test_layout_check, deleted at the end) and Redis key prefix,
-so the local data is never read or changed; starts Django's test server with sample content
+It makes its own test database (test_layout_check, deleted at the end) and keeps its cache in
+memory, so the local data is never read or changed; starts Django's test server with sample content
 on; opens every page and state; and measures each at 320 to 1920 px, with normal text and with
 the root font size at 125%. It prints a table and the details of each finding, and exits
 with 1 if there are any. The browser is always closed at the end. It never takes a screenshot.
@@ -42,7 +42,7 @@ from unittest import mock
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE_DIR))
-os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.dev"
+os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings.test"  # its own cache, never Redis
 os.environ["DB_NAME"] = "layout_check"  # so the test database is test_layout_check
 # Playwright runs an event loop in this thread. The database is only used here before the
 # browser starts and after it closes; the pages are served from another thread.
@@ -54,7 +54,6 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 from django.contrib.staticfiles.handlers import StaticFilesHandler  # noqa: E402
-from django.core.cache import cache  # noqa: E402
 from django.db import connection, connections  # noqa: E402
 from django.template.loader import render_to_string  # noqa: E402
 from django.test import Client, override_settings  # noqa: E402
@@ -729,12 +728,9 @@ def main() -> int:
     options = parser.parse_args()
     widths = options.width or WIDTHS
     started = time.monotonic()
-    caches = {name: dict(config) for name, config in settings.CACHES.items()}
-    for config in caches.values():
-        config["KEY_PREFIX"] = f"layout-check:{uuid.uuid4().hex}"
     setup_test_environment(debug=False)  # the real 404 page
     status = 1
-    with override_settings(CACHES=caches, SHOW_SAMPLE_CONTENT=True, ALLOWED_HOSTS=["*"]):
+    with override_settings(SHOW_SAMPLE_CONTENT=True, ALLOWED_HOSTS=["*"]):
         connection.creation.create_test_db(verbosity=0, autoclobber=True, serialize=False)
         server = None
         try:
@@ -754,7 +750,6 @@ def main() -> int:
         finally:
             if server:
                 server.terminate()
-            cache.delete_pattern("*")
             connections.close_all()
             connection.creation.destroy_test_db("layout_check", verbosity=0)
             teardown_test_environment()

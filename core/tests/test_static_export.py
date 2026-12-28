@@ -2,11 +2,14 @@
 (scripts/export_static.py and scripts/build_pages.py). No browser: markup and script text."""
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 
 import pytest
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.models import Session
 
 BASE_DIR = Path(settings.BASE_DIR)
 
@@ -164,3 +167,215 @@ def test_build_pages_shop_note_and_page_links(client):
     # Other pages keep their ?page= links (/ui/ has a sample pagination).
     assert script.page_path("/shop/sofas/page/3/", "1") == "/shop/sofas/"
     assert not [p for p in script.internal_links('<a href="?page=2">', "/ui/") if "page" in p]
+
+
+INTERIORS = [
+    "/home-interior/",
+    "/home-interior/kitchen/",
+    "/home-interior/bedroom/",
+    "/home-interior/dining/",
+    "/home-interior/living-room/",
+]
+BASE = "/QNC-ECOM-WEB/"
+
+
+@pytest.fixture
+def preview(client, settings):
+    """A page as build_pages writes it."""
+    settings.PLANNER_ENABLED = False
+    settings.SHOW_SAMPLE_CONTENT = True
+    script = load_script("build_pages")
+
+    def page(path):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        return script.finish(response.content.decode(), BASE, path)
+
+    return page
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", INTERIORS)
+def test_build_pages_interiors(preview, path):
+    html = preview(path)
+    assert html.count('<meta name="robots" content="noindex, nofollow">') == 1
+    assert "Opening soon" in html and "/planner/" not in html
+    # Every root link has the subfolder, and nothing names this PC.
+    roots = re.findall(r'(?:href|src|action|poster)="(/[^"]*)"', html)
+    assert roots and all(link.startswith(BASE) for link in roots)
+    assert "localhost" not in html and "/accounts/" not in html
+    for other in INTERIORS:
+        if other != path:
+            assert f'href="{BASE.rstrip("/")}{other}"' in html
+    assert f'href="{BASE}home-interior/#enquiry"' in html  # the menu's Book a consultation
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", INTERIORS)
+def test_build_pages_enquiry_never_leaves_the_page(preview, path):
+    html = preview(path)
+    form = re.search(r"<form [^>]*data-enquiry-form>.*?</form>", html, re.S).group(0)
+    tag = form[: form.index(">") + 1]
+    # A dialog form outside a <dialog> sends nothing, even without JavaScript.
+    assert 'method="dialog"' in tag and "action=" not in tag
+    assert "csrfmiddlewaretoken" not in form and "formaction" not in form
+    # The full site's checks: the same fields and wording, read by the same script.
+    for name in ("name", "phone", "consent"):
+        assert re.search(rf'data-field="{name}" data-required="[^"]+"', form), name
+    assert f'src="{BASE}static/js/interiors.js"' in html
+    # The thank-you is already in the page.
+    sent = re.search(r"<template data-sent-template>(.*?)</template>", html, re.S).group(1)
+    assert "Sample: this enquiry was not sent" in sent and "again=1" not in html
+    assert 'href="#enquiry" data-again' in sent
+
+
+def test_build_pages_enquiry_script_makes_no_requests():
+    js = (BASE_DIR / "scripts" / "pages_enquiry.js").read_text(encoding="utf-8")
+    assert "event.defaultPrevented) return;" in js and "event.preventDefault();" in js
+    for word in ("fetch", "XMLHttpRequest", "sendBeacon", "location", ".submit(", "http"):
+        assert word not in js, word
+
+
+@pytest.mark.django_db
+def test_build_pages_has_no_account_links(preview, settings):
+    settings.DEBUG = True  # /ui/ is there only in development.
+    for path in ("/", "/ui/", "/cart/", "/home-interior/kitchen/"):
+        html = preview(path)
+        assert not re.search(r'(?:href|action)="[^"]*/accounts?/', html), path
+        assert "data-auth-dialog" not in html and "data-auth-open" not in html, path
+        assert "ui-account" not in html, path
+        assert "site-header__cart" in html, path
+
+
+@pytest.mark.django_db
+def test_home_page_links_to_the_rooms_on_pages(preview):
+    html = preview("/")
+    for path in INTERIORS:
+        assert f'href="{BASE.rstrip("/")}{path}"' in html, path
+
+
+def test_build_pages_needs_the_planner_off_and_sample_content(tmp_path, settings):
+    script = load_script("build_pages")
+    for planner, sample in ((True, True), (False, False)):
+        settings.PLANNER_ENABLED, settings.SHOW_SAMPLE_CONTENT = planner, sample
+        with pytest.raises(SystemExit, match="PLANNER_ENABLED off"):
+            script.build(tmp_path / "site", BASE)
+
+
+def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
+    script = load_script("build_pages")
+    check, needed = script.check, [*INTERIORS, *script.pages_orders.PAGES]
+    for built, name in (
+        (needed[1:], "index.html"),
+        ([*needed, "/accounts/login/"], "index.html"),
+        ([*needed, "/admin/"], "index.html"),
+        (INTERIORS, "index.html"),  # no checkout pages
+        (needed, ".env"),
+    ):
+        out = tmp_path / "site"
+        out.mkdir()
+        (out / name).write_text("x", encoding="utf-8")
+        with pytest.raises(SystemExit, match="Stopped"):
+            check(out, built)
+        assert not out.exists()
+
+    # The phone number and the showroom must be there (lost once, through a blank cached row).
+    good = "\n".join(script.HOME_NEEDS)
+    for home, stops in (
+        (good, False),
+        *((good.replace(text, ""), True) for text in script.HOME_NEEDS),
+    ):
+        out = tmp_path / "home"
+        out.mkdir(exist_ok=True)
+        (out / "index.html").write_text(home, encoding="utf-8")
+        if stops:
+            with pytest.raises(SystemExit, match="Not on the home page"):
+                check(out, needed)
+        else:
+            check(out, needed)
+
+
+@pytest.mark.django_db
+def test_build_pages_uses_its_own_sample_shop(client, settings, monkeypatch):
+    """Not the local database or cache: here both have a blank row."""
+    settings.SHOW_SAMPLE_CONTENT = True
+    script = load_script("build_pages")
+    assert not any(text in client.get("/").content.decode() for text in script.HOME_NEEDS)
+    pages = {}
+    monkeypatch.setattr(
+        script, "_build", lambda out, base: pages.update(home=client.get("/").content.decode())
+    )
+    settings.PLANNER_ENABLED = False
+    script.build(None, BASE)
+    assert all(text in pages["home"] for text in script.HOME_NEEDS)
+
+
+def test_publish_pages_only_from_a_pushed_clean_develop():
+    problem = load_script("publish_pages").problem
+    assert problem("develop", "", "a1", "a1") is None
+    assert "develop" in problem("feature/x", "", "a1", "a1")
+    assert "not committed" in problem("develop", " M README.md", "a1", "a1")
+    assert "origin/develop" in problem("develop", "", "a1", "b2")
+
+
+@pytest.mark.django_db
+def test_build_pages_checkout_walk_through(settings):
+    """Checkout, payment, order and tracking for the sample customer, with no server."""
+    settings.PLANNER_ENABLED = False
+    settings.SHOW_SAMPLE_CONTENT = True
+    script = load_script("build_pages")
+    users, sessions = get_user_model().objects.count(), Session.objects.count()
+    pages = script.order_pages(BASE)
+    # The sample customer and session are gone again.
+    assert (get_user_model().objects.count(), Session.objects.count()) == (users, sessions)
+    assert sorted(pages) == sorted(script.pages_orders.PAGES)
+
+    data = {}
+    for path, html in pages.items():
+        assert '<meta name="robots" content="noindex, nofollow">' in html, path
+        assert "/accounts/" not in html and "/account/" not in html, path
+        assert "localhost" not in html and "?t=" not in html, path
+        roots = re.findall(r'(?:href|src|action)="(/[^"]*)"', html)
+        assert roots and all(link.startswith(BASE) for link in roots), path
+        # No form can send anything: only the header's search has an address.
+        for form in re.findall(r"<form [^>]*>", html):
+            assert 'role="search"' in form or ('method="dialog"' in form and "action" not in form)
+        found = re.search(r"data-pages-orders>(.*?)</script>", html, re.S)
+        if found:
+            data[path] = json.loads(found.group(1))
+            assert "csrfmiddlewaretoken" not in found.group(1), path
+
+    checkout = data["/checkout/"]
+    names = ["contact", "address", "delivery", "billing", "review"]
+    answers = checkout["answers"]
+    assert [answer["open"] for answer in answers["next"]] == names
+    assert [sorted(group) for group in answers["edit"]] == [sorted(names[:n]) for n in range(5)]
+    for group in answers["edit"]:
+        assert all(answer["open"] == step for step, answer in group.items())
+    assert answers["terms"]["ok"] is False and "data-form-errors" in answers["terms"]["steps"]
+    assert 'value="682017"' in answers["next"][1]["steps"]
+    assert 'value="32" selected' in answers["next"][1]["steps"]
+    assert checkout["pay"] == f"{BASE}checkout/pay/"
+    # Every place the script goes to is a page that is built.
+    pay = data["/checkout/pay/"]
+    places = [checkout["pay"], pay["failed"], *pay["placed"].values(), data["/track/"]["notFound"]]
+    places += [order["url"] for order in data["/track/"]["tracked"]]
+    assert {f"/{place.removeprefix(BASE)}" for place in places} <= set(pages)
+    assert len(data["/track/"]["tracked"]) == 4
+    assert "Paid by UPI" in pages["/order/sample/upi/"]
+    assert "Paid by Netbanking" in pages["/order/sample/netbanking/"]
+    assert f'href="{BASE}order/sample/status/"' in pages["/order/sample/upi/"]
+
+
+@pytest.mark.django_db
+def test_build_pages_links_to_checkout_and_tracking(preview):
+    html = preview("/cart/")
+    assert f'href="{BASE}checkout/"' in html and f'href="{BASE}track/"' in html
+    assert "Checkout works on the full site." not in html
+
+
+def test_build_pages_order_script_makes_no_requests():
+    js = (BASE_DIR / "scripts" / "pages_orders.js").read_text(encoding="utf-8")
+    for word in ("XMLHttpRequest", "sendBeacon", ".submit(", "http", "Storage"):
+        assert word not in js, word
+    assert js.count("fetch") == 1 and "window.fetch = function" in js  # replaced, never called
