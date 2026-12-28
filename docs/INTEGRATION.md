@@ -252,3 +252,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-23 | C13 proposed (3D model details for the product page) | |
 | 2026-12-23 | C12 agreed | Akhil |
 | 2026-12-23 | C13 agreed | Akhil |
+| 2026-12-28 | v0.4.0 (1e9e20d) installed and checked on store develop; C12 working | |
