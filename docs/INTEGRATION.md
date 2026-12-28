@@ -220,6 +220,15 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - **Rounding:** `rft` is rounded up to the next 0.5 ft on the total length of identical items (600 mm = 2.0 ft); `sqft` is the exact area rounded up to 3 decimal places for each item, then multiplied by the number of items (600 × 2100 mm = 13.563 sq ft). Confirmed by Akhil; to be confirmed by QNC.
 - **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
 
+**Addition to C12: catalogue list prices. Status: Proposed, pending Akhil's review.** The rest of C12 stays Agreed.
+
+- Every price in the planner's catalogue list includes GST and is labelled "incl. GST", the same as the shop.
+- Store-priced items show `unit_price` as `get_variant_prices` returns it.
+- Planner-priced items (finishes, worktops and others per sqft or rft) show a GST-inclusive figure worked out on the server with `core.tax.calculate_gst`; the browser never works out money (C1).
+- Per-unit rates read like "₹420 per sq ft incl. GST".
+- The estimate keeps the full breakdown (taxable value, CGST and SGST or IGST).
+- This replaces the "price excluding GST" wording in the planner PRD (CAT-01).
+
 ### C13. 3D model details for the product page
 
 **Status: Agreed on 2026-12-23.** Reviewed by Akhil.
@@ -254,3 +263,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-23 | C12 agreed | Akhil |
 | 2026-12-23 | C13 agreed | Akhil |
 | 2026-12-28 | v0.4.0 (1e9e20d) installed and checked on store develop; C12 working | |
+| 2026-12-28 | C12 addition proposed: catalogue list prices include GST | |
