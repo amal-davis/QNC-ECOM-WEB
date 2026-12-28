@@ -207,7 +207,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 
 - The planner's `CatalogueItem` gets an optional, unique `store_sku`. `CatalogueItemFinish` may also have a `store_sku`, for a finish sold as a separate store variant.
 - The planner calls `catalog.pricing.get_variant_prices(skus)` (section 12) once per estimate, with all the `store_sku` values in the design.
-- The planner also calls it for the catalogue list (`catalogue/?room=`), so the editor's live preview shows store prices.
+- The planner also calls it for the catalogue list (`catalogue/?room=`), so the list shows store prices. Estimate figures come only from the estimate API (`estimate/`), which works them out with `core.tax.calculate_gst`.
 - An item with a `store_sku` uses the store's `unit_price`, `price_includes_tax`, `hsn_code`, `code_type`, `gst_rate` and `unit`, and ignores the planner's own price fields. If its finish has its own `store_sku`, that variant's price is used and no planner surcharge is added.
 - If an item has a `store_sku` but its chosen finish has none, the planner's finish surcharge is sent as a separate estimate line, with `price_includes_tax` False and the item's `hsn_code`, `code_type` and `gst_rate`. The store-priced line stays at the store's price.
 - Quantities for store-priced items are worked out in the store's unit by the planner's pricing rules: `sqft` from the visible face area (end panels are priced by their side face), `rft` from the length, `nos` per piece, and `set` counted per set, like `nos`. A filler sold per piece counts as 1 per filler. If the store's unit can't be worked out for that item type, the item shows "Not available".
@@ -217,7 +217,18 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - Prices are fixed when a quotation is issued (P3). Later store price changes do not alter an issued quotation.
 - The default place of supply comes from `settings.SELLER_STATE_CODE`, and its name from `core.tax.state_name`.
 - The planner's next migration turns a blank `store_sku` into NULL before making it unique. SKUs are sent exactly as stored: they are case-sensitive.
+- **Rounding:** `rft` is rounded up to the next 0.5 ft on the total length of identical items (600 mm = 2.0 ft); `sqft` is the exact area rounded up to 3 decimal places for each item, then multiplied by the number of items (600 × 2100 mm = 13.563 sq ft). Confirmed by Akhil; to be confirmed by QNC.
 - **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
+
+**Addition to C12: prices shown before the estimate. Status: Agreed on 2026-12-28.** Reviewed by Akhil.
+
+- Every price the planner shows outside the estimate includes GST and is labelled "incl. GST", the same as the shop. This covers the catalogue list, finish surcharges on swatches (shown as "+ ₹1,416 incl. GST"), fittings, sliding systems, lofts and every per-unit rate.
+- Store-priced items show `unit_price` as `get_variant_prices` returns it.
+- Planner-priced amounts are worked out on the server with `core.tax.calculate_gst`; the browser never works out money (C1).
+- Per-unit rates read like "₹420 per sq ft incl. GST".
+- The estimate keeps the full breakdown (taxable value, CGST and SGST or IGST).
+- GST in the estimate is rounded per line, so "rate × quantity" can differ from the estimate line by a rupee or so; the estimate is the correct figure.
+- This replaces the "price excluding GST" wording in the planner PRD (CAT-01).
 
 ### C13. 3D model details for the product page
 
@@ -252,3 +263,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-23 | C13 proposed (3D model details for the product page) | |
 | 2026-12-23 | C12 agreed | Akhil |
 | 2026-12-23 | C13 agreed | Akhil |
+| 2026-12-28 | v0.4.0 (1e9e20d) installed and checked on store develop; C12 working | |
+| 2026-12-28 | C12 addition proposed: catalogue list prices include GST | |
+| 2026-12-28 | C12 addition agreed: all prices before the estimate include GST | Akhil |
+| 2026-12-28 | v0.5.0 (ccbb9b0) installed and checked on store develop | |
