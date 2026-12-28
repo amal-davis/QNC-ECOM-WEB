@@ -98,6 +98,8 @@ Stop it with Ctrl+C. Stop MySQL and Redis with `docker compose stop`; your data 
 
 MySQL and Redis must be running (`docker compose up -d --wait`). The tests always use MySQL
 8.4, never SQLite. Each run creates its own temporary database, so your data isn't touched.
+Tests also have their own cache, in memory (`config/settings/test.py`), never the local Redis
+cache. That covers `manage.py test planner` too.
 
 ```powershell
 .venv\Scripts\python -m pytest
@@ -165,24 +167,25 @@ and `/api/planner/` return 404 and nothing imports the planner. To try it, insta
 A static copy of the pages, for showing the design to the client, is published at
 https://amal-davis.github.io/QNC-ECOM-WEB/ from the `gh-pages` branch. It has no server:
 search, sign-in, the cart, forms and the admin do not work there, and every page says so.
-It is public and carries a noindex tag.
+It is public and carries a noindex tag. The enquiry form on the Home interior pages is checked in
+the browser and then says that nothing was sent. Checkout, payment, order and tracking are a
+walk-through for one sample customer (`scripts\pages_orders.py`). Account pages are left out.
 
-Two scripts make the copy. Run either with MySQL and Redis running, into a folder outside
-the project:
-
-- `scripts\export_static.py ..\pages_home`: the home page only, with relative paths, so it
-  works under any folder. It copies only the static files the page uses and refuses private
-  files (`.env`, CLAUDE.md, PDFs, `private_media`, admin, docs).
-- `scripts\build_pages.py ..\pages_site`: every page reachable from the home page and
-  `/ui/`, for the `/QNC-ECOM-WEB/` path.
+It is built from `develop`. With MySQL running, and `develop` checked out, committed and pushed,
+one command builds, checks and publishes it, then waits until it is live:
 
 ```powershell
-.venv\Scripts\python scripts\export_static.py ..\pages_home
+.venv\Scripts\python scripts\publish_pages.py
 ```
 
-Both add `<meta name="robots" content="noindex, nofollow">`. Then publish the folder as the
-only content of the `gh-pages` branch (it never holds the project's code). GitHub Pages
-serves it a minute or two later.
+Add `--dry-run` to build and check without publishing. The command stops if a page, the phone
+number or the showroom section is missing, or if a private file got in. The `gh-pages` branch
+holds only the built site, never the project's code.
+
+- `scripts\build_pages.py ..\pages_site` only builds, into a folder outside the project. The
+  sample shop's name, address and phone are in that script, not in your database.
+- `scripts\export_static.py ..\pages_home` is an older, separate export of the home page only,
+  with relative paths, so it works under any folder.
 
 ## Start again with an empty database
 

@@ -66,7 +66,7 @@ def normalise_number(value) -> str:
 
 
 def next_number(now=None) -> str:
-    """The next sample number for this financial year, counted in Redis."""
+    """The next sample number for this financial year, counted in the cache."""
     year = financial_year(india_date(now or timezone.now()))
     key = f"orders:sample-number:{year}"
     cache.add(key, 0, timeout=None)

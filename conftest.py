@@ -1,4 +1,3 @@
-import uuid
 from importlib import import_module
 
 import pytest
@@ -18,25 +17,18 @@ def urls_loaded_with_the_real_settings():
     import_module(django_settings.ROOT_URLCONF)
 
 
-@pytest.fixture(autouse=True)
-def isolated_cache(settings):
-    """Give each test its own key prefix in Redis, then delete what it wrote.
-
-    No test can see data left in the cache by another test, by a parallel test run, or by the
-    local development server, and the development cache is never cleared by a test.
-    """
-    caches = {name: dict(config) for name, config in settings.CACHES.items()}
-    for config in caches.values():
-        config["KEY_PREFIX"] = f"test:{uuid.uuid4().hex}"
-    settings.CACHES = caches
-    yield
-    cache.delete_pattern("*")
-
-
 @pytest.fixture(autouse=True, scope="session")
-def celery_tasks_run_eagerly():
-    """Tasks run in the test process, so no worker or broker is needed."""
-    from config.celery import app
+def tests_have_their_own_cache():
+    """Stop before any test clears or fills the local development cache."""
+    backend = django_settings.CACHES["default"]["BACKEND"]
+    if not backend.endswith("LocMemCache"):
+        pytest.exit(f"Run the tests with config.settings.test: the cache is {backend}.", 1)
 
-    app.conf.task_always_eager = True
-    app.conf.task_eager_propagates = True
+
+@pytest.fixture(autouse=True)
+def isolated_cache(tests_have_their_own_cache):
+    """Start each test with an empty cache. It is in this process's memory
+    (config/settings/test.py), so parallel runs and the development server have their own."""
+    cache.clear()
+    yield
+    cache.clear()

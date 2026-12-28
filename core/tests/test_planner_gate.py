@@ -79,7 +79,7 @@ def test_changing_the_setting_in_a_test_leaves_the_urls_alone(client, settings):
 def run_probe(enabled, fake=True):
     """fake=False leaves the fake planner out, so only a really installed one can be found."""
     env = os.environ | {
-        "DJANGO_SETTINGS_MODULE": "config.settings.dev",
+        "DJANGO_SETTINGS_MODULE": "config.settings.test",
         "PLANNER_ENABLED": str(enabled),
         "PYTHONPATH": str(FAKE_PLANNER) if fake else "",
     }
