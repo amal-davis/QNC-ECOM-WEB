@@ -217,6 +217,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - Prices are fixed when a quotation is issued (P3). Later store price changes do not alter an issued quotation.
 - The default place of supply comes from `settings.SELLER_STATE_CODE`, and its name from `core.tax.state_name`.
 - The planner's next migration turns a blank `store_sku` into NULL before making it unique. SKUs are sent exactly as stored: they are case-sensitive.
+- **Rounding:** `rft` is rounded up to the next 0.5 ft on the total length of identical items (600 mm = 2.0 ft); `sqft` is the exact area rounded up to 3 decimal places for each item, then multiplied by the number of items (600 × 2100 mm = 13.563 sq ft). Confirmed by Akhil; to be confirmed by QNC.
 - **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
 
 ### C13. 3D model details for the product page
