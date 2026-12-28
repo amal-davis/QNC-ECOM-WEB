@@ -757,13 +757,17 @@ qnc-planner @ git+ssh://git@github.com-planner/SoftversesITSolutions/QNC_3D_plan
 Commit the file to `develop`, set `PLANNER_ENABLED=True` in `/etc/store/store.env`, and deploy.
 The deploy script installs the file when it exists. Planner migrations run with the store's.
 
-**`planner_load_placeholders`: never on production.** It creates active products with made-up
-prices and tax details.
+**`planner_load_placeholders`: staging and local development only.** It creates active products
+with made-up prices and tax details. From planner v0.4.0 it runs only where
+`SHOW_SAMPLE_CONTENT` is True, and no flag changes that.
 
-- **Production:** never, not even with `--allow-sample`. The command checks only `DEBUG`, so
-  with that flag it does run on production settings: nothing but this rule stops it.
-- **Staging:** with planner v0.3.0 or later, and only with `--allow-sample`. Add `--remove` to
-  delete the samples again. It stops if saved designs or other products use them.
+- **Production:** it refuses by itself and changes nothing, even with `--allow-sample`:
+  `SHOW_SAMPLE_CONTENT` is False there, and production doesn't start with it True. A missing
+  setting counts as False. Planner v0.3.0 and earlier don't have this check, so never run the
+  command on production with one of those.
+- **Staging:** safe to run with `--allow-sample`. Add `--remove` to delete the samples again. It
+  stops if saved designs or other products use them. `--remove` needs `SHOW_SAMPLE_CONTENT` True
+  too, so remove the samples before you turn that off.
 - **Local development:** allowed, without a flag.
 
 Codes that start with `PH-` or `SAMPLE-` are reserved for this sample data. Never give them to a
