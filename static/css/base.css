@@ -19,7 +19,6 @@ body {
   font-size: var(--text-base);
   font-weight: var(--body-weight);
   line-height: var(--body-line-height);
-  overflow-wrap: break-word;
 }
 
 img, svg, video { display: block; max-width: 100%; height: auto; }
@@ -45,6 +44,17 @@ h1, h2, h3, h4 {
   text-wrap: balance;
 }
 h1, h2 { letter-spacing: var(--heading-tracking); }
+
+/* Headings and display text never break inside a word: the size fits the box instead.
+   Only long codes may break anywhere: order numbers, emails, GSTIN, SKUs, coupon codes and
+   links. They have .code (or their own class with the same rule), never a box of other text. */
+h1, h2, h3, h4, legend, summary, button, .btn, .text-link, nav a, .drawer a, .tile,
+.product-card__name, .cart-line__name, .co-item__name, .in-bar-rooms a, .in-tile__name, .in-more__grid a {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+.code { overflow-wrap: anywhere; }
 h3, h4 { line-height: 1.3; }
 
 h1 { font-size: var(--text-3xl); }
@@ -459,8 +469,9 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 }
 
 @media (min-width: 77.5em) { /* 1240 px: 16 px links and the word "Log in" */
+  /* 16 px; larger text grows only as far as the one row has room. */
   .site-header.is-small .site-nav__link,
-  .site-header.is-small .planner-link { font-size: var(--text-md); }
+  .site-header.is-small .planner-link { font-size: min(var(--text-md), 1.3vw); }
   .site-header.is-small .site-header__account .site-header__label {
     position: static;
     width: auto;
@@ -662,7 +673,6 @@ html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden
   min-height: 3rem;
   padding: var(--space-1) var(--space-4) var(--space-1) var(--space-6);
   color: var(--color-ink);
-  overflow-wrap: anywhere;
   text-decoration: none;
 }
 .drawer-menu__panel a:hover { text-decoration: underline; }
@@ -781,8 +791,7 @@ body.fullscreen .messages-region {
 /* Contact us: a small amber icon beside each line. */
 .site-footer__contact address { font-style: normal; color: var(--color-navy-link); }
 .site-footer__contact li { display: grid; grid-template-columns: 1.125rem minmax(0, 1fr); gap: 0 0.75rem; align-items: start; }
-.site-footer__contact li > span { padding-block: 0.6875rem; overflow-wrap: anywhere; } /* text lines: 11 px above and below, as a link's 44 px */
-.site-footer__contact li > a { overflow-wrap: anywhere; }
+.site-footer__contact li > span { padding-block: 0.6875rem; } /* text lines: 11 px above and below, as a link's 44 px */
 .site-footer__contact svg { width: 1.125rem; height: 1.125rem; margin-top: 0.8125rem; color: var(--color-amber); }
 
 /* The bottom bar, under a thin line. Phones: policy links first, then the copyright. */

@@ -62,7 +62,7 @@
             <ul>
               {% if lines %}<li>{% include "includes/icon.html" with name="pin" %}<span><span class="visually-hidden">Address: </span>{% for line in lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</span></li>{% endif %}
               {% if s.phone_url %}<li>{% include "includes/icon.html" with name="phone" %}<a href="{{ s.phone_url }}"><span class="visually-hidden">Phone: </span>{{ s.phone }}</a></li>{% endif %}
-              {% if s.email %}<li>{% include "includes/icon.html" with name="mail" %}<a href="mailto:{{ s.email }}"><span class="visually-hidden">Email: </span>{{ s.email }}</a></li>{% endif %}
+              {% if s.email %}<li>{% include "includes/icon.html" with name="mail" %}<a class="code" href="mailto:{{ s.email }}"><span class="visually-hidden">Email: </span>{{ s.email }}</a></li>{% endif %}
               {% if s.whatsapp_url %}<li>{% include "includes/icon.html" with name="chat" %}<a href="{{ s.whatsapp_url }}" rel="noopener"><span class="visually-hidden">WhatsApp: </span>{{ s.whatsapp_number }}</a></li>{% endif %}
               {% if s.opening_hours %}<li>{% include "includes/icon.html" with name="clock" %}<span><span class="visually-hidden">Opening hours: </span>{{ s.opening_hours }}</span></li>{% endif %}
             </ul>
@@ -74,7 +74,7 @@
     <div class="site-footer__base">
       <div class="site-footer__legal">
         <p>&copy; {% now "Y" %} {{ brand }}</p>
-        {% if s.gstin %}<p>GSTIN: {{ s.gstin }}</p>{% endif %}
+        {% if s.gstin %}<p>GSTIN: <span class="code">{{ s.gstin }}</span></p>{% endif %}
       </div>
       <nav class="site-footer__policies" aria-labelledby="{{ fid }}-policies">
         <h2 class="visually-hidden" id="{{ fid }}-policies">Policies</h2>

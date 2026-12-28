@@ -305,9 +305,10 @@ def test_one_row_header_shows_the_links_from_1100_px():
     )
     assert "display: none" in rules[(links, ".js .site-header.is-small .site-header__menu-button")]
     # 15 px links below 1240 px, 16 px and "Log in" from 1240 px.
+    # Large text grows only as far as the row has room.
     small_links = ".site-header.is-small .site-nav__link,\n  .site-header.is-small .planner-link"
     assert "font-size: 15px" in rules[(desktop, small_links)]
-    assert "font-size: var(--text-md)" in rules[(wide, small_links)]
+    assert "font-size: min(var(--text-md), 1.3vw)" in rules[(wide, small_links)]
     assert (
         "position: static"
         in rules[(wide, ".site-header.is-small .site-header__account .site-header__label")]

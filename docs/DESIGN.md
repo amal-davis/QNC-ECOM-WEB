@@ -708,13 +708,15 @@ For every page, from 320 px, with normal text and with large text (root font siz
 - **Let text shrink.** Columns are `minmax(0, 1fr)`, never a bare `1fr`. Text inside a flex or grid row has `min-width: 0`.
 - **No fixed sizes that cannot shrink below 320 px**: no `min-width` on the page, and no box wider than about 280 px without `max-width: 100%`. Rows of buttons and figures may wrap (`flex-wrap: wrap`).
 - **`white-space: nowrap` only for short text** (an amount, a one-word label), never for names, addresses or sentences.
-- **Long unbroken text** (order numbers, emails, GSTIN, SKUs, links) has `overflow-wrap: anywhere`.
+- **Words never break in the middle.** Headings, buttons, menu links, room tiles and card titles have `overflow-wrap: normal; word-break: normal; hyphens: manual` (`base.css`). A word that doesn't fit means the text is too big or the box too narrow: change those. Size a very large title from its own column with `container-type: inline-size` and `cqi`, as the room title does (`clamp(48px, 19cqi, 120px)`), and never join words with `&nbsp;` in a heading.
+- **Only long codes may break anywhere:** order and tracking numbers, emails, GSTIN, SKUs, coupon codes and links. They have the class `.code` (or `.cart-line__sku`, `.coupon__code`, `.co-number`), on the code itself and not on a box of other text. No other rule uses `overflow-wrap: anywhere` or `break-word`.
+- **Large text needs container queries.** Media queries don't see the page's text size; `@container` widths in `rem` do. Where large text leaves no room for a word, the row stacks (checkout steps, delivery option, room bar).
 - **No `100vw`** for widths. A negative margin is only `calc(-1 * var(--page-gutter))`, to take a picture or bar to the screen's edge.
 - **`position: absolute` never covers text or a control** at any width. Leave room for it (padding), or place it in the grid.
 - **Sizes:** text at least 14 px, field text at least 16 px (phones zoom in otherwise), and tap targets at least 44 × 44 px (`--tap-size`). A small link may keep its look and get the area from `::before` or `::after` (whichever the motion rules do not use) with `position: absolute; inset: …`. Links inside a sentence are the exception. So is the header from 1100 px, where seven menu links, their arrows and the icons share one row: each is at least 24 px wide (WCAG 2.2, 2.5.8) and 44 px high.
 - **Between breakpoints:** a layout works at every width, not only the ones tested. Base styles are for phones; a `max-width` rule and the `min-width` rule that follows it leave no gap (`56.25em` and `56.3125em`).
 
-**The check.** `tools/layout_check.py` opens every page and state in a browser at 320, 360, 375, 390, 412, 430, 768, 1100 and 1181 px, with both text sizes, and measures these rules. It takes no pictures. **Run it before merging any UI change**, and merge only with 0 findings. Run it by hand after changing a template or CSS file, and add each new page to its `Pages`:
+**The check.** `tools/layout_check.py` opens every page and state in a browser at 320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1280, 1440, 1680 and 1920 px, with both text sizes, and measures these rules, including any word cut in two (finding f). It takes about two minutes. It takes no pictures. **Run it before merging any UI change**, and merge only with 0 findings. Run it by hand after changing a template or CSS file, and add each new page to its `Pages`:
 
 ```powershell
 .venv\Scripts\python tools\layout_check.py               # every page

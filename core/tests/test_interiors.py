@@ -113,7 +113,7 @@ def test_hub_sections_in_order(client, fill):
     ids = ["page-title", "rooms-title", "plan-title", "enquiry-title", "showroom-title"]
     places = [html.index(f'id="{name}"') for name in ids]
     assert places == sorted(places)
-    assert '<h1 id="page-title">Interiors, room&nbsp;by&nbsp;room</h1>' in html
+    assert '<h1 id="page-title">Interiors, room by room</h1>' in html
     room_bar = between(html, 'class="container in-bar-rooms"', "</nav>")
     assert re.findall(r'href="([^"]+)"', room_bar) == [f"{HUB}{slug}/" for slug in ROOMS]
     assert places[0] < html.index('class="container in-bar-rooms"') < places[1]

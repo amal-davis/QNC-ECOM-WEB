@@ -610,7 +610,7 @@ def test_gst_follows_the_delivery_state(shopper, code, address):
         assert "<dt>IGST</dt>" in html and "<dt>CGST</dt>" not in html
         assert "(place of supply: Karnataka)" in html
     if code:
-        assert f'<dt>Coupon <span class="co-tag">{code}</span></dt>' in html
+        assert f'<dt>Coupon <span class="co-tag code">{code}</span></dt>' in html
 
 
 @pytest.mark.django_db
@@ -720,7 +720,7 @@ def test_review_shows_the_whole_order(shopper):
         "Deliver to",
         "Bill to",
         "Same as delivery address",
-        "GSTIN 27AAPFU0939F1ZV, Acme",
+        'GSTIN <span class="code">27AAPFU0939F1ZV</span>, Acme',
         EMAIL,
         "98765 43210",
         'Home delivery · ₹1,500 <span class="co-sample">Sample</span>',
@@ -862,7 +862,7 @@ def test_confirmation(shopper):
     assert 'id="order-title">Thank you, Asha. Your order is placed.</h1>' in html
     assert f'<strong class="co-number" id="order-number">{order["number"]}</strong>' in html
     assert 'data-copy="order-number"' in html
-    assert f"We've sent the details to <strong>{EMAIL}</strong>." in html
+    assert f'We\'ve sent the details to <strong class="code">{EMAIL}</strong>.' in html
     assert "Sample: no email was sent" in html
     assert "What happens next" in html and text(MADE_TO_ORDER) in html
     # What happens next promises no times, calls or installation.
@@ -978,7 +978,7 @@ def test_tracking_result(client):
         "/track/", {"number": "SAMPLE-ORD/26-27/09002", "contact": "9812345678"}
     )["Location"]
     html = html_of(client.get(location))
-    assert "Order <strong>SAMPLE-ORD/26-27/09002</strong>" in html
+    assert 'Order <strong class="code">SAMPLE-ORD/26-27/09002</strong>' in html
     assert 'placed <time datetime="2026-12-05T10:00:00+05:30">5 December 2026</time>' in html
     assert "Status: </span>Dispatched</h2>" in html
     assert progress(html) == [
@@ -990,7 +990,7 @@ def test_tracking_result(client):
     ]
     assert "--n: 5; --p: 0.75" in html
     assert "<dt>Courier</dt><dd>Sample Courier</dd>" in html
-    assert '<span id="awb">SMPL1234567890</span>' in html and 'data-copy="awb"' in html
+    assert '<span class="code" id="awb">SMPL1234567890</span>' in html and 'data-copy="awb"' in html
     assert '<li class="co-progress__step is-current" aria-current="step">' in html
     # The current step has no tick; it pulses.
     current = html.split('co-progress__step is-current"')[1].split("</li>")[0]

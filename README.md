@@ -119,7 +119,7 @@ To run two test runs at once, give each its own database name, such as
 
 **Run `tools/layout_check.py` before merging any UI change.** It must report 0 findings.
 
-`tools/layout_check.py` opens every page in a browser from phone to small desktop widths and measures it
+`tools/layout_check.py` opens every page in a browser from phone to wide desktop widths and measures it
 (docs/DESIGN.md, section 12). It takes no pictures, uses its own test database and takes about a
 minute. It is not part of the tests. Playwright is in `requirements-dev.txt` only, never on a
 server; its browser is downloaded once:

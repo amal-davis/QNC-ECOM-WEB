@@ -376,7 +376,6 @@
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: 0;
-  overflow-wrap: anywhere;
 }
 .product__summary {
   margin: 0 0 var(--space-2);
@@ -384,7 +383,7 @@
   font-size: var(--text-sm); /* 15 px */
   line-height: 1.6;
 }
-.product__size { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.product__size { margin: 0; font-size: var(--text-sm); }
 
 @media (min-width: 56.3125em) {
   .product__name { font-size: 1.75rem; } /* 28 px */

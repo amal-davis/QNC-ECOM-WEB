@@ -82,7 +82,7 @@ def test_full_footer(client, fill):
     assert "site-footer__grid--no-contact" not in footer
     year = datetime.date.today().year
     assert f"<p>&copy; {year} QNC Interior</p>" in footer
-    assert "<p>GSTIN: 32AAAAA0000A1ZB</p>" in footer
+    assert '<p>GSTIN: <span class="code">32AAAAA0000A1ZB</span></p>' in footer
 
 
 @pytest.mark.django_db
@@ -327,7 +327,9 @@ def test_phone_order_and_tap_areas():
         assert "min-height: var(--tap-size);" in rule, selector
     assert "--tap-size: 2.75rem;" in (STATIC / "css" / "tokens.css").read_text()
     # Long emails wrap instead of making the page scroll sideways at 360 px.
-    assert "overflow-wrap: anywhere;" in css
+    assert ".code { overflow-wrap: anywhere; }" in css
+    footer = (TEMPLATES / "includes" / "footer.html").read_text("utf-8")
+    assert '<a class="code" href="mailto:' in footer
     assert ".site-footer__grid > * { min-width: 0; }" in css
 
 

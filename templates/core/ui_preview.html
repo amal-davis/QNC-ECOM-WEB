@@ -446,7 +446,7 @@
     <h3>Sample orders to try at /track/ (sample mode only)</h3>
     <div class="ui-frame"><table class="ui-table">
       <thead><tr><th scope="col">Order number</th><th scope="col">Phone</th><th scope="col">Email</th><th scope="col">Status</th></tr></thead>
-      <tbody>{% for o in co.samples %}<tr><td><a href="{{ o.url }}">{{ o.number }}</a></td><td>{{ o.phone }}</td><td>{{ o.email }}</td><td>{{ o.status }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for o in co.samples %}<tr><td><a class="code" href="{{ o.url }}">{{ o.number }}</a></td><td>{{ o.phone }}</td><td class="code">{{ o.email }}</td><td>{{ o.status }}</td></tr>{% endfor %}</tbody>
     </table><p>Orders placed through the sample checkout in this browser can be tracked too.</p></div>
     <h3>Confirmation (an order with a made-to-order item)</h3>
     <div class="ui-frame">{{ co.confirmation }}</div>
