@@ -1,9 +1,12 @@
 """The shared design (S1): placeholder pages, header, footer, components and /ui/."""
 
+import re
 from collections import Counter
 from html.parser import HTMLParser
+from pathlib import Path
 
 import pytest
+from django.conf import settings as django_settings
 from django.template import RequestContext, Template
 from django.urls import resolve, reverse
 
@@ -327,7 +330,7 @@ def test_footer_and_whatsapp_button_show_filled_details(client, django_capture_o
     html = client.get("/").content.decode()
     footer = html[html.index('<footer class="site-footer">') :]
     assert "Contact us" in footer
-    assert "1 Main Road" in footer and "GSTIN: 32AAAAA0000A1ZB" in footer
+    assert "1 Main Road" in footer and 'GSTIN: <span class="code">32AAAAA0000A1ZB</span>' in footer
     assert 'href="tel:+914840000000"' in html
     assert 'href="mailto:shop@example.com"' in html
     assert "QNC Interior on YouTube (opens in a new tab)" in footer
@@ -464,3 +467,31 @@ def test_ordinary_page_ids_are_unique(client):
     page = parse(client.get("/").content.decode())
     assert [n for n, c in Counter(page.ids).items() if c > 1] == []
     assert set(page.labelled_by) <= set(page.ids)
+
+
+# ---------- Words never break in the middle (docs/DESIGN.md section 12) ----------
+
+
+def test_only_long_codes_may_break_inside_a_word():
+    allowed = {".code", ".cart-line__sku", ".coupon__code", ".co-number"}
+    breaking = (
+        r"(overflow-wrap|word-wrap):\s*(anywhere|break-word)|word-break:\s*break-|hyphens:\s*auto"
+    )
+    found = set()
+    for path in (Path(django_settings.BASE_DIR) / "static" / "css").glob("*.css"):
+        css = re.sub(r"/\*.*?\*/", "", path.read_text("utf-8"), flags=re.S)
+        for selector, rule in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if re.search(breaking, rule):
+                found.add(selector.strip())
+    assert found == allowed
+    for path in (Path(django_settings.BASE_DIR) / "templates").rglob("*.html"):
+        assert not re.search(breaking, path.read_text("utf-8")), path
+
+
+def test_headings_and_display_text_keep_words_whole():
+    css = (Path(django_settings.BASE_DIR) / "static" / "css" / "base.css").read_text("utf-8")
+    selectors, rule = re.search(r"\n(h1, h2, h3, h4, legend[^{]*)\{([^}]*)\}", css).groups()
+    names = {name.strip() for name in selectors.split(",")}
+    assert {"h1", "h2", "h3", "button", ".btn", "nav a", ".tile", ".product-card__name"} <= names
+    for line in ("overflow-wrap: normal;", "word-break: normal;", "hyphens: manual;"):
+        assert line in rule

@@ -52,7 +52,7 @@ def test_home_page_shows_filled_settings(client, django_capture_on_commit_callba
     assert 'href="mailto:shop@example.com"' in html
     assert "Test Furniture on Instagram (opens in a new tab)" in html
     assert "Facebook (link coming soon)" in html
-    assert "GSTIN: 32AABCT1234C1Z5" in html
+    assert 'GSTIN: <span class="code">32AABCT1234C1Z5</span>' in html
     assert "Kochi, Kerala 682001" in html
 
 

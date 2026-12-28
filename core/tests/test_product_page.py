@@ -1104,7 +1104,7 @@ def test_nothing_overflows_at_320_px():
     for value, unit in re.findall(r"flex: \d+ 0 ([\d.]+)(rem|px)", small):
         assert float(value) / (16 if unit == "px" else 1) <= limit, value + unit
     assert "min-width: 0;" in blocks(".product > *")
-    assert "overflow-wrap: anywhere;" in blocks(".product__name")
+    assert "overflow-wrap" not in blocks(".product__name")  # wraps only between words
     assert "min-width: 0;" in blocks(".buy__add") and "min-width: 0;" in blocks(".qty__input")
     assert "flex-wrap: wrap;" in blocks(".options__list")
     assert "min-width: 0;" in blocks(".options fieldset")
@@ -1161,9 +1161,9 @@ def test_related_slider_markup(client):
 def test_related_cards_per_view():
     rules = re.sub(r"\s+", " ", css())
     assert (
-        ".rail { display: grid; grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 2.25);"
-        in rules
-    )  # noqa: E501
+        ".rail { display: grid; grid-auto-columns: "
+        "max(calc((100% - 2 * var(--rail-gap)) / 2.25), 9.5rem);" in rules
+    )
     assert (
         "@media (min-width: 43.8125em) { .rail { grid-auto-columns: "
         "calc((100% - 2 * var(--rail-gap)) / 3); } }" in rules

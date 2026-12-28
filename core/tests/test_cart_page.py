@@ -597,7 +597,8 @@ def test_applying_codes(client):
     summary = answer["summary"]
     assert summary["has_coupon"] is True and summary["total"] == "₹2,92,496"
     assert (
-        '<div class="cart-totals__row cart-totals__discount"><dt>Coupon (SAMPLE10)</dt>'
+        '<div class="cart-totals__row cart-totals__discount">'
+        '<dt>Coupon (<span class="code">SAMPLE10</span>)</dt>'
         "<dd data-cart-discount>−₹32,499</dd></div>" in summary["totals"]
     )
     assert '<details class="coupon" open data-coupon>' in summary["coupon"]
@@ -613,8 +614,8 @@ def test_one_coupon_at_a_time(client):
     answer = change(client, json=True, action="coupon", code="SAMPLE500").json()
     assert answer["message"] == "SAMPLE500 replaced SAMPLE10. You save ₹500."
     assert session_cart.coupon(client.session) == "SAMPLE500"
-    assert "Coupon (SAMPLE10)" not in answer["summary"]["totals"]
-    assert "Coupon (SAMPLE500)" in answer["summary"]["totals"]
+    assert 'Coupon (<span class="code">SAMPLE10</span>)' not in answer["summary"]["totals"]
+    assert 'Coupon (<span class="code">SAMPLE500</span>)' in answer["summary"]["totals"]
 
 
 @pytest.mark.django_db
@@ -667,13 +668,14 @@ def test_coupons_without_javascript(client):
     response = change(client, action="coupon", code="SAMPLE10")
     assert response.status_code == 302
     html = page(client)
-    assert "Coupon (SAMPLE10)" in html and "−₹32,499" in html
+    assert 'Coupon (<span class="code">SAMPLE10</span>)' in html and "−₹32,499" in html
     assert "SAMPLE10 applied. You save ₹32,499." in html
     assert '<details class="coupon" open data-coupon>' in html
     change(client, action="coupon", code="BAD")
     html = page(client)
     assert 'role="alert">This code isn&#x27;t valid.</p>' in html
-    assert "Coupon (SAMPLE10)" in html  # a refused code leaves the applied one
+    # A refused code leaves the applied one.
+    assert 'Coupon (<span class="code">SAMPLE10</span>)' in html
     change(client, action="coupon_remove")
     html = page(client)
     assert "Coupon (" not in html and "SAMPLE10 removed." in html
@@ -1167,8 +1169,7 @@ def test_small_screens():
     assert "height: var(--tap-size);" in r.split(".coupon__input {")[1].split("}")[0]
     assert "min-height: 3rem;" in r.split(".coupon__toggle {")[1].split("}")[0]
     assert "min-height: 3.25rem;" in r.split(".cart-help__link {")[1].split("}")[0]
-    # Long names and SKUs wrap instead of pushing the page wider.
-    assert "overflow-wrap: anywhere;" in r.split(".cart-line__name {")[1].split("}")[0]
+    # Long SKUs may break anywhere; names wrap only between words (test_ui.py).
     assert "overflow-wrap: anywhere;" in r.split(".cart-line__sku {")[1].split("}")[0]
     assert ".cart-layout > * { min-width: 0; }" in r
 
@@ -1221,7 +1222,7 @@ def test_ui_preview_has_the_cart(client, settings):
     settings.DEBUG = True
     html = page(client, "/ui/")
     assert '<h2 id="ui-cart">Cart</h2>' in html
-    assert "Coupon (SAMPLE10)" in html and "−₹32,499" in html
+    assert 'Coupon (<span class="code">SAMPLE10</span>)' in html and "−₹32,499" in html
     assert 'id="ui-coupon-refused-message" role="alert">' in html
     assert 'class="cart-bar cart-bar--static"' in html
     assert '<nav class="cart-panel cart-help"' in html

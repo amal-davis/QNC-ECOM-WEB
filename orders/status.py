@@ -8,6 +8,8 @@ otherwise. There is no "Out for delivery" status. Cancelled is shown on its own.
 
 from datetime import datetime
 
+from core.numbering import INDIA
+
 STEPS = ["placed", "confirmed", "processing", "dispatched", "delivered"]
 
 
@@ -46,11 +48,17 @@ def current_label(order) -> str:
     return _label(order["status"], order)
 
 
+def india_time(value: str) -> datetime:
+    """A stored date and time (ISO text, in any time zone) in India's time. Every date shown to
+    the customer comes from here, so an evening in UTC is the next day in India."""
+    return datetime.fromisoformat(value).astimezone(INDIA)
+
+
 def happened_at(key, order) -> datetime | None:
     """When the order reached a status, or None."""
     for event in order["events"]:
         if event["status"] == key:
-            return datetime.fromisoformat(event["at"])
+            return india_time(event["at"])
     return None
 
 
@@ -85,8 +93,8 @@ def timeline(order) -> dict:
     """The steps for the tracking page: each with its label, "done", "current" or "upcoming",
     the date it happened and a detail line. A cancelled order lists only the steps it reached,
     and its cancellation on its own."""
-    at = {event["status"]: datetime.fromisoformat(event["at"]) for event in order["events"]}
-    at.setdefault("placed", datetime.fromisoformat(order["placed_at"]))
+    at = {event["status"]: india_time(event["at"]) for event in order["events"]}
+    at.setdefault("placed", india_time(order["placed_at"]))
     status = order["status"]
     cancelled = status == "cancelled"
     reached = 0 if status == "pending_payment" else STEPS.index(status) if not cancelled else -1

@@ -82,7 +82,7 @@ def test_full_footer(client, fill):
     assert "site-footer__grid--no-contact" not in footer
     year = datetime.date.today().year
     assert f"<p>&copy; {year} QNC Interior</p>" in footer
-    assert "<p>GSTIN: 32AAAAA0000A1ZB</p>" in footer
+    assert '<p>GSTIN: <span class="code">32AAAAA0000A1ZB</span></p>' in footer
 
 
 @pytest.mark.django_db
@@ -316,18 +316,20 @@ def test_phone_order_and_tap_areas():
     assert 'grid-template-areas: "brand brand" "contact contact" "shop company";' in css
     assert 'grid-template-areas: "brand shop company contact";' in css
     # Policy links first on phones, after the copyright from 901 px.
-    # Policy links: one line, at the right, on every screen.
+    # Policy links: at the right, on one line; they wrap only with large text.
     assert ".site-footer__policies { order: -1; margin-left: auto; }" in css
     assert ".site-footer__policies { order: 0; }" in css
     assert (
-        ".site-footer__policies ul { display: flex; flex-wrap: nowrap; justify-content: flex-end;"
+        ".site-footer__policies ul { display: flex; flex-wrap: wrap; justify-content: flex-end;"
     ) in css
     for selector in (".site-footer__group a", ".site-footer__policies a"):
         rule = re.search(re.escape(selector) + r" \{([^}]*)\}", css).group(1)
         assert "min-height: var(--tap-size);" in rule, selector
     assert "--tap-size: 2.75rem;" in (STATIC / "css" / "tokens.css").read_text()
     # Long emails wrap instead of making the page scroll sideways at 360 px.
-    assert "overflow-wrap: anywhere;" in css
+    assert ".code { overflow-wrap: anywhere; }" in css
+    footer = (TEMPLATES / "includes" / "footer.html").read_text("utf-8")
+    assert '<a class="code" href="mailto:' in footer
     assert ".site-footer__grid > * { min-width: 0; }" in css
 
 

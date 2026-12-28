@@ -1,6 +1,7 @@
 """Small helpers for the shared components in templates/components/ (docs/DESIGN.md)."""
 
 from django import template
+from django.utils.formats import date_format
 
 register = template.Library()
 
@@ -40,6 +41,14 @@ def float_widget(field):
     if field.errors:
         attrs["aria-invalid"] = "true"
     return field.as_widget(attrs=attrs)
+
+
+@register.filter(expects_localtime=True)
+def short_time(value) -> str:
+    """The order timelines' date and time, in India's time: "23 Dec 2026, 5:37 pm"."""
+    if not value:
+        return ""
+    return f"{date_format(value, 'j M Y, g:i')} {'am' if value.hour < 12 else 'pm'}"
 
 
 @register.filter

@@ -14,7 +14,7 @@
 {% endcomment %}<div class="co-rows">
   <dl class="co-rows__list">
     <div class="co-row"><dt>Products ({{ item_count }})</dt><dd>{{ n.subtotal|inr }}</dd></div>
-    {% if coupon %}<div class="co-row co-row--saving"><dt>Coupon <span class="co-tag">{{ coupon }}</span></dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
+    {% if coupon %}<div class="co-row co-row--saving"><dt>Coupon <span class="co-tag code">{{ coupon }}</span></dt><dd>−{{ n.discount|inr }}</dd></div>{% endif %}
     {% if n.delivery is not None %}<div class="co-row"><dt>Delivery{% if delivery_sample %} <span class="co-sample">Sample</span>{% endif %}</dt><dd>{{ n.delivery|inr }}</dd></div>
     {% elif quote_error %}<div class="co-row co-row--waiting"><dt>Delivery</dt><dd>Please contact us</dd></div>
     {% elif quote and not quote.served %}<div class="co-row co-row--waiting"><dt>Delivery</dt><dd>Not available to this state</dd></div>

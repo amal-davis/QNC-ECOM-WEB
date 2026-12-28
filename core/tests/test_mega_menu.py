@@ -441,12 +441,12 @@ def test_tile_style():
         assert part in tile, part
     assert ".drawer-tiles svg { flex: none; width: 22px; height: 22px; }" in rules
     assert (
-        ".drawer-tiles__label { font-size: 13px; font-weight: 560; line-height: 1.2; "
+        ".drawer-tiles__label { font-size: 14px; font-weight: 560; line-height: 1.2; "
         "white-space: nowrap; }"
     ) in rules
     assert "width: min(24rem, 88vw);" in rules
     assert (
-        "@media (max-width: 26.18em) { /* below 419 px */ "
+        "@media (max-width: 27.05em) { /* below 433 px */ "
         ".drawer-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }"
     ) in rules
 
@@ -458,15 +458,16 @@ def tile_label_room(screen):
     return (drawer - 2 * 16 - 3 * 8) / 4 - 2 * 4
 
 
-def test_four_tiles_fit_from_419_px_and_not_below():
-    font = ImageFont.truetype(str(FONT), 13)
+def test_four_tiles_fit_from_433_px_and_not_below():
+    font = ImageFont.truetype(str(FONT), 1000)
     font.set_variation_by_axes([560, 100])
-    widest = max(font.getlength(label) for label in ("Offers", "3D plan", "Showroom", "Account"))
-    assert round(widest) == 67  # "Showroom"
-    for screen in (419, 430, 500, 1099):
+    labels = ("Offers", "3D plan", "Showroom", "Account")
+    widest = max(font.getlength(label) for label in labels) * 14 / 1000
+    assert round(widest) == 70  # "Showroom"
+    for screen in (433, 500, 1099):
         assert tile_label_room(screen) >= widest + 3, screen
-    # Below 419 px it would leave less than 3 px to spare, so the tiles go two by two.
-    assert tile_label_room(418) < widest + 3
+    # Below 433 px it would leave less than 3 px to spare, so the tiles go two by two.
+    assert tile_label_room(431) < widest + 3
     assert tile_label_room(360) < widest
     # Two by two at 360 px: icon, 8 px gap and label in half the row.
     half = (0.88 * 360 - 2 * 16 - 8) / 2 - 2 * 12

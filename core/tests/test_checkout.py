@@ -4,6 +4,7 @@ to ORD-03; docs/DESIGN.md §8.9 to §8.11). S1: session data only, sample mode."
 import re
 import time
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from unittest import mock
@@ -14,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail, signing
 from django.core.cache import cache
+from django.template import Context, Template
 from django.test import Client
 
 from accounts.forms import PHONE_ERROR, TOO_MANY
@@ -608,7 +610,7 @@ def test_gst_follows_the_delivery_state(shopper, code, address):
         assert "<dt>IGST</dt>" in html and "<dt>CGST</dt>" not in html
         assert "(place of supply: Karnataka)" in html
     if code:
-        assert f'<dt>Coupon <span class="co-tag">{code}</span></dt>' in html
+        assert f'<dt>Coupon <span class="co-tag code">{code}</span></dt>' in html
 
 
 @pytest.mark.django_db
@@ -718,7 +720,7 @@ def test_review_shows_the_whole_order(shopper):
         "Deliver to",
         "Bill to",
         "Same as delivery address",
-        "GSTIN 27AAPFU0939F1ZV, Acme",
+        'GSTIN <span class="code">27AAPFU0939F1ZV</span>, Acme',
         EMAIL,
         "98765 43210",
         'Home delivery · ₹1,500 <span class="co-sample">Sample</span>',
@@ -860,7 +862,7 @@ def test_confirmation(shopper):
     assert 'id="order-title">Thank you, Asha. Your order is placed.</h1>' in html
     assert f'<strong class="co-number" id="order-number">{order["number"]}</strong>' in html
     assert 'data-copy="order-number"' in html
-    assert f"We've sent the details to <strong>{EMAIL}</strong>." in html
+    assert f'We\'ve sent the details to <strong class="code">{EMAIL}</strong>.' in html
     assert "Sample: no email was sent" in html
     assert "What happens next" in html and text(MADE_TO_ORDER) in html
     # What happens next promises no times, calls or installation.
@@ -976,7 +978,7 @@ def test_tracking_result(client):
         "/track/", {"number": "SAMPLE-ORD/26-27/09002", "contact": "9812345678"}
     )["Location"]
     html = html_of(client.get(location))
-    assert "Order <strong>SAMPLE-ORD/26-27/09002</strong>" in html
+    assert 'Order <strong class="code">SAMPLE-ORD/26-27/09002</strong>' in html
     assert 'placed <time datetime="2026-12-05T10:00:00+05:30">5 December 2026</time>' in html
     assert "Status: </span>Dispatched</h2>" in html
     assert progress(html) == [
@@ -988,7 +990,7 @@ def test_tracking_result(client):
     ]
     assert "--n: 5; --p: 0.75" in html
     assert "<dt>Courier</dt><dd>Sample Courier</dd>" in html
-    assert '<span id="awb">SMPL1234567890</span>' in html and 'data-copy="awb"' in html
+    assert '<span class="code" id="awb">SMPL1234567890</span>' in html and 'data-copy="awb"' in html
     assert '<li class="co-progress__step is-current" aria-current="step">' in html
     # The current step has no tick; it pulses.
     current = html.split('co-progress__step is-current"')[1].split("</li>")[0]
@@ -1209,3 +1211,55 @@ def test_docs():
     design = (BASE_DIR / "docs" / "DESIGN.md").read_text(encoding="utf-8")
     for heading in ("### 8.9 Checkout", "### 8.10 Order confirmation", "### 8.11 Track your order"):
         assert heading in design
+
+
+# ---------- The timelines on phones (docs/DESIGN.md section 12) ----------
+
+
+def test_timeline_times_are_in_india():
+    """ "23 Dec 2026, 5:37 pm", whatever time zone the value is in."""
+    utc = datetime(2026, 12, 23, 12, 7, tzinfo=UTC)
+    page = Template("{% load ui %}{{ at|short_time }}|{{ none|short_time }}")
+    assert page.render(Context({"at": utc, "none": None})) == "23 Dec 2026, 5:37 pm|"
+    morning = datetime(2026, 12, 23, 18, 35, tzinfo=UTC)
+    assert page.render(Context({"at": morning})) == "24 Dec 2026, 12:05 am|"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("key", ["dispatched", "delivered", "cancelled"])
+def test_dates_just_after_midnight_in_india(client, monkeypatch, key):
+    """Stored in UTC, 18:35 on 9 December is 12:05 am on 10 December in India."""
+    late = "2026-12-09T18:35:00+00:00"
+    order = {**sample.find(None, FIXED_UUIDS["dispatched"]), "status": key, "placed_at": late}
+    order["events"] = [{"status": s, "at": late} for s in ("confirmed", "dispatched", key)]
+    assert " on 10 December 2026." in status.headline(order)["say"]
+    assert status.happened_at("dispatched", order).isoformat() == "2026-12-10T00:05:00+05:30"
+    monkeypatch.setattr(sample, "find", lambda session, order_uuid: order)
+    for page in (True, False):
+        html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=page)))
+        assert "10 Dec 2026, 12:05 am" in html
+        assert "9 Dec 2026" not in html and "9 December 2026" not in html
+        assert "2026-12-09" not in html
+
+
+@pytest.mark.django_db
+def test_timelines_show_the_date_and_time(client):
+    html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=True)))
+    line = html.split('<ol class="co-progress"')[1].split("</ol>")[0]
+    assert ">5 Dec 2026, 10:00 am</time>" in line and ">9 Dec 2026, 11:00 am</time>" in line
+    placed = html_of(client.get(order_url(FIXED_UUIDS["dispatched"])))
+    assert ">5 Dec 2026, 10:00 am</time>" in placed.split('class="co-next__steps"')[1]
+
+
+def test_every_part_of_a_timeline_step_has_its_place():
+    """The marker in a 44 px column over every row; everything else in the second column."""
+    phone = css("orders").split("@media (max-width: 56.25em)")[1]
+    step = phone.split(".co-progress__step { display: grid;")[1].split("}")[0]
+    assert "grid-template-columns: 44px minmax(0, 1fr);" in step
+    assert "grid-template-rows: repeat(5, auto) 1fr;" in step  # so 1 / -1 is every row
+    rest = phone.split(".co-progress__step > * {")[1].split("}")[0]
+    assert "grid-column: 2;" in rest and "min-width: 0;" in rest
+    mark = phone.split(".co-progress__step > .co-progress__mark {")[1].split("}")[0]
+    assert "grid-row: 1 / -1; grid-column: 1; width: 44px;" in mark
+    for name in ("co-next", "co-progress"):
+        assert f".{name}__step > *" in phone and f".{name}__step > .{name}__mark" in phone
