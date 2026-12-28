@@ -16,7 +16,7 @@
    slice of the third from 400 px, 3 from 701 px, 4 from 901 px. */
 .rail {
   display: grid;
-  grid-auto-columns: calc((100% - 2 * var(--rail-gap)) / 2.25);
+  grid-auto-columns: max(calc((100% - 2 * var(--rail-gap)) / 2.25), 9.5rem); /* wider for large text */
   grid-auto-flow: column;
   gap: var(--rail-gap);
   margin: 0;
