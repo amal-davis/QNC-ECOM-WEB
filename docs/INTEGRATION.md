@@ -207,7 +207,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 
 - The planner's `CatalogueItem` gets an optional, unique `store_sku`. `CatalogueItemFinish` may also have a `store_sku`, for a finish sold as a separate store variant.
 - The planner calls `catalog.pricing.get_variant_prices(skus)` (section 12) once per estimate, with all the `store_sku` values in the design.
-- The planner also calls it for the catalogue list (`catalogue/?room=`), so the editor's live preview shows store prices.
+- The planner also calls it for the catalogue list (`catalogue/?room=`), so the list shows store prices. Estimate figures come only from the estimate API (`estimate/`), which works them out with `core.tax.calculate_gst`.
 - An item with a `store_sku` uses the store's `unit_price`, `price_includes_tax`, `hsn_code`, `code_type`, `gst_rate` and `unit`, and ignores the planner's own price fields. If its finish has its own `store_sku`, that variant's price is used and no planner surcharge is added.
 - If an item has a `store_sku` but its chosen finish has none, the planner's finish surcharge is sent as a separate estimate line, with `price_includes_tax` False and the item's `hsn_code`, `code_type` and `gst_rate`. The store-priced line stays at the store's price.
 - Quantities for store-priced items are worked out in the store's unit by the planner's pricing rules: `sqft` from the visible face area (end panels are priced by their side face), `rft` from the length, `nos` per piece, and `set` counted per set, like `nos`. A filler sold per piece counts as 1 per filler. If the store's unit can't be worked out for that item type, the item shows "Not available".
@@ -266,3 +266,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-28 | v0.4.0 (1e9e20d) installed and checked on store develop; C12 working | |
 | 2026-12-28 | C12 addition proposed: catalogue list prices include GST | |
 | 2026-12-28 | C12 addition agreed: all prices before the estimate include GST | Akhil |
+| 2026-12-28 | v0.5.0 (ccbb9b0) installed and checked on store develop | |
