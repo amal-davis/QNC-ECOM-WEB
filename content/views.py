@@ -1,11 +1,12 @@
-"""The Home interior pages (PRD pages 4 and 5, docs/DESIGN.md section 8.12) and their enquiry
-form. Each page posts the form to itself.
+"""The Home interior pages (PRD pages 4 and 5, docs/DESIGN.md section 8.12), the Contact page
+(PRD page 25, section 8.13) and their enquiry form. Each page posts the form to itself.
 
 SAMPLE MODE, until S2 adds the Enquiry model: with SHOW_SAMPLE_CONTENT True the form is checked
 like the real one, but nothing is saved or sent and the page says so. With it False there is no
 form, only ways to contact QNC, so no enquiry is ever lost."""
 
 import json
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import Http404
@@ -14,8 +15,10 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from accounts import ratelimit
+from content import contact as contact_page
 from content import interiors
 from content.forms import EnquiryForm
+from core.models import SiteSettings
 
 SENT = "interior_enquiry_sent"  # session: the page to show "not sent" on, once
 TOO_MANY = "Too many enquiries. Please wait an hour and try again, or contact us."
@@ -41,37 +44,72 @@ def interior_room(request, room):
     )
 
 
-def _page(request, template, content, room_key):
-    form, sent = None, False
-    if settings.SHOW_SAMPLE_CONTENT:
-        if request.method == "POST":
-            form = EnquiryForm(request.POST)
-            if _accept(request, form):
-                request.session[SENT] = request.path
-                return redirect(f"{request.path}#enquiry")
-        else:
-            form = EnquiryForm(initial={"room": room_key})
-            sent = request.session.get(SENT) == request.path
-            if sent:
-                del request.session[SENT]
-    elif request.method == "POST":
-        return redirect(f"{request.path}#enquiry")
+@require_http_methods(["GET", "HEAD", "POST"])
+def contact(request):
+    """/contact/ (PRD page 25): ways to reach QNC, the showroom and the enquiry form. The order
+    pages link here with ?order=<number>, which only starts the message."""
+    order = contact_page.order_number(request.GET.get("order"))
+    initial = {"message": f"About order {order}: "} if order else {}
+    form, sent, answer = _enquiry(request, initial)
+    if answer:
+        return answer
+    page = contact_page.page(order)
+    canonical = request.build_absolute_uri(request.path)
+    business = contact_page.business_data(SiteSettings.load(), canonical)
+    return _render(
+        request,
+        "content/contact.html",
+        page,
+        [{"label": "Home", "url": reverse("home")}, {"label": page["title"]}],
+        form=form,
+        sent=sent,
+        # Kept through a mistake in the form, so the page comes back the same.
+        form_query=f"?{urlencode({'order': order})}" if order else "",
+        business_json=_json_ld(business) if business else "",
+    )
 
+
+def _page(request, template, content, room_key):
+    form, sent, answer = _enquiry(request, {"room": room_key})
+    if answer:
+        return answer
     page = content()
     crumbs = [{"label": "Home", "url": reverse("home")}]
     if room_key:
         crumbs.append({"label": "Home interior", "url": reverse("content:home_interior")})
     crumbs.append({"label": page["title"]})
+    return _render(request, template, page, crumbs, form=form, sent=sent)
+
+
+def _enquiry(request, initial):
+    """The enquiry form of this page: (form, sent, answer). `answer` is a redirect to give
+    instead of the page, or None."""
+    if not settings.SHOW_SAMPLE_CONTENT:
+        if request.method == "POST":
+            return None, False, redirect(f"{request.path}#enquiry")
+        return None, False, None
+    if request.method == "POST":
+        form = EnquiryForm(request.POST)
+        if _accept(request, form):
+            request.session[SENT] = request.path
+            return form, False, redirect(f"{request.path}#enquiry")
+        return form, False, None
+    sent = request.session.get(SENT) == request.path
+    if sent:
+        del request.session[SENT]
+    return EnquiryForm(initial=initial), sent, None
+
+
+def _render(request, template, page, crumbs, **context):
     return render(
         request,
         template,
         {
             "page": page,
-            "form": form,
-            "sent": sent,
             "crumbs": crumbs,
             "canonical": request.build_absolute_uri(request.path),
             "breadcrumb_json": _breadcrumb_json(request, crumbs),
+            **context,
         },
     )
 
@@ -110,5 +148,9 @@ def _breadcrumb_json(request, crumbs) -> str:
             for number, crumb in enumerate(crumbs, start=1)
         ],
     }
+    return _json_ld(data)
+
+
+def _json_ld(data) -> str:
     # "<" escaped, so no value can close the script.
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")

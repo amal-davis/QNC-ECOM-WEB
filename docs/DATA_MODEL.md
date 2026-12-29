@@ -57,8 +57,9 @@ No customer data. Shared tools and settings.
 | gstin | char 15, blank | May be blank until the client supplies it. If filled: valid GSTIN format and check character, and the first two digits must equal `settings.SELLER_STATE_CODE`. Checked on save |
 | address fields | char | line1, line2, city, district, pincode |
 | phone, whatsapp_number, email | char, email | Used site-wide. `whatsapp_number` may be blank |
-| opening_hours | char 120, blank | Short text, such as "Monday to Saturday, 9:30 am to 8 pm". Shown in "Visit our showroom"; hidden when blank. Added in S1 (migration `core/0002`) |
-| map_embed_url | url 1000, blank | |
+| opening_hours | char 120, blank | Short text, such as "Monday to Saturday, 9:30 am to 8 pm". Shown in "Visit our showroom"; hidden when blank. Free text, so it is not in the structured data; **S2** adds hours for each day for that. Added in S1 (migration `core/0002`) |
+| google_maps_url | url 1000, blank | "Google Maps link": the showroom's own link, opened by "Get directions". Blank: a Google Maps search for the business name and address. Only `https` links on `google.com/maps`, `maps.google.com`, `goo.gl/maps` or `maps.app.goo.gl` are accepted (with or without `www.`). Added in S1 (migration `core/0003`) |
+| map_embed_url | url 1000, blank | Not used: no page embeds a map (Contact page decision, 29 December 2026) |
 | facebook_url, instagram_url, youtube_url | url, blank | |
 | order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
 | delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |

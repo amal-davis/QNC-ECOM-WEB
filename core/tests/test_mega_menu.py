@@ -342,8 +342,8 @@ def test_drawer_tiles_and_contact_links(client, django_capture_on_commit_callbac
     tiles = drawer[drawer.index('<ul class="drawer-tiles">') : drawer.index("</ul>")]
     assert visible_tile_labels(tiles) == ["Offers", "3D plan", "Showroom", "Account"]
     assert spoken_tile_names(tiles) == ["Offers", "Plan in 3D", "Visit Showroom", "My Account"]
-    assert '<a href="/#visit">' in drawer
-    assert 'id="visit"' in html  # The showroom section, its target.
+    assert '<a href="/contact/#visit">' in drawer
+    assert 'id="visit"' in client.get("/contact/").content.decode()  # its target
     assert 'href="tel:+919000000000"' in drawer
     assert 'href="https://wa.me/919400000000" rel="noopener">' in drawer
 

@@ -31,14 +31,14 @@ Account pages are left out (the user's decision, 23 December 2026): /accounts/ a
 are not built, and the "Log in" and "My account" links, the log in pop-up and the /ui/ section
 "Account pages" are taken out.
 
-Home interior pages: the enquiry form is checked in the browser as on the full site
+Home interior pages and Contact: the enquiry form is checked in the browser as on the full site
 (static/js/interiors.js), then the page shows "Sample: this enquiry was not sent"
 (scripts/pages_enquiry.js). The form has no address and never sends anything, with or without
 JavaScript.
 
 The preview is always built with sample content and with the planner off, whatever .env says.
-The build stops if a Home interior page is missing, or if it holds a private file (the list in
-export_static.py) or a page left out above.
+The build stops if a Home interior page or Contact is missing, or if it holds a private file (the
+list in export_static.py) or a page left out above.
 
 Checkout, sample payment, order confirmation and tracking are built by scripts/pages_orders.py as
 a walk-through for one sample customer, without logging in, because account pages are left out.
@@ -105,7 +105,8 @@ INTERIORS = [
     "/home-interior/dining/",
     "/home-interior/living-room/",
 ]
-START = ["/", "/ui/", *INTERIORS]
+CONTACT = "/contact/"
+START = ["/", "/ui/", *INTERIORS, CONTACT]
 # Never in the preview (see the docstring).
 NOT_PUBLIC = (
     "/media/",
@@ -162,8 +163,8 @@ ORDER_NOTES = {
 
 # Above the shop filters, Pages only.
 FILTERS_NOTE = '<p class="filters__note">Filters work on the full site.</p>'
-# The Home interior enquiry form (see the docstring). method="dialog" outside a <dialog> never
-# sends anything, even without JavaScript.
+# The enquiry form on Home interior and Contact (see the docstring). method="dialog" outside a
+# <dialog> never sends anything, even without JavaScript.
 ENQUIRY = re.compile(r"<form [^>]*data-enquiry-form>(.*?)</form>", re.S)
 CSRF_INPUT = re.compile(r'<input type="hidden" name="csrfmiddlewaretoken"[^>]*>')
 SEND_AGAIN = re.compile(r'href="[^"]*\?again=1#enquiry"')
@@ -305,7 +306,7 @@ def order_pages(base):
 
 def check(out, built):
     """Stop if a needed page is missing, or anything is there that must not be public."""
-    missing = [path for path in [*INTERIORS, *pages_orders.PAGES] if path not in built]
+    missing = [path for path in [*INTERIORS, CONTACT, *pages_orders.PAGES] if path not in built]
     files = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
     private = [name for name in files if FORBIDDEN.search(name)]
     private += [path for path in built if path.startswith(NOT_PUBLIC)]

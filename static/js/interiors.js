@@ -1,4 +1,4 @@
-/* The Home interior pages (docs/DESIGN.md section 8.12). Everything works without it.
+/* The Home interior pages (docs/DESIGN.md section 8.12) and the Contact page (section 8.13). Everything works without it.
    - Motion: the shared picture door (motion.js) on the room pictures, photos and showroom;
      panels rise; the 3D room fills in stage by stage, then its estimate (interiors.css).
    - Photos: the lines under the row follow the swipe. product.js opens the picture viewer.

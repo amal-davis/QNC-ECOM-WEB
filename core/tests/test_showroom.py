@@ -143,7 +143,7 @@ def test_directions_link_is_encoded_and_opens_in_a_new_tab(client, fill):
         "Get directions"
     ) in html
     assert "(opens Google Maps in a new tab)" in html
-    # The map itself stays on the Contact page.
+    # No map is embedded on any page.
     assert "<iframe" not in html
 
 

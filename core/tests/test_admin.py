@@ -164,6 +164,7 @@ def settings_form(**changes):
         "phone": "+914840000000",
         "whatsapp_number": "",
         "email": "shop@example.com",
+        "google_maps_url": "",
         "map_embed_url": "",
         "facebook_url": "",
         "instagram_url": "",

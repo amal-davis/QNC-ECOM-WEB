@@ -156,7 +156,7 @@ Use one `h1` per page, then `h2` for sections. Do not skip heading levels for si
 - **Tiles:** four in one row (`repeat(4, minmax(0, 1fr))`, 8 px apart), all the same size: a 22 px icon centred at the top and a short label under it, 6 px apart, padding 12 px 4 px, at least 72 px high, on the panel colour with square corners. Labels stay on one line (14 px, weight 560, line height 1.2, `white-space: nowrap`). Screen readers hear the full name, which contains the visible word:
   - **Offers**;
   - **3D plan** ("Plan in 3D", `aria-label`; the planner rule);
-  - **Showroom** ("Visit Showroom"; to `/#visit`, the home page's showroom section; hidden when SiteSettings has no address, because the section is hidden then);
+  - **Showroom** ("Visit Showroom"; to `/contact/#visit`, the Contact page's showroom section; hidden when SiteSettings has no address, because the section is hidden then);
   - **Account** ("My Account"; the Log in page when signed out).
 - **Fit:** measured with Archivo at 14 px, "Showroom" is 70 px wide. The drawer is `min(24rem, 88vw)` (384 px at most), so a quarter of it holds the label from a 433 px screen. **Below 433 px** the tiles are two rows of two, with the icon at the left and the label at the right on one line (at least 48 px high).
 - **Menu:** the top links as an accordion. Tapping a category opens it below, with "Shop all …" first, then each group heading and its links in one column. One category open at a time; rows at least 48 px high; the chevron turns when open. Offers is a plain link.
@@ -428,7 +428,7 @@ From the approved motion design (19 December 2026): the same effects, timings an
 | Card set-down | Product cards (0.09 s apart, four per row), the review cards (0.09 s apart, at most three), the help section's two halves (0.12 s apart) | Rises 36 px and fades in (0.5 s, 0.7 s). |
 | Banner | Home only | The slider (section 8): each new slide opens like a door (`clip-path`, 0.95 s) while its picture settles from 110% zoom (1.4 s), and its heading, text and button rise 28 px and fade in (0.8 s, 0.1 s and 0.2 s later); slide 1 rises in when the page opens. On desktop the picture moves at 18% of the scroll (`--slow`, set by `home.js`). |
 | Section link line | Home only | The amber line under "Shop all", "View all" and "Home interior" draws from the left (0.7 s, after 0.3 s). |
-| Visit our showroom | Home (and later Contact) | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |
+| Visit our showroom | Home, Home interior and Contact | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |
 | Offer | Home only | The picture opens, then the amber panel slides out from behind it: right on desktop, down on phones (1 s). |
 | 3D section | Home only | Four stages: the empty room with its measurements, then the sofa, then the chair and table, then everything. The steps light up and an amber line runs under each; the estimate rows join and the total counts to each stage's total with GST (₹49,560, ₹68,440, ₹93,810). On screens at least 901 px wide and 680 px high the section holds in place (320% of the screen height) while this plays; phones and short screens never hold, and the room changes as it scrolls past. Without JavaScript only the furnished room loads; the other three load just before the section is reached. |
 
@@ -436,11 +436,11 @@ Reveals start when 15% of a part is on screen (6% above the bottom edge), and on
 
 ### 8.3 Visit our showroom (`templates/home/showroom.html`)
 
-From the approved showroom section design (21 December 2026). On the home page between "Interiors, room by room" and "What our customers say"; the Contact page will reuse the same template (`s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
+From the approved showroom section design (21 December 2026). On the home page between "Interiors, room by room" and "What our customers say"; Home interior and the Contact page use the same template (`s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
 
 - **Layout.** From 901 px: a 12-column grid. The picture covers columns 1 to 9 (shape 2000 × 1150); the navy card covers columns 8 to 12, over the picture's right edge, its bottom hanging 32–56 px below the picture. Up to 900 px: the picture (shape 1.35, centred at 40% 50%), then the card pulled 44 px up over it, 14 px in from each side.
 - **Card.** Heading "Visit our showroom" (30–44 px), the lead "Sit on the sofas, open the almirahs and see the finishes before you order." in navy-link, then a definition list between navy lines: an amber icon, the label (`dt`, 14 px, navy-small) and the value (`dd`, white). Then "Get directions" (primary) and "Call the showroom" (secondary, white outline). Up to 900 px each button grows to fill the row, so it is full width when both do not fit side by side.
-- **Data: SiteSettings only, never sample data.** Address: `address_lines` (street on line 1; town, district if different, the seller's state and PIN on line 2). Opening hours: `opening_hours` (optional). Phone: `phone`, shown as text; "Call the showroom" uses `phone_url` (`tel:` with digits and a leading +). "Get directions" uses `directions_url`: a Google Maps search for the business name and full address, URL-encoded in Python, opening in a new tab. No map is embedded here; the map is on the Contact page.
+- **Data: SiteSettings only, never sample data.** Address: `address_lines` (street on line 1; town, district if different, the seller's state and PIN on line 2). Opening hours: `opening_hours` (optional). Phone: `phone`, shown as text; "Call the showroom" uses `phone_url` (`tel:` with digits and a leading +). "Get directions" uses `directions_url`, in a new tab: the Google Maps link from site settings when it is set, otherwise a Google Maps search for the business name and full address, URL-encoded in Python. No map is embedded on any page.
 - **Blank details.** A blank line is hidden. No phone: no Phone line and no "Call the showroom". No address at all: the whole section is hidden.
 - **Picture.** `core.home_sample.showroom_image()` (`showroom.jpg`, a sample until the client sends a real showroom photo), lazy, with width, height and srcset (600, 1000, 1400, 2000). Its alt text is empty: the heading says what it is. It is also a mouse-only link to the directions, hidden from the keyboard and screen readers, because the button does the same.
 - **Motion** (section 8.2): the picture opens like a door; the card fades in and rises 40 px (0.6 s, 0.8 s), 0.25 s later.
@@ -638,6 +638,18 @@ PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedr
   - **Sample mode (until S2):** the form is checked, but nothing is saved or sent. A label by the button says so, and so does the thank-you with the tick ("Sample: this enquiry was not sent"). With `SHOW_SAMPLE_CONTENT` False there is no form: "Talk to us about your room" with the contact buttons.
 - **Phone bar** (`_bar.html`, up to 900 px): "Send an enquiry" and WhatsApp. It shows after the banner and hides while the form is on screen; the floating WhatsApp button is hidden while it shows. Not on a page without a form.
 - **Motion,** only with JavaScript and without reduced motion. Beyond section 8.2, for these pages only: the banner text rises and its picture settles or opens as the page loads; the panels beside the room pictures and the enquiry rise; the 3D room fills in stage by stage, then its estimate.
+
+### 8.13 Contact (`templates/content/contact.html`, `_contact_options.html`)
+
+PRD page 25: `/contact/`, from `content.views.contact` and `content/contact.py`. It shares the Home interior styles and script (`interiors.css`, `interiors.js`). In order:
+
+- **Banner:** the Home interior banner (section 8.12) with the living room render, the breadcrumb, "Contact us" and one line, and no buttons. Shorter: from 901 px 58% of the screen height (400 to 544 px); on phones the picture (`slide-1-phone.jpg`) is only above the text and fades into the navy. Without sample pictures it is plain navy.
+- **Contact options:** Call, WhatsApp, Email and Get directions, each only when site settings have the value; with none the panel is hidden. Phones and tablets: full-width rows. From 901 px a white panel over the banner's lower edge, two by two, and one row from 1181 px; with fewer than four, the options widen to fill the row.
+- **Visit our showroom** (section 8.3), id `visit`, the target of the phone menu's "Showroom" tile. Hidden without an address.
+- **Enquiry** (section 8.12), "Send us an enquiry", with `contact_page=True`: no contact list in the side panel (the options are above) and no "Contact us" button. Outside sample mode there is no form until S2: "Online enquiries open soon", with the contact buttons, or "Our contact details will be added here soon." when nothing is filled in.
+- **`?order=<number>`** (from the order pages): when it has the format of an order number, the message starts with "About order <number>: " and "Which room?" is left out. Only the format is checked, never whether the order exists, and no order details show. Anything else is ignored.
+- **No embedded map:** "Get directions" only, so nothing loads from Google.
+- **Structured data:** the breadcrumb, and `FurnitureStore` (name, address, phone, page URL) only while `SHOW_SAMPLE_CONTENT` is False and the name, street, town, PIN code and phone are filled in. No opening hours until S2.
 
 ## 9. Content rules
 
