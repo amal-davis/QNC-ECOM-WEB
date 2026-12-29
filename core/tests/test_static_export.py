@@ -169,6 +169,20 @@ def test_build_pages_shop_note_and_page_links(client):
     assert not [p for p in script.internal_links('<a href="?page=2">', "/ui/") if "page" in p]
 
 
+@pytest.mark.django_db
+def test_build_pages_search_page(preview):
+    script = load_script("build_pages")
+    assert script.SEARCH in script.START
+    html = preview("/shop/search/")
+    assert html.count("Search does not work in this preview.") == 1
+    assert 'class="search-box' not in html
+    assert '<a class="chip" href="/QNC-ECOM-WEB/shop/steel/">Steel furniture</a>' in html
+    assert 'content="noindex, nofollow"' in html
+    # The header's box goes to this page.
+    assert 'action="/QNC-ECOM-WEB/shop/search/"' in html
+    assert "Search does not work" not in preview("/shop/")
+
+
 INTERIORS = [
     "/home-interior/",
     "/home-interior/kitchen/",
@@ -264,7 +278,10 @@ def test_build_pages_needs_the_planner_off_and_sample_content(tmp_path, settings
 
 def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
     script = load_script("build_pages")
-    check, needed = script.check, [*INTERIORS, "/contact/", *script.pages_orders.PAGES]
+    check, needed = (
+        script.check,
+        [*INTERIORS, "/contact/", "/shop/search/", *script.pages_orders.PAGES],
+    )
     for built, name in (
         (needed[1:], "index.html"),
         ([*needed, "/accounts/login/"], "index.html"),

@@ -1,0 +1,10 @@
+{% comment %}
+  The search page's own box, with the current search, so phones need not open the header's.
+  small_only  True hides it from 901 px, where the header's box is always there.
+{% endcomment %}<form class="search-box{% if small_only %} search-box--small-only{% endif %}" role="search" aria-label="Search again" action="{% url 'catalog:search' %}" method="get">
+  <label for="search-again">Product, material, colour or product code</label>
+  <div class="search-box__row">
+    <input id="search-again" type="search" name="q" value="{{ search_query }}" maxlength="{{ search_max }}" autocomplete="off" enterkeyhint="search">
+    <button class="btn btn--dark" type="submit">Search</button>
+  </div>
+</form>

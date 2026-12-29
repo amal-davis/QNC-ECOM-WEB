@@ -651,6 +651,25 @@ PRD page 25: `/contact/`, from `content.views.contact` and `content/contact.py`.
 - **No embedded map:** "Get directions" only, so nothing loads from Google.
 - **Structured data:** the breadcrumb, and `FurnitureStore` (name, address, phone, page URL) only while `SHOW_SAMPLE_CONTENT` is False and the name, street, town, PIN code and phone are filled in. No opening hours until S2.
 
+### 8.14 Search results (`templates/catalog/search.html`, `_search_box.html`, `static/css/shop.css`)
+
+PRD page 8: `/shop/search/?q=<words>`, from `catalog.views.search` and `catalog/search.py`. The header's search box sends here at every width and keeps the words. Until S2 it searches the sample products; S2 changes only where the products come from.
+
+- **Matching** (the rules are at the top of `catalog/search.py`): every word must match, in any order, in the name, category, product type, material, colour, finish, size or SKU. Singular and plural are the same, and so are "three seater" and "3 seater". Whole words first, then the start of a word, so "cot" does not find cotton cushions. `OTHER_NAMES` is the one list of other words customers use ("kattil" and "കട്ടിൽ" also find cots and beds); no brand names. The last word of a product type says what the product is, so "table" lists tables first and table lamps lower down. A SKU, or its start, works when it is the whole search; a variant's full SKU opens that variant.
+- **Order:** "Best match" (SKU, then what the product is, its name, the rest of its type, other details), then Price low to high, Price high to low and Newest.
+- **From the shop listing (section 8.5):** the card, the grid (`_grid.html`), 21 a page, Price, Product type and Discount, chips, the sticky bar and the phone panel. Product type is the categories with results, and one type stays on the search. Filters, sort and page links keep `q`; "Clear all" keeps the search. No Plan in 3D band.
+- **States** (always 200):
+  - Results: "Results for “navy sofa”". The count is in the bar, once. When filters leave none: "No products match these filters" with "Clear filters".
+  - Empty: "Search our products", the box and "Browse by category".
+  - Nothing found: "No products found for “…”", the box, "Try one word" (each word that finds something, with its count), and the categories.
+  - "Not sure what fits?" is under all of them.
+- **The page's own box** is under the heading, so nobody has to open the header's on a phone. From 901 px it shows only when there are no results to list.
+- **Limits:** 100 characters (`maxlength`, and cut on the server) and 8 words. The heading shows 60 characters, then "…". The customer's words are escaped everywhere, and only they have `.code`, so one very long word breaks (section 12).
+- **Privacy:** `noindex, follow` in every state, with no canonical link, description or structured data. The title is always "Search results | QNC Interior". Search words are never saved or logged.
+- **Analytics rule,** for whenever a tool is added: send page addresses without the query string, on every page. A fixed title is not enough, because tools send the full address, and the log in page's `?next=` can hold a search too.
+- **Suggestions while typing** are left for S2.
+- **GitHub Pages preview:** the empty page with "Search does not work in this preview" in place of the box.
+
 ## 9. Content rules
 
 - Do not invent reviews, ratings, customer numbers, warranties or awards. The one place for reviews and stars is "What our customers say" (section 8.4): real reviews given with the customer's permission, or sample reviews that carry a visible "Sample" tag and never reach production (`SHOW_SAMPLE_CONTENT`).
@@ -721,7 +740,7 @@ For every page, from 320 px, with normal text and with large text (root font siz
 - **No fixed sizes that cannot shrink below 320 px**: no `min-width` on the page, and no box wider than about 280 px without `max-width: 100%`. Rows of buttons and figures may wrap (`flex-wrap: wrap`).
 - **`white-space: nowrap` only for short text** (an amount, a one-word label), never for names, addresses or sentences.
 - **Words never break in the middle.** Headings, buttons, menu links, room tiles and card titles have `overflow-wrap: normal; word-break: normal; hyphens: manual` (`base.css`). A word that doesn't fit means the text is too big or the box too narrow: change those. Size a very large title from its own column with `container-type: inline-size` and `cqi`, as the room title does (`clamp(48px, 19cqi, 120px)`), and never join words with `&nbsp;` in a heading.
-- **Only long codes may break anywhere:** order and tracking numbers, emails, GSTIN, SKUs, coupon codes and links. They have the class `.code` (or `.cart-line__sku`, `.coupon__code`, `.co-number`), on the code itself and not on a box of other text. No other rule uses `overflow-wrap: anywhere` or `break-word`.
+- **Only long codes may break anywhere:** order and tracking numbers, emails, GSTIN, SKUs, coupon codes and links, and the customer's own words on the search page. They have the class `.code` (or `.cart-line__sku`, `.coupon__code`, `.co-number`), on the code itself and not on a box of other text. No other rule uses `overflow-wrap: anywhere` or `break-word`.
 - **Large text needs container queries.** Media queries don't see the page's text size; `@container` widths in `rem` do. Where large text leaves no room for a word, the row stacks (checkout steps, delivery option, room bar).
 - **No `100vw`** for widths. A negative margin is only `calc(-1 * var(--page-gutter))`, to take a picture or bar to the screen's edge.
 - **`position: absolute` never covers text or a control** at any width. Leave room for it (padding), or place it in the grid.
