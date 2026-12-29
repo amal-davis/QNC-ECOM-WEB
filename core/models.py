@@ -56,7 +56,7 @@ def validate_email_list(value):
 
 GOOGLE_MAPS_ERROR = (
     "Enter a Google Maps link that starts with https:// and is on google.com/maps, "
-    "maps.google.com, goo.gl/maps or maps.app.goo.gl."
+    "google.co.in/maps, maps.google.com, goo.gl/maps or maps.app.goo.gl."
 )
 
 
@@ -70,7 +70,8 @@ def validate_google_maps_url(value):
     host = (parts.hostname or "").removeprefix("www.")
     path = unquote(parts.path)
     on_maps = host in ("maps.google.com", "maps.app.goo.gl") or (
-        host in ("google.com", "goo.gl") and (path == "/maps" or path.startswith("/maps/"))
+        host in ("google.com", "google.co.in", "goo.gl")
+        and (path == "/maps" or path.startswith("/maps/"))
     )
     # "/maps/../url" is another Google page, which can send people on to any site.
     plain = parts.username is None and port is None and "\\" not in value and ".." not in path
