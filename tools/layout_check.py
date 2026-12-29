@@ -411,6 +411,17 @@ class Pages:
         )
         self.add("Shop, last page", "/shop/?page=5")
         self.add("Shop, nothing found", "/shop/?price=1-2")
+        search = "/shop/search/?q="
+        self.add("Search, results", search + "navy+sofa")
+        page_two = search + "sofa&price=5000-75000&sort=price_asc&page=2"
+        self.add("Search, filtered page 2", page_two)
+        self.add("Search, filters open", search + "sofa&discount=10", press="filters")
+        self.add("Search, no results", search + "purple+leatherette+wardrobe")
+        self.add("Search, filters leave none", search + "sofa&price=1-2")
+        self.add("Search, empty", "/shop/search/")
+        sentence = "a comfortable three seater leatherette sofa for a small living room, brown"
+        self.add("Search, long sentence", search + sentence.replace(" ", "+"))
+        self.add("Search, one long word", search + "w" * 100)
         products = catalog.sample_products()
         # The longest name, and the name with the longest word.
         chosen = {max(products, key=lambda p: len(p.name)).slug}

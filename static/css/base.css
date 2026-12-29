@@ -46,8 +46,8 @@ h1, h2, h3, h4 {
 h1, h2 { letter-spacing: var(--heading-tracking); }
 
 /* Headings and display text never break inside a word: the size fits the box instead.
-   Only long codes may break anywhere: order numbers, emails, GSTIN, SKUs, coupon codes and
-   links. They have .code (or their own class with the same rule), never a box of other text. */
+   Only long codes may break anywhere: order numbers, emails, GSTIN, SKUs, coupon codes,
+   links and the customer's own search words. They have .code (or their own class with the same rule), never a box of other text. */
 h1, h2, h3, h4, legend, summary, button, .btn, .text-link, nav a, .drawer a, .tile,
 .product-card__name, .cart-line__name, .co-item__name, .in-bar-rooms a, .in-tile__name, .in-more__grid a {
   overflow-wrap: normal;

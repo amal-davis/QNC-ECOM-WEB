@@ -95,7 +95,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/`: `kitchen`, `bedroom`, `dining` or `living-room` | Photos, details, video, planner link, enquiry form | S2 |
 | 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` (short sub-category slugs, such as `/shop/sofas/3-seater/`). Filters, sort and page are GET parameters | Breadcrumb, intro, product grid, filters (price, product type, discount), sort, pagination, Plan in 3D band, help section (docs/DESIGN.md section 8.5) | S2 |
 | 7 | Product | `/product/<slug>/`, outside the category path, so moving a product to another category never breaks its link. `?variant=<sku>` picks a variant; the canonical URL has no query | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now (from S3, with the cart and checkout), specifications | S2 (3D in S4) |
-| 8 | Search results | `/shop/search/` | Same grid as listing | S2 |
+| 8 | Search results | `/shop/search/?q=<words>` | Same grid, filters, sort and pages as the listing. Searches the name, category, product type, material, colour, finish, size and SKU, and other names customers use. Never indexed. S1: the page, over the sample products (docs/DESIGN.md §8.14). S2: the real products, and suggestions while typing | S2 |
 | 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
 | 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
 | 11 | Cart | `/cart/` | Items, quantity, price, total. S1: the page, on a session cart with sample content and no models (docs/DESIGN.md §8.7) | S3 |
@@ -313,6 +313,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | Opening hours for each day, with Sundays and holidays; is there more than one showroom? | Week 4 |
 | The phone, WhatsApp number and email to show; who receives enquiries, and at which address | Week 4 |
 | Approval of the enquiry consent wording: "I agree that QNC Interior may contact me about this enquiry." | Week 4 |
+| "Which other words do your customers use for your products, including Malayalam words?" For search; the list so far is `OTHER_NAMES` in `catalog/search.py` | Week 4 |
 | Domain and DNS access, business email accounts | Week 1 |
 | Razorpay account in the client's name, KYC started | Week 2 |
 | Product list in our CSV format, with photos | Week 4 |
@@ -343,6 +344,8 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] Razorpay live keys, live webhook and automatic capture set, plus one real ₹1 payment refunded
 - [ ] Policy pages live
 - [ ] Site settings hold the real address, phone and Google Maps link: the Contact page gives the address and phone to search engines on production
+- [ ] If analytics is added: it gets page addresses without the query string (`/shop/search/`, never `?q=…`), so no customer's search words are sent. Checked in the browser's network panel
+- [ ] Search pages are `noindex` and not blocked in robots.txt, so search engines can read the `noindex`
 - [ ] Planner quote to paid order tested on staging
 - [ ] Backup restored once
 - [ ] Error tracking and uptime alerts received by a person

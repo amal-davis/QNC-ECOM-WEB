@@ -36,9 +36,12 @@ Home interior pages and Contact: the enquiry form is checked in the browser as o
 (scripts/pages_enquiry.js). The form has no address and never sends anything, with or without
 JavaScript.
 
+Search: /shop/search/ is built as the empty search page, with "Search does not work in this
+preview" in place of its box, above the category links. The header's search box goes there.
+
 The preview is always built with sample content and with the planner off, whatever .env says.
-The build stops if a Home interior page or Contact is missing, or if it holds a private file (the
-list in export_static.py) or a page left out above.
+The build stops if a Home interior page, Contact or Search is missing, or if it holds a private
+file (the list in export_static.py) or a page left out above.
 
 Checkout, sample payment, order confirmation and tracking are built by scripts/pages_orders.py as
 a walk-through for one sample customer, without logging in, because account pages are left out.
@@ -106,7 +109,8 @@ INTERIORS = [
     "/home-interior/living-room/",
 ]
 CONTACT = "/contact/"
-START = ["/", "/ui/", *INTERIORS, CONTACT]
+SEARCH = "/shop/search/"
+START = ["/", "/ui/", *INTERIORS, CONTACT, SEARCH]
 # Never in the preview (see the docstring).
 NOT_PUBLIC = (
     "/media/",
@@ -163,6 +167,9 @@ ORDER_NOTES = {
 
 # Above the shop filters, Pages only.
 FILTERS_NOTE = '<p class="filters__note">Filters work on the full site.</p>'
+# In place of the search page's own box, Pages only.
+SEARCH_BOX = re.compile(r'<form class="search-box.*?</form>', re.S)
+SEARCH_NOTE = '<p class="shop-head__intro">Search does not work in this preview.</p>'
 # The enquiry form on Home interior and Contact (see the docstring). method="dialog" outside a
 # <dialog> never sends anything, even without JavaScript.
 ENQUIRY = re.compile(r"<form [^>]*data-enquiry-form>(.*?)</form>", re.S)
@@ -224,6 +231,7 @@ def finish(html, base, path="/"):
     html = html.replace(
         '<div class="filters__body">', FILTERS_NOTE + '\n    <div class="filters__body">', 1
     )
+    html = SEARCH_BOX.sub(SEARCH_NOTE, html)
     html = ENQUIRY.sub(static_enquiry, html)
     html = COUPON.sub(COUPON_NOTE, html)
     html = UI_ACCOUNT.sub("", html)  # before UI_ORDERS, which removes the section it ends at
@@ -306,7 +314,9 @@ def order_pages(base):
 
 def check(out, built):
     """Stop if a needed page is missing, or anything is there that must not be public."""
-    missing = [path for path in [*INTERIORS, CONTACT, *pages_orders.PAGES] if path not in built]
+    missing = [
+        path for path in [*INTERIORS, CONTACT, SEARCH, *pages_orders.PAGES] if path not in built
+    ]
     files = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
     private = [name for name in files if FORBIDDEN.search(name)]
     private += [path for path in built if path.startswith(NOT_PUBLIC)]

@@ -105,6 +105,8 @@ SORTS = [
     ("price_desc", "Price high to low"),
     ("newest", "Newest"),
 ]
+# On the search page the first is by match, not the shop's own order. The URL has no sort for it.
+SEARCH_SORTS = [("featured", "Best match"), *SORTS[1:]]
 # The GET parameters that filter or sort. Any of them makes a page noindex.
 # Other parameters (the old material, colour, size and availability) are ignored.
 FILTER_KEYS = ("price", "type", "discount")
@@ -1313,6 +1315,7 @@ class Listing:
     form_action: str = "/shop/"  # The category URL: the filter form always sends there.
     clear_url: str = "/shop/"  # "Clear all": the category page, keeping the sort.
     keep: list = field(default_factory=list)  # (key, value) for the no-JavaScript sort form.
+    query: str = ""  # The search, on the search page: the filter form sends it on.
 
 
 def parse_price(value):
@@ -1436,7 +1439,19 @@ def listing_url(category, types, params, **changes):
         base = reverse("catalog:category", args=[category])
         if len(types) == 1:
             base, types = reverse("catalog:subcategory", args=[category, types[0]]), []
+    return _with_choices(base, types, params, category, changes)
+
+
+def search_url(query, types, params, **changes):
+    """As listing_url, on the search page: always /shop/search/ with the search, however many
+    types are chosen. types are categories."""
+    return _with_choices(reverse("catalog:search"), types, params, None, changes, query)
+
+
+def _with_choices(base, types, params, category, changes, search=""):
     query = QueryDict(mutable=True)
+    if search:
+        query["q"] = search
     if types:
         query.setlist("type", types)
     values = {"price": None, "discount": None, "sort": None}
@@ -1571,12 +1586,16 @@ def _groups(scope, chosen, category, url):
     return groups
 
 
-def list_products(category=None, sub=None, params=None) -> Listing:
+def list_products(category=None, sub=None, params=None, search=None) -> Listing:
     """Filter, sort and page the sample products of a category (all when None). On a
     sub-category URL, sub is the chosen product type. params is request.GET; unknown
-    parameters and values are ignored."""
+    parameters and values are ignored. search is a catalog.search.Result: its products only,
+    best match first, with every link staying on the search page."""
     params = params if params is not None else QueryDict()
     scope = [p for p in sample_products() if category is None or p.category == category]
+    if search:
+        by_slug = {p.slug: p for p in scope}
+        scope = [by_slug[slug] for slug in search.slugs]
     chosen = chosen_values(params, category, sub)
     found = [p for p in scope if _matches(p, chosen, category)]
 
@@ -1591,7 +1610,10 @@ def list_products(category=None, sub=None, params=None) -> Listing:
         found.sort(key=lambda p: -p.added)
 
     def url(types=None, **changes):
-        return listing_url(category, chosen["type"] if types is None else types, params, **changes)
+        types = chosen["type"] if types is None else types
+        if search:
+            return search_url(search.query, types, params, **changes)
+        return listing_url(category, types, params, **changes)
 
     groups = _groups(scope, chosen, category, url)
 
@@ -1611,7 +1633,20 @@ def list_products(category=None, sub=None, params=None) -> Listing:
     if sub is None:
         keep = [("type", t) for t in chosen["type"]] + keep
 
-    page = Paginator([_card(p) for p in found], PER_PAGE).get_page(params.get("page"))
+    cards = [_card(p) for p in found]
+    form_action = listing_url(category, [], QueryDict())
+    clear_sort = sort if sort != "featured" else None
+    clear_url = listing_url(category, [], QueryDict(), sort=clear_sort)
+    if search:
+        keep = [("q", search.query), *keep]
+        form_action = reverse("catalog:search")
+        clear_url = search_url(search.query, [], QueryDict(), sort=clear_sort)
+        # A SKU typed in full opens that variant.
+        for product, card in zip(found, cards, strict=True):
+            if product.slug in search.skus:
+                card["url"] += f"?variant={search.skus[product.slug]}"
+
+    page = Paginator(cards, PER_PAGE).get_page(params.get("page"))
     return Listing(
         page=page,
         total=len(found),
@@ -1624,9 +1659,10 @@ def list_products(category=None, sub=None, params=None) -> Listing:
             {"price": int(p.price), "type": _type_of(p, category), "discount": p.discount}
             for p in scope
         ],
-        form_action=listing_url(category, [], QueryDict()),
-        clear_url=listing_url(category, [], QueryDict(), sort=sort if sort != "featured" else None),
+        form_action=form_action,
+        clear_url=clear_url,
         keep=keep,
+        query=search.query if search else "",
     )
 
 

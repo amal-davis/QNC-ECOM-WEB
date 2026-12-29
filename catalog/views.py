@@ -2,12 +2,13 @@ import json
 from urllib.parse import quote
 
 from django.conf import settings
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect, QueryDict
 from django.shortcuts import render
 from django.urls import reverse
 from django.views.decorators.http import require_safe
 
 from catalog import sample
+from catalog import search as product_search
 from core.home_sample import picture
 from core.templatetags.money import inr, percent_off
 
@@ -118,17 +119,79 @@ def listing(request, slug=None, sub=None):
     )
 
 
+@require_safe
+def search(request):
+    """Search results (PRD page 8, docs/DESIGN.md section 8.14): /shop/search/?q=<words>, with
+    the shop's filters, sort and pages. Until S2 it searches catalog.sample.
+
+    Never indexed, and the customer's words are never saved, nor in the page's title or meta
+    tags. Every state is a normal page (200): results, an empty search, and nothing found."""
+    query = product_search.clean(request.GET.get("q"))
+    params, price_form = _price_from_form(request.GET)
+    if price_form:
+        types = sample.chosen_values(params)["type"]
+        return HttpResponseRedirect(sample.search_url(query, types, params))
+    # The page links repeat the query string, so they carry the cleaned search too.
+    request.GET = params = params.copy()
+    params["q"] = query
+
+    context = {
+        "crumbs": [{"label": "Home", "url": reverse("home")}, {"label": "Search"}],
+        "search_query": query,  # for the search boxes, the header's too
+        "search_shown": product_search.shown(query),
+        "search_max": product_search.MAX_LENGTH,
+        "categories": [
+            {"label": label, "url": reverse("catalog:category", args=[slug])}
+            for slug, label in sample.top_links()
+        ],
+    }
+    found = product_search.search(query) if query else None
+    if found and found.slugs:
+        result = sample.list_products(params=params, search=found)
+        types = sample.chosen_values(params)["type"]
+        context |= {
+            "listing": result,
+            "path": reverse("catalog:search"),
+            "sorts": sample.SEARCH_SORTS,
+            "sort_label": dict(sample.SEARCH_SORTS)[result.sort],
+            "sort_links": [
+                {
+                    "label": label,
+                    "url": sample.search_url(
+                        query, types, params, sort=None if value == "featured" else value
+                    ),
+                    "current": value == result.sort,
+                }
+                for value, label in sample.SEARCH_SORTS
+            ],
+            "keep_filters": result.keep,
+            "filter_data": result.data,
+        }
+    elif query:
+        context["single_words"] = [
+            {"label": word, "count": count, "url": sample.search_url(word, [], QueryDict())}
+            for word, count in product_search.single_words(query)
+        ]
+    return render(request, "catalog/search.html", context)
+
+
+def _price_from_form(params):
+    """The no-JavaScript price drop-downs (price_min and price_max) as price=<min>-<max>:
+    (params, whether they were sent)."""
+    if "price_min" not in params and "price_max" not in params:
+        return params, False
+    params = params.copy()
+    low = params.pop("price_min", [""])[-1]
+    high = params.pop("price_max", [""])[-1]
+    params.pop("price", None)
+    if low or high:
+        params["price"] = f"{low}-{high}"
+    return params, True
+
+
 def _form_redirect(request, slug, sub):
     """Where the filter form's choices belong, or None to show this page."""
-    params = request.GET
-    price_form = "price_min" in params or "price_max" in params
-    if price_form:
-        params = params.copy()
-        low = params.pop("price_min", [""])[-1]
-        high = params.pop("price_max", [""])[-1]
-        params.pop("price", None)
-        if low or high:
-            params["price"] = f"{low}-{high}"
+    params, price_form = _price_from_form(request.GET)
     if sub is not None:
         types = [sub]
     else:

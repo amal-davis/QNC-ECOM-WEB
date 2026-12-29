@@ -14,6 +14,7 @@
               and static/js/site.js shrinks it to one 64 px row after scrolling down. The
               space before it keeps the page from moving when it changes size. Without
               JavaScript it is an ordinary header.
+  search_query  The search, on the search page (catalog.views.search): the box keeps it.
   small       True shows the one-row size from the start (/ui/ only).
 
   The menu: includes/nav_links.html (the links, short names in the one-row header, and the
@@ -31,7 +32,7 @@
     </a>
     <form class="site-search" id="{{ hid }}-search" role="search" action="{% url 'catalog:search' %}" method="get">
       <label class="visually-hidden" for="{{ hid }}-search-input">Search products</label>
-      <input id="{{ hid }}-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="{{ hid }}-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables"{% if search_query %} value="{{ search_query }}"{% endif %} maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit">{% include "includes/icon.html" with name="search" %}<span class="visually-hidden">Search</span></button>
     </form>
     <button class="icon-button site-header__search-button" type="button" aria-controls="{{ hid }}-search" aria-expanded="false" data-search-toggle>

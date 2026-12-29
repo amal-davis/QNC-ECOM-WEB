@@ -13,6 +13,8 @@
     turns into price=<min>-<max>), and "Apply filters".
   Each group heading is a button (aria-expanded) that opens and closes it; shop.js keeps
   which groups are closed for the visit. "Clear" clears one group.
+  On the search page the form sends to /shop/search/ with the search (listing.query), the
+  types are the categories, and one type stays on the search.
   listing  catalog.sample.Listing
 {% endcomment %}<div class="filters" id="shop-filters" data-filters aria-labelledby="shop-filters-title">
   <form class="filters__form" method="get" action="{{ listing.form_action }}">
@@ -21,6 +23,7 @@
       <button class="icon-button filters__close" type="button" data-filters-close>{% include "includes/icon.html" with name="close" %}<span class="visually-hidden">Close filters</span></button>
     </div>
     <div class="filters__body">
+      {% if listing.query %}<input type="hidden" name="q" value="{{ listing.query }}">{% endif %}
       {% if listing.sort != "featured" %}<input type="hidden" name="sort" value="{{ listing.sort }}">{% endif %}
       {% for group in listing.groups %}
         <div class="filters__group" data-group="{{ group.key }}"{% if group.more and not group.extra_checked %} data-collapsed{% endif %}>

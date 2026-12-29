@@ -18,10 +18,10 @@ urlpatterns = [
         RedirectView.as_view(url="/shop/wooden/", permanent=True, query_string=True),
     ),
     path("sofas/", RedirectView.as_view(url="/shop/sofas/", permanent=True, query_string=True)),
-    # Shop (pages 6 and 8). search/ must stay above <slug>/: "search" can never be a
+    # Shop (page 6) and search (page 8). search/ must stay above <slug>/: "search" can never be a
     # category slug (DATA_MODEL.md section 4).
     path("shop/", views.listing, name="shop"),
-    path("shop/search/", coming_soon, {"title": "Search results"}, name="search"),
+    path("shop/search/", views.search, name="search"),
     path("shop/<slug:slug>/", views.listing, name="category"),
     path("shop/<slug:slug>/<slug:sub>/", views.listing, name="subcategory"),
     # Product (page 7): outside the category path, so moving a product to another category

@@ -1,0 +1,66 @@
+{% extends "base.html" %}{% load static %}
+{% comment %}
+  Search results (PRD page 8, docs/DESIGN.md §8.14): /shop/search/?q=<words>. From
+  catalog.views.search; the products come from catalog.sample until S2. The grid, filters,
+  sort and pages are the shop listing's.
+
+  The states: results (also when the filters leave none), an empty search, and nothing found.
+  Privacy: the title is always the same, and there is no canonical link, description or
+  structured data. Never put the customer's words in any of them.
+  Only the customer's own words have .code, so one long word can break.
+{% endcomment %}
+{% block title %}Search results | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block meta %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
+{% block content %}
+<div class="container shop-head">
+  {% include "components/breadcrumb.html" with items=crumbs %}
+  {% if listing %}
+    <h1>Results for “<span class="code">{{ search_shown }}</span>”</h1>
+  {% elif search_query %}
+    <h1>No products found for “<span class="code">{{ search_shown }}</span>”</h1>
+  {% else %}
+    <h1>Search our products</h1>
+  {% endif %}
+  {% include "catalog/_search_box.html" with small_only=listing %}
+</div>
+
+{% if listing %}
+  <div class="container shop" data-shop>
+    {% include "catalog/_filters.html" with listing=listing path=path %}
+
+    <div class="shop__main">
+      {% include "catalog/_toolbar.html" with listing=listing path=path sorts=sorts sort_links=sort_links sort_label=sort_label keep_filters=keep_filters %}
+
+      {% if listing.total %}
+        {% include "catalog/_grid.html" with listing=listing %}
+      {% else %}
+        {% include "catalog/_empty.html" with path=listing.clear_url other_categories=categories %}
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="container search-next">
+    {% if single_words %}
+      <section aria-labelledby="search-words">
+        <h2 id="search-words">Try one word</h2>
+        <ul>
+          {% for word in single_words %}<li><a class="chip" href="{{ word.url }}"><span class="code">{{ word.label }}</span> ({{ word.count }}<span class="visually-hidden"> product{{ word.count|pluralize }}</span>)</a></li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    <section aria-labelledby="search-categories">
+      <h2 id="search-categories">Browse by category</h2>
+      <ul>
+        {% for link in categories %}<li><a class="chip" href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+{% endif %}
+
+{% include "includes/help.html" with heading_id="search-help" %}
+{% if listing %}{{ filter_data|json_script:"shop-filter-data" }}{% endif %}
+{% endblock %}
+{% block extra_scripts %}{% if listing %}<script src="{% static 'js/motion.js' %}" defer></script>
+<script src="{% static 'js/price-slider.js' %}" defer></script>
+<script src="{% static 'js/shop.js' %}" defer></script>{% endif %}{% endblock %}
