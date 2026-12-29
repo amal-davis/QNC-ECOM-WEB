@@ -1,0 +1,13 @@
+{% comment %}
+  The Contact page's options: Call, WhatsApp, Email and Get directions. Each shows only when
+  site settings have the value (s); with none, the whole panel is hidden.
+{% endcomment %}{% if s.phone_url or s.whatsapp_url or s.email or s.directions_url %}
+<section class="container in-contact" aria-label="Ways to contact us">
+  <ul>
+    {% if s.phone_url %}<li><a href="{{ s.phone_url }}">{% include "includes/icon.html" with name="phone" %}<span><b>Call</b> {{ s.phone }}</span></a></li>{% endif %}
+    {% if s.whatsapp_url %}<li><a href="{{ s.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="whatsapp" %}<span><b>WhatsApp</b> {{ s.whatsapp_number }}</span></a></li>{% endif %}
+    {% if s.email %}<li><a href="mailto:{{ s.email }}">{% include "includes/icon.html" with name="mail" %}<span><b>Email</b> <span class="code">{{ s.email }}</span></span></a></li>{% endif %}
+    {% if s.directions_url %}<li><a href="{{ s.directions_url }}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="pin" %}<span><b>Get directions</b> Opens Google Maps<span class="visually-hidden"> in a new tab</span></span></a></li>{% endif %}
+  </ul>
+</section>
+{% endif %}

@@ -6,15 +6,19 @@
   form          EnquiryForm, or None: no form, only ways to contact QNC.
   sent          True once after the form was sent. Until S2 nothing is saved or sent, and the
                 page says so.
-  page          enquiry_title, and tiles: the rooms with their pictures.
+  page          enquiry_title, and tiles: the rooms with their pictures, or none to leave out
+                "Which room?".
+  contact_page  True on the Contact page: its own contact list is hidden (the page has the options
+                above) and so is "Contact us", which would link to the same page.
+  form_query    A query string kept when the form is sent, such as ?order=...
   showroom_url  Where "Showroom" goes: the showroom section on Home interior.
   WhatsApp, Call and Showroom each show only when site settings have the value.
 {% endcomment %}{% load ui %}{% url 'content:contact' as contact_url %}{% with s=site_settings %}<section class="in-enquiry" id="enquiry" tabindex="-1" aria-labelledby="enquiry-title">
   <div class="container in-enquiry__grid">
     <div class="in-enquiry__side surface-navy">
       <h2 id="enquiry-title">{{ page.enquiry_title }}</h2>
-      {% if form or s.whatsapp_url or s.address_lines %}<p>{% if form %}Leave your name and mobile number, and choose a room if you know it. {% endif %}{% if s.whatsapp_url and s.address_lines %}You can also message us on WhatsApp or come to the showroom.{% elif s.whatsapp_url %}You can also message us on WhatsApp.{% elif s.address_lines %}You can also come to the showroom.{% endif %}</p>{% endif %}
-      {% if s.whatsapp_url or s.phone_url or s.address_lines %}<ul class="in-ways">
+      {% if form or s.whatsapp_url or s.address_lines %}<p>{% if form %}{% if page.tiles %}Leave your name and mobile number, and choose a room if you know it.{% else %}Leave your name, mobile number and question.{% endif %} {% endif %}{% if s.whatsapp_url and s.address_lines %}You can also message us on WhatsApp or come to the showroom.{% elif s.whatsapp_url %}You can also message us on WhatsApp.{% elif s.address_lines %}You can also come to the showroom.{% endif %}</p>{% endif %}
+      {% if not contact_page and s.whatsapp_url or not contact_page and s.phone_url or not contact_page and s.address_lines %}<ul class="in-ways">
         {% if s.whatsapp_url %}<li><a href="{{ s.whatsapp_url }}" rel="noopener">{% include "includes/icon.html" with name="whatsapp" %}<span><b>WhatsApp</b> Send a photo of your room</span></a></li>{% endif %}
         {% if s.phone_url %}<li><a href="{{ s.phone_url }}">{% include "includes/icon.html" with name="phone" %}<span><b>Call</b> {{ s.phone }}</span></a></li>{% endif %}
         {% if s.address_lines %}<li><a href="{{ showroom_url }}">{% include "includes/icon.html" with name="pin" %}<span><b>Showroom</b> Address and opening hours</span></a></li>{% endif %}
@@ -25,16 +29,16 @@
       {% if sent %}
       {% include "content/_sent.html" %}
       {% elif form %}
-      <form class="in-form" action="{{ request.path }}#enquiry" method="post" novalidate data-enquiry-form>
+      <form class="in-form" action="{{ request.path }}{{ form_query }}#enquiry" method="post" novalidate data-enquiry-form>
         {% csrf_token %}
         {% if form.non_field_errors %}<p class="in-error in-error--form" role="alert">{{ form.non_field_errors|join:" " }}</p>{% endif %}
-        <fieldset class="in-pick">
+        {% if page.tiles %}<fieldset class="in-pick">
           <legend>Which room? <span>Optional</span></legend>
           <div class="in-tiles">
             {% for tile in page.tiles %}<label class="in-tile" for="id_room_{{ forloop.counter0 }}"><input type="radio" name="room" id="id_room_{{ forloop.counter0 }}" value="{{ tile.key }}"{% if form.room.value == tile.key %} checked{% endif %}>{% if tile.image %}<span class="in-tile__media">{% include "components/image.html" with image=tile.image sizes="(max-width: 56.25em) 44vw, 190px" decorative=True %}</span>{% endif %}<span class="in-tile__name">{{ tile.name }}</span><span class="in-tile__tick" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>{% endfor %}
           </div>
           <p class="in-error" id="id_room_error">{{ form.room.errors|join:" " }}</p>
-        </fieldset>
+        </fieldset>{% endif %}
         <div class="in-fields">
           {% include "content/_field.html" with field=form.name %}
           {% include "content/_field.html" with field=form.phone prefix="+91" %}
@@ -54,9 +58,17 @@
       </form>
       {% else %}
       <div class="in-off">
+        {% if contact_page %}
+        <h3>Online enquiries open soon</h3>
+        {% if s.whatsapp_url or s.phone_url or s.email %}<p>Until then, reach us here:</p>
+        <div class="in-actions">{% if s.whatsapp_url %}<a class="btn btn--dark" href="{{ s.whatsapp_url }}" rel="noopener">Message us on WhatsApp</a>{% endif %}{% if s.phone_url %}<a class="btn btn--secondary" href="{{ s.phone_url }}">Call {{ s.phone }}</a>{% endif %}{% if s.email %}<a class="btn btn--secondary" href="mailto:{{ s.email }}">Send an email</a>{% endif %}</div>
+        {% elif s.address_lines %}<p>Until then, please come to the showroom.</p>
+        {% else %}<p>Our contact details will be added here soon.</p>{% endif %}
+        {% else %}
         <h3>Talk to us about your room</h3>
         <p>Online enquiries open soon. Until then, reach us here:</p>
         <div class="in-actions">{% if s.whatsapp_url %}<a class="btn btn--dark" href="{{ s.whatsapp_url }}" rel="noopener">Message us on WhatsApp</a>{% endif %}{% if s.phone_url %}<a class="btn btn--secondary" href="{{ s.phone_url }}">Call {{ s.phone }}</a>{% endif %}<a class="btn btn--secondary" href="{{ contact_url }}">Contact us</a></div>
+        {% endif %}
       </div>
       {% endif %}
     </div>

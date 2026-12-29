@@ -211,7 +211,7 @@ def test_build_pages_interiors(preview, path):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", INTERIORS)
+@pytest.mark.parametrize("path", [*INTERIORS, "/contact/"])
 def test_build_pages_enquiry_never_leaves_the_page(preview, path):
     html = preview(path)
     form = re.search(r"<form [^>]*data-enquiry-form>.*?</form>", html, re.S).group(0)
@@ -264,7 +264,7 @@ def test_build_pages_needs_the_planner_off_and_sample_content(tmp_path, settings
 
 def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
     script = load_script("build_pages")
-    check, needed = script.check, [*INTERIORS, *script.pages_orders.PAGES]
+    check, needed = script.check, [*INTERIORS, "/contact/", *script.pages_orders.PAGES]
     for built, name in (
         (needed[1:], "index.html"),
         ([*needed, "/accounts/login/"], "index.html"),

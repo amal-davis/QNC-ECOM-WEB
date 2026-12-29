@@ -112,7 +112,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents — not in scope for now (decision 22 Dec). Order status comes from the tracking page (page 29) instead | S3 |
 | 23 | Careers | `/careers/` | Open jobs | S2 |
 | 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | S2 |
-| 25 | Contact | `/contact/` | Form, map, phone, email, WhatsApp | S2 |
+| 25 | Contact | `/contact/` | Phone, WhatsApp, email and "Get directions" (a Google Maps link; no embedded map), Visit our showroom, enquiry form. `?order=<number>` only starts the message with "About order …". S1: the page, with the enquiry form in sample mode (docs/DESIGN.md §8.13) | S2 |
 | 26 | Policy (one template: privacy, terms, refund, shipping) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/` | Text from admin | S4 |
 | 27 | Error pages | none | 404, 403, 500, maintenance | S1 |
 | 28 | Order confirmation | `/order/<order-uuid>/?t=<signed token>` | A tick, "Thank you, <first name>. Your order is placed.", the order number large, where the details were emailed, what happens next, items, addresses, price summary with the GST lines, "Track your order" and "Continue shopping". With `view=status` the same URL is the tracking result. The order number is never in a URL; the token is the order's UUID signed with `django.core.signing`, valid for 30 days. S1: sample orders in the session, numbered `SAMPLE-ORD/26-27/00001` (docs/DESIGN.md §8.10) | S1 (sample), S3 |
@@ -309,6 +309,10 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | Item | Needed by |
 |---|---|
 | Logo, brand colours, showroom photos | Week 1 |
+| For the Contact page: the showroom's exact name and address, and its Google Maps link ("Share", then "Copy link") | Week 4 |
+| Opening hours for each day, with Sundays and holidays; is there more than one showroom? | Week 4 |
+| The phone, WhatsApp number and email to show; who receives enquiries, and at which address | Week 4 |
+| Approval of the enquiry consent wording: "I agree that QNC Interior may contact me about this enquiry." | Week 4 |
 | Domain and DNS access, business email accounts | Week 1 |
 | Razorpay account in the client's name, KYC started | Week 2 |
 | Product list in our CSV format, with photos | Week 4 |
@@ -338,6 +342,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] CA approval of HSN codes, rates, invoice and receipt samples
 - [ ] Razorpay live keys, live webhook and automatic capture set, plus one real ₹1 payment refunded
 - [ ] Policy pages live
+- [ ] Site settings hold the real address, phone and Google Maps link: the Contact page gives the address and phone to search engines on production
 - [ ] Planner quote to paid order tested on staging
 - [ ] Backup restored once
 - [ ] Error tracking and uptime alerts received by a person

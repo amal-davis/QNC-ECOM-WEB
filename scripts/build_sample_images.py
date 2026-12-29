@@ -58,6 +58,8 @@ WIDTHS = {
     "k-tall.jpg": (340,),
     "k-dining.jpg": (600,),
     "slide-3-phone.jpg": (450, 600),
+    # The Contact page's banner on phones: slide-1.jpg cropped to (930, 425, 1830, 1050).
+    "slide-1-phone.jpg": (450, 600),
     # Sample product pictures, set 2 (720 x 720): the shop listing.
     "products/p_alm1_grey.jpg": (400, 600),
     "products/p_alm2_beige.jpg": (400, 600),

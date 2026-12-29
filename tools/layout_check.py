@@ -525,6 +525,26 @@ class Pages:
         self.add("Interiors, form errors", "/home-interior/", press="enquiry")
         self.add("Interiors, form sent", "/home-interior/", press="enquiry-sent")
 
+        # Contact
+        self.add("Contact", "/contact/")
+        self.add("Contact, with motion", "/contact/", motion=True)
+        self.add("Contact, form errors", "/contact/", press="enquiry")
+        self.add("Contact, form sent", "/contact/", press="enquiry-sent")
+        self.add("Contact, order link", "/contact/?order=SAMPLE-ORD/26-27/09002")
+        phone = SiteSettings(pk=1, business_name="QNC Interior", phone="+919876543210")
+        for name, row, samples in (
+            ("phone only", phone, True),
+            ("phone only, no form", phone, False),
+            ("all details, no form", site, False),
+            ("nothing filled in", SiteSettings(pk=1), False),
+        ):
+            with (
+                mock.patch.object(SiteSettings, "load", return_value=row),
+                override_settings(SHOW_SAMPLE_CONTENT=samples),
+            ):
+                html = self.guest().get("/contact/").content.decode()
+            self.add(f"Contact, {name}", "/contact/", html=html)
+
         # The rest
         self.add("Coming soon page", "/about/")
         self.add("Error 404", "/no-such-page/")
@@ -634,7 +654,16 @@ def check_part(pages, base, widths):
                     ),
                 )
                 try:
-                    if item["html"]:
+                    if item["html"] and item["url"]:
+                        # A page made in build(), at its own address, so its files load.
+                        page.route(
+                            base + item["url"],
+                            lambda route, request, html=item["html"]: route.fulfill(
+                                body=html, content_type="text/html; charset=utf-8"
+                            ),
+                        )
+                        page.goto(base + item["url"], wait_until="load")
+                    elif item["html"]:
                         page.set_content(item["html"])
                     else:
                         page.goto(base + item["url"], wait_until="load")

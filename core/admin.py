@@ -113,6 +113,7 @@ class SiteSettingsForm(forms.ModelForm):
             "opening_hours",
             "whatsapp_number",
             "email",
+            "google_maps_url",
             "map_embed_url",
             "facebook_url",
             "instagram_url",
@@ -144,6 +145,7 @@ class SiteSettingsAdmin(ModelAdmin):
                     "opening_hours",
                     "whatsapp_number",
                     "email",
+                    "google_maps_url",
                     "map_embed_url",
                 )
             },

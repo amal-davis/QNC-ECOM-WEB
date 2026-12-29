@@ -1,5 +1,5 @@
-/* GitHub Pages preview only: scripts/build_pages.py puts this in the Home interior pages, after
-   the enquiry form. There is no server, so a form that passes the checks in
+/* GitHub Pages preview only: scripts/build_pages.py puts this in the Home interior pages
+   and Contact, after the enquiry form. There is no server, so a form that passes the checks in
    static/js/interiors.js is replaced by the "this enquiry was not sent" state. Nothing is sent. */
 (function () {
   "use strict";

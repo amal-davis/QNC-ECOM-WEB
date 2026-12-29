@@ -64,6 +64,8 @@ PICTURES = {
     "k-tall.jpg": (510, 720, (340,)),
     "k-dining.jpg": (1150, 900, (600,)),
     "slide-3-phone.jpg": (900, 945, (450, 600)),
+    # The Contact page's banner on phones: a crop of slide-1.jpg.
+    "slide-1-phone.jpg": (900, 625, (450, 600)),
     # Sample product pictures, set 2: the shop listing (catalog/sample.py).
     "products/p_alm1_grey.jpg": (720, 720, (400, 600)),
     "products/p_alm2_beige.jpg": (720, 720, (400, 600)),

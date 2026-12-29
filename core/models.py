@@ -1,6 +1,6 @@
 import logging
 import re
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlsplit
 
 from django.conf import settings
 from django.core.cache import cache
@@ -54,6 +54,31 @@ def validate_email_list(value):
         check(item)
 
 
+GOOGLE_MAPS_ERROR = (
+    "Enter a Google Maps link that starts with https:// and is on google.com/maps, "
+    "google.co.in/maps, maps.google.com, goo.gl/maps or maps.app.goo.gl."
+)
+
+
+def validate_google_maps_url(value):
+    """Only https links on Google Maps, because "Get directions" sends visitors there."""
+    try:
+        parts = urlsplit(value)
+        port = parts.port
+    except ValueError:
+        raise ValidationError(GOOGLE_MAPS_ERROR) from None
+    host = (parts.hostname or "").removeprefix("www.")
+    path = unquote(parts.path)
+    on_maps = host in ("maps.google.com", "maps.app.goo.gl") or (
+        host in ("google.com", "google.co.in", "goo.gl")
+        and (path == "/maps" or path.startswith("/maps/"))
+    )
+    # "/maps/../url" is another Google page, which can send people on to any site.
+    plain = parts.username is None and port is None and "\\" not in value and ".." not in path
+    if parts.scheme != "https" or not on_maps or not plain:
+        raise ValidationError(GOOGLE_MAPS_ERROR)
+
+
 class SiteSettings(TimeStampedModel):
     """Business details used across the site. There is only one row, with pk 1.
 
@@ -93,6 +118,15 @@ class SiteSettings(TimeStampedModel):
     )
     whatsapp_number = models.CharField(max_length=15, blank=True)
     email = models.EmailField()
+    google_maps_url = models.URLField(
+        "Google Maps link",
+        max_length=1000,
+        blank=True,
+        validators=[validate_google_maps_url],
+        help_text='The showroom\'s own link from Google Maps ("Share", then "Copy link"). '
+        '"Get directions" opens it. Leave blank to search Google Maps for the business name '
+        "and address instead.",
+    )
     map_embed_url = models.URLField(max_length=1000, blank=True)
     facebook_url = models.URLField(blank=True)
     instagram_url = models.URLField(blank=True)
@@ -195,10 +229,13 @@ class SiteSettings(TimeStampedModel):
 
     @property
     def directions_url(self) -> str:
-        """A Google Maps search for the business name and full address, or "" with no address.
+        """Where "Get directions" goes: the Google Maps link if one is set, otherwise a Google
+        Maps search for the business name and full address, or "" with no address either.
 
-        Uses Google's documented search URL (api=1), with the query URL-encoded.
+        The search uses Google's documented URL (api=1), with the query URL-encoded.
         """
+        if self.google_maps_url:
+            return self.google_maps_url
         lines = self.address_lines
         if not lines:
             return ""

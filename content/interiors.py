@@ -161,7 +161,7 @@ def _plan(room: dict | None = None) -> dict:
     }
 
 
-def _tiles() -> list[dict]:
+def tiles() -> list[dict]:
     return [_card(room) for room in ROOMS]
 
 
@@ -174,11 +174,11 @@ def hub() -> dict:
         "title": HUB["title"],
         "intro": HUB["intro"] + (HUB["intro_3d"] if planner_on else "") + ".",
         "image": image,
-        "rooms": _tiles(),
+        "rooms": tiles(),
         "process": HUB["process"],
         "plan": _plan(),
         "enquiry_title": HUB["enquiry_title"],
-        "tiles": _tiles(),
+        "tiles": tiles(),
         "showroom_image": showroom_image() if settings.SHOW_SAMPLE_CONTENT else None,
     }
 
@@ -204,7 +204,7 @@ def room_page(room: dict) -> dict:
         "video": video(room.get("video_url", "")),
         "plan": _plan(room),
         "enquiry_title": f"Ask about your {noun}",
-        "tiles": _tiles(),
+        "tiles": tiles(),
         "others": [_card(other) for other in ROOMS if other is not room],
     }
 
