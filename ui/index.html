@@ -34,7 +34,7 @@
     </a>
     <form class="site-search" id="site-search" role="search" action="/QNC-ECOM-WEB/shop/search/" method="get">
       <label class="visually-hidden" for="site-search-input">Search products</label>
-      <input id="site-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="site-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
 <span class="visually-hidden">Search</span></button>
     </form>
@@ -570,7 +570,7 @@
     </a>
     <form class="site-search" id="ui-header-signed-out-search" role="search" action="/QNC-ECOM-WEB/shop/search/" method="get">
       <label class="visually-hidden" for="ui-header-signed-out-search-input">Search products</label>
-      <input id="ui-header-signed-out-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="ui-header-signed-out-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
 <span class="visually-hidden">Search</span></button>
     </form>
@@ -1014,7 +1014,7 @@
     </a>
     <form class="site-search" id="ui-header-signed-in-search" role="search" action="/QNC-ECOM-WEB/shop/search/" method="get">
       <label class="visually-hidden" for="ui-header-signed-in-search-input">Search products</label>
-      <input id="ui-header-signed-in-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="ui-header-signed-in-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
 <span class="visually-hidden">Search</span></button>
     </form>
@@ -1458,7 +1458,7 @@
     </a>
     <form class="site-search" id="ui-header-no-planner-search" role="search" action="/QNC-ECOM-WEB/shop/search/" method="get">
       <label class="visually-hidden" for="ui-header-no-planner-search-input">Search products</label>
-      <input id="ui-header-no-planner-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="ui-header-no-planner-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
 <span class="visually-hidden">Search</span></button>
     </form>
@@ -1903,7 +1903,7 @@
     </a>
     <form class="site-search" id="ui-header-small-search" role="search" action="/QNC-ECOM-WEB/shop/search/" method="get">
       <label class="visually-hidden" for="ui-header-small-search-input">Search products</label>
-      <input id="ui-header-small-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="ui-header-small-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
 <span class="visually-hidden">Search</span></button>
     </form>
@@ -3743,6 +3743,7 @@ Filter <span class="shop-bar__on">(4<span class="visually-hidden"> on</span>)</s
     </div>
     <p class="filters__note">Filters work on the full site.</p>
     <div class="filters__body">
+      
       <input type="hidden" name="sort" value="price_asc">
       
         <div class="filters__group" data-group="price">
@@ -4228,7 +4229,7 @@ Previous</a>
   <div class="product__block product__actions">
     
     <form class="buy" action="/QNC-ECOM-WEB/cart/add/" method="post" data-buy>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="STL-0017-183" data-buy-sku>
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="STL-0017-183" data-buy-sku>
       <div class="qty">
         <label class="qty__label visually-hidden" for="quantity">Quantity</label>
         <div class="qty__box">
@@ -4433,7 +4434,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-mirror/">Two door steel almirah with mirror</a></h3>
   <p class="product-card__detail">Steel · 2 door</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="STL-0018-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="STL-0018-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah with mirror to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4464,7 +4465,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white/">Two door steel almirah, white</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="STL-0061-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="STL-0061-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4495,7 +4496,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige/">Two door steel almirah, beige</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="STL-0062-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="STL-0062-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4526,7 +4527,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white-with-locker/">Two door steel almirah, white, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="STL-0079-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="STL-0079-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4557,7 +4558,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige-with-locker/">Two door steel almirah, beige, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="STL-0080-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="STL-0080-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4655,11 +4656,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="STL-0017-183">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="STL-0017-183">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Two door steel almirah with locker</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="STL-0017-183">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="STL-0017-183">
       <label class="visually-hidden" for="qty-STL-0017-183">Quantity of Two door steel almirah with locker (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4694,11 +4695,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0032-4">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0032-4">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Teak wood dining chairs</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0032-4">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0032-4">
       <label class="visually-hidden" for="qty-WOD-0032-4">Quantity of Teak wood dining chairs (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4733,11 +4734,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="SOF-0049-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="SOF-0049-STD">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Three seater fabric sofa, cream</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="SOF-0049-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="SOF-0049-STD">
       <label class="visually-hidden" for="qty-SOF-0049-STD">Quantity of Three seater fabric sofa, cream (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4772,11 +4773,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0030-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0030-STD">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Four seater wooden dining set</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0030-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0030-STD">
       <label class="visually-hidden" for="qty-WOD-0030-STD">Quantity of Four seater wooden dining set (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4789,7 +4790,7 @@ Added to cart</p>
 </li>
 <li class="cart-line cart-line--removed">
   <form class="cart-undo" method="post" action="/QNC-ECOM-WEB/cart/">
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="action" value="restore"><input type="hidden" name="sku" value=""><input type="hidden" name="quantity" value="1"><input type="hidden" name="position" value="2">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="action" value="restore"><input type="hidden" name="sku" value=""><input type="hidden" name="quantity" value="1"><input type="hidden" name="position" value="2">
     <p role="status">Five tier open bookshelf removed.</p>
     <button class="cart-link" type="submit">Undo</button>
   </form>
@@ -4861,7 +4862,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-grey/">Three seater fabric sofa, grey</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="SOF-0001-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="SOF-0001-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Three seater fabric sofa, grey to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4922,7 +4923,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/wide-lounge-chair-mustard-velvet/">Wide lounge chair, mustard velvet</a></h3>
   <p class="product-card__detail">Fabric · 1 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="SOF-0005-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="SOF-0005-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Wide lounge chair, mustard velvet to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4953,7 +4954,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/four-seater-wooden-dining-set/">Four seater wooden dining set</a></h3>
   <p class="product-card__detail">Teak wood · 4 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="WOD-0030-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="WOD-0030-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Four seater wooden dining set to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4984,7 +4985,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/kids-single-cot-with-two-drawers/">Kids single cot with two drawers</a></h3>
   <p class="product-card__detail">Engineered wood · Single</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="KID-0037-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="KID-0037-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Kids single cot with two drawers to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -5015,7 +5016,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/five-tier-open-bookshelf/">Five tier open bookshelf</a></h3>
   <p class="product-card__detail">Engineered wood · 5 shelves</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="WOD-0029-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="WOD-0029-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Five tier open bookshelf to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -5046,7 +5047,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/carved-wooden-sofa-with-cushions/">Carved wooden sofa with cushions</a></h3>
   <p class="product-card__detail">Teak wood · 3 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="w48d95AReT518DJFFzMrYTTPz8Hv5wTEWD2I8lvjG3YuPFsn6BvGTevLeaejdDkZ"><input type="hidden" name="variant" value="SOF-0012-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="LIPOPxDeqgLMqYgzudu8PABmh92sj3sihYN9DW6zfmTQEiOhcn5dE7TpI6Dl8HcR"><input type="hidden" name="variant" value="SOF-0012-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Carved wooden sofa with cushions to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>

@@ -38,7 +38,7 @@
     </a>
     <form class="site-search" id="site-search" role="search" action="/QNC-ECOM-WEB/shop/search/" method="get">
       <label class="visually-hidden" for="site-search-input">Search products</label>
-      <input id="site-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" autocomplete="off" enterkeyhint="search">
+      <input id="site-search-input" type="search" name="q" placeholder="Search sofas, almirahs, dining tables" maxlength="100" autocomplete="off" enterkeyhint="search">
       <button class="site-search__submit" type="submit"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
 <span class="visually-hidden">Search</span></button>
     </form>
@@ -501,6 +501,7 @@
     <div class="filters__body">
       
       
+      
         <div class="filters__group" data-group="price">
           <div class="filters__group-head">
             <h3 id="filter-price-title"><button class="filters__toggle" type="button" aria-expanded="true" aria-controls="filter-price" data-group-toggle>Price</button></h3>
@@ -734,9 +735,9 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 
     
       <h2 class="visually-hidden">Products</h2>
-      <ul class="card-grid shop-grid">
-        
-          <li>
+<ul class="card-grid shop-grid">
+  
+    <li>
 <article class="product-card">
   <div class="product-card__media zoom">
     <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/p_cot.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/p_cot-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/p_cot-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/p_cot.jpg 900w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="900" height="900" alt="" loading="lazy" decoding="async">
@@ -762,8 +763,8 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </article>
 
 </li>
-        
-          <li>
+  
+    <li>
 <article class="product-card">
   <div class="product-card__media zoom">
     <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_bed_teak.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_bed_teak-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_teak-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_teak.jpg 720w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="720" height="720" alt="" loading="lazy" decoding="async">
@@ -788,8 +789,8 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </article>
 
 </li>
-        
-          <li>
+  
+    <li>
 <article class="product-card">
   <div class="product-card__media zoom">
     <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_bed_oak.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_bed_oak-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_oak-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_oak.jpg 720w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="720" height="720" alt="" loading="lazy" decoding="async">
@@ -814,8 +815,8 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </article>
 
 </li>
-        
-          <li>
+  
+    <li>
 <article class="product-card">
   <div class="product-card__media zoom">
     <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_bed_teak.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_bed_teak-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_teak-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_teak.jpg 720w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="720" height="720" alt="" loading="lazy" decoding="async">
@@ -840,8 +841,8 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </article>
 
 </li>
-        
-          <li>
+  
+    <li>
 <article class="product-card">
   <div class="product-card__media zoom">
     <img class="pic" src="/QNC-ECOM-WEB/static/images/sample/products/p_bed_oak.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/products/p_bed_oak-400.jpg 400w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_oak-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/products/p_bed_oak.jpg 720w" sizes="(max-width: 43.7em) 50vw, (max-width: 68.7em) 33vw, (max-width: 90em) 26vw, 370px" width="720" height="720" alt="" loading="lazy" decoding="async">
@@ -866,10 +867,11 @@ Filter <span class="shop-bar__on">(1<span class="visually-hidden"> on</span>)</s
 </article>
 
 </li>
-        
-      </ul>
-      
-      
+  
+</ul>
+
+
+
 
     
   </div>
