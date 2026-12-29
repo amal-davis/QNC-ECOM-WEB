@@ -11,8 +11,9 @@ The rules:
   the start of words ("almi"). So "cot" does not find cotton cushions.
 - OTHER_NAMES adds other words for the same thing.
 - A SKU, or the start of one, matches when it is the whole search (find_sku()).
-- Order: SKU, then name, product type and other details; a match through another name comes
-  after a customer's own word. Ties keep the shop's Featured order.
+- Order: SKU, then what the product is (the last word of its type: "Dining tables" are tables,
+  "Table lamps" are lamps), its name, the rest of its type, and other details. A match through
+  another name comes after a customer's own word. Ties keep the shop's Featured order.
 
 The customer's words are never saved or logged.
 """
@@ -47,6 +48,10 @@ OTHER_NAMES = {
     "kasera": ["chair"],
     "mesha": ["table"],
     "dining set": ["dining table"],
+    "കട്ടിൽ": ["cot", "bed"],
+    "അലമാര": ["almirah", "wardrobe"],
+    "കസേര": ["chair"],
+    "മേശ": ["table"],
 }
 # ---------------------------------------------------------------------------------------
 
@@ -58,7 +63,16 @@ NUMBERS = {
 SMALL_WORDS = {"a", "an", "and", "for", "in", "of", "or", "the", "to", "with"}
 
 # Where a word was found, best first.
-NAME, TYPE, OTHER = 3, 2, 1
+KIND, NAME, TYPE, OTHER = 4, 3, 2, 1
+
+# Older Malayalam keyboards type these letters as three characters, the last one a joiner.
+CHILLU = {
+    "\u0d23\u0d4d\u200d": "\u0d7a",
+    "\u0d28\u0d4d\u200d": "\u0d7b",
+    "\u0d30\u0d4d\u200d": "\u0d7c",
+    "\u0d32\u0d4d\u200d": "\u0d7d",
+    "\u0d33\u0d4d\u200d": "\u0d7e",
+}
 
 
 def clean(value):
@@ -89,6 +103,8 @@ def _singular(word):
 def _split(text):
     """The words of a text as (as typed, for matching)."""
     text = re.sub(r"(?<=\w)['’](?=\w)", "", unicodedata.normalize("NFC", text))
+    for old, letter in CHILLU.items():
+        text = text.replace(old, letter)
     # Letters, their marks (Malayalam vowel signs) and digits make words. The two joiners
     # some scripts use inside a word (U+200C, U+200D) are dropped.
     kept = []
@@ -115,6 +131,12 @@ def words(text):
     return [word for _typed, word in _split(text)]
 
 
+def _kinds(type_name):
+    """What a product type is, as words: "Cots and beds" is [["cot"], ["bed"]], and
+    "Table lamps" is [["table", "lamp"]]. The last word of each says what the product is."""
+    return [words(part) for part in type_name.split(" and ")]
+
+
 @dataclass
 class Entry:
     """One product's searchable words."""
@@ -122,9 +144,12 @@ class Entry:
     slug: str
     fields: list  # [(NAME, TYPE or OTHER, [word, ...])]
     skus: dict  # Letters and digits of each variant's SKU -> the SKU
+    kinds: list  # _kinds() of its product type and category
 
     def level(self, wanted, whole=True):
         """The best place this word is in, or 0."""
+        if any(k[-1] == wanted if whole else k[-1].startswith(wanted) for k in self.kinds):
+            return KIND
         return max(
             (
                 level
@@ -137,6 +162,8 @@ class Entry:
     def phrase_level(self, phrase):
         """The best place these words stand together in, or 0."""
         size = len(phrase)
+        if any(kind[-size:] == phrase for kind in self.kinds):
+            return KIND
         return max(
             (
                 level
@@ -167,6 +194,7 @@ def _index():
                     *((OTHER, words(text)) for text in other if text),
                 ],
                 skus={_compact(v.sku): v.sku for v in page.variants},
+                kinds=_kinds(page.sub_name) + _kinds(page.category_name),
             )
         )
     return entries
@@ -186,7 +214,7 @@ class Term:
         another name."""
         levels = [entry.level(w, whole) for w, whole in zip(self.words, self.whole, strict=True)]
         if all(levels):
-            return 3 + min(levels)
+            return KIND + min(levels)
         # The first other name comes a little before the next ("kattil": cots, then beds).
         found = [
             level - place / 10

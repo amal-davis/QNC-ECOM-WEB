@@ -127,6 +127,10 @@ def test_the_agreed_other_names():
         "kasera": ["chair"],
         "mesha": ["table"],
         "dining set": ["dining table"],
+        "കട്ടിൽ": ["cot", "bed"],
+        "അലമാര": ["almirah", "wardrobe"],
+        "കസേര": ["chair"],
+        "മേശ": ["table"],
     }
 
 
@@ -159,12 +163,26 @@ def test_own_word_comes_before_another_name():
     assert kattil.index("single-steel-cot-black") < kattil.index("king-size-teak-bed")
 
 
-def test_malayalam_script_can_be_added(monkeypatch):
-    word = "കട്ടിൽ"
+@pytest.mark.parametrize(
+    "word, same",
+    [("കട്ടിൽ", "kattil"), ("അലമാര", "alamara"), ("കസേര", "kasera"), ("മേശ", "mesha")],
+)
+def test_malayalam_script(word, same):
     assert search.words(word) == [word]  # its vowel signs stay in the word
-    assert slugs(word) == []
-    monkeypatch.setitem(search.OTHER_NAMES, word, ["cot", "bed"])
-    assert slugs(word) == slugs("kattil")
+    assert slugs(word) and slugs(word) == slugs(same)
+
+
+def test_malayalam_letters_from_older_keyboards():
+    old = "കട്ടിൽ".replace("\u0d7d", "\u0d32\u0d4d\u200d")
+    assert old != "കട്ടിൽ"
+    assert slugs(search.clean(old)) == slugs("കട്ടിൽ")
+
+
+@pytest.mark.django_db
+def test_malayalam_word_on_the_page(client):
+    html = get(client, "q=" + quote_plus("മേശ"))
+    assert heading(html) == "Results for “മേശ”"
+    assert int(count(html)) == len(slugs("mesha"))
 
 
 # ---------- SKU, order ----------
@@ -191,7 +209,26 @@ def test_start_of_a_sku_finds_all_of_them():
     assert search.find_sku("0012") == {}
 
 
-def test_name_before_type_before_other_details():
+@pytest.mark.parametrize("query", ["table", "tables", "mesha", "മേശ"])
+def test_tables_before_table_lamps(query):
+    found = [product(s) for s in slugs(query)]
+    tables = [i for i, p in enumerate(found) if p.sub.endswith("tables")]
+    lamps = [i for i, p in enumerate(found) if p.sub == "table-lamps"]
+    assert tables and lamps  # the lamps are still there
+    assert {"dining-tables", "study-tables"} <= {p.sub for p in found}
+    # Every table comes before everything that only has the word in its name.
+    assert tables == list(range(len(tables)))
+    assert max(tables) < min(lamps)
+
+
+def test_what_a_product_type_is():
+    assert search._kinds("Table lamps") == [["table", "lamp"]]
+    assert search._kinds("Cots and beds") == [["cot"], ["bed"]]
+    # "lamp" is what a table lamp is.
+    assert {product(s).sub for s in slugs("lamp")} >= {"table-lamps", "floor-lamps"}
+
+
+def test_best_match_order():
     entries = {e.slug: e for e in search._index()}
     for query in ("teak", "wooden sofa", "navy"):
         found = slugs(query)
