@@ -1,10 +1,10 @@
 /* The Home interior pages (docs/DESIGN.md section 8.12): /home-interior/ and its rooms, from
-   the approved design (design/interiors-reference/). Phones first, one column; the desktop
+   the approved design (design/interiors-reference/), and the Contact page (section 8.13). Phones first, one column; the desktop
    layout starts at 901 px, and the enquiry's two columns and the room bar's four at 1181 px.
    The picture door is in motion.css, the showroom section in home.css and the picture viewer in
    product.css. Colours come from tokens.css; the banner's shade is --color-deep. */
 
-.in-hero, .in-room, .in-bar-rooms, .in-spreads, .in-photos, .in-plan, .in-enquiry, .in-more { --in-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
+.in-hero, .in-room, .in-bar-rooms, .in-spreads, .in-photos, .in-plan, .in-enquiry, .in-more, .in-contact { --in-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
 
 /* ---------- Shared parts ---------- */
 
@@ -42,19 +42,19 @@
 :is(.in-hero, .in-room) .breadcrumb a:hover { color: var(--color-white); text-decoration: underline; text-underline-offset: 4px; }
 :is(.in-hero, .in-room) .breadcrumb [aria-current="page"] { color: var(--color-white); }
 
-.in-bar-rooms ul, .in-gallery, .in-more__grid, .in-chips, .in-ways, .in-room__others ul { margin: 0; padding: 0; list-style: none; }
+.in-bar-rooms ul, .in-gallery, .in-more__grid, .in-chips, .in-ways, .in-room__others ul, .in-contact ul { margin: 0; padding: 0; list-style: none; }
 
 /* ---------- Home interior: the banner ---------- */
 
 /* The shade behind the text is at least 78% --color-deep, so white text can be read over any
    picture (test_interiors.py). It clears above the text on phones, and beside it from 901 px. */
-.in-hero { --in-clear: min(76vw, 26rem); position: relative; overflow: hidden; background: var(--color-deep); color: var(--color-white); }
+.in-hero { --in-clear: min(76vw, 26rem); --in-fade: 7rem; position: relative; overflow: hidden; background: var(--color-deep); color: var(--color-white); }
 .in-hero__picture { position: absolute; inset: 0; object-position: 50% 20%; }
 .in-hero::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, rgb(26 46 66 / 0.97) 0, rgb(26 46 66 / 0.86) 46%, rgb(26 46 66 / 0.78) calc(100% - var(--in-clear)), rgb(26 46 66 / 0) calc(100% - var(--in-clear) + 7rem));
+  background: linear-gradient(0deg, rgb(26 46 66 / 0.97) 0, rgb(26 46 66 / 0.86) 46%, rgb(26 46 66 / 0.78) calc(100% - var(--in-clear)), rgb(26 46 66 / 0) calc(100% - var(--in-clear) + var(--in-fade)));
 }
 .in-hero__text { position: relative; z-index: 1; padding-top: var(--in-clear); padding-bottom: 4rem; }
 .in-hero h1 { max-width: 12ch; margin: 0; font-size: clamp(2.5rem, 11vw, 3.75rem); text-wrap: balance; }
@@ -110,6 +110,39 @@
     .in-bar-rooms .pic { width: 4.5rem; height: 3.375rem; }
     .in-bar-rooms svg { display: none; }
   }
+}
+
+/* ---------- Contact: the shorter banner and the contact options ---------- */
+
+@media (max-width: 56.25em) {
+  /* The picture fills only the top, and fades into the banner's colour under the text. */
+  .in-hero--contact { --in-clear: min(56vw, 16rem); --in-fade: 4rem; }
+  .in-hero--contact .in-hero__picture { bottom: auto; height: calc(var(--in-clear) + 3rem); object-position: 50% 50%; mask-image: linear-gradient(black 60%, transparent); }
+  .in-hero--contact .in-hero__text { padding-bottom: 2.25rem; }
+}
+.in-contact { padding-inline: 0; }
+.in-contact ul { background: var(--color-white); }
+.in-contact li { min-width: 0; }
+.in-contact a { position: relative; display: grid; grid-template-columns: 1.625rem minmax(0, 1fr); align-items: center; gap: 1rem; height: 100%; min-height: 4.5rem; padding: 0.75rem var(--page-gutter); border-bottom: 1px solid var(--color-line); outline-offset: -4px; color: var(--color-muted); font-size: var(--text-sm); text-decoration: none; }
+.in-contact svg { width: 1.625rem; height: 1.625rem; color: var(--color-navy); }
+.in-contact b { display: block; color: var(--color-ink); font-size: 1.125rem; font-weight: 640; font-stretch: 108%; }
+.in-contact a:hover b { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:is(.in-contact, .showroom-wrap) + .in-enquiry { margin-top: var(--section-gap); }
+
+@media (min-width: 56.3125em) {
+  .in-hero--contact .in-hero__text { min-height: clamp(25rem, 58vh, 34rem); padding-block: 2.5rem 6rem; }
+  /* A white panel over the banner's lower edge: two by two, then one row. The last options
+     widen when there are fewer than four. */
+  .in-contact { position: relative; z-index: 3; margin-top: -2.75rem; padding-inline: var(--page-gutter); }
+  .in-contact ul { display: flex; flex-wrap: wrap; border-top: 1px solid var(--color-line); border-left: 1px solid var(--color-line); }
+  .in-contact li { flex: 1 1 50%; }
+  .in-contact a { min-height: 5.5rem; padding: 1rem 1.25rem; border-right: 1px solid var(--color-line); transition: background var(--motion-medium); }
+  .in-contact a::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 4px; background: var(--color-amber); transform: scaleX(0); transform-origin: 0 0; transition: transform var(--motion-zoom) var(--in-ease); }
+  .in-contact a:hover { background: var(--color-panel); }
+  .in-contact a:hover::after { transform: none; }
+}
+@media (min-width: 73.8125em) {
+  .in-contact li { flex-basis: 0; }
 }
 
 /* ---------- Home interior: "Choose a room" ---------- */
@@ -426,10 +459,10 @@
   .js :is(.in-hero, .in-room) :is(h1, .in-hero__lead, .in-room__lead, .in-actions) { animation: in-rise 0.8s var(--in-ease) both; }
   .js :is(.in-hero__lead, .in-room__lead) { animation-delay: 0.12s; }
   .js :is(.in-hero, .in-room) .in-actions { animation-delay: 0.22s; }
-  .js .in-bar-rooms li { animation: in-rise 0.7s var(--in-ease) 0.3s both; }
-  .js .in-bar-rooms li:nth-child(2) { animation-delay: 0.38s; }
-  .js .in-bar-rooms li:nth-child(3) { animation-delay: 0.46s; }
-  .js .in-bar-rooms li:nth-child(4) { animation-delay: 0.54s; }
+  .js :is(.in-bar-rooms, .in-contact) li { animation: in-rise 0.7s var(--in-ease) 0.3s both; }
+  .js :is(.in-bar-rooms, .in-contact) li:nth-child(2) { animation-delay: 0.38s; }
+  .js :is(.in-bar-rooms, .in-contact) li:nth-child(3) { animation-delay: 0.46s; }
+  .js :is(.in-bar-rooms, .in-contact) li:nth-child(4) { animation-delay: 0.54s; }
   .js .in-sent__tick svg { animation: in-tick 0.5s var(--in-ease, ease) 0.15s backwards; }
 
   /* On scroll. interiors.js adds these classes and motion.js .motion and .is-in, so nothing is
