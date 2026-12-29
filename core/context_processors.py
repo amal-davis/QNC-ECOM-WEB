@@ -18,10 +18,18 @@ def site(request):
         # The header's mega menu and drawer (core.nav_sample until S2). Lazy, like the above.
         "main_menu": SimpleLazyObject(_main_menu),
         "planner_short": SimpleLazyObject(_planner_short),
+        # The policy pages' links, blank while a page is closed (core.policies). Lazy too.
+        "policies": SimpleLazyObject(_policies),
         # The header's cart count, from the session cart (cart.session_cart). A callable, so
         # the template reads it only where the header is shown.
         "cart_count": partial(_cart_count, request),
     }
+
+
+def _policies():
+    from core.policies import links
+
+    return links()
 
 
 def _cart_count(request):

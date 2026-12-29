@@ -1,0 +1,5 @@
+{% comment %}
+  One section's text, facts and "[Text from QNC]" box: section from core.policies.section_view.
+{% endcomment %}{% for block in section.blocks %}{% if block.items_list %}<ul>{% for item in block.items_list %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>{{ block.text }}</p>{% endif %}{% endfor %}
+{% if section.facts %}<dl class="policy__facts">{% for fact in section.facts %}<div><dt>{{ fact.label }}</dt><dd>{% if fact.is_date %}{{ fact.lines.0|date:"j F Y" }}{% else %}{% for line in fact.lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endif %}</dd></div>{% endfor %}</dl>{% endif %}
+{% if section.missing %}{% include "content/_from_qnc.html" with needs=section.missing %}{% endif %}

@@ -1,0 +1,52 @@
+{% extends "content/base_interior.html" %}{% load static %}
+{% comment %}
+  The policy pages (PRD page 26, docs/DESIGN.md section 8.15): /shipping-policy/,
+  /refund-policy/, /warranty/, /privacy-policy/, /terms/ and /dark-patterns-certificate/. The
+  sections and text come from core.policies; content.views.policy gives a 404 on production
+  while any part is missing.
+
+  Four sections or more: a contents list, which opens and closes and stays at the left from
+  1181 px. static/js/policy.js closes it on smaller screens; without JavaScript it is open.
+  Printed: the legal name, the title, the date and the text only (policy.css).
+{% endcomment %}
+{% block meta %}{{ block.super }}{% if noindex %}
+  <meta name="robots" content="noindex">{% endif %}{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/policy.css' %}">{% endblock %}
+{% block content %}
+<section class="in-hero in-hero--contact in-hero--policy surface-navy{% if not page.image %} in-hero--plain{% endif %}" aria-labelledby="page-title">
+  {% if page.image %}{% include "components/image.html" with image=page.image priority=True decorative=True class="in-hero__picture" %}{% endif %}
+  <div class="container in-hero__text">
+    {% include "components/breadcrumb.html" with items=crumbs %}
+    <h1 id="page-title">{{ page.title }}</h1>
+    <p class="in-hero__lead">{{ page.intro }}</p>
+  </div>
+  {% if page.image %}{% include "content/_sample.html" %}{% endif %}
+</section>
+
+<div class="container policy{% if page.contents %} policy--contents{% endif %}">
+  <div class="policy__print" aria-hidden="true">
+    <p>{% firstof site_settings.legal_name site_settings.business_name "QNC Interior" %}</p>
+    <p class="policy__print-title">{{ page.title }}</p>
+  </div>
+  {% if page.contents %}
+  <nav class="policy__contents" aria-label="On this page">
+    <details open data-policy-contents>
+      <summary>On this page{% include "includes/icon.html" with name="chevron-down" %}</summary>
+      <ol>{% for section in page.sections %}<li><a href="#{{ section.key }}">{{ section.title }}</a></li>{% endfor %}</ol>
+    </details>
+  </nav>
+  {% endif %}
+  <div class="policy__text">
+    {% if page.updated %}<p class="policy__date">Last updated: {{ page.updated|date:"j F Y" }}</p>
+    {% else %}{% include "content/_from_qnc.html" with need="The date the text was last updated." %}{% endif %}
+    {% for section in page.sections %}
+    <section aria-labelledby="{{ section.key }}">
+      <h2 id="{{ section.key }}">{{ section.title }}</h2>
+      {% include "content/_policy_section.html" %}
+    </section>
+    {% endfor %}
+    {% if page.key == "refund" and policies.warranty %}<p class="policy__more">See also our <a href="{{ policies.warranty }}">warranty</a>.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}{{ block.super }}<script src="{% static 'js/policy.js' %}" defer></script>{% endblock %}

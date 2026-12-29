@@ -4,8 +4,8 @@ Phase S2 replaces it.
 
 Invented products for layout only: names, prices and pictures are placeholders, never real
 stock of the business. No ratings, reviews, bestseller tags or delivery promises. About half
-the products get a sample MRP (a 5-40% discount), but only while SHOW_SAMPLE_CONTENT is True,
-as with the sample reviews: a real MRP must be a price really charged before (DATA_MODEL.md).
+the products get a sample MRP (a 5-40% discount). All of it, prices and products, exists only
+while SHOW_SAMPLE_CONTENT is True: with it False sample_products() is empty.
 The first 47 products use the sample pictures in static/images/sample/ (two each, the second
 shown on hover); set 2 uses static/images/sample/products/ (one each).
 
@@ -692,7 +692,7 @@ SAMPLE_PRODUCTS_DATA = [
 # copies): the 30 products of design/QNC-sample-products/products.json, then more with the
 # same pictures in another size, version or price (never another colour). One picture
 # each, so no hover picture. (picture, name, category, product type, material, colour,
-# size, price, MRP): the MRP shows only while SHOW_SAMPLE_CONTENT is True. The product
+# size, price, MRP): only while SHOW_SAMPLE_CONTENT is True. The product
 # type is the file's, matched to a sub-category by SET2_TYPES.
 # Three names add what the picture shows (wooden legs, panelled doors, rail headboard),
 # because the file's names were already used by three of the first 47.
@@ -1223,7 +1223,7 @@ class SampleProduct:
     pictures: tuple[str, ...]  # One or two; the second is shown on hover.
     made_to_order: bool
     added: int  # Higher is newer.
-    mrp: Decimal | None = None  # Sample MRPs only while SHOW_SAMPLE_CONTENT is True.
+    mrp: Decimal | None = None
 
     @property
     def discount(self) -> int:
@@ -1252,7 +1252,11 @@ def _sample_mrp(index, price):
 
 
 def sample_products() -> list[SampleProduct]:
-    show_mrp = getattr(settings, "SHOW_SAMPLE_CONTENT", False)
+    """Every sample product, or none while SHOW_SAMPLE_CONTENT is False: invented products and
+    prices never show on production. The shop, search, product pages, home page and cart all
+    read this list, so each then shows its "no products yet" state or hides the section."""
+    if not getattr(settings, "SHOW_SAMPLE_CONTENT", False):
+        return []
     products = []
     for index, row in enumerate(SAMPLE_PRODUCTS_DATA):
         name, category, sub, material, colour, size, seats, price, pics, mto = row
@@ -1270,7 +1274,7 @@ def sample_products() -> list[SampleProduct]:
                 pictures=pics,
                 made_to_order=mto,
                 added=index,
-                mrp=_sample_mrp(index, price) if show_mrp else None,
+                mrp=_sample_mrp(index, price),
             )
         )
     first = len(products)
@@ -1291,7 +1295,7 @@ def sample_products() -> list[SampleProduct]:
                 pictures=(f"products/{pic}",),
                 made_to_order=False,
                 added=index,
-                mrp=Decimal(mrp) if show_mrp and mrp else None,
+                mrp=Decimal(mrp) if mrp else None,
             )
         )
     return products
@@ -1969,6 +1973,8 @@ class ProductPage:
     care: list
     in_the_box: list
     warranty: str  # Product.warranty: blank until the client gives it.
+    origin: str  # Product.country_of_origin, the same
+    importer: str  # Product.importer (name and address), for imported goods only
     pictures: tuple
     option_label: str  # The selector's legend, such as "Height". Blank: no selector.
     variants: list
@@ -2033,7 +2039,6 @@ def product_page(slug, products=None) -> ProductPage | None:
     product = next((p for p in products if p.slug == slug), None)
     if product is None:
         return None
-    show_mrp = getattr(settings, "SHOW_SAMPLE_CONTENT", False)
     details = PRODUCT_DETAILS.get(slug, {})
     sku = f"{SKU_PREFIX[product.category]}-{product.added + 1:04d}"
     width, depth, height, others = DEFAULT_SIZES[product.sub]
@@ -2050,8 +2055,8 @@ def product_page(slug, products=None) -> ProductPage | None:
                 sku=f"{sku}-{code}",
                 label=label,
                 price=Decimal(price),
-                # The default's MRP is the listing's; the others' follow SHOW_SAMPLE_CONTENT.
-                mrp=product.mrp if index == 0 else (Decimal(mrp) if show_mrp and mrp else None),
+                # The default's MRP is the listing's.
+                mrp=product.mrp if index == 0 else (Decimal(mrp) if mrp else None),
                 available=available and details.get("available", True),
                 made_to_order=mto or product.made_to_order,
                 lead_time_days=None,
@@ -2076,6 +2081,8 @@ def product_page(slug, products=None) -> ProductPage | None:
         care=CARE[_material_group(product.material)],
         in_the_box=details.get("in_the_box", _in_the_box(product)),
         warranty="",
+        origin="",
+        importer="",
         pictures=details.get("pictures", product.pictures),
         option_label=details.get("option", ""),
         variants=variants,

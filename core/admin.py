@@ -115,6 +115,22 @@ class SiteSettingsForm(forms.ModelForm):
             "email",
             "google_maps_url",
             "map_embed_url",
+            "office_address",
+            "branches",
+            "care_landline",
+            "care_mobile",
+            "care_email",
+            "grievance_name",
+            "grievance_designation",
+            "grievance_landline",
+            "grievance_mobile",
+            "grievance_email",
+            "delivery_info",
+            "returns_info",
+            "return_shipping",
+            "ways_to_pay",
+            "audit_date",
+            "audit_signed_by",
             "facebook_url",
             "instagram_url",
             "youtube_url",
@@ -148,6 +164,49 @@ class SiteSettingsAdmin(ModelAdmin):
                     "google_maps_url",
                     "map_embed_url",
                 )
+            },
+        ),
+        (
+            "Head office and branches",
+            {
+                "description": "Shown in the footer and on the Contact page.",
+                "fields": ("office_address", "branches"),
+            },
+        ),
+        (
+            "Customer care",
+            {
+                "description": "Shown on the Contact page. The rules ask for all three.",
+                "fields": ("care_landline", "care_mobile", "care_email"),
+            },
+        ),
+        (
+            "Grievance officer",
+            {
+                "description": "Shown on the Contact page, with a link in every page's footer. "
+                "The rules ask for all five.",
+                "fields": (
+                    "grievance_name",
+                    "grievance_designation",
+                    "grievance_landline",
+                    "grievance_mobile",
+                    "grievance_email",
+                ),
+            },
+        ),
+        (
+            "Delivery, returns and payment",
+            {
+                "description": "Shown on every product page. Plain text: leave an empty line "
+                "between paragraphs. A blank box is hidden.",
+                "fields": ("delivery_info", "returns_info", "return_shipping", "ways_to_pay"),
+            },
+        ),
+        (
+            "Dark patterns self-audit",
+            {
+                "description": "Shown on the certificate page.",
+                "fields": ("audit_date", "audit_signed_by"),
             },
         ),
         ("Social media", {"fields": ("facebook_url", "instagram_url", "youtube_url")}),

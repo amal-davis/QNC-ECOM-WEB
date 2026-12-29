@@ -30,13 +30,14 @@ line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar. The he
 """
 
 import argparse
+import dataclasses
 import os
 import sys
 import time
 import uuid
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
 
@@ -370,6 +371,7 @@ class Pages:
         from django.contrib.auth import get_user_model
 
         from catalog import sample as catalog
+        from core import policies
         from core.models import SiteSettings, gstin_check_character
         from orders import sample as orders
         from orders.links import order_url
@@ -390,6 +392,18 @@ class Pages:
             "facebook_url": "https://example.com/f",
             "instagram_url": "https://example.com/i",
             "youtube_url": "https://example.com/y",
+            "legal_name": "Ananthapadmanabha Furniture and Interiors Private Limited",
+            "office_address": "Second Floor, Example Trade Centre\nMG Road, Ernakulam 682016",
+            "branches": "Kozhikode: Example Tower, Mavoor Road, Kozhikode, Kerala 673004\n"
+            "Thrissur: Example Building, Round South, Thrissur, Kerala 680001",
+            "care_landline": "+91 484 000 0000",
+            "care_mobile": "+91 98765 43210",
+            "care_email": "customer.support@qnc-interior.example.com",
+            "grievance_name": "Anantha Padmanabhan Venkateswaran",
+            "grievance_designation": "Customer relations manager",
+            "grievance_landline": "+91 484 000 0001",
+            "grievance_mobile": "+91 98765 43211",
+            "grievance_email": "grievance.officer@qnc-interior.example.com",
         }.items():
             setattr(site, field, value)
         site.save()
@@ -556,6 +570,35 @@ class Pages:
                 html = self.guest().get("/contact/").content.decode()
             self.add(f"Contact, {name}", "/contact/", html=html)
 
+        blank = SiteSettings(pk=1)
+        with mock.patch.object(SiteSettings, "load", return_value=blank):
+            html = self.guest().get("/contact/").content.decode()
+        self.add("Contact, all boxes", "/contact/", html=html)
+
+        # The policies, the shop with no products, and checkout closed
+        for policy in policies.POLICIES:
+            self.add(f"Policy, {policy.label.lower()}", policy.url)
+        self.add("Policy, contents open", policies.BY_KEY["refund"].url, press="contents")
+        long = "A sentence of ordinary length for the layout check only. " * 6
+        full = dataclasses.replace(
+            policies.BY_KEY["terms"],
+            updated=date(2026, 12, 29),
+            sections=tuple(
+                dataclasses.replace(s, text=f"{long}\n\n- {long}\n- Short line", setting="")
+                for s in policies.BY_KEY["terms"].sections
+            ),
+        )
+        with mock.patch.dict(policies.BY_KEY, terms=full):
+            html = self.guest().get("/terms/").content.decode()
+        self.add("Policy, full text", "/terms/", html=html)
+        self.add("Policy, full text, contents", "/terms/", html=html, press="contents")
+        with override_settings(SHOW_SAMPLE_CONTENT=False):
+            for name, url in (("Shop, no products", "/shop/"), ("Home, no samples", "/")):
+                self.add(name, url, html=self.guest().get(url).content.decode())
+        with mock.patch("core.policies.checkout_open", return_value=False):
+            html = self.guest().get("/cart/").content.decode()
+        self.add("Cart, checkout closed", "/cart/", html=html)
+
         # The rest
         self.add("Coming soon page", "/about/")
         self.add("Error 404", "/no-such-page/")
@@ -593,6 +636,8 @@ def press(page, action):
         page.wait_for_selector("dialog[open]")
     elif action == "details":
         page.evaluate("document.querySelectorAll('details').forEach((d) => d.open = true)")
+    elif action == "contents":
+        page.evaluate("document.querySelector('[data-policy-contents]').open = true")
     elif action == "submit":
         page.click(".auth-form__submit")
         page.wait_for_selector(".form-errors")

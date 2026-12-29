@@ -4,7 +4,9 @@
 
   From 901 px, four columns: the logo, short line and social icons; Shop; Company; Contact us.
   Up to 900 px: the logo and social icons, Contact us, then Shop and Company side by side.
-  Under a thin line: the copyright and GSTIN, and the policy links (first, on phones).
+  Under a thin line: the policy links (core.policies: one row; a closed page has no link, and
+  Grievance officer opens /contact/#grievance), then the copyright, legal name, head office and
+  GSTIN.
 
   Everything comes from SiteSettings. Blank contact lines and a blank GSTIN are hidden; with
   no contact details at all, the Contact us column goes and the others widen. The address
@@ -72,19 +74,19 @@
     </div>
 
     <div class="site-footer__base">
-      <div class="site-footer__legal">
-        <p>&copy; {% now "Y" %} {{ brand }}</p>
-        {% if s.gstin %}<p>GSTIN: <span class="code">{{ s.gstin }}</span></p>{% endif %}
-      </div>
-      <nav class="site-footer__policies" aria-labelledby="{{ fid }}-policies">
+      {% if policies.footer %}<nav class="site-footer__policies" aria-labelledby="{{ fid }}-policies">
         <h2 class="visually-hidden" id="{{ fid }}-policies">Policies</h2>
         <ul>
-          <li><a href="{% url 'content:privacy_policy' %}">Privacy</a></li>
-          <li><a href="{% url 'content:terms' %}">Terms</a></li>
-          <li><a href="{% url 'content:refund_policy' %}">Refunds</a></li>
-          <li><a href="{% url 'content:shipping_policy' %}">Shipping</a></li>
+          {% for link in policies.footer %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>
+          {% endfor %}
         </ul>
-      </nav>
+      </nav>{% endif %}
+      <div class="site-footer__legal">
+        <p>&copy; {% now "Y" %} {{ brand }}</p>
+        {% if s.legal_name %}<p>Legal name: {{ s.legal_name }}</p>{% endif %}
+        {% if s.office_lines %}<p>Head office: {{ s.office_lines|join:", " }}</p>{% endif %}
+        {% if s.gstin %}<p>GSTIN: <span class="code">{{ s.gstin }}</span></p>{% endif %}
+      </div>
     </div>
   </div>
 </footer>

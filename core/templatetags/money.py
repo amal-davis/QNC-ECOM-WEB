@@ -5,6 +5,9 @@
     {{ mrp|saving:price|inr }}       the amount saved, or "" if there is no saving
     {{ mrp|percent_off:price }}      whole percent off, rounded down: 15 for 39999 -> 33999
 
+No prior price or discount shows while prior_price_shown() is False: saving and percent_off
+then give "", so no page, filter or script can show one.
+
 Display only: these filters never calculate a price or tax (PRD section 3, rules 2 and 3).
 Floats are rejected, as in core.tax, because they cannot hold paise exactly.
 """
@@ -12,6 +15,7 @@ Floats are rejected, as in core.tax, because they cannot hold paise exactly.
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django import template
+from django.conf import settings
 
 register = template.Library()
 
@@ -70,9 +74,21 @@ def inr(value) -> str:
     return sign + text
 
 
+def prior_price_shown() -> bool:
+    """Whether a struck-through price, "N% off" and the Discount filter may show.
+
+    Only with sample content, never on production, until QNC's lawyer confirms the prior-price
+    rule (E-Commerce Rules, rule 4(13)) and S2 records real prior prices (docs/DATA_MODEL.md,
+    "Prior price and price history"). This is the only place to change then."""
+    return bool(getattr(settings, "SHOW_SAMPLE_CONTENT", False))
+
+
 @register.filter
 def saving(mrp, price) -> Decimal | str:
-    """mrp minus price when the MRP is higher, otherwise "" (so the template shows nothing)."""
+    """mrp minus price when the MRP is higher, otherwise "" (so the template shows nothing).
+    Always "" while prior_price_shown() is False."""
+    if not prior_price_shown():
+        return ""
     mrp, price = to_decimal(mrp), to_decimal(price)
     if mrp is None or price is None or mrp <= price:
         return ""

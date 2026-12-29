@@ -566,7 +566,8 @@ def test_no_invented_claims(client, settings, django_capture_on_commit_callbacks
     else:
         assert marker not in html
     assert "reviews__star" not in html
-    text = re.sub(r"<[^>]+>", " ", html).lower()
+    # The footer's link to the warranty page is not a claim.
+    text = re.sub(r"<[^>]+>", " ", html.replace(">Warranty</a>", "></a>")).lower()
     for word in [
         "review",
         "rating",

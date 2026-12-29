@@ -1,0 +1,140 @@
+"""What still stops the shop from opening, for the launch_check command (PRD section 11).
+
+Checked the way production works, whatever SHOW_SAMPLE_CONTENT is here. Two kinds of item:
+found by looking (pages, policy text, site settings, products), and CONFIRM, which no code can
+check: take an item out of that list only when a person has done it.
+"""
+
+from django.conf import settings
+from django.urls import URLPattern, URLResolver, get_resolver
+
+from core import policies
+from core.models import SiteSettings
+from core.views import coming_soon
+
+# Site settings that must be filled in: field, and what it is for.
+SETTINGS = {
+    "business_name": "the shop's name on every page",
+    "legal_name": "footer, Contact page, Terms and invoices",
+    "gstin": "footer, Terms and invoices",
+    "address_line1": "the showroom address",
+    "city": "the showroom address",
+    "district": "the showroom address",
+    "pincode": "the showroom address",
+    "phone": "the footer and Contact page",
+    "email": "the footer and Contact page",
+    "opening_hours": "the Contact page",
+    "google_maps_url": '"Get directions"',
+    "care_landline": "customer care on the Contact page",
+    "care_mobile": "customer care on the Contact page",
+    "care_email": "customer care on the Contact page",
+    "grievance_name": "the grievance officer on the Contact page",
+    "grievance_designation": "the grievance officer on the Contact page",
+    "grievance_landline": "the grievance officer on the Contact page",
+    "grievance_mobile": "the grievance officer on the Contact page",
+    "grievance_email": "the grievance officer on the Contact page",
+    "delivery_info": "Delivery on product pages",
+    "returns_info": "Returns and warranty on product pages",
+    "return_shipping": "product pages and the refund policy",
+    "ways_to_pay": "product pages and the Terms",
+    "audit_date": "the dark patterns certificate",
+    "audit_signed_by": "the dark patterns certificate",
+    "order_alert_emails": "who gets order emails",
+    "enquiry_alert_emails": "who gets enquiry emails",
+    "delivery_hsn_code": "GST on delivery (CA to confirm)",
+}
+
+# Blank is allowed, but someone must say that blank is right.
+BLANK_IS_ALLOWED = {
+    "office_address": "blank says the head office is the showroom",
+    "branches": "blank says there is no other branch",
+    "whatsapp_number": "blank hides every WhatsApp button",
+    "facebook_url": "blank shows an icon that is not a link",
+    "instagram_url": "blank shows an icon that is not a link",
+    "youtube_url": "blank shows an icon that is not a link",
+}
+
+CONFIRM = [
+    "Lawyer: the prior-price rule. Until then no struck price, % off or Discount filter shows on "
+    "production (core.templatetags.money.prior_price_shown).",
+    "Lawyer: the complaint steps and every policy page.",
+    "Lawyer: whether checkout may need an account (PRD D4, docs/GUEST_CHECKOUT_PLAN.md).",
+    "CA: HSN codes, GST rates and how delivery is taxed.",
+    "QNC: country of origin for every product, and the importer of imported ones.",
+    "QNC: a warranty for each product, or none.",
+    "QNC: join the National Consumer Helpline's process.",
+    "QNC: do the dark patterns self-audit, with the 3D planner's pages, and repeat it every year.",
+    "QNC: its own pictures for the banners, ranges, rooms, menu and showroom. The pictures there "
+    "now are samples, and they also show on production.",
+    "QNC: the wording of the home, interior and Contact pages.",
+]
+
+
+def _patterns(resolver, prefix="/"):
+    for item in resolver.url_patterns:
+        path = prefix + str(item.pattern)
+        if isinstance(item, URLResolver):
+            yield from _patterns(item, path)
+        elif isinstance(item, URLPattern):
+            yield path, item
+
+
+def unfinished_pages() -> list[str]:
+    """Pages that still say "This page is being prepared"."""
+    return [
+        f"{path}: still says it is being prepared"
+        for path, item in _patterns(get_resolver())
+        if item.callback is coming_soon
+    ]
+
+
+def policy_problems(site) -> list[str]:
+    found = []
+    for policy in policies.POLICIES:
+        needs = policies.missing(policy, site)
+        found += [f"{policy.url} {need}" for need in needs]
+    steps = policies.section_view(policies.COMPLAINT_STEPS, site)
+    found += [f"/contact/#grievance {steps['title']}: {need}" for need in steps["missing"]]
+    return found
+
+
+def _label(name) -> str:
+    label = SiteSettings._meta.get_field(name).verbose_name
+    return label[:1].upper() + label[1:]
+
+
+def setting_problems(site) -> list[str]:
+    return [f"{_label(name)}: {use}" for name, use in SETTINGS.items() if not getattr(site, name)]
+
+
+def sample_problems() -> list[str]:
+    """What is still a sample or a placeholder in the code itself. S2 and S3 remove these lines
+    with the code they name."""
+    found = [
+        "Products: the catalogue holds samples only, so the production shop is empty (S2)",
+        "Enquiries: the form is a sample, so production has contact buttons instead (S2)",
+        "Cart, coupons, orders and payment: samples only, so nobody can order (S3)",
+        "Delivery charges: not set up (PRD D3, S3)",
+    ]
+    if settings.SHOW_SAMPLE_CONTENT:
+        found.append("SHOW_SAMPLE_CONTENT is True on this site. Production must have False")
+    return found
+
+
+def report() -> list[tuple[str, list[str]]]:
+    """(heading, items) for each group with something in it."""
+    site = SiteSettings.load()
+    blank = [
+        f"{_label(name)}: {what}"
+        for name, what in BLANK_IS_ALLOWED.items()
+        if not getattr(site, name)
+    ]
+    groups = [
+        ("Pages not built", unfinished_pages()),
+        ("Policy text missing (the page is a 404 on production)", policy_problems(site)),
+        ("Site settings missing", setting_problems(site)),
+        ("Site settings left blank: is that right?", blank),
+        ("Samples and placeholders", sample_problems()),
+        ("To confirm by a person", CONFIRM),
+    ]
+    return [(title, items) for title, items in groups if items]

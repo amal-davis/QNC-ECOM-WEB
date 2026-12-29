@@ -12,7 +12,6 @@ from django.urls import reverse
 
 from catalog import sample
 from core import home_sample
-from core.models import SiteSettings
 from core.tests.test_ui import fill_settings, parse
 
 STATIC = Path(django_settings.BASE_DIR) / "static"
@@ -434,14 +433,14 @@ def test_out_of_stock_enquiry_on_whatsapp(client, whatsapp):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("show_samples", [True, False])
-def test_sample_mrps_follow_show_sample_content(client, settings, show_samples):
-    settings.SHOW_SAMPLE_CONTENT = show_samples
-    html = main(get(client, f"/product/{ALMIRAH}/"))
-    assert ("price__mrp" in html) is show_samples
-    assert ("% off" in html) is show_samples
-    data = variant_data(get(client, f"/product/{ALMIRAH}/"))
-    assert bool(data[1]["mrp"]) is show_samples
+def test_mrp_shows_only_with_the_prior_price_switch(client, settings, monkeypatch):
+    settings.SHOW_SAMPLE_CONTENT = True
+    for shown in (True, False):
+        monkeypatch.setattr("core.templatetags.money.prior_price_shown", lambda value=shown: value)
+        html = main(get(client, f"/product/{ALMIRAH}/"))
+        assert ("price__mrp" in html) is shown and ("% off" in html) is shown
+        data = variant_data(get(client, f"/product/{ALMIRAH}/"))
+        assert bool(data[1]["mrp"]) is shown
 
 
 # ---------- Gallery and viewer ----------
@@ -601,8 +600,9 @@ def test_information_sections(client, settings):
         ("", "Key features"),
         ("", "Dimensions"),
         ("", "Material and care"),
-        ("", "Delivery and installation"),
+        ("", "Delivery"),
         ("", "Returns and warranty"),
+        ("", "Product details"),
     ]
     assert '<th scope="row">Width</th><td>91 cm</td>' in html
     assert '<th scope="row">Inside width, each side</th><td>43 cm</td>' in html
@@ -616,48 +616,83 @@ def test_information_sections(client, settings):
         "<dt>Material</dt><dd>Steel</dd>" in html
         and "<dt>Finish</dt><dd>Powder-coated, navy</dd>" in html
     )
-    assert 'Read our <a href="/refund-policy/">refund policy</a>' in html
+    assert 'Read our <a href="/refund-policy/">returns, refunds and exchange policy</a>' in html
     assert "<img" not in html[html.index('<div class="product-info">') :].split("</details>")[1]
 
 
+def info_section(html, title):
+    start = html.index(f'<h2 class="info__title">{title}</h2>')
+    return text_of(html[start : html.index("</details>", start)])
+
+
+SHOP_INFO = {
+    "delivery_info": "We deliver <b>in Kochi</b>.",
+    "ways_to_pay": "Test ways to pay",
+    "returns_info": "Test returns text",
+    "return_shipping": "Test return cost",
+}
+
+
 @pytest.mark.django_db
-def test_delivery_section_placeholder_only_on_the_sample_site(client, settings):
+def test_blank_information_is_marked_for_the_client(client, settings):
     settings.SHOW_SAMPLE_CONTENT = True
     html = main(get(client, f"/product/{ALMIRAH}/"))
-    assert "Delivery and installation" in html and "For the client to fill in:" in html
-    settings.SHOW_SAMPLE_CONTENT = False
-    html = main(get(client, f"/product/{ALMIRAH}/"))
-    assert "Delivery and installation" not in html and "For the client to fill in" not in html
+    delivery = info_section(html, "Delivery")
+    assert "Delivery charge: ₹1,500 an order Sample" in delivery
+    assert "For the client to fill in: Delivery and installation Ways to pay" in delivery
+    returns = info_section(html, "Returns and warranty")
+    assert "Returns, refunds and exchange Cost of return shipping This product's warranty" in (
+        returns.replace("&#x27;", "'")
+    )
+    assert "Country of origin" in info_section(html, "Product details")
 
 
-@pytest.mark.django_db
-def test_delivery_section_shows_the_site_settings_text(client, settings, monkeypatch):
-    # SiteSettings.delivery_info is an S2 field: stand in for it here.
-    monkeypatch.setattr(SiteSettings, "delivery_info", "We deliver in Kochi.", raising=False)
-    settings.SHOW_SAMPLE_CONTENT = False
-    html = main(get(client, f"/product/{ALMIRAH}/"))
-    assert "Delivery and installation" in html and "<p>We deliver in Kochi.</p>" in html
-    assert "For the client to fill in" not in html
-
-
-@pytest.mark.django_db
-def test_warranty_text_only_from_product_data(client, monkeypatch):
-    html = main(get(client, f"/product/{ALMIRAH}/"))
-    section = html[html.index("Returns and warranty") :]
-    section = section[: section.index("</details>")]
-    # Only the policy link: no warranty text, because the product has none.
-    assert section.count("<p>") == 1
-    assert "Read our refund policy for returns and refunds." in text_of(section)
-
+def as_production(monkeypatch, settings, **details):
+    """A real product on production, as from S2: the sample page with sample content off."""
+    settings.SHOW_SAMPLE_CONTENT = True
+    products = sample.sample_products()
     real = sample.product_page
 
-    def with_warranty(slug):
-        page = real(slug)
-        page.warranty = "Warranty text from the client."
+    def product_page(slug, found=None):
+        page = real(slug, products)
+        for name, value in details.items():
+            setattr(page, name, value)
         return page
 
-    monkeypatch.setattr(sample, "product_page", with_warranty)
-    assert "<p>Warranty text from the client.</p>" in get(client, f"/product/{ALMIRAH}/")
+    monkeypatch.setattr(sample, "product_page", product_page)
+    settings.SHOW_SAMPLE_CONTENT = False
+
+
+@pytest.mark.django_db
+def test_blank_information_is_hidden_on_production(client, settings, monkeypatch):
+    as_production(monkeypatch, settings)
+    html = main(get(client, f"/product/{ALMIRAH}/"))
+    assert info_section(html, "Delivery").endswith("Delivery is worked out at checkout.")
+    for gone in ("Returns and warranty", "Product details", "For the client", "₹1,500 an order"):
+        assert gone not in html, gone
+    assert "price__mrp" not in html
+
+
+@pytest.mark.django_db
+def test_information_from_settings_and_the_product(
+    client, settings, monkeypatch, django_capture_on_commit_callbacks
+):
+    with django_capture_on_commit_callbacks(execute=True):
+        fill_settings(**SHOP_INFO)
+    as_production(
+        monkeypatch, settings, warranty="Test warranty", origin="Test country", importer="Test name"
+    )
+    html = main(get(client, f"/product/{ALMIRAH}/"))
+    delivery = info_section(html, "Delivery")
+    assert "We deliver &lt;b&gt;in Kochi&lt;/b&gt;." in delivery
+    assert "Ways to pay Test ways to pay" in delivery
+    returns = info_section(html, "Returns and warranty")
+    assert (
+        "Test returns text Cost of return shipping Test return cost Warranty Test warranty"
+        in returns
+    )
+    details = info_section(html, "Product details")
+    assert "Country of origin Test country Importer Test name" in details
 
 
 # ---------- You may also like ----------

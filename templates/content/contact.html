@@ -1,5 +1,6 @@
-{% extends "content/base_interior.html" %}
+{% extends "content/base_interior.html" %}{% load static %}
 {% comment %} PRD page 25: /contact/ (docs/DESIGN.md section 8.13). {% endcomment %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/policy.css' %}">{% endblock %}
 {% block content %}
 <section class="in-hero in-hero--contact surface-navy{% if not page.image %} in-hero--plain{% endif %}" aria-labelledby="page-title" data-hero>
   {% if page.image %}{% include "components/image.html" with image=page.image priority=True decorative=True class="in-hero__picture" %}{% endif %}
@@ -13,4 +14,5 @@
 {% include "content/_contact_options.html" with s=site_settings %}
 {% include "home/showroom.html" with s=site_settings image=page.showroom_image sample=True %}
 {% include "content/_enquiry.html" with contact_page=True %}
+{% if grievance %}{% include "content/_grievance.html" %}{% endif %}
 {% endblock %}

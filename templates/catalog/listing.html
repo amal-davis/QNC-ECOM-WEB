@@ -6,6 +6,7 @@
   real URL and the page works without JavaScript (the filters are a normal form with an
   Apply button). static/js/shop.js adds: filters that apply when ticked (from 1100 px), the
   phone and tablet filter panel with its live count, and sort on change.
+  With no products at all (production until S2), a short message instead of the filters.
 {% endcomment %}
 {% block title %}{{ page_title }}{% if listing.page.number > 1 %} | Page {{ listing.page.number }}{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="description" content="{{ description }}">
@@ -20,6 +21,7 @@
   <p class="shop-head__intro">{{ intro }}</p>
 </div>
 
+{% if listing.data %}
 <div class="container shop" data-shop>
   {% include "catalog/_filters.html" with listing=listing path=path %}
 
@@ -33,11 +35,19 @@
     {% endif %}
   </div>
 </div>
+{% else %}
+<div class="container shop-soon">
+  <h2>Products are coming soon</h2>
+  <p>Until then, ask us about the furniture you need.</p>
+  {% url 'content:contact' as contact_url %}
+  {% include "components/button.html" with label="Contact us" href=contact_url variant="primary" %}
+</div>
+{% endif %}
 
 {% include "includes/planner_band.html" with cta=planner_cta %}
 {% include "includes/help.html" with heading_id="shop-help" %}
-{{ filter_data|json_script:"shop-filter-data" }}
+{% if listing.data %}{{ filter_data|json_script:"shop-filter-data" }}{% endif %}
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/motion.js' %}" defer></script>
+{% block extra_scripts %}{% if listing.data %}<script src="{% static 'js/motion.js' %}" defer></script>
 <script src="{% static 'js/price-slider.js' %}" defer></script>
-<script src="{% static 'js/shop.js' %}" defer></script>{% endblock %}
+<script src="{% static 'js/shop.js' %}" defer></script>{% endif %}{% endblock %}

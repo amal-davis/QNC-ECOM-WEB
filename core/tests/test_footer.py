@@ -260,6 +260,9 @@ def test_footer_links(client):
         ("Terms", "/terms/"),
         ("Refunds", "/refund-policy/"),
         ("Shipping", "/shipping-policy/"),
+        ("Warranty", "/warranty/"),
+        ("Grievance officer", "/contact/#grievance"),
+        ("Dark patterns certificate", "/dark-patterns-certificate/"),
     ]:
         assert f'<a href="{href}">{label}</a>' in footer, label
     # Policies in the bottom bar, in this order.
@@ -315,13 +318,8 @@ def test_phone_order_and_tap_areas():
     css = re.sub(r"\s+", " ", (STATIC / "css" / "base.css").read_text())
     assert 'grid-template-areas: "brand brand" "contact contact" "shop company";' in css
     assert 'grid-template-areas: "brand shop company contact";' in css
-    # Policy links first on phones, after the copyright from 901 px.
-    # Policy links: at the right, on one line; they wrap only with large text.
-    assert ".site-footer__policies { order: -1; margin-left: auto; }" in css
-    assert ".site-footer__policies { order: 0; }" in css
-    assert (
-        ".site-footer__policies ul { display: flex; flex-wrap: wrap; justify-content: flex-end;"
-    ) in css
+    # The policy links are a row of their own, above the copyright; they wrap.
+    assert ".site-footer__policies ul { display: flex; flex-wrap: wrap;" in css
     for selector in (".site-footer__group a", ".site-footer__policies a"):
         rule = re.search(re.escape(selector) + r" \{([^}]*)\}", css).group(1)
         assert "min-height: var(--tap-size);" in rule, selector

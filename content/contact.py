@@ -9,7 +9,9 @@ import re
 from django.conf import settings
 
 from content.interiors import tiles
+from core import policies
 from core.home_sample import picture, showroom_image
+from core.models import tel_url
 from core.states import STATES
 
 PICTURE = "slide-1.jpg"
@@ -43,6 +45,64 @@ def page(order: str = "") -> dict:
         # A question about an order is not about a room.
         "tiles": [] if order else tiles(),
     }
+
+
+def grievance(site, host: str) -> dict | None:
+    """The section /contact/#grievance: customer care, the grievance officer, how to complain
+    and the business itself, all from site settings. Blank details are hidden, and with sample
+    content a marked box lists them. None: nothing to show."""
+    samples = settings.SHOW_SAMPLE_CONTENT
+    groups = []
+
+    def group(title, rows):
+        found = [
+            {"label": label, "lines": value if isinstance(value, list) else [value], "url": url}
+            for label, value, url in rows
+            if value
+        ]
+        blank = [label for label, value, _ in rows if not value] if samples else []
+        if found or blank:
+            groups.append({"title": title, "rows": found, "blank": blank})
+
+    def mail(address):
+        return f"mailto:{address}" if address else ""
+
+    group(
+        "Customer care",
+        [
+            ("Landline", site.care_landline, tel_url(site.care_landline)),
+            ("Mobile", site.care_mobile, tel_url(site.care_mobile)),
+            ("Email", site.care_email, mail(site.care_email)),
+        ],
+    )
+    if policies.grievance_shown(site):
+        group(
+            "Grievance officer",
+            [
+                ("Name", site.grievance_name, ""),
+                ("Designation", site.grievance_designation, ""),
+                ("Landline", site.grievance_landline, tel_url(site.grievance_landline)),
+                ("Mobile", site.grievance_mobile, tel_url(site.grievance_mobile)),
+                ("Email", site.grievance_email, mail(site.grievance_email)),
+            ],
+        )
+    # Not a blank to fill in: many shops have no other branch.
+    branches = [("Branches", site.branch_lines, "")] if site.branch_lines else []
+    group(
+        "About the business",
+        [
+            ("Legal name", site.legal_name, ""),
+            ("Head office", site.office_lines, ""),
+            *branches,
+            ("Website", host, ""),
+        ]
+        if site.legal_name or site.office_lines or samples
+        else [],
+    )
+    steps = policies.section_view(policies.COMPLAINT_STEPS, site)
+    if not samples and not steps["blocks"]:
+        steps = None
+    return {"groups": groups, "steps": steps} if groups or steps else None
 
 
 def business_data(site, url: str) -> dict | None:

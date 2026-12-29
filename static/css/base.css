@@ -794,11 +794,12 @@ body.fullscreen .messages-region {
 .site-footer__contact li > span { padding-block: 0.6875rem; } /* text lines: 11 px above and below, as a link's 44 px */
 .site-footer__contact svg { width: 1.125rem; height: 1.125rem; margin-top: 0.8125rem; color: var(--color-amber); }
 
-/* The bottom bar, under a thin line. Phones: policy links first, then the copyright. */
+/* The bottom bar, under a thin line: the policy links in a row, then the copyright, legal name,
+   head office and GSTIN. */
 .site-footer__base {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding-block: 1.25rem 1.5rem;
   border-top: 1px solid var(--color-navy-rule);
   color: var(--color-navy-small);
@@ -806,9 +807,8 @@ body.fullscreen .messages-region {
 }
 .site-footer__base p { margin: 0; }
 .site-footer__legal { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
-/* The policy links: one line at the right; with large text they wrap. */
-.site-footer__policies { order: -1; margin-left: auto; }
-.site-footer__policies ul { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--space-4); }
+.site-footer__legal p { min-width: 0; }
+.site-footer__policies ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
 .site-footer__policies a { display: flex; align-items: center; justify-content: center; min-width: var(--tap-size); min-height: var(--tap-size); }
 
 @media (min-width: 56.3125em) {
@@ -822,9 +822,6 @@ body.fullscreen .messages-region {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas: "brand shop company";
   }
-  .site-footer__base { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); padding-block: 0.5rem; }
-  .site-footer__policies { order: 0; }
-  .site-footer__policies ul { gap: 0 var(--space-5); }
 }
 
 /* ---------- Floating WhatsApp button ---------- */

@@ -1,11 +1,13 @@
-{% load money %}{% comment %}
+{% load money delivery %}{% comment %}
   The summary's numbers: Products (N) and the subtotal; the coupon and its discount (green,
-  only when one is applied); Delivery; a 2 px line; Total including GST (28 px) and the GST.
+  only when one is applied); a 2 px line; Total before delivery (28 px) and the GST; then the
+  delivery charge added at checkout, or "Delivery is worked out at checkout" when it is not
+  the same for every order (orders.delivery.usual_charge).
   All from cart.views.summary (core.tax.calculate_gst and cart.coupons).
 {% endcomment %}<dl class="cart-totals">
   <div class="cart-totals__row"><dt>Products <span data-cart-items>({{ item_count }})</span></dt><dd data-cart-subtotal>{{ subtotal|inr }}</dd></div>
   {% if coupon %}<div class="cart-totals__row cart-totals__discount"><dt>Coupon (<span class="code">{{ coupon }}</span>)</dt><dd data-cart-discount>−{{ discount|inr }}</dd></div>{% endif %}
-  <div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt><dd>Calculated at checkout</dd></div>
-  <div class="cart-totals__row cart-totals__grand"><dt>Total including GST</dt><dd data-cart-total>{{ total|inr }}</dd></div>
+  <div class="cart-totals__row cart-totals__grand"><dt>Total before delivery</dt><dd data-cart-total>{{ total|inr }}</dd></div>
 </dl>
 <p class="cart-totals__tax">Includes GST of <span data-cart-gst-total>{{ gst_total|inr }}</span></p>
+{% usual_delivery as delivery %}<p class="cart-totals__delivery" data-cart-delivery>{% if delivery %}Delivery, added at checkout: <strong>{{ delivery.charge|inr }}</strong>{% if delivery.sample %} <span class="cart-sample">Sample</span>{% endif %}{% else %}Delivery is worked out at checkout{% endif %}</p>

@@ -28,8 +28,9 @@ def coming_soon(request, title, **kwargs):
 
 
 def ui_preview(request):
-    """Every shared component in every state (docs/DESIGN.md). Only when DEBUG is True."""
-    if not settings.DEBUG:
+    """Every shared component in every state (docs/DESIGN.md). Only when DEBUG is True, and
+    with sample content, because it shows sample products."""
+    if not settings.DEBUG or not settings.SHOW_SAMPLE_CONTENT:
         raise Http404
     from core.ui_preview import preview_context
 

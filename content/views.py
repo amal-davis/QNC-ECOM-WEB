@@ -1,5 +1,6 @@
 """The Home interior pages (PRD pages 4 and 5, docs/DESIGN.md section 8.12), the Contact page
-(PRD page 25, section 8.13) and their enquiry form. Each page posts the form to itself.
+(PRD page 25, section 8.13) and their enquiry form, and the policy pages (PRD page 26, section
+8.15). Each page posts the form to itself.
 
 SAMPLE MODE, until S2 adds the Enquiry model: with SHOW_SAMPLE_CONTENT True the form is checked
 like the real one, but nothing is saved or sent and the page says so. With it False there is no
@@ -12,12 +13,14 @@ from django.conf import settings
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts import ratelimit
 from content import contact as contact_page
 from content import interiors
 from content.forms import EnquiryForm
+from core import policies
+from core.home_sample import picture
 from core.models import SiteSettings
 
 SENT = "interior_enquiry_sent"  # session: the page to show "not sent" on, once
@@ -53,9 +56,10 @@ def contact(request):
     form, sent, answer = _enquiry(request, initial)
     if answer:
         return answer
+    site = SiteSettings.load()
     page = contact_page.page(order)
     canonical = request.build_absolute_uri(request.path)
-    business = contact_page.business_data(SiteSettings.load(), canonical)
+    business = contact_page.business_data(site, canonical)
     return _render(
         request,
         "content/contact.html",
@@ -66,6 +70,29 @@ def contact(request):
         # Kept through a mistake in the form, so the page comes back the same.
         form_query=f"?{urlencode({'order': order})}" if order else "",
         business_json=_json_ld(business) if business else "",
+        grievance=contact_page.grievance(site, request.get_host()),
+    )
+
+
+@require_safe
+def policy(request, key):
+    """One policy page (core.policies). Without sample content, a page with anything missing is
+    a 404; every link to it is hidden by the same check."""
+    found = policies.BY_KEY[key]
+    site = SiteSettings.load()
+    if not policies.is_open(found, site):
+        raise Http404
+    page = policies.policy_view(found, site)
+    page["image"] = None
+    if settings.SHOW_SAMPLE_CONTENT:
+        page["image"] = picture(contact_page.PICTURE)
+        page["image"]["phone"] = picture(contact_page.PHONE_PICTURE)
+    return _render(
+        request,
+        "content/policy.html",
+        page,
+        [{"label": "Home", "url": reverse("home")}, {"label": page["title"]}],
+        noindex=not page["complete"],
     )
 
 

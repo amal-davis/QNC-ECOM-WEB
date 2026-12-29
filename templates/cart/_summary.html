@@ -2,11 +2,13 @@
   The order summary panel (docs/DESIGN.md §8.7): sticky under the header from 901 px.
   _totals.html (the rows, the total and GST) and _coupon.html are also what the server sends
   back to static/js/cart.js after a change, so the page and the reply always match.
-  Delivery is worked out at checkout (CHK-06, PRD D3): no charge or "free delivery" here.
+  Until the policies the customer agrees to are published, checkout is closed and a note takes
+  the button's place (core.policies.checkout_open).
 {% endcomment %}<aside class="cart-panel cart-summary" aria-labelledby="summary-title">
   <h2 class="cart-summary__title" id="summary-title">Order summary</h2>
   <div class="cart-summary__numbers" data-cart-totals-box>{% include "cart/_totals.html" %}</div>
   {% if coupons_on %}<div class="cart-summary__coupon" data-cart-coupon-box>{% include "cart/_coupon.html" %}</div>{% endif %}
-  <a class="cart-summary__checkout" href="{% url 'orders:checkout' %}" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true">{% include "includes/icon.html" with name="arrow-right" %}</span></a>
+  {% if policies.checkout_open %}<a class="cart-summary__checkout" href="{% url 'orders:checkout' %}" data-cart-checkout><span>Continue to checkout</span><span class="cart-summary__arrow" aria-hidden="true">{% include "includes/icon.html" with name="arrow-right" %}</span></a>
+  {% else %}<p class="cart-summary__closed" data-cart-checkout>Online orders are not open yet. Please <a href="{% url 'content:contact' %}">contact us</a> to order.</p>{% endif %}
   <a class="cart-summary__continue" href="{% url 'catalog:shop' %}">Continue shopping</a>
 </aside>

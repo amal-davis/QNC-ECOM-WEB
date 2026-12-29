@@ -121,9 +121,10 @@ def get_home_content() -> dict:
         "ranges": _ranges(),
         "products": _products(),
         "offer": _offer(),
-        "planner": planner_sample(),
+        # The sample estimate and showroom picture, only with sample content.
+        "planner": planner_sample() if settings.SHOW_SAMPLE_CONTENT else None,
         "rooms": _rooms(),
-        "showroom_image": showroom_image(),
+        "showroom_image": showroom_image() if settings.SHOW_SAMPLE_CONTENT else None,
         "testimonials": testimonials(),
     }
 
@@ -236,8 +237,9 @@ def _products():
     from catalog import sample
 
     cards = []
-    for slug in FEATURED:
-        page = sample.product_page(slug)
+    products = sample.sample_products()
+    for slug in FEATURED if products else []:  # none without sample content
+        page = sample.product_page(slug, products)
         variant = page.default
         if not variant.available:
             status = "out_of_stock"
@@ -261,7 +263,10 @@ def _products():
 
 
 def _offer():
-    """The offer block: one offer, its picture beside the amber panel."""
+    """The offer block: one offer, its picture beside the amber panel. A sample offer, so None
+    (the section is hidden) while SHOW_SAMPLE_CONTENT is False. S2: the live Offer."""
+    if not settings.SHOW_SAMPLE_CONTENT:
+        return None
     return {
         "title": "15% off steel almirahs",
         "text": "Every two and three door model, until 31 January 2027. The discount is "

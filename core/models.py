@@ -79,6 +79,19 @@ def validate_google_maps_url(value):
         raise ValidationError(GOOGLE_MAPS_ERROR)
 
 
+def tel_url(number: str) -> str:
+    """A tel: link for a phone number (its digits and a leading +), or "" if there are none."""
+    number = number.strip()
+    digits = "".join(c for c in number if c.isdigit())
+    if not digits:
+        return ""
+    return f"tel:{'+' if number.startswith('+') else ''}{digits}"
+
+
+def text_lines(text: str) -> list[str]:
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
 class SiteSettings(TimeStampedModel):
     """Business details used across the site. There is only one row, with pk 1.
 
@@ -128,6 +141,63 @@ class SiteSettings(TimeStampedModel):
         "and address instead.",
     )
     map_embed_url = models.URLField(max_length=1000, blank=True)
+
+    # Who to complain to, and the business behind the shop (docs/DESIGN.md sections 8.13 and
+    # 8.15). The E-Commerce Rules ask for all of these; launch_check lists the blank ones.
+    office_address = models.TextField(
+        "head office address",
+        max_length=500,
+        blank=True,
+        help_text="Only if it is not the showroom address above. One line of the address per line.",
+    )
+    branches = models.TextField(
+        "other branches",
+        max_length=2000,
+        blank=True,
+        help_text="The name and full address of each other branch, one branch per line.",
+    )
+    care_landline = models.CharField("customer care landline", max_length=20, blank=True)
+    care_mobile = models.CharField("customer care mobile", max_length=20, blank=True)
+    care_email = models.EmailField("customer care email", blank=True)
+    grievance_name = models.CharField("grievance officer's name", max_length=100, blank=True)
+    grievance_designation = models.CharField(
+        "grievance officer's designation", max_length=100, blank=True
+    )
+    grievance_landline = models.CharField("grievance landline", max_length=20, blank=True)
+    grievance_mobile = models.CharField("grievance mobile", max_length=20, blank=True)
+    grievance_email = models.EmailField("grievance email", blank=True)
+
+    # Shown on every product page and in the policy pages. Plain text; a blank line starts a
+    # new paragraph.
+    delivery_info = models.TextField(
+        "delivery and installation",
+        max_length=2000,
+        blank=True,
+        help_text="In general terms. Promise only what is always true.",
+    )
+    returns_info = models.TextField(
+        "returns, refunds and exchange",
+        max_length=2000,
+        blank=True,
+        help_text="A short version of the policy. The full text is on its own page.",
+    )
+    return_shipping = models.TextField(
+        "cost of return shipping",
+        max_length=500,
+        blank=True,
+        help_text="Who pays to send a product back, and how much.",
+    )
+    ways_to_pay = models.CharField(
+        max_length=200, blank=True, help_text="Such as UPI, cards and netbanking."
+    )
+
+    audit_date = models.DateField(
+        "dark patterns audit date", null=True, blank=True, help_text="Done again every year."
+    )
+    audit_signed_by = models.CharField(
+        "audit signed by", max_length=150, blank=True, help_text="Name and designation."
+    )
+
     facebook_url = models.URLField(blank=True)
     instagram_url = models.URLField(blank=True)
     youtube_url = models.URLField(blank=True)
@@ -220,12 +290,18 @@ class SiteSettings(TimeStampedModel):
 
     @property
     def phone_url(self) -> str:
-        """A tel: link for the phone number (digits and a leading +), or "" if none is set."""
-        number = self.phone.strip()
-        digits = "".join(c for c in number if c.isdigit())
-        if not digits:
-            return ""
-        return f"tel:{'+' if number.startswith('+') else ''}{digits}"
+        """A tel: link for the phone number, or "" if none is set."""
+        return tel_url(self.phone)
+
+    @property
+    def office_lines(self) -> list[str]:
+        """The head office address: its own if filled in, otherwise the showroom's."""
+        return text_lines(self.office_address) or self.address_lines
+
+    @property
+    def branch_lines(self) -> list[str]:
+        """The other branches, one each."""
+        return text_lines(self.branches)
 
     @property
     def directions_url(self) -> str:

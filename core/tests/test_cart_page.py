@@ -371,11 +371,11 @@ def test_summary_rows(client):
     )
     assert "Coupon (" not in summary  # only when one is applied
     assert (
-        '<div class="cart-totals__row cart-totals__muted"><dt>Delivery</dt>'
-        "<dd>Calculated at checkout</dd></div>" in summary
+        '<p class="cart-totals__delivery" data-cart-delivery>Delivery, added at checkout: '
+        '<strong>₹1,500</strong> <span class="cart-sample">Sample</span></p>' in summary
     )
     assert (
-        '<div class="cart-totals__row cart-totals__grand"><dt>Total including GST</dt>'
+        '<div class="cart-totals__row cart-totals__grand"><dt>Total before delivery</dt>'
         f"<dd data-cart-total>{inr(result.total)}</dd></div>" in summary
     )
     assert f"Includes GST of <span data-cart-gst-total>{inr(result.tax_total)}</span>" in summary
@@ -388,7 +388,7 @@ def test_summary_rows(client):
     assert '<a class="cart-summary__continue" href="/shop/">Continue shopping</a>' in summary
     # Order: numbers, coupon row, checkout.
     assert (
-        summary.index("Total including GST")
+        summary.index("Total before delivery")
         < summary.index("Apply coupon code")
         < summary.index("Continue to checkout")
     )
@@ -1136,7 +1136,7 @@ def test_phone_bar_markup(client):
     bar = between(html, '<div class="cart-bar"', "</div>")
     assert '<div class="cart-bar" hidden data-cart-bar>' in bar
     assert (
-        '<span class="cart-bar__label">Total including GST</span> '
+        '<span class="cart-bar__label">Total before delivery</span> '
         f"<span data-cart-bar-total>{inr(total)}</span>" in bar
     )
     assert '<a class="btn btn--dark cart-bar__checkout" href="/checkout/">Checkout</a>' in bar

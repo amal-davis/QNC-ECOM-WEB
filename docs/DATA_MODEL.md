@@ -234,7 +234,7 @@ The thing that is sold. Every product has at least one.
 | colour | FK Colour, null, protect | |
 | size_label | char 50, blank | |
 | price | money | Includes GST (PRD D1) |
-| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)) |
+| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)). **From S2 the prior price does this instead:** see "Prior price and price history" |
 | track_stock | bool, default True | False means made to order |
 | stock_qty | positive int, default 0 | |
 | lead_time_days | positive small int, null | The client's real lead time. Made-to-order items show the number of days only when it is filled in; otherwise "We'll confirm the delivery date after your order" (PRD CAT-08) |
@@ -270,6 +270,38 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 `catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result to the paisa. For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
 
 **S2 must keep `catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). S2 replaces only the inside: one query for the whole list instead of the sample catalogue, the live offer's price in `unit_price`, and SKUs still matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock.
+
+### Prior price and price history
+
+**S2 requirement** (proposed 29 December 2026; QNC's lawyer to confirm). The Consumer Protection (E-Commerce) (Amendment) Rules, 2026, in force from 1 January 2027, add rule 4(13): whoever announces a price reduction must show the prior price beside the reduced price. The prior price is "the lowest price of a good or service thirty days prior to the announcement of price reduction". So a discount can no longer be worked out from `mrp`.
+
+**PriceHistory:** every price a customer could have paid, one row per period.
+
+| Field | Type | Notes |
+|---|---|---|
+| variant | FK ProductVariant, protect | |
+| price | money | The selling price including GST, after any offer |
+| starts_at, ends_at | datetime, `ends_at` null | Null: the current price. Periods of one variant never overlap |
+| offer | FK Offer, null, protect | The offer behind this price, if any |
+
+Index: `(variant, starts_at)`. Rows are written in the same transaction as the change, and are never edited or deleted, except to close the open row. Offers start and end by date (OFF-04), so a scheduled task writes those rows. The lookup below must also count offers that were live in its 30 days, so a late task never gives a wrong figure. History starts on the day the first real prices are loaded.
+
+**PriceReduction:** one row per variant for each announced reduction.
+
+| Field | Type | Notes |
+|---|---|---|
+| variant, offer | FK protect, FK null protect | |
+| announced_at | datetime | When customers were first told, which may be before the lower price starts |
+| prior_price | money | The lowest `PriceHistory` price in the 30 days before `announced_at`. Fixed when announced, so the reduced price never becomes its own prior price |
+| starts_at, ends_at | datetime, `ends_at` null | |
+
+Rules:
+
+- The struck price, "N% off" and the Discount filter all use `prior_price`: discount = floor((prior_price − price) / prior_price × 100). They show only while a reduction is live and `prior_price` is above the price. `mrp` never makes a discount.
+- A second reduction soon after a first one gets its own row, so its prior price is usually the first one's reduced price.
+- A variant with less than 30 days of prices uses the lowest since it was first sold; with no earlier price, no discount shows (lawyer to confirm).
+- `get_price` and `get_prices` also return the prior price. `get_variant_prices` and `VariantPrice` do not change (C12).
+- Until S2 the shop shows sample discounts from sample MRPs, only while `SHOW_SAMPLE_CONTENT` is True.
 
 ---
 
@@ -589,6 +621,6 @@ Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review o
 | Phase | Tables |
 |---|---|
 | S0 | accounts.User, core.SiteSettings, core.NumberSequence |
-| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
+| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
 | S3 | Address, Cart, CartItem, Order, OrderLine, OrderStatusEvent, Document, DeliveryRule, GatewayOrder, Payment, Refund, WebhookEvent |
 | S4 | PushDevice, PushCampaign |

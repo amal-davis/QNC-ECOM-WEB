@@ -1,10 +1,11 @@
 {% comment %}
   The small panel under the summary (docs/DESIGN.md §8.7): the Returns policy, the Terms and
-  Track your order, each a full-width row with a chevron at the right.
+  Track your order, each a full-width row with a chevron at the right. A policy that is not
+  published yet has no row (core.policies).
 {% endcomment %}<nav class="cart-panel cart-help" aria-label="Before you order">
   <ul class="cart-help__list">
-    <li><a class="cart-help__link" href="{% url 'content:refund_policy' %}">Returns policy{% include "includes/icon.html" with name="chevron-right" %}</a></li>
-    <li><a class="cart-help__link" href="{% url 'content:terms' %}">Terms and conditions{% include "includes/icon.html" with name="chevron-right" %}</a></li>
+    {% if policies.refund %}<li><a class="cart-help__link" href="{{ policies.refund }}">Returns policy{% include "includes/icon.html" with name="chevron-right" %}</a></li>{% endif %}
+    {% if policies.terms %}<li><a class="cart-help__link" href="{{ policies.terms }}">Terms and conditions{% include "includes/icon.html" with name="chevron-right" %}</a></li>{% endif %}
     <li><a class="cart-help__link" href="{% url 'orders:track' %}">Track your order{% include "includes/icon.html" with name="chevron-right" %}</a></li>
   </ul>
 </nav>
