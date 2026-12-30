@@ -22,7 +22,7 @@
     {% if not brief %}{% if intra_state %}<div class="co-row co-row--tax"><dt>CGST</dt><dd>{{ n.cgst|inr }}</dd></div>
     <div class="co-row co-row--tax"><dt>SGST</dt><dd>{{ n.sgst|inr }}</dd></div>
     {% else %}<div class="co-row co-row--tax"><dt>IGST</dt><dd>{{ n.igst|inr }}</dd></div>{% endif %}{% endif %}
-    <div class="co-row co-row--total"><dt>{% if paid %}Total paid{% else %}Total including GST{% endif %}</dt><dd>{{ n.total|inr }}</dd></div>
+    <div class="co-row co-row--total"><dt>{% if paid %}Total paid{% elif n.delivery is None and not quote_error and has_address is False %}Total before delivery{% else %}Total including GST{% endif %}</dt><dd>{{ n.total|inr }}</dd></div>
   </dl>
   {% if brief %}<p class="co-rows__note">Including GST</p>
   {% else %}<p class="co-rows__note">GST is included in the prices above{% if state_name %} (place of supply: {{ state_name }}){% endif %}.{% if has_address is False %} Worked out again for your delivery state.{% endif %}</p>{% endif %}

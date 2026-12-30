@@ -1,0 +1,4 @@
+{% comment %}
+  What the client still has to fill in for one section, only with sample content: blank from
+  catalog.views._shop_info.
+{% endcomment %}{% if blank %}<div class="info__placeholder"><p><strong>For the client to fill in:</strong></p><ul class="info__list">{% for item in blank %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}

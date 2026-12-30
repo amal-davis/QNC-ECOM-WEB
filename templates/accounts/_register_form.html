@@ -9,7 +9,7 @@
   {% include "accounts/_float_field.html" with field=form.email password=False %}
   {% include "accounts/_float_field.html" with field=form.phone password=False %}
   {% include "accounts/_float_field.html" with field=form.password password=True %}
-  <p class="auth-form__terms">By creating an account you agree to our <a href="{% url 'content:terms' %}">Terms</a> and <a href="{% url 'content:privacy_policy' %}">Privacy Policy</a>.</p>
+  {% if policies.terms or policies.privacy %}<p class="auth-form__terms">By creating an account you agree to our {% if policies.terms %}<a href="{{ policies.terms }}">Terms</a>{% endif %}{% if policies.terms and policies.privacy %} and {% endif %}{% if policies.privacy %}<a href="{{ policies.privacy }}">Privacy Policy</a>{% endif %}.</p>{% endif %}
   <button class="btn btn--dark btn--block auth-form__submit" type="submit">Create account</button>
 </form>
 <p class="auth-form__switch">Already have an account? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode:'' }}{% endif %}" data-auth-swap>Log in</a></p>

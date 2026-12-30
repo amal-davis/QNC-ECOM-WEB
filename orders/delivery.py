@@ -61,6 +61,16 @@ def delivery_quote(lines, address) -> Quote:
     return Quote(True, SAMPLE_CHARGE, True, made_to_order)
 
 
+def usual_charge() -> Quote | None:
+    """The delivery charge to show before the customer gives an address, on the product page and
+    in the cart, or None: "Delivery is worked out at checkout". Only a charge that is the same
+    for every order may be given here, so checkout never adds a surprise.
+    S3: the charge when every served state has the same one and no free_above, else None."""
+    if not getattr(settings, "SHOW_SAMPLE_CONTENT", False):
+        return None
+    return Quote(True, SAMPLE_CHARGE, True, False)
+
+
 def delivery_tax_line(charge, product_tax_lines) -> dict | None:
     """The delivery charge as its own core.tax.calculate_gst line (CHK-06), or None for no
     charge.

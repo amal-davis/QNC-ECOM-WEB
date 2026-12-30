@@ -110,7 +110,15 @@ INTERIORS = [
 ]
 CONTACT = "/contact/"
 SEARCH = "/shop/search/"
-START = ["/", "/ui/", *INTERIORS, CONTACT, SEARCH]
+POLICIES = [
+    "/privacy-policy/",
+    "/terms/",
+    "/refund-policy/",
+    "/shipping-policy/",
+    "/warranty/",
+    "/dark-patterns-certificate/",
+]
+START = ["/", "/ui/", *INTERIORS, CONTACT, SEARCH, *POLICIES]
 # Never in the preview (see the docstring).
 NOT_PUBLIC = (
     "/media/",
@@ -315,7 +323,9 @@ def order_pages(base):
 def check(out, built):
     """Stop if a needed page is missing, or anything is there that must not be public."""
     missing = [
-        path for path in [*INTERIORS, CONTACT, SEARCH, *pages_orders.PAGES] if path not in built
+        path
+        for path in [*INTERIORS, CONTACT, SEARCH, *POLICIES, *pages_orders.PAGES]
+        if path not in built
     ]
     files = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]
     private = [name for name in files if FORBIDDEN.search(name)]

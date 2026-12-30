@@ -6,6 +6,8 @@
   slides     A list of {title, text, button, url, theme, name, image}. Required. theme is navy,
              amber or light; name is the short name in the controls; image is the wide
              picture with the tall one as image.phone (below 600 px).
+             Without a picture (production, until QNC sends one) the slide is plain navy and only
+             as tall as its text.
   preview    True on /ui/: every heading is an h2 (the page has its own h1).
 
   The first slide's title is the page's h1, later ones h2. With one slide it is a plain
@@ -16,7 +18,7 @@
   The first picture loads first; slider.js loads the others once the page has loaded.
 {% endcomment %}
 {% with many=slides|length|add:"-1" total=slides|length %}
-<section class="hero" aria-label="Featured"{% if many %} aria-roledescription="carousel" data-slider{% endif %}>
+<section class="hero{% if not slides.0.image %} hero--plain{% endif %}" aria-label="Featured"{% if many %} aria-roledescription="carousel" data-slider{% endif %}>
   <div class="hero__slides" data-slider-track>
     {% for slide in slides %}
       <div class="hero__slide hero__slide--{{ slide.theme|default:'navy' }}{% if forloop.first %} is-on is-entering{% endif %}"{% if many %} role="group" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ total }}" data-slide{% endif %}>
@@ -27,9 +29,9 @@
             {% if slide.theme == "amber" or slide.theme == "light" %}{% include "components/button.html" with label=slide.button href=slide.url variant="dark" %}{% else %}{% include "components/button.html" with label=slide.button href=slide.url %}{% endif %}
           </div>
         </div>
-        <div class="hero__media">
+        {% if slide.image %}<div class="hero__media">
           {% include "components/image.html" with image=slide.image sizes="(max-width: 70em) 1175px, 105vw" priority=forloop.first label="Banner photo" %}
-        </div>
+        </div>{% endif %}
       </div>
     {% endfor %}
   </div>

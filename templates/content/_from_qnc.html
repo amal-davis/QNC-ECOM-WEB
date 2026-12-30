@@ -1,0 +1,6 @@
+{% comment %}
+  The box that marks text still to come from QNC. The pages give "need" and "needs" only while
+  SHOW_SAMPLE_CONTENT is True, so production never shows one.
+  need   One thing QNC must send.
+  needs  Or a list of them.
+{% endcomment %}<div class="from-qnc"><p class="from-qnc__title">[Text from QNC]</p>{% if need %}<p>{{ need }}</p>{% endif %}{% for item in needs %}<p>{{ item }}</p>{% endfor %}</div>

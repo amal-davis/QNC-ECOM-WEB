@@ -1,0 +1,22 @@
+{% comment %}
+  /contact/#grievance (docs/DESIGN.md section 8.13): customer care, the grievance officer, how to
+  complain and the business. From content.contact.grievance; blank details are hidden, and the
+  "[Text from QNC]" boxes show only with sample content.
+{% endcomment %}<section class="container section grievance" id="grievance" aria-labelledby="grievance-title">
+  <h2 id="grievance-title">Complaints and customer care</h2>
+  <div class="grievance__groups">
+    {% for group in grievance.groups %}
+    <div class="grievance__group">
+      <h3>{{ group.title }}</h3>
+      {% if group.rows %}<dl class="policy__facts">{% for row in group.rows %}<div><dt>{{ row.label }}</dt><dd>{% if row.url %}<a class="{% if row.label == 'Email' %}code{% endif %}" href="{{ row.url }}">{{ row.lines.0 }}</a>{% else %}{% for line in row.lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% endif %}</dd></div>{% endfor %}</dl>{% endif %}
+      {% if group.blank %}<div class="from-qnc"><p class="from-qnc__title">[Text from QNC]</p><p>{{ group.blank|join:", " }} (site settings).</p></div>{% endif %}
+    </div>
+    {% endfor %}
+    {% if grievance.steps %}
+    <div class="grievance__group">
+      <h3>{{ grievance.steps.title }}</h3>
+      {% include "content/_policy_section.html" with section=grievance.steps %}
+    </div>
+    {% endif %}
+  </div>
+</section>

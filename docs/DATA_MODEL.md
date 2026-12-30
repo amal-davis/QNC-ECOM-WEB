@@ -64,7 +64,14 @@ No customer data. Shared tools and settings.
 | order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
 | delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |
 | delivery_code_type | `hsn` or `sac`, blank | Says whether `delivery_hsn_code` is an HSN or a SAC code |
-| delivery_info | text, blank | **S2 addition** (product page, agreed 22 December 2026). General delivery and installation text, shown in every product page's "Delivery and installation" section. No promises the client has not given. While it is blank, that section shows a placeholder marked "For the client to fill in" only when `SHOW_SAMPLE_CONTENT` is True; when it is False, the whole section is hidden |
+| office_address, branches | text 500, text 2000, blank | The head office, only if it is not the showroom (`office_lines` falls back to the showroom address), and every other branch, one per line (`branch_lines`). Added in S1 (migration `core/0004`), like every row below |
+| care_landline, care_mobile, care_email | char 20, char 20, email, blank | Customer care, on `/contact/#grievance` |
+| grievance_name, grievance_designation, grievance_landline, grievance_mobile, grievance_email | char 100, char 100, char 20, char 20, email, blank | The grievance officer. On production they show only with the name and at least one way to reach them |
+| delivery_info | text 2000, blank | "Delivery and installation" on every product page. No promises the client has not given. Blank: hidden, and with `SHOW_SAMPLE_CONTENT` True a box marked "For the client to fill in" names it. The same for the next three |
+| returns_info | text 2000, blank | A short version of the refund policy, for product pages |
+| return_shipping | text 500, blank | Who pays to send a product back, and how much. On product pages and in the refund policy |
+| ways_to_pay | char 200, blank | On product pages and in the Terms |
+| audit_date, audit_signed_by | date null, char 150 blank | The yearly dark patterns self-audit, on its certificate page |
 
 The three delivery fields are all filled or all blank (blank until the CA confirms). When filled, the code and rate follow the `core.tax` rules below.
 
@@ -215,6 +222,8 @@ This is how "unique across products and variants, never reused" is enforced. Sav
 | colour | FK Colour, null, protect | **S2 addition** (product page, agreed 22 December 2026). The product's colour, for "Also available in" |
 | family | slug 100, blank | **S2 addition** (product page, agreed 22 December 2026). Products that are the same item in other colours share a family (such as `three-seater-fabric-sofa`). The product page shows the family's other products as colour squares (their `colour.hex`) linking to their pages. Blank: none |
 | warranty, care_instructions | text, blank | The warranty shows only when filled in: the page never invents a warranty period |
+| country_of_origin | char 100, blank | **S2 addition** (policy pages, 29 December 2026). Shown in "Product details"; blank is hidden. Whether it is required to publish a product: lawyer to confirm |
+| importer | text, blank | **S2 addition** (the same). The importer's name and address, for imported goods only |
 | hsn_code | char 8 | Required to publish |
 | gst_rate | decimal 5,2, null | Required to publish. Null means "not set", never 0% |
 | is_active, is_featured | bool | |
@@ -234,7 +243,7 @@ The thing that is sold. Every product has at least one.
 | colour | FK Colour, null, protect | |
 | size_label | char 50, blank | |
 | price | money | Includes GST (PRD D1) |
-| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)) |
+| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)). **From S2 the prior price does this instead:** see "Prior price and price history" |
 | track_stock | bool, default True | False means made to order |
 | stock_qty | positive int, default 0 | |
 | lead_time_days | positive small int, null | The client's real lead time. Made-to-order items show the number of days only when it is filled in; otherwise "We'll confirm the delivery date after your order" (PRD CAT-08) |
@@ -270,6 +279,38 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 `catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result to the paisa. For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
 
 **S2 must keep `catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). S2 replaces only the inside: one query for the whole list instead of the sample catalogue, the live offer's price in `unit_price`, and SKUs still matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock.
+
+### Prior price and price history
+
+**S2 requirement** (proposed 29 December 2026; QNC's lawyer to confirm). The Consumer Protection (E-Commerce) (Amendment) Rules, 2026, in force from 1 January 2027, add rule 4(13): whoever announces a price reduction must show the prior price beside the reduced price. The prior price is "the lowest price of a good or service thirty days prior to the announcement of price reduction". So a discount can no longer be worked out from `mrp`.
+
+**PriceHistory:** every price a customer could have paid, one row per period.
+
+| Field | Type | Notes |
+|---|---|---|
+| variant | FK ProductVariant, protect | |
+| price | money | The selling price including GST, after any offer |
+| starts_at, ends_at | datetime, `ends_at` null | Null: the current price. Periods of one variant never overlap |
+| offer | FK Offer, null, protect | The offer behind this price, if any |
+
+Index: `(variant, starts_at)`. Rows are written in the same transaction as the change, and are never edited or deleted, except to close the open row. Offers start and end by date (OFF-04), so a scheduled task writes those rows. The lookup below must also count offers that were live in its 30 days, so a late task never gives a wrong figure. History starts on the day the first real prices are loaded.
+
+**PriceReduction:** one row per variant for each announced reduction.
+
+| Field | Type | Notes |
+|---|---|---|
+| variant, offer | FK protect, FK null protect | |
+| announced_at | datetime | When customers were first told, which may be before the lower price starts |
+| prior_price | money | The lowest `PriceHistory` price in the 30 days before `announced_at`. Fixed when announced, so the reduced price never becomes its own prior price |
+| starts_at, ends_at | datetime, `ends_at` null | |
+
+Rules:
+
+- The struck price, "N% off" and the Discount filter all use `prior_price`: discount = floor((prior_price − price) / prior_price × 100). They show only while a reduction is live and `prior_price` is above the price. `mrp` never makes a discount.
+- A second reduction soon after a first one gets its own row, so its prior price is usually the first one's reduced price.
+- A variant with less than 30 days of prices uses the lowest since it was first sold; with no earlier price, no discount shows (lawyer to confirm).
+- `get_price` and `get_prices` also return the prior price. `get_variant_prices` and `VariantPrice` do not change (C12).
+- Until S2 the shop shows sample discounts from sample MRPs, only while `SHOW_SAMPLE_CONTENT` is True.
 
 ---
 
@@ -507,7 +548,11 @@ Offline payments recorded by staff go through the same service as step 4.
 
 ### Page
 
-`slug` (unique), `title`, `body` (rich text, sanitised on save), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the four policies.
+`slug` (unique), `title`, `body` (rich text, sanitised on save), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the six policies.
+
+**For the policies (S2).** Until then the text is in `core/policies.py`. S2 moves it here and keeps its shape: each policy has fixed sections, each with its own text, and a "last updated" date; a page is published only when every section is filled in. `core.policies.links`, `is_open` and `checkout_open` stay the only places that decide whether a page opens, is linked, or closes checkout.
+
+**For orders (S3, proposed).** An order must show which text the customer agreed to. Keep every published version of the Terms, Refund and Shipping policies, never edited, and store on the order the three versions and the time the box was ticked.
 
 ### RoomPage
 
@@ -589,6 +634,6 @@ Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review o
 | Phase | Tables |
 |---|---|
 | S0 | accounts.User, core.SiteSettings, core.NumberSequence |
-| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
+| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
 | S3 | Address, Cart, CartItem, Order, OrderLine, OrderStatusEvent, Document, DeliveryRule, GatewayOrder, Payment, Refund, WebhookEvent |
 | S4 | PushDevice, PushCampaign |

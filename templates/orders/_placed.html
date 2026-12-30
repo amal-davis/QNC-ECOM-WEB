@@ -21,7 +21,7 @@
         <a class="btn btn--secondary" href="{% url 'catalog:shop' %}">Continue shopping</a>
       </div>
     </div>
-    <div class="co-done__picture">{% include "components/image.html" with image=hero_image sizes="(max-width: 56.25em) 100vw, 50vw" decorative=True priority=True %}</div>
+    {% if hero_image %}<div class="co-done__picture">{% include "components/image.html" with image=hero_image sizes="(max-width: 56.25em) 100vw, 50vw" decorative=True priority=True %}</div>{% endif %}
   </div>
 </section>
 <section class="co-next" aria-labelledby="{{ oid }}next-title">

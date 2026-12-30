@@ -539,17 +539,43 @@ def test_sample_mrps(samples_on):
         assert 5 <= p.discount <= 40, p.name
 
 
-def test_sample_mrps_hidden_without_sample_content(samples_off):
-    assert not any(p.mrp for p in sample.sample_products())
+def test_no_sample_products_without_sample_content(samples_off):
+    assert sample.sample_products() == []
+
+
+def test_no_discount_without_the_prior_price_rule(monkeypatch, samples_on):
+    """The switch itself: with products that have an MRP, as S2 will have on production."""
+    monkeypatch.setattr("core.templatetags.money.prior_price_shown", lambda: False)
+    monkeypatch.setattr(sample, "_sample_mrp", lambda index, price: price * 2)
+    assert any(p.mrp for p in sample.sample_products())
+    assert not any(p.discount for p in sample.sample_products())
     for category in (None, *sample.CATEGORIES):
         assert [g["key"] for g in listing(category).groups] == ["price", "type"]
 
 
 @pytest.mark.django_db
-def test_no_mrp_on_cards_without_sample_content(client, samples_off):
-    html = get(client, "/shop/")
-    assert "price__mrp" not in html and "price__off" not in html
-    assert 'data-group="discount"' not in html
+def test_no_struck_price_anywhere_without_the_prior_price_rule(client, monkeypatch, samples_on):
+    monkeypatch.setattr("core.templatetags.money.prior_price_shown", lambda: False)
+    with_mrp = next(p.slug for p in sample.sample_products() if p.mrp)
+    for path in ("/", "/shop/", "/shop/search/?q=sofa", f"/product/{with_mrp}/", "/cart/"):
+        html = get(client, path)
+        assert "₹" in html, path
+        for gone in (
+            "price__mrp",
+            "price__off",
+            "% off",
+            'data-group="discount"',
+            "data-cart-saving",
+        ):
+            assert gone not in html.replace("15% off steel almirahs", ""), (path, gone)
+
+
+@pytest.mark.django_db
+def test_empty_shop_without_sample_content(client, samples_off):
+    html = get(client, "/shop/steel/?price=1000-2000&sort=price_asc")
+    assert "Products are coming soon" in html and "shop-filters" not in html
+    assert '<meta name="robots" content="noindex, follow">' in html
+    assert client.get("/product/two-door-steel-almirah-with-locker/").status_code == 404
 
 
 def test_discount_options(samples_on):

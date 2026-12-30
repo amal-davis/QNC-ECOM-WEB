@@ -21,7 +21,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from cart import coupons, session_cart
 from core.tax import calculate_gst
-from core.templatetags.money import inr
+from core.templatetags.money import inr, saving
 
 # Until checkout knows the delivery state (CHK-05), the cart shows GST for the seller's own
 # state. Prices include GST (D1), so the total never changes at checkout; only the split
@@ -74,7 +74,7 @@ def line_views(lines) -> list[dict]:
                 "made_to_order": variant.made_to_order,
                 "price": variant.price,
                 "mrp": variant.mrp,
-                "has_saving": bool(variant.mrp and variant.mrp > variant.price),
+                "has_saving": bool(saving(variant.mrp, variant.price)),
                 "quantity": line.quantity,
                 "line_total": steps[line.quantity - 1].line_total,
                 "totals": ",".join(str(_paise(s.line_total)) for s in steps),

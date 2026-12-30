@@ -1,0 +1,10 @@
+{% comment %}
+  Links as plain boxes, each a name and an arrow (docs/DESIGN.md, "Link tiles"): the home page's
+  ranges and rooms while there are no pictures for them.
+
+  links  A list of items, each with name and url.
+{% endcomment %}
+<ul class="link-tiles">
+  {% for link in links %}<li><a href="{{ link.url }}"><span>{{ link.name }}</span>{% include "includes/icon.html" with name="arrow-right" %}</a></li>
+  {% endfor %}
+</ul>

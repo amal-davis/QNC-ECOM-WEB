@@ -280,13 +280,14 @@ def test_build_pages_stops_on_private_or_missing_pages(tmp_path):
     script = load_script("build_pages")
     check, needed = (
         script.check,
-        [*INTERIORS, "/contact/", "/shop/search/", *script.pages_orders.PAGES],
+        [*INTERIORS, "/contact/", "/shop/search/", *script.POLICIES, *script.pages_orders.PAGES],
     )
     for built, name in (
         (needed[1:], "index.html"),
         ([*needed, "/accounts/login/"], "index.html"),
         ([*needed, "/admin/"], "index.html"),
         (INTERIORS, "index.html"),  # no checkout pages
+        ([p for p in needed if p != "/terms/"], "index.html"),
         (needed, ".env"),
     ):
         out = tmp_path / "site"

@@ -33,6 +33,10 @@
 .hero__media picture { display: block; height: 100%; }
 .hero__media .pic { height: 100%; object-position: 50% 60%; }
 
+/* No picture: plain navy, only as tall as the text. */
+.hero--plain .hero__slides { height: auto; }
+.hero--plain .hero__copy { padding-block: clamp(3rem, 7vw, 6.5rem); }
+
 .hero__copy { position: relative; z-index: 1; width: 100%; padding-top: clamp(2rem, 3.6vw, 3.5rem); }
 .hero__title { margin: 0; font-size: clamp(2.375rem, 4.7vw, 4.5rem); text-wrap: balance; } /* 38-72 px */
 h1.hero__title { max-width: 12.5em; }
@@ -288,6 +292,7 @@ h1.hero__title + .hero__text { max-width: 46em; }
     padding: clamp(1.75rem, 3vw, 2.75rem); /* 28-44 px */
   }
   .showroom__actions .btn { flex: 0 0 auto; }
+  .showroom--plain .showroom__card { grid-column: 1 / -1; margin: 0; }
   /* Room for the hanging card before the next section. */
   .showroom-wrap { padding-bottom: clamp(2rem, 4vw, 3.5rem); } /* 32-56 px */
 }

@@ -59,7 +59,8 @@ def listing(request, slug=None, sub=None):
     canonical = request.build_absolute_uri(path)
     if page_number > 1 and not any(request.GET.get(key) for key in sample.LISTING_KEYS):
         canonical += f"?page={page_number}"
-    noindex = any(any(request.GET.getlist(key)) for key in sample.LISTING_KEYS)
+    # A shop with no products yet is not worth finding either.
+    noindex = not result.data or any(any(request.GET.getlist(key)) for key in sample.LISTING_KEYS)
     breadcrumb_ld = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
@@ -311,6 +312,38 @@ def _variant_view(page, variant, url, whatsapp):
     }
 
 
+def _shop_info(page, site) -> dict:
+    """What the Delivery, Returns and warranty and Product details sections show, from site
+    settings and the product. Blank values are hidden. With sample content, "blank" lists them
+    for each section, as a box marked for the client."""
+    values = {
+        "delivery": [
+            ("Delivery and installation", site.delivery_info),
+            ("Ways to pay", site.ways_to_pay),
+        ],
+        "returns": [
+            ("Returns, refunds and exchange", site.returns_info),
+            ("Cost of return shipping", site.return_shipping),
+            ("This product's warranty", page.warranty),
+        ],
+        "details": [
+            ("Country of origin", page.origin),
+            ("Importer's name and address, if imported", page.importer),
+        ],
+    }
+    blank = {
+        key: [label for label, value in rows if not value] if settings.SHOW_SAMPLE_CONTENT else []
+        for key, rows in values.items()
+    }
+    return {
+        "delivery_info": site.delivery_info,
+        "ways_to_pay": site.ways_to_pay,
+        "returns_info": site.returns_info,
+        "return_shipping": site.return_shipping,
+        "blank": blank,
+    }
+
+
 @require_safe
 def product(request, slug):
     """The product page (PRD page 7, docs/DESIGN.md "Product page"): /product/<slug>/.
@@ -391,12 +424,6 @@ def product_context(request, slug, variant_sku=None):
         ],
     }
 
-    # Delivery and installation: SiteSettings.delivery_info (an S2 field). Until it is
-    # filled in, a placeholder marked for the client, only while SHOW_SAMPLE_CONTENT is True;
-    # otherwise the section is hidden.
-    delivery_info = getattr(site_settings, "delivery_info", "")
-    show_delivery = bool(delivery_info) or settings.SHOW_SAMPLE_CONTENT
-
     family = [
         {
             "name": p.name,
@@ -424,8 +451,7 @@ def product_context(request, slug, variant_sku=None):
         "product_json": _json(product_ld),
         "breadcrumb_json": _json(breadcrumb_ld),
         "variant_data": [v["js"] for v in variants],
-        "delivery_info": delivery_info,
-        "show_delivery": show_delivery,
+        "info": _shop_info(page, site_settings),
         "related": sample.related_products(item),
         "related_url": sub_url,
         "sub_name": page.sub_name,

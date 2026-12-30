@@ -26,6 +26,7 @@ from accounts import ratelimit
 from accounts.forms import TOO_MANY
 from cart import session_cart
 from core.home_sample import picture
+from core.policies import checkout_open
 from core.tax import state_name
 from core.templatetags.money import inr
 from orders import checkout as co
@@ -76,6 +77,21 @@ def _checkout_url(step=""):
 
 def _login_url(name="accounts:login"):
     return f"{reverse(name)}?{urlencode({'next': reverse('orders:checkout')})}"
+
+
+def needs_policies(view):
+    """Checkout is closed until the Terms, Refund and Shipping policies are published: back to
+    the cart, which says so in place of its button (core.policies.checkout_open)."""
+
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if checkout_open():
+            return view(request, *args, **kwargs)
+        if _wants_json(request):
+            return JsonResponse({"ok": False, "redirect": reverse("cart:cart")})
+        return redirect("cart:cart")
+
+    return wrapped
 
 
 # ---------- Checkout ----------
@@ -267,6 +283,7 @@ def _render(request, state, forms=None, message=None, status_code=200):
 
 @private_page
 @require_http_methods(["GET", "HEAD", "POST"])
+@needs_policies
 def checkout(request):
     """/checkout/ (PRD page 12). An empty cart goes to the cart. A visitor who is not logged in
     sees "Log in or create an account to check out" (CHK-01, D4), which opens the log in
@@ -389,6 +406,7 @@ def _post_step(request):
 
 @private_page
 @require_http_methods(["GET", "HEAD", "POST"])
+@needs_policies
 def pay(request):
     """/checkout/pay/: the sample payment page (sample mode only), after the review step with
     the terms ticked. "Pay (sample)" places a sample order, empties the cart (CHK-09: once

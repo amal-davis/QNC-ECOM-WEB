@@ -1,13 +1,14 @@
-{% load money %}{% comment %}
+{% load money delivery %}{% comment %}
   The information sections in the details column, under the buy block (docs/DESIGN.md
   "Product page"): <details> that open and close, Description open. Each heading is an h2 inside
   its <summary>. The short description is the summary under the name, so Description starts
   with the longer text. Key features shows only when the product has some (one per line in
   Product.key_features). Dimensions has one panel per variant (a table and a line drawing with W, D
   and H, drawn in SVG from the sizes); product.js shows the chosen variant's panel. Nothing
-  here is invented: the warranty shows only when the product has warranty text, and
-  Delivery and installation shows SiteSettings.delivery_info, or a placeholder marked for
-  the client only while SHOW_SAMPLE_CONTENT is True (otherwise the section is hidden).
+  here is invented: Delivery, Returns and warranty and Product details show the site settings'
+  and the product's own values (catalog.views._shop_info), and a blank one is hidden. info.blank
+  lists the blank ones in a box marked for the client, only with sample content. The delivery
+  charge is orders.delivery.usual_charge, or "worked out at checkout" when there is none.
 {% endcomment %}<div class="product-info">
   <div class="info">
     <details class="info__item" open>
@@ -69,25 +70,45 @@
       </div>
     </details>
 
-    {% if show_delivery %}
-      <details class="info__item">
-        <summary class="info__summary"><h2 class="info__title">Delivery and installation</h2></summary>
-        <div class="info__body">
-          {% if delivery_info %}
-            {{ delivery_info|linebreaks }}
-          {% else %}
-            <p class="info__placeholder"><strong>For the client to fill in:</strong> how delivery and installation work, in general terms, from the admin's site settings. This placeholder shows only on the sample site.</p>
-          {% endif %}
-        </div>
-      </details>
-    {% endif %}
+    {% usual_delivery as delivery %}
+    <details class="info__item">
+      <summary class="info__summary"><h2 class="info__title">Delivery</h2></summary>
+      <div class="info__body">
+        {% if delivery %}<p>Delivery charge: {{ delivery.charge|inr }} an order{% if delivery.sample %} <span class="info__sample">Sample</span>{% endif %}</p>{% else %}<p>Delivery is worked out at checkout.</p>{% endif %}
+        {% if info.delivery_info %}{{ info.delivery_info|linebreaks }}{% endif %}
+        {% if info.ways_to_pay %}<h3 class="info__subtitle">Ways to pay</h3>
+        <p>{{ info.ways_to_pay }}</p>{% endif %}
+        {% if policies.shipping %}<p>Read our <a href="{{ policies.shipping }}">shipping and delivery policy</a>.</p>{% endif %}
+        {% include "catalog/_info_blank.html" with blank=info.blank.delivery %}
+      </div>
+    </details>
 
+    {% if info.returns_info or info.return_shipping or page.warranty or policies.refund or policies.warranty or info.blank.returns %}
     <details class="info__item">
       <summary class="info__summary"><h2 class="info__title">Returns and warranty</h2></summary>
       <div class="info__body">
-        {% if page.warranty %}<p>{{ page.warranty }}</p>{% endif %}
-        <p>Read our <a href="{% url 'content:refund_policy' %}">refund policy</a> for returns and refunds.</p>
+        {% if info.returns_info %}{{ info.returns_info|linebreaks }}{% endif %}
+        {% if info.return_shipping %}<h3 class="info__subtitle">Cost of return shipping</h3>
+        {{ info.return_shipping|linebreaks }}{% endif %}
+        {% if page.warranty %}<h3 class="info__subtitle">Warranty</h3>
+        <p>{{ page.warranty }}</p>{% endif %}
+        {% if policies.refund or policies.warranty %}<p>Read our {% if policies.refund %}<a href="{{ policies.refund }}">returns, refunds and exchange policy</a>{% endif %}{% if policies.refund and policies.warranty %} and {% endif %}{% if policies.warranty %}<a href="{{ policies.warranty }}">warranty</a>{% endif %}.</p>{% endif %}
+        {% include "catalog/_info_blank.html" with blank=info.blank.returns %}
       </div>
     </details>
+    {% endif %}
+
+    {% if page.origin or page.importer or info.blank.details %}
+    <details class="info__item">
+      <summary class="info__summary"><h2 class="info__title">Product details</h2></summary>
+      <div class="info__body">
+        {% if page.origin or page.importer %}<dl class="info__facts">
+          {% if page.origin %}<div><dt>Country of origin</dt><dd>{{ page.origin }}</dd></div>{% endif %}
+          {% if page.importer %}<div><dt>Importer</dt><dd>{{ page.importer }}</dd></div>{% endif %}
+        </dl>{% endif %}
+        {% include "catalog/_info_blank.html" with blank=info.blank.details %}
+      </div>
+    </details>
+    {% endif %}
   </div>
 </div>
