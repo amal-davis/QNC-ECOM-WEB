@@ -66,7 +66,7 @@ Please send your own photos. The pictures on the preview website are computer-ma
 | Where | What we need | When |
 |---|---|---|
 | Products | At least one photo of every product, square, at least 2000 × 2000 pixels. More angles are better | Needed for launch |
-| Home page, the sliding banner | Three scenes: a living room, steel almirahs and a kitchen. For each, one wide photo (at least 2560 × 1440 pixels) and one tall photo (at least 1200 × 1500 pixels). On the wide photo, please leave the left side calm, because the words go there | Needed for launch |
+| Home page, the sliding banner | Three scenes: a living room, steel almirahs and a kitchen. For each, one wide photo (at least 2560 × 1440 pixels) and one tall photo for phones (at least 1080 × 1920 pixels). Please leave the left side of the wide photo and the top half of the tall photo calm, such as plain wall, because the words go there | Needed for launch |
 | Home page, the two large pictures under the banner | One beautiful finished interior and one furniture scene. A large, nearly square photo of each (at least 2000 × 2000 pixels), and a tall one if you have it. Please leave the lower part calm, because the words go there | Needed for launch |
 | Product ranges (home page) and the menu | Tall photos (at least 1000 × 1500 pixels), one each for sofas, steel furniture, wooden furniture, kids and accessories. The menu also needs one for home interiors | Needed for launch |
 | Interior rooms | One main photo each, wide, and a tall one for the home page (at least 1000 × 1500 pixels), of a kitchen, a bedroom, a dining room and a living room | Needed for launch |

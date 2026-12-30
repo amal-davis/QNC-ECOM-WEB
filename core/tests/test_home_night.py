@@ -32,6 +32,8 @@ def over_white(alpha):
 SHADES = {
     ".opening--slides .opening__words": "3.5rem",
     ".slide::before": "9rem",
+    ".slide__inner": "5rem",  # phones
+    ".slider__controls": "3.5rem",  # up to 900 px
     ".path__text": "5rem",
     ".night-tile__name": "3.5rem",
     ".band:not(.band--plain)::before": "9rem",
@@ -58,6 +60,8 @@ def test_words_on_pictures_pass_over_a_white_picture(selector, fade):
 def test_the_fade_is_only_padding():
     rules = {s: b for media, s, b in css_rules(css()) if not media}
     assert "padding-block: 0.875rem 3.5rem;" in rules[".opening--slides .opening__words"]
+    assert "padding-block: 3.25rem 5rem;" in css()  # .slide__inner on phones
+    assert "padding-block: 3.5rem 0.75rem;" in css()  # .slider__controls
     assert "padding: 5rem " in rules[".path__text"]
     assert "padding: 3.5rem " in rules[".night-tile__name"]
     # The band's words are 32rem wide; the shade reaches 9rem further.
@@ -67,7 +71,7 @@ def test_the_fade_is_only_padding():
     # The slider's words and controls, the same.
     assert "+ 41rem)" in wide[".slide::before"]
     assert ".slide__text { width: 32rem; }" in css()
-    assert "max-width: 32rem" in rules[".slider__row"]
+    assert "max-width: 32rem" in wide[".slider__row"]
 
 
 def test_sample_tag_passes_over_a_white_picture():

@@ -30,6 +30,10 @@ another part, give the point to keep, in percent from the left and top, for one 
 
        .venv\Scripts\python scripts\home_pictures.py hero-shop --focus 70,50
 
+The banner slider's pictures (slide-1, slide-2, slide-3) have the words over them. The phone
+picture is tall (9:16, at least 1080 x 1920) and needs a calm top half, such as plain wall, with
+the furniture in the lower half. The desktop picture needs a calm left side.
+
 Say where each picture came from, for one slot at a time:
 
        .venv\Scripts\python scripts\home_pictures.py hero-shop --source "https://..." --by "Name"
@@ -81,15 +85,15 @@ NIGHT_RAISED = "#121F2D"
 RENDERS = {
     "slide-1": {
         "desktop": ("slide-1.jpg", 333, 0, 2200, 1050),
-        "phone": ("slide-1-tall.jpg", 0, 475, 900, 1600),
+        "phone": ("slide-1-tall.jpg", 0, 0, 900, 1600),
     },
     "slide-2": {
         "desktop": ("slide-2.jpg", 333, 0, 2200, 1050),
-        "phone": ("slide-2-tall.jpg", 0, 475, 900, 1600),
+        "phone": ("slide-2-tall.jpg", 0, 0, 900, 1600),
     },
     "slide-3": {
         "desktop": ("slide-3.jpg", 333, 0, 2200, 1050),
-        "phone": ("slide-3-tall.jpg", 0, 475, 900, 1600),
+        "phone": ("slide-3-tall.jpg", 0, 0, 900, 1600),
     },
     "hero-interiors": {
         "desktop": ("slide-3.jpg", 850, 0, 2200, 1050),
@@ -407,7 +411,7 @@ def pick(widths: list[int], needed: float) -> int:
 
 
 # How wide each picture is drawn, as a share of the screen: (phone 390 px, desktop 1440 px).
-SHOWN = {"slide": (1, 1), "hero": (1.2, 0.55), "band": (1, 1), "tile": (0.5, 0.25)}
+SHOWN = {"slide": (1.13, 1), "hero": (1.2, 0.55), "band": (1, 1), "tile": (0.5, 0.25)}
 LIMIT_KB = {"phone": 700, "desktop": 900, "first": 120}
 PRODUCTS_KB = {"phone": 60, "desktop": 60}  # the four product cards, at most
 
@@ -450,6 +454,7 @@ def report_weight() -> bool:
 
 def show_list() -> None:
     rows = read_manifest()
+    print("Slide pictures need a calm area for the words: the top on phones, the left on desktop.")
     print(f"{'Slot':<18}{'Desktop, at least':<20}{'Phone, at least':<18}Now")
     for name, slot in SLOTS.items():
         desktop = "{} x {}".format(*slot.desktop.size)
@@ -471,7 +476,11 @@ def focus_point(text: str) -> tuple[float, float]:
 
 
 def main(arguments=None) -> int:
-    parser = argparse.ArgumentParser(description="Put new pictures on the home page.")
+    parser = argparse.ArgumentParser(
+        description="Put new pictures on the home page.",
+        epilog="Phone pictures for slide-1, slide-2 and slide-3 are tall (9:16, at least "
+        "1080 x 1920) and need a calm top area, because the words go there.",
+    )
     parser.add_argument("slots", nargs="*", help="only these slots (default: all in the folder)")
     parser.add_argument("--real", action="store_true", help="QNC's own photos")
     parser.add_argument("--focus", type=focus_point, help="the point to keep, such as 70,50")

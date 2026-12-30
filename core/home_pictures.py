@@ -36,6 +36,8 @@ MANIFEST = DIRECTORY / "manifest.json"
 # Up to 900 px the page uses the phone picture, where a slot has one.
 PHONE_MEDIA = "(max-width: 56.25em)"
 DESKTOP_MEDIA = "(min-width: 56.3125em)"
+# The banner slider's tall phone pictures: up to 599 px. Tablets use the wide ones.
+TALL_MEDIA = ("(max-width: 37.4375em)", "(min-width: 37.5em)")
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,7 @@ class Slot:
     what: str  # for launch_check and QNC
     desktop: Crop
     phone: Crop | None = None
+    media: tuple[str, str] = (PHONE_MEDIA, DESKTOP_MEDIA)  # when each of the two is used
 
 
 def _hero(what):
@@ -78,8 +81,11 @@ def _tile(what, across, phone=None):
 def _slide(what):
     return Slot(
         what,
-        Crop((2560, 1440), (1280, 1920, 2560), 240, "100vw"),
-        Crop((1200, 1500), (480, 800, 1200), 100, "100vw"),
+        # On tablets the slide is 560 px high, so the wide picture is drawn 996 px wide.
+        Crop((2560, 1440), (1280, 1920, 2560), 240, "(max-width: 62.25em) 996px, 100vw"),
+        # The slide is up to 780 px high, so the tall picture is drawn up to 439 px wide.
+        Crop((1080, 1920), (480, 800, 1080), 100, "max(100vw, 439px)"),
+        TALL_MEDIA,
     )
 
 
@@ -166,6 +172,6 @@ def picture(slot: str) -> dict | None:
             "avif": _srcset(slot, name, made["widths"], "avif"),
             "webp": _srcset(slot, name, made["widths"], "webp"),
             "url": static(FOLDER + file_name(slot, name, made["widths"][-1], "webp")),
-            "media": PHONE_MEDIA if name == "phone" else DESKTOP_MEDIA,
+            "media": SLOTS[slot].media[0 if name == "phone" else 1],
         }
     return found

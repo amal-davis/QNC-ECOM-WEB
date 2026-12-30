@@ -119,7 +119,7 @@ To run two test runs at once, give each its own database name, such as
 
 ### Layout check (by hand)
 
-**Run `tools/layout_check.py` before merging any UI change.** It must report 0 findings.
+**Run `tools/layout_check.py` before merging any UI change.** It must report 0 findings. After a change to the home page's slider, also run `tools/slider_check.py` (0 failed). Run the two one after the other.
 
 `tools/layout_check.py` opens every page in a browser from phone to wide desktop widths and measures it
 (docs/DESIGN.md, section 12). It takes no pictures, uses its own test database and takes about a

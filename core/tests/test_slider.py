@@ -115,7 +115,7 @@ def test_hidden_slides_cannot_be_reached():
     # Not drawn either, so not even before the script has run.
     assert ".js .slide:not(.is-on):not(.was-on) { visibility: hidden; }" in css()
     # Focus on a slide's button moves to the new slide's button, never to nowhere.
-    swap = script[script.index("function swap(") : script.index("function go(")]
+    swap = script[script.index("function place(") : script.index("function swap(")]
     assert swap.index("var hadFocus = old.contains(document.activeElement);") < swap.index(
         "paint();"
     )
@@ -146,7 +146,9 @@ def test_the_line_is_the_clock_and_plays_only_with_motion_allowed():
     # Nothing else moves the slides on: no timer, only the end of the line.
     script = js()
     assert "setInterval" not in script
-    assert script.count("setTimeout") == 1  # waiting for a picture, at most 1.2 s
+    # Waiting for a picture (at most 1.2 s), and forgetting a drag.
+    assert re.findall(r"setTimeout\((?:done|function \(\) \{\s*dragged = false)", script)
+    assert script.count("setTimeout") == 2
     assert 'if (event.animationName === "slide-fill") go(at + 1, false);' in script
 
 
@@ -169,22 +171,67 @@ def test_pause_button_stops_the_clock_and_the_zoom():
 
 def test_what_holds_the_clock():
     script = js()
-    for name in ("mouse", "focus", "touch", "tab", "away"):
+    for name in ("mouse", "focus", "drag", "tab", "away"):
         assert f'hold("{name}", ' in script, name
     assert 'event.target.matches(":focus-visible")' in script
     assert (
-        ".js .slider.is-holding .slider__mark i::before { animation-play-state: paused; }" in css()
+        ".js .slider.is-holding .slider__mark.is-now i::before { animation-play-state: paused; }"
+        in css()
     )
 
 
-def test_keys_and_swipe():
+def test_the_hold_is_as_strong_as_the_rule_that_plays():
+    """With one class fewer the hold lost, and the slides went on under the mouse."""
+    text = (STATIC / "css" / "home-night.css").read_text(encoding="utf-8")
+    rules = [(s, b) for _, s, b in css_rules(text) if ".slider__mark" in s and "animation" in b]
+    (plays, _), (holds, body) = rules
+    assert "animation-play-state: paused" in body
+    assert holds.split(",")[-1].count(".") >= plays.count(".")
+
+
+def test_arrow_keys():
     script = js()
     assert 'event.key === "ArrowRight"' in script and 'event.key === "ArrowLeft"' in script
     assert "event.altKey || event.ctrlKey" in script  # Alt+Left is the browser's Back
-    assert "Math.abs(dx) < 40" in script and "Math.abs(dx) < 1.5 * Math.abs(dy)" in script
-    assert "touch-action: pan-y;" in css()  # up and down still scrolls the page
-    # A swipe that ends on the button does not open its page.
-    assert re.search(r'"click",\s*function \(event\) \{\s*if \(!swiped\) return;', script)
+
+
+# ---------- Dragging (tools/slider_check.py tries it in a real browser) ----------
+
+
+def test_a_drag_uses_pointer_events_and_leaves_up_and_down_to_the_page():
+    script = js()
+    for name in ("pointerdown", "pointermove", "pointerup", "pointercancel"):
+        assert f'addEventListener("{name}"' in script, name
+    assert "touchstart" not in script and "mousedown" not in script
+    assert "touch-action: pan-y;" in css()
+    assert "if (Math.abs(press.dx) <= dy) {" in script  # only a mainly sideways movement
+
+
+def test_when_a_drag_changes_the_slide():
+    script = js()
+    assert "var SNAP = 0.15;" in script
+    assert "Math.abs(press.dx) > SNAP * press.width" in script
+    assert "Math.abs(fast) > FLICK" in script
+    # Reduced motion: it jumps, whichever way it goes.
+    land = script[script.index("function land(") : script.index("track.addEventListener(")]
+    assert land.index("if (still.matches ||") < land.index("slide.animate(")
+
+
+def test_a_drag_is_never_a_click_and_selects_nothing():
+    script = js()
+    assert re.search(r"if \(!dragged\) return;.*?event.preventDefault\(\);", script, re.S)
+    assert 'track.addEventListener("dragstart"' in script
+    rules = css()
+    assert "cursor: grab; user-select: none; }" in rules
+    assert "{ cursor: grabbing; }" in rules
+    assert ".slider :is(img, a) { -webkit-user-drag: none; }" in rules
+
+
+def test_autoplay_waits_for_the_drag_and_starts_again():
+    script = js()
+    land = script[script.index("landing = function") : script.index("if (still.matches || !from")]
+    assert 'hold("drag", true);' in script
+    assert land.index('hold("drag", false);') < land.index("restartClock();")
 
 
 # ---------- Without JavaScript ----------
@@ -227,7 +274,7 @@ def test_only_the_first_picture_loads_with_the_page(client):
 def test_slots_are_large_enough():
     for number in (1, 2, 3):
         slot = home_pictures.SLOTS[f"slide-{number}"]
-        assert slot.desktop.size == (2560, 1440) and slot.phone.size == (1200, 1500)
+        assert slot.desktop.size == (2560, 1440) and slot.phone.size == (1080, 1920)
 
 
 @pytest.mark.django_db
@@ -271,5 +318,24 @@ def test_launch_check_asks_for_the_three_photos():
 def test_heights():
     rules = css()
     assert "min-height: clamp(520px, 78vh, 820px);" in rules  # from 901 px
-    phone = re.search(r"\.slide__media \{([^}]*)\}", rules).group(1)
-    assert "aspect-ratio: 4 / 5;" in phone and "max-height: 72svh;" in phone
+    phone = rules[rules.index("@media (max-width: 37.4375em)") :]
+    phone = phone[: phone.index("@media (min-width: 37.5em)")]
+    assert "min-height: clamp(600px, calc(100svh - var(--header-space)), 780px);" in phone
+    assert "object-position: 50% 100%;" in phone  # anchored at the bottom
+    assert "linear-gradient(to bottom," in phone  # the shade fades from the top down
+
+
+@pytest.mark.django_db
+def test_tall_pictures_on_phones_only(client):
+    html = get_home(client)
+    first = slides_of(html)[0]
+    phone = re.search(r'<source[^>]*media="\(max-width: 37.4375em\)"[^>]*>', first).group(0)
+    assert "slide-1-phone-" in phone
+    preloads = re.findall(r'<link rel="preload" as="image"[^>]*>', html)
+    assert 'media="(max-width: 37.4375em)"' in preloads[0]
+    assert 'media="(min-width: 37.5em)"' in preloads[1]
+
+
+def test_the_script_asks_for_a_calm_top():
+    script = (Path(django_settings.BASE_DIR) / "scripts" / "home_pictures.py").read_text("utf-8")
+    assert "need a calm top area, because the words go there" in script

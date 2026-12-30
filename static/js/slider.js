@@ -4,18 +4,24 @@
 
    - The current slide's line fills in amber over 6.5 seconds (home-night.css); when it is full,
      the next slide fades in. The line is the clock, so what stops the line stops the slides:
-     the pause button, the mouse over the slider, keyboard focus in it, a finger on it, a hidden
-     tab, and the slider off screen.
+     the pause button, the mouse over the slider, keyboard focus in it, a drag, a hidden tab, and
+     the slider off screen. After a drag the line starts again.
    - Previous, next and pause buttons, the lines (each a button), Left and Right arrow keys, and
-     a sideways swipe.
+     dragging with the mouse, a finger or a pen: the slide follows, and on letting go the next
+     or previous one snaps into place after 15% of the width or a quick flick; otherwise the
+     slide springs back.
    - Hidden slides are inert and not drawn. Screen readers hear a change only when the visitor
      makes it. When the slide that holds the focus goes, its button's focus moves to the new one.
    - The other slides' pictures load once the page has loaded.
-   - With reduced motion nothing plays, fades or zooms, so there is no pause button. */
+   - With reduced motion nothing plays, fades or zooms, so there is no pause button. A drag still
+     follows the hand, then jumps into place. */
 (function () {
   "use strict";
 
-  var FADE = 900;
+  var FADE = 900; // ms
+  var SLOP = 8; // px before a press becomes a drag
+  var SNAP = 0.15; // of the width
+  var FLICK = 0.45; // px a ms, over the last 100 ms
 
   function setUp(root) {
     var track = root.querySelector("[data-slider-track]");
@@ -73,18 +79,26 @@
       ]);
     }
 
-    function swap(to, byHand) {
+    /* Makes the slide the current one, at once. */
+    function place(to, byHand) {
       var old = slides[at];
       var next = slides[to];
       var hadFocus = old.contains(document.activeElement);
       endFade();
       at = to;
+      wanted = to;
       paint();
       if (hadFocus) next.querySelector("a").focus({ preventScroll: true });
       if (byHand) {
         say.textContent =
           "Slide " + (to + 1) + " of " + n + ": " + next.querySelector("h2").textContent;
       }
+    }
+
+    function swap(to, byHand) {
+      var old = slides[at];
+      var next = slides[to];
+      place(to, byHand);
       if (still.matches || !next.animate) return;
       old.classList.add("was-on"); // stays under the new slide until it has faded in
       var mine = next.animate([{ opacity: 0 }, { opacity: 1 }], { duration: FADE, easing: "ease" });
@@ -95,6 +109,8 @@
     }
 
     function go(to, byHand) {
+      if (press && press.live) return; // the hand has the slide
+      endDrag();
       wanted = (to + n) % n;
       turn += 1;
       if (wanted === at) return;
@@ -155,6 +171,10 @@
     root.addEventListener("focusin", function (event) {
       if (event.target.matches(":focus-visible")) hold("focus", true);
     });
+    // Also when a click put the focus here and the keys are used after it.
+    root.addEventListener("keydown", function () {
+      hold("focus", true);
+    });
     root.addEventListener("focusout", function (event) {
       if (!root.contains(event.relatedTarget)) hold("focus", false);
     });
@@ -170,40 +190,173 @@
       ).observe(root);
     }
 
-    /* A sideways swipe with a finger or pen. The page still scrolls up and down (home-night.css:
-       touch-action). */
-    var swipe = null;
-    var swiped = false;
+    /* The line starts again from empty. */
+    function restartClock() {
+      var mark = marks[at];
+      mark.classList.remove("is-now");
+      void mark.offsetWidth;
+      mark.classList.add("is-now");
+    }
+
+    /* ---------- Dragging ----------
+       Pointer events only. touch-action: pan-y (home-night.css) leaves up and down to the
+       browser, which then ends the press with pointercancel. */
+    var press = null; // a pointer that is down, and may become a drag
+    var landing = null; // finishes the movement after letting go
+    var dragged = false; // the click that follows a drag is not a click
+
+    function endDrag() {
+      if (landing) landing();
+    }
+
+    function shift(slide, x) {
+      slide.style.transform = x === null ? "" : "translateX(" + x + "px)";
+    }
+
+    /* The slide beside the current one, on the side the drag opens. */
+    function neighbour(dx) {
+      var to = (at + (dx < 0 ? 1 : -1) + n) % n;
+      if (press.to !== to && press.to !== null) {
+        slides[press.to].classList.remove("was-on");
+        shift(slides[press.to], null);
+      }
+      press.to = to;
+      slides[to].classList.add("was-on");
+      return slides[to];
+    }
+
+    function start() {
+      turn += 1; // a slide still loading no longer opens
+      wanted = at;
+      endFade();
+      loadAll();
+      press.live = true;
+      press.width = track.offsetWidth;
+      root.classList.add("is-dragging");
+      hold("drag", true);
+      try {
+        track.setPointerCapture(press.id);
+      } catch (error) {
+        // The pointer has already gone.
+      }
+    }
+
+    function follow() {
+      var dx = Math.max(-press.width, Math.min(press.width, press.dx));
+      if (!dx) return;
+      shift(neighbour(dx), dx + (dx < 0 ? press.width : -press.width));
+      shift(slides[at], dx);
+    }
+
+    /* How fast the pointer was going when it let go, in px a ms. */
+    function speed(event) {
+      var recent = press.points.filter(function (point) {
+        return event.timeStamp - point.t <= 100;
+      });
+      if (!recent.length) return 0; // it had stopped
+      return (event.clientX - recent[0].x) / Math.max(1, event.timeStamp - recent[0].t);
+    }
+
+    function land(open) {
+      var from = slides[at];
+      var to = press.to;
+      var width = press.width;
+      var dx = Math.max(-width, Math.min(width, press.dx));
+      var side = dx < 0 ? -1 : 1;
+      var moves = [];
+      root.classList.remove("is-dragging");
+
+      landing = function () {
+        landing = null;
+        moves.forEach(function (move) {
+          move.onfinish = null;
+          move.cancel();
+        });
+        shift(from, null);
+        if (to !== null) {
+          shift(slides[to], null);
+          slides[to].classList.remove("was-on");
+        }
+        if (open) place(to, true);
+        hold("drag", false);
+        restartClock();
+      };
+
+      if (still.matches || !from.animate || to === null) {
+        landing();
+        return;
+      }
+      var left = open ? width - Math.abs(dx) : Math.abs(dx);
+      var timing = { duration: 180 + (320 * left) / width, easing: "cubic-bezier(.2,.7,.2,1)" };
+      timing.fill = "forwards";
+      function move(slide, x, end) {
+        var frames = [x, end].map(function (px) {
+          return { transform: "translateX(" + px + "px)" };
+        });
+        moves.push(slide.animate(frames, timing));
+      }
+      move(from, dx, open ? side * width : 0);
+      move(slides[to], dx - side * width, open ? 0 : -side * width);
+      moves[1].onfinish = landing;
+    }
+
     track.addEventListener("pointerdown", function (event) {
-      swiped = false;
-      if (event.pointerType === "mouse" || !event.isPrimary) return;
-      swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
-      hold("touch", true);
+      if (press || !event.isPrimary || (event.pointerType === "mouse" && event.button !== 0)) return;
+      endDrag();
+      press = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, to: null };
+      press.live = false;
+      press.points = [{ x: event.clientX, t: event.timeStamp }];
+    });
+    window.addEventListener("pointermove", function (event) {
+      if (!press || event.pointerId !== press.id) return;
+      press.dx = event.clientX - press.x;
+      if (!press.live) {
+        var dy = Math.abs(event.clientY - press.y);
+        if (Math.abs(press.dx) < SLOP && dy < SLOP) return;
+        if (Math.abs(press.dx) <= dy) {
+          press = null; // mainly up or down: the page's own scroll, or nothing
+          return;
+        }
+        start();
+      }
+      press.points.push({ x: event.clientX, t: event.timeStamp });
+      if (press.points.length > 40) press.points.shift();
+      follow();
     });
     function lift(event) {
-      if (!swipe || event.pointerId !== swipe.id) return;
-      var dx = event.clientX - swipe.x;
-      var dy = event.clientY - swipe.y;
-      swipe = null;
-      hold("touch", false);
-      if (event.type === "pointercancel" || Math.abs(dx) < 40) return;
-      if (Math.abs(dx) < 1.5 * Math.abs(dy)) return;
-      swiped = true;
-      go(wanted + (dx < 0 ? 1 : -1), true);
+      if (!press || event.pointerId !== press.id) return;
+      if (press.live) {
+        var cancelled = event.type === "pointercancel";
+        if (!cancelled) press.dx = event.clientX - press.x;
+        var fast = cancelled ? 0 : speed(event);
+        var far = Math.abs(press.dx) > SNAP * press.width;
+        // A flick goes the way it was thrown: back again after a long pull closes the slide.
+        var open = Math.abs(fast) > FLICK ? fast * press.dx > 0 : far;
+        if (press.dx) follow();
+        dragged = true;
+        window.setTimeout(function () {
+          dragged = false;
+        }, 0);
+        land(open && !cancelled && press.to !== null);
+      }
+      press = null;
     }
     window.addEventListener("pointerup", lift);
     window.addEventListener("pointercancel", lift);
-    // A swipe that ends on the button must not open its page.
-    track.addEventListener(
+    root.addEventListener(
       "click",
       function (event) {
-        if (!swiped) return;
-        swiped = false;
+        if (!dragged) return;
+        dragged = false;
         event.preventDefault();
         event.stopPropagation();
       },
       true
     );
+    // The browser's own dragging of links and pictures would end ours.
+    track.addEventListener("dragstart", function (event) {
+      event.preventDefault();
+    });
 
     paint();
     showPause();

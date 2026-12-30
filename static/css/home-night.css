@@ -61,13 +61,14 @@ body.night-page { background: var(--color-night); }
   pointer-events: none;
 }
 
-/* Up to 900 px: the picture, its words under it, then the controls. */
+/* The picture fills the slide at every width, with the words over it on a night shade: at the
+   top on phones, at the top left on tablets, and at the lower left from 901 px. */
 .slider { position: relative; background: var(--color-night); touch-action: pan-y; }
-.slide { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--color-night); }
-.slide__media { position: relative; aspect-ratio: 4 / 5; width: 100%; max-height: 72svh; overflow: hidden; background: var(--color-night-raised); }
+.slider__track { overflow: clip; }
+.slide { position: relative; display: flex; min-width: 0; background: var(--color-night); isolation: isolate; }
+.slide__media { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--color-night-raised); }
 .slide__media .pic { position: absolute; inset: 0; }
-.slide__inner { position: relative; width: 100%; padding-block: 1.25rem 1rem; }
-.slider--one .slide__inner { padding-bottom: 2.5rem; }
+.slide__inner { position: relative; width: 100%; }
 .slide__text { container-type: inline-size; max-width: 32rem; }
 .slider .night-sample { margin-bottom: 0.875rem; }
 .slide__small { color: var(--color-night-soft); font-size: var(--text-sm); letter-spacing: 0.08em; }
@@ -76,21 +77,27 @@ body.night-page { background: var(--color-night); }
 .slider .slide__line { margin: 0.75rem 0 1.25rem; color: var(--color-night-soft); }
 
 /* With JavaScript all slides share one place, as high as the highest, and only the current one
-   is drawn (and, while it fades in, the one before it). */
+   is drawn (and, while it fades in or is dragged, the one before or beside it). */
 .js .slider__track { display: grid; }
 .js .slide { grid-area: 1 / 1; }
 .js .slide:not(.is-on):not(.was-on) { visibility: hidden; }
 .slide.was-on { z-index: 1; }
 .slide.is-on { z-index: 2; }
 
+/* Dragging (slider.js). No text is selected and no picture or link is dragged away. */
+.js .slider:not(.slider--one) .slider__track { cursor: grab; user-select: none; }
+.slider :is(img, a) { -webkit-user-drag: none; }
+.js .slider.is-dragging .slider__track, .js .slider.is-dragging .slide a { cursor: grabbing; }
+
 /* Without it, the others are listed under the first: words and links, no pictures. */
 .no-js .slide + .slide .slide__media, .no-js .slide + .slide::before { display: none; }
-.no-js .slide + .slide { min-height: 0; border-top: 1px solid var(--color-night-edge); }
-.no-js .slide + .slide .slide__inner { padding-block: 1.5rem; }
+.no-js .slide + .slide { border-top: 1px solid var(--color-night-edge); }
 
-.slider__controls { position: relative; z-index: 3; padding-bottom: 2.25rem; }
+/* Over the picture. Only the buttons take the pointer, so a drag may start between them. */
+.slider__controls { position: absolute; inset: auto 0 0; z-index: 3; pointer-events: none; }
+.slider__controls button { pointer-events: auto; }
 .slider__controls[hidden] { display: none; }
-.slider__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; max-width: 32rem; }
+.slider__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
 .slider__marks { display: flex; flex: 1 1 8.25rem; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .slider__mark { flex: 1 1 0; min-width: 0; }
 .slider__mark button { position: relative; display: block; width: 100%; height: var(--tap-size); padding: 0; border: 0; background: none; cursor: pointer; }
@@ -108,10 +115,47 @@ body.night-page { background: var(--color-night); }
   .slider__button:hover { border-color: var(--color-amber); background: var(--color-amber); color: var(--color-night); }
 }
 
+@media (max-width: 56.25em) { /* up to 900 px: the controls over the bottom of the picture */
+  .slider__controls {
+    padding-block: 3.5rem 0.75rem;
+    background: linear-gradient(to top, rgb(11 21 32 / 0.88), rgb(11 21 32 / 0.78) calc(100% - 3.5rem), transparent);
+  }
+  .slider__row { justify-content: space-between; gap: 0.5rem 0.75rem; }
+  .slider__marks { flex: 1 1 8.25rem; max-width: 35rem; gap: 0; }
+  .slider__mark { min-width: var(--tap-size); }
+  .slider__mark i { inset-inline: 0.1875rem; }
+  .slider__buttons { gap: 0.25rem; }
+}
+
+@media (max-width: 37.4375em) { /* up to 599 px: tall, the words at the top */
+  .slide { flex-direction: column; min-height: clamp(600px, calc(100svh - var(--header-space)), 780px); padding-bottom: 3rem; }
+  .slide__media .pic { object-position: 50% 100%; }
+  /* The shade is the box of words' own, and fades out in its padding. */
+  .slide__inner {
+    padding-block: 3.25rem 5rem; /* the h1 line stands in the first part, on two lines at 320 px with large text */
+    background: linear-gradient(to bottom, rgb(11 21 32 / 0.9), rgb(11 21 32 / 0.78) calc(100% - 5rem), transparent);
+  }
+  .opening--slides .opening__words { padding-block: 0.875rem 0; background: none; }
+  .slider .night-sample { margin-bottom: 0.625rem; }
+}
+
+@media (min-width: 37.5em) and (max-width: 56.25em) { /* 600 to 900 px: the words at the top left */
+  .slide { min-height: 560px; }
+  .slide__media .pic { object-position: 25% 100%; }
+  .slide__inner { padding-block: 3.75rem 8rem; }
+  .slide__text { max-width: 25.5rem; }
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: calc(var(--page-gutter) + 34.5rem);
+    background: linear-gradient(to right, rgb(11 21 32 / 0.92), rgb(11 21 32 / 0.78) calc(100% - 9rem), transparent);
+  }
+}
+
 @media (min-width: 56.3125em) {
-  .slide { flex-direction: row; align-items: flex-end; min-height: clamp(520px, 78vh, 820px); isolation: isolate; }
-  .no-js .slide + .slide { min-height: 0; }
-  .slide__media { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; max-height: none; }
+  .slide { align-items: flex-end; min-height: clamp(520px, 78vh, 820px); }
   /* The room under the words is for the controls, which stand on the same shade. */
   .slide__inner { padding-block: 5rem 7.5rem; }
   .slider--one .slide__inner { padding-bottom: 4rem; }
@@ -124,9 +168,13 @@ body.night-page { background: var(--color-night); }
     width: calc(max(var(--page-gutter), 50% - var(--page-max-width) / 2 + var(--page-gutter)) + 41rem);
     background: linear-gradient(to right, rgb(11 21 32 / 0.92), rgb(11 21 32 / 0.78) calc(100% - 9rem), transparent);
   }
-  .slider__controls { position: absolute; inset: auto 0 2.5rem; padding-bottom: 0; pointer-events: none; }
-  .slider__row { pointer-events: auto; }
+  .slider__controls { bottom: 2.5rem; }
+  .slider__row { max-width: 32rem; }
 }
+
+/* The list without JavaScript, at every width. */
+.no-js .slide + .slide { min-height: 0; padding-bottom: 0; }
+.no-js .slide + .slide .slide__inner { padding-block: 1.5rem; background: none; }
 
 /* ---------- 2. Choose your path ---------- */
 
@@ -365,7 +413,7 @@ body.night-page { background: var(--color-night); }
   .js .slide:is(.is-on, .was-on) .pic { animation: slide-zoom 8s ease-out both; }
   .js .slider:not(.is-paused) .slider__mark.is-now i::before { animation: slide-fill 6.5s linear both; }
   .js .slider:is(.is-paused, .is-holding) .pic,
-  .js .slider.is-holding .slider__mark i::before { animation-play-state: paused; }
+  .js .slider.is-holding .slider__mark.is-now i::before { animation-play-state: paused; }
 
   .motion .paths__media { transition: clip-path 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
 }
