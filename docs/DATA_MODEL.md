@@ -552,6 +552,8 @@ Offline payments recorded by staff go through the same service as step 4.
 
 **For the policies (S2).** Until then the text is in `core/policies.py`. S2 moves it here and keeps its shape: each policy has fixed sections, each with its own text, and a "last updated" date; a page is published only when every section is filled in. `core.policies.links`, `is_open` and `checkout_open` stay the only places that decide whether a page opens, is linked, or closes checkout.
 
+**For About (S2).** Until then the text is in `content/about.py`, in the same shape: fixed sections, three of them needed before the page opens. `content.about.is_open` and `url` stay the only places that decide whether it opens and is linked.
+
 **For orders (S3, proposed).** An order must show which text the customer agreed to. Keep every published version of the Terms, Refund and Shipping policies, never edited, and store on the order the three versions and the time the box was ticked.
 
 ### RoomPage

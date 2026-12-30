@@ -71,7 +71,7 @@ Please send your own photos. The pictures on the preview website are computer-ma
 | Home interior page | One wide and one tall photo for the banner | Needed for launch |
 | Showroom | One good, wide photo, inside or outside | Needed for launch |
 | Contact page | One wide and one tall photo for the banner. It is also used on the policy pages | Needed for launch |
-| About us page | Photos for your story, such as the showroom, your team or your work | Needed for launch |
+| About us page | One wide and one tall photo for the banner, and one or two for your story, such as the showroom, your team or your work | Needed for launch |
 | Checkout, payment and order pages | Decorative photos only, such as one for the page that tracks an order and one for the page that confirms it. Plain navy works there until then | Can come later |
 | 3D room planner | A picture of a room planned in 3D. We can make this with you | Needed for launch |
 | Offers | One photo for each offer, when you run one | Can come later |
@@ -116,11 +116,25 @@ If you want to show a price reduction, we need the prices you really charged bef
 | Which staff will use the website's admin, and what each person may do | Needed for launch |
 | Approval of this line on the enquiry form: "I agree that QNC Interior may contact me about this enquiry." | Needed for launch |
 | Approval of the wording on the home, interior and contact pages | Needed for launch |
-| "About us": your story, and photos of the team if you like | Needed for launch |
+| "About us": answers to the questions below | See below |
 | WhatsApp number. Without one, the WhatsApp buttons stay hidden | Can come later |
 | Your steps for an interior project, from the first visit to handover | Can come later |
 | Customer reviews, only with each customer's permission | Can come later |
 | Job openings, and who should get the applications | Can come later |
+
+### Questions for the About us page
+
+The page stays closed until questions 1, 2 and 3 are answered. We write nothing about your business ourselves.
+
+| Question | When |
+|---|---|
+| 1. In one line, what does QNC do? | Needed for launch |
+| 2. What is your story? Two to four short paragraphs. Include years or numbers only if you can prove them | Needed for launch |
+| 3. What do you make yourselves, and what do you buy in and sell? | Needed for launch |
+| 4. How do you work with a customer, for furniture and for interiors? Without this, the section stays hidden | Can come later |
+| 5. Do you want a section about your team or your values? If so, send the text, and each person's permission to show their name and photo | Can come later |
+| 6. Which photos should we use: one wide and one tall for the banner, and one or two for your story? | Needed for launch |
+| 7. Who approves the final text? | Needed for launch |
 
 ## 8. Decisions
 

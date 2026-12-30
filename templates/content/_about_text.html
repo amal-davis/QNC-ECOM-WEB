@@ -1,0 +1,4 @@
+{% comment %}
+  One text on the About page: blocks (core.policies.blocks). With sample content on, sample adds
+  the "Sample text" tag, and missing the "[Text from QNC]" box.
+{% endcomment %}{% for block in blocks %}{% if block.items_list %}<ul>{% for item in block.items_list %}<li>{{ item }}</li>{% endfor %}</ul>{% else %}<p>{{ block.text }}</p>{% endif %}{% endfor %}{% if sample %}<p class="about-sample"><span class="in-sample">Sample text</span></p>{% endif %}{% if missing %}{% include "content/_from_qnc.html" with needs=missing %}{% endif %}

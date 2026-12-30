@@ -266,7 +266,9 @@ def test_launch_check_lists_everything_missing(settings, samples):
     text, code = run_check()
     assert code == 1
     for part in (
-        "/about/: still says",
+        "/careers/: still says",
+        "Who we are: QNC's story",
+        "About us: who we are",
         "/offers/: still says",
         "/terms/ Disputes:",
         "/warranty/ How to claim:",

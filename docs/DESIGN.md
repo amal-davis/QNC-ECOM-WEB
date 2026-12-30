@@ -694,6 +694,22 @@ PRD page 26: `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy
 - **Printed:** the legal name, the title, the date and the text only, in black, with no header, footer, banner or contents list.
 - **Before launch:** `python manage.py launch_check` lists every part still missing (PRD section 11).
 
+### 8.16 About (`templates/content/about.html`, `static/css/about.css`)
+
+PRD page 2: `/about/`, from `content.views.about`. The sections and their text are in `content/about.py` until the Page model in S2. In order: banner; "Who we are"; "What we make and sell"; "How we work" and "Our team and values"; the 3D band; Visit our showroom; "Business details".
+
+- **No invented text.** Every text is QNC's own. While `SHOW_SAMPLE_CONTENT` is True, `SAMPLE_TEXT` in `content/about.py` stands in for each missing one, with a "Sample text" tag (the "Sample picture" tag's style), and the page has `noindex`. That wording was agreed on 30 December 2026. It never shows on production, never counts as QNC's text and never closes an item in `launch_check`. Blank business details keep the "[Text from QNC]" box. No years, counts, awards, names or promises are ever written as an example.
+- **On production** the page is a 404 until the banner line, "Who we are" and "What we make and sell" are filled in. The footer links to it only through `about_url` from the site context processor, which is blank while it is closed. "How we work" and "Our team and values" are hidden while blank.
+- **It does not wait for photos.** Without them: the banner is plain navy with the amber line; "Who we are" is large text on a light panel; the ranges and Home interior are link tiles.
+- **Banner:** the room page's (section 8.12), with a short amber line under the title. Phones: the picture first.
+- **"Who we are":** the Home interior page's wide picture with a white panel over its corner. The panel holds the first paragraph; the rest goes under the picture.
+- **"What we make and sell":** the text, the category panels, then Home interior as a wide tile, and "Tell us about your room" to `/home-interior/#enquiry`. The page has no form of its own.
+- **"How we work" and "Our team and values":** side by side, or one across the row.
+- **3D band:** the Home interior page's. With the planner off, its button goes to `/home-interior/#enquiry`.
+- **Business details:** the legal name, GSTIN and head office address, only from site settings. A blank one is hidden, and so is the section with none.
+- **For search engines:** Organization data only on production, and only with the business name and legal name filled in; blank details are left out. The GSTIN is not in it.
+- **Motion:** the interiors pages' picture doors and rising panels, each once (`interiors.js`).
+
 ## 9. Content rules
 
 - Do not invent reviews, ratings, customer numbers, warranties or awards. The one place for reviews and stars is "What our customers say" (section 8.4): real reviews given with the customer's permission, or sample reviews that carry a visible "Sample" tag and never reach production (`SHOW_SAMPLE_CONTENT`).

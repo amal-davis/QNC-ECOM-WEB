@@ -49,7 +49,7 @@
       <nav class="site-footer__group site-footer__group--company" aria-labelledby="{{ fid }}-company">
         <h2 class="site-footer__heading" id="{{ fid }}-company">Company</h2>
         <ul>
-          <li><a href="{% url 'content:about' %}">About</a></li>
+          {% if about_url %}<li><a href="{{ about_url }}">About</a></li>{% endif %}
           <li><a href="{% url 'content:home_interior' %}">Home interior</a></li>
           <li><a href="{{ planner_cta.nav_url }}">Plan your space in 3D</a></li>
           <li><a href="{% url 'content:careers' %}">Careers</a></li>

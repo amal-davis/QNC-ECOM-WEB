@@ -124,7 +124,7 @@ def picture(name: str, alt: str = "") -> dict | None:
 def get_home_content() -> dict:
     return {
         "slides": _slides(),
-        "ranges": _ranges(),
+        "ranges": ranges(),
         "products": _products(),
         "offer": _offer(),
         # The sample estimate and showroom picture, only with sample content.
@@ -204,8 +204,8 @@ def _slide(slide, image):
     }
 
 
-def _ranges():
-    """Shop by range. The first panel is the large one."""
+def ranges():
+    """Shop by range, also on the About page. The first panel is the large one."""
     shop = "catalog:category"
     return [
         {"name": "Sofas", "url": reverse(shop, args=["sofas"]), "image": picture("c_sofas.jpg")},

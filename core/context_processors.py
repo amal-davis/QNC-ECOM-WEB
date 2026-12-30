@@ -20,6 +20,8 @@ def site(request):
         "planner_short": SimpleLazyObject(_planner_short),
         # The policy pages' links, blank while a page is closed (core.policies). Lazy too.
         "policies": SimpleLazyObject(_policies),
+        # The About page's link, blank while the page is closed (content.about).
+        "about_url": SimpleLazyObject(_about_url),
         # The header's cart count, from the session cart (cart.session_cart). A callable, so
         # the template reads it only where the header is shown.
         "cart_count": partial(_cart_count, request),
@@ -30,6 +32,12 @@ def _policies():
     from core.policies import links
 
     return links()
+
+
+def _about_url():
+    from content.about import url
+
+    return url()
 
 
 def _cart_count(request):

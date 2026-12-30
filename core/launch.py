@@ -8,6 +8,7 @@ check: take an item out of that list only when a person has done it.
 from django.conf import settings
 from django.urls import URLPattern, URLResolver, get_resolver
 
+from content import about
 from core import policies
 from core.home_sample import SLIDES
 from core.models import SiteSettings
@@ -66,7 +67,7 @@ CONFIRM = [
     "QNC: a warranty for each product, or none.",
     "QNC: join the National Consumer Helpline's process.",
     "QNC: do the dark patterns self-audit, with the 3D planner's pages, and repeat it every year.",
-    "QNC: the wording of the home, interior and Contact pages.",
+    "QNC: the wording of the home, interior, Contact and About pages.",
 ]
 
 
@@ -145,7 +146,8 @@ def picture_slots() -> list[tuple[str, str]]:
         slots += [(page, "main photo"), (page, f"photos of finished work ({name.lower()})")]
     slots += [("Contact", "banner, a wide and a phone photo"), ("Contact", "the showroom")]
     slots += [("Policy pages", "banner (the Contact page's)")]
-    slots += [("About us", "photos for QNC's story")]
+    slots += [("About us", "banner, a wide and a tall photo"), ("About us", "who we are")]
+    slots += [("About us", "the showroom")]
     slots += [("Product pages", "photos of every product, at least 2000 pixels square")]
     return slots
 
@@ -178,6 +180,8 @@ def report() -> list[tuple[str, list[str]]]:
     groups = [
         ("Pages not built", unfinished_pages()),
         ("Policy text missing (the page is a 404 on production)", policy_problems(site)),
+        ("About page text missing (the page is a 404 on production)", about.missing()),
+        ("About page sections left blank: is that right?", about.missing(about.OPTIONAL)),
         ("Site settings missing", setting_problems(site)),
         ("Site settings left blank: is that right?", blank),
         (

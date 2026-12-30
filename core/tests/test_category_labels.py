@@ -95,7 +95,7 @@ def test_from_400_px_up_unchanged():
 
 @pytest.mark.parametrize("screen", [320, 339, 340, 360, 375, 390, 399])
 def test_every_name_fits_on_one_line(screen):
-    names = [panel["name"] for panel in home_sample._ranges()]
+    names = [panel["name"] for panel in home_sample.ranges()]
     assert names[0] == "Sofas"
     width, height = small_tile(screen)
     size = small_label_size(screen)

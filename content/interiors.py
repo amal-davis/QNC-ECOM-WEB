@@ -161,6 +161,13 @@ def _plan(room: dict | None = None) -> dict:
     }
 
 
+def hub_plan(enquiry_url: str) -> dict:
+    """The Home interior page's 3D band for a page without the enquiry form (About): with the
+    planner off, its button goes to the form at enquiry_url."""
+    plan = _plan()
+    return plan | {"button_url": enquiry_url} if plan["button_url"] else plan
+
+
 def tiles() -> list[dict]:
     return [_card(room) for room in ROOMS]
 

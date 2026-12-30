@@ -37,6 +37,7 @@ import time
 import uuid
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from datetime import date, datetime
 from pathlib import Path
 from unittest import mock
@@ -371,6 +372,7 @@ class Pages:
         from django.contrib.auth import get_user_model
 
         from catalog import sample as catalog
+        from content import about
         from core import policies
         from core.models import SiteSettings, gstin_check_character
         from orders import sample as orders
@@ -601,12 +603,31 @@ class Pages:
                 ("Track, no samples", "/track/"),
             ):
                 self.add(name, url, html=self.guest().get(url).content.decode())
+        # About: sample text, then production with each amount of QNC's text and no photos
+        self.add("About", "/about/")
+        words = deepcopy(site)
+        words.legal_name = "Quality Furniture and Interior Contracting Partnership Company " * 2
+        for name, keys, text, row, samples in (
+            ("all text", about.SECTIONS, "A short line of text.", site, False),
+            ("needed text only", about.REQUIRED, "A short line of text.", site, False),
+            ("long text", about.SECTIONS, f"{long}\n\n{long}\n\n- {long}\n- Short", words, False),
+            ("long text, pictures", about.SECTIONS, f"{long}\n\n{long}\n\n- Short", words, True),
+            ("no settings", about.REQUIRED, "A short line of text.", SiteSettings(pk=1), False),
+        ):
+            filled = {key: dataclasses.replace(about.SECTIONS[key], text=text) for key in keys}
+            with (
+                mock.patch.dict(about.SECTIONS, filled),
+                mock.patch.object(SiteSettings, "load", return_value=row),
+                override_settings(SHOW_SAMPLE_CONTENT=samples),
+            ):
+                html = self.guest().get("/about/").content.decode()
+            self.add(f"About, {name}", "/about/", html=html)
         with mock.patch("core.policies.checkout_open", return_value=False):
             html = self.guest().get("/cart/").content.decode()
         self.add("Cart, checkout closed", "/cart/", html=html)
 
         # The rest
-        self.add("Coming soon page", "/about/")
+        self.add("Coming soon page", "/careers/")
         self.add("Error 404", "/no-such-page/")
         self.add("Error 500", None, html=render_to_string("500.html"))
 
