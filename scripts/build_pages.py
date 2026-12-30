@@ -108,6 +108,7 @@ INTERIORS = [
     "/home-interior/dining/",
     "/home-interior/living-room/",
 ]
+ABOUT = "/about/"
 CONTACT = "/contact/"
 SEARCH = "/shop/search/"
 POLICIES = [
@@ -118,7 +119,7 @@ POLICIES = [
     "/warranty/",
     "/dark-patterns-certificate/",
 ]
-START = ["/", "/ui/", *INTERIORS, CONTACT, SEARCH, *POLICIES]
+START = ["/", "/ui/", *INTERIORS, ABOUT, CONTACT, SEARCH, *POLICIES]
 # Never in the preview (see the docstring).
 NOT_PUBLIC = (
     "/media/",
@@ -324,7 +325,7 @@ def check(out, built):
     """Stop if a needed page is missing, or anything is there that must not be public."""
     missing = [
         path
-        for path in [*INTERIORS, CONTACT, SEARCH, *POLICIES, *pages_orders.PAGES]
+        for path in [*INTERIORS, ABOUT, CONTACT, SEARCH, *POLICIES, *pages_orders.PAGES]
         if path not in built
     ]
     files = [p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()]

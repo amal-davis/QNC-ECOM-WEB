@@ -1,6 +1,6 @@
 """The Home interior pages (PRD pages 4 and 5, docs/DESIGN.md section 8.12), the Contact page
-(PRD page 25, section 8.13) and their enquiry form, and the policy pages (PRD page 26, section
-8.15). Each page posts the form to itself.
+(PRD page 25, section 8.13) and their enquiry form, the About page (PRD page 2, section 8.16) and
+the policy pages (PRD page 26, section 8.15). Each page with the form posts it to itself.
 
 SAMPLE MODE, until S2 adds the Enquiry model: with SHOW_SAMPLE_CONTENT True the form is checked
 like the real one, but nothing is saved or sent and the page says so. With it False there is no
@@ -12,10 +12,12 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts import ratelimit
+from content import about as about_page
 from content import contact as contact_page
 from content import interiors
 from content.forms import EnquiryForm
@@ -71,6 +73,28 @@ def contact(request):
         form_query=f"?{urlencode({'order': order})}" if order else "",
         business_json=_json_ld(business) if business else "",
         grievance=contact_page.grievance(site, request.get_host()),
+    )
+
+
+@require_safe
+def about(request):
+    """/about/. Without sample content, a 404 until QNC's own text is there (content.about); the
+    footer's link follows the same check."""
+    if not about_page.is_open():
+        raise Http404
+    site = SiteSettings.load()
+    page = about_page.page(site)
+    organization = about_page.organization(
+        site,
+        request.build_absolute_uri(reverse("home")),
+        request.build_absolute_uri(static("images/brand/qnc-logo.png")),
+    )
+    return _render(
+        request,
+        "content/about.html",
+        page,
+        [{"label": "Home", "url": reverse("home")}, {"label": page["title"]}],
+        business_json=_json_ld(organization) if organization else "",
     )
 
 

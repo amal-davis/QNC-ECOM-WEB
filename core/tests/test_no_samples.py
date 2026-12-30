@@ -152,6 +152,7 @@ SLOT_PAGES = {
     "/": "Home page",
     "/home-interior/": "Home interior",
     "/contact/": "Contact",
+    "/about/": "About us",
     "/track/": "Track your order",
     **{path: path for path in PATHS["content:home_interior_room"]},
     **{f"/{p}/": "Policy pages" for p in ("terms", "warranty", "privacy-policy")},

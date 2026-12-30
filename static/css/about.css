@@ -1,0 +1,61 @@
+/* The About page (docs/DESIGN.md section 8.16). The banner, the picture with its panel, the 3D
+   band and the motion are the interiors pages' (interiors.css); the showroom is home.css's. Here:
+   only what is different. Phones first; the desktop layout starts at 901 px. */
+
+/* ---------- Banner: the room page's, with an amber line under the title ---------- */
+
+.in-room--about .in-room__text { padding-bottom: 2.75rem; }
+.in-room--about h1::after { content: ""; display: block; width: 4.5rem; height: 5px; margin-top: 1.25rem; background: var(--color-amber); }
+.in-room--about .in-room__lead { margin-top: 1.25rem; }
+.in-room--about .from-qnc { margin: 1.25rem 0 0; }
+.in-room--about.in-room--plain .in-room__text { padding-block: 2.5rem 3.5rem; }
+
+/* ---------- QNC's own text ---------- */
+
+.about-text p, .about-text ul { max-width: 42em; margin: 0.875rem 0 0; }
+.about-text ul { padding-left: 1.25rem; }
+.about-text li + li { margin-top: 0.375rem; }
+.about-text .from-qnc { margin: 1rem 0 0; }
+.about-text .from-qnc p { margin: 0.25rem 0 0; color: inherit; font-size: inherit; }
+.about-text--large p, .about-text--large ul { font-size: clamp(1.125rem, 1.7vw, 1.5rem); }
+.about-text--large > :first-child { margin-top: 0; }
+
+/* ---------- Who we are ---------- */
+
+.about-story h2 { margin: 0; font-size: clamp(2.25rem, 4vw, 3.75rem); line-height: var(--heading-line-height); letter-spacing: var(--heading-tracking); }
+.about-story__rest { margin-top: 1rem; }
+/* No picture: the text, large, on a light panel. */
+.about-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 4vw, 4.5rem); padding: 2rem 1.25rem 2.25rem; border-top: 5px solid var(--color-amber); background: var(--color-panel); }
+
+/* ---------- What we make and sell ---------- */
+
+.about-range { padding-bottom: clamp(3.5rem, 6vw, 6rem); }
+.about-range .section-heading { margin-bottom: 0; }
+.about-range .section-heading > h2, .about-more h2, .about-business h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
+.about-range > .about-text { margin-bottom: 2rem; }
+.about-interior { margin-top: var(--space-2); aspect-ratio: 1.2; }
+.about-range__sample { margin: 0.75rem 0 0; }
+.about-range > .in-link { margin-top: 1rem; }
+
+/* ---------- How we work, and the team or values: side by side, or one across the row ---------- */
+
+.about-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2.5rem clamp(1.5rem, 4vw, 4.5rem); padding-bottom: clamp(4rem, 7vw, 7rem); }
+.about-more > section { min-width: 0; padding-top: 1.5rem; border-top: 5px solid var(--color-amber); }
+.about-more h2, .about-business h2 { margin: 0; }
+
+/* ---------- Business details ---------- */
+
+.about-business { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 4vw, 4.5rem); padding-block: clamp(3.5rem, 6vw, 6rem) var(--section-gap); }
+.about-business .policy__facts, .about-business .from-qnc { margin-bottom: 0; }
+.about-business .policy__facts + .from-qnc { margin-top: 1rem; }
+
+@media (min-width: 56.3125em) {
+  .in-room--about .in-room__text { padding-bottom: clamp(3rem, 5vw, 5rem); }
+  .in-room--about .in-actions { margin-bottom: 0; }
+  .in-room--about.in-room--plain .in-room__text { padding-block: clamp(3rem, 7vw, 6.5rem); }
+  .about-panel { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); padding: clamp(2.5rem, 5vw, 5rem); }
+  /* Under the picture's left side, beside the panel that hangs over its corner. */
+  .about-story__rest { width: 54%; margin-top: 2rem; }
+  .about-interior { margin-top: 0.625rem; aspect-ratio: 3; }
+  .about-business { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+}

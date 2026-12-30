@@ -89,7 +89,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | # | Page | URL | Main content | Data phase |
 |---|---|---|---|---|
 | 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Plan your space in 3D" block, WhatsApp button | S2 |
-| 2 | About Us | `/about/` | Story, showroom photos, team or values | S2 |
+| 2 | About Us | `/about/` | Story, what QNC makes and sells, how it works, team or values, showroom photos, business details. S1: the page, with marked boxes for QNC's text; a 404 on production until the needed text exists (docs/DESIGN.md §8.16) | S2 |
 | 3 | Category pages (Steel, Wooden, Sofas, Kids, Accessories) | `/shop/<category>/`, the shop listing (page 6). The old showroom URLs `/steel-furniture/`, `/wooden-furniture/` and `/sofas/` redirect permanently (301) to `/shop/steel/`, `/shop/wooden/` and `/shop/sofas/` | See page 6. There is no separate showroom category page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
 | 5 | Interior room (one template: Kitchen, Bedroom, Dining, Living) | `/home-interior/<room>/`: `kitchen`, `bedroom`, `dining` or `living-room` | Photos, details, video, planner link, enquiry form | S2 |
@@ -369,7 +369,12 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 
 **Pages not built**
 
-- [ ] `/about/`, `/offers/`, an offer's own page, `/careers/`
+- [ ] `/offers/`, an offer's own page, `/careers/`
+
+**About page text** (page 2; a 404 on production until the first three are there)
+
+- [ ] The banner line, "Who we are" and "What we make and sell"
+- [ ] Left blank, is that right? "How we work", and the team or values (blank hides the section)
 
 **Policy text** (page 26; a page with anything missing is a 404 on production)
 

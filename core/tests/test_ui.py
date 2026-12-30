@@ -93,7 +93,8 @@ def test_url_names_match_the_prd(name, path):
 # asks for a log in first, then shows its placeholder with Log out.
 BUILT = {
     "/accounts/login/", "/account/", "/checkout/", "/track/", "/home-interior/", "/contact/",
-    "/shop/search/", "/privacy-policy/", "/terms/", "/refund-policy/", "/shipping-policy/",
+    "/about/", "/shop/search/", "/privacy-policy/", "/terms/", "/refund-policy/",
+    "/shipping-policy/",
 }  # fmt: skip
 
 

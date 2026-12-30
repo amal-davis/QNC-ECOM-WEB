@@ -1,6 +1,6 @@
 from django.urls import path
 
-from content.views import contact, home_interior, interior_room, policy
+from content.views import about, contact, home_interior, interior_room, policy
 from core.views import coming_soon
 
 app_name = "content"
@@ -9,7 +9,7 @@ app_name = "content"
 urlpatterns = [
     path("home-interior/", home_interior, name="home_interior"),
     path("home-interior/<slug:room>/", interior_room, name="home_interior_room"),
-    path("about/", coming_soon, {"title": "About us"}, name="about"),
+    path("about/", about, name="about"),
     path("careers/", coming_soon, {"title": "Careers"}, name="careers"),
     path("contact/", contact, name="contact"),
     path("privacy-policy/", policy, {"key": "privacy"}, name="privacy_policy"),

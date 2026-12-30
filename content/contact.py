@@ -112,19 +112,25 @@ def business_data(site, url: str) -> dict | None:
     details = (site.business_name, site.address_line1, site.city, site.pincode, site.phone_url)
     if settings.SHOW_SAMPLE_CONTENT or not all(details):
         return None
-    street = ", ".join(part for part in (site.address_line1, site.address_line2) if part)
     return {
         "@context": "https://schema.org",
         "@type": "FurnitureStore",
         "name": site.business_name,
         "url": url,
         "telephone": site.phone_url.removeprefix("tel:"),
-        "address": {
-            "@type": "PostalAddress",
-            "streetAddress": street,
-            "addressLocality": site.city,
-            "addressRegion": STATES[settings.SELLER_STATE_CODE],
-            "postalCode": site.pincode,
-            "addressCountry": "IN",
-        },
+        "address": postal_address(site),
+    }
+
+
+def postal_address(site) -> dict | None:
+    """The showroom's address for search engines, or None until it is whole."""
+    if not (site.address_line1 and site.city and site.pincode):
+        return None
+    return {
+        "@type": "PostalAddress",
+        "streetAddress": ", ".join(p for p in (site.address_line1, site.address_line2) if p),
+        "addressLocality": site.city,
+        "addressRegion": STATES[settings.SELLER_STATE_CODE],
+        "postalCode": site.pincode,
+        "addressCountry": "IN",
     }
