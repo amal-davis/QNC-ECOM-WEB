@@ -603,7 +603,7 @@ class Pages:
                 ("Track, no samples", "/track/"),
             ):
                 self.add(name, url, html=self.guest().get(url).content.decode())
-        # About: sample mode, then production with each amount of QNC's text and no photos
+        # About: sample text, then production with each amount of QNC's text and no photos
         self.add("About", "/about/")
         words = deepcopy(site)
         words.legal_name = "Quality Furniture and Interior Contracting Partnership Company " * 2

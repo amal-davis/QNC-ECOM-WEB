@@ -1,5 +1,5 @@
-"""The About page: QNC's own text or a marked box, closed on production until the needed text is
-there, business details only from site settings (docs/DESIGN.md section 8.16)."""
+"""The About page: QNC's own text or tagged sample text, closed on production until the needed
+text is there, business details only from site settings (docs/DESIGN.md section 8.16)."""
 
 import dataclasses
 import json
@@ -15,6 +15,7 @@ from core.tests.test_ui import fill_settings, parse
 
 URL = "/about/"
 BOX = "[Text from QNC]"
+TAG = '<span class="in-sample">Sample text</span>'
 GSTIN = "32ABCDE1234F1Z" + gstin_check_character("32ABCDE1234F1Z")
 SHOP = {
     "business_name": "Example Shop",
@@ -72,6 +73,11 @@ def data(html):
     return {item["@type"]: item for item in map(json.loads, found)}
 
 
+def sample_lines():
+    texts = "\n".join(about.SAMPLE_TEXT.values()).splitlines()
+    return [line.removeprefix("- ") for line in texts if line]
+
+
 def about_links(client, path="/"):
     return re.findall(r'<a href="/about/">About</a>', client.get(path).content.decode())
 
@@ -80,14 +86,16 @@ def about_links(client, path="/"):
 
 
 @pytest.mark.django_db
-def test_sample_mode_marks_every_missing_text(client):
+def test_sample_mode_shows_tagged_sample_text(client):
     html = get(client)
     assert '<h1 id="page-title">About us</h1>' in html
     assert '<meta name="robots" content="noindex">' in html
-    # One box for each text, and one for the business details.
-    assert main(html).count(BOX) == len(about.SECTIONS) + 1
-    for section in about.SECTIONS.values():
-        assert section.needed.replace("'", "&#x27;") in html, section.key
+    # A tag for each text, and a box only for the blank business details.
+    assert set(about.SAMPLE_TEXT) == set(about.SECTIONS)
+    assert main(html).count(TAG) == len(about.SECTIONS)
+    assert main(html).count(BOX) == 1
+    for line in sample_lines():
+        assert line in main(html), line
     page = parse(html)
     assert len(page.ids) == len(set(page.ids))
     assert "images/sample" in main(html) and "Sample picture" in html
@@ -101,9 +109,7 @@ def test_the_sections_come_in_order(client, fill):
     html = main(get(client))
     titles = re.findall(r"<h[12][^>]*>([^<]+)<", html)
     assert titles[0] == "About us"
-    assert titles[1:5] == ["Who we are", "What we make and sell", "How we work"] + [
-        "Our team and values"
-    ]
+    assert titles[1:5] == ["Who we are", "What we make and sell", "How we work"] + ["Our values"]
     assert titles[6:] == ["Visit our showroom", "Business details"]
     assert 'id="plan"' in html
 
@@ -113,6 +119,21 @@ def test_each_picture_shows_once(client, fill):
     fill(**SHOP)
     pictures = re.findall(r'<img[^>]* src="([^"]*images/sample[^"]*)"', main(get(client)))
     assert pictures and len(pictures) == len(set(pictures))
+
+
+@pytest.mark.django_db
+def test_qnc_text_replaces_the_sample_and_its_tag(client, write):
+    write("story")
+    body = main(get(client))
+    assert "First &lt;text&gt;." in body and "Quality Never Compromise" not in body
+    assert body.count(TAG) == len(about.SECTIONS) - 1
+
+
+@pytest.mark.django_db
+def test_a_text_with_no_sample_gets_a_box(client, monkeypatch):
+    monkeypatch.delitem(about.SAMPLE_TEXT, "work")
+    body = main(get(client))
+    assert about.SECTIONS["work"].needed in body and body.count(BOX) == 2
 
 
 def test_the_page_makes_no_claims():
@@ -135,6 +156,20 @@ def test_production_is_closed_until_every_needed_text_is_there(client, productio
     # The footer follows the same check, on every page.
     for path in ("/", "/contact/", "/no-such-page/"):
         assert bool(about_links(client, path)) is not bool(left), path
+
+
+@pytest.mark.django_db
+def test_sample_text_never_opens_or_reaches_production(client, production, write):
+    """With only sample text the page is a 404; with QNC's text none of the sample shows."""
+    assert about.SAMPLE_TEXT and not about.is_open() and about.url() == ""
+    assert client.get(URL).status_code == 404 and not about_links(client)
+    write(*about.REQUIRED)
+    html = get(client)
+    assert "Sample text" not in html and "Our values" not in html
+    for path in ("/", URL, "/home-interior/", "/contact/"):
+        page = client.get(path).content.decode()
+        for line in sample_lines():
+            assert line not in page, (path, line)
 
 
 @pytest.mark.django_db

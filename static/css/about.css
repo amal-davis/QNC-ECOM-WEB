@@ -10,7 +10,9 @@
 .in-room--about .from-qnc { margin: 1.25rem 0 0; }
 .in-room--about.in-room--plain .in-room__text { padding-block: 2.5rem 3.5rem; }
 
-/* ---------- QNC's own text ---------- */
+/* ---------- The text ---------- */
+
+.in-room .about-sample { margin: 1rem 0 0; }
 
 .about-text p, .about-text ul { max-width: 42em; margin: 0.875rem 0 0; }
 .about-text ul { padding-left: 1.25rem; }

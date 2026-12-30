@@ -4,16 +4,18 @@ NO TEXT HERE IS INVENTED. Each section says what QNC must send ("needed"), and "
 until QNC approves its own wording. "needed" may not suggest a year, a number, an award or a
 promise.
 
-- SHOW_SAMPLE_CONTENT True (dev and staging): the page opens, with a marked "[Text from QNC]" box
-  in place of each missing text.
+- SHOW_SAMPLE_CONTENT True (dev and staging): the page opens, with SAMPLE_TEXT and a "Sample text"
+  tag in place of each missing text (a marked "[Text from QNC]" box if there is no sample).
 - False (production): the page is a 404, and the footer's About link is hidden, until every text in
   REQUIRED is filled in. A blank text in OPTIONAL only hides its section. Photos never close the
-  page: without them it has a plain layout.
+  page: without them it has a plain layout. SAMPLE_TEXT never shows and never counts.
 
 To publish the page: fill in the text (plain text; an empty line starts a paragraph and lines that
 start with "- " make a list). The business details come only from site settings.
 
 S2 moves the text to the Page model (docs/DATA_MODEL.md section 9), keeping this shape."""
+
+from dataclasses import replace
 
 from django.conf import settings
 from django.urls import reverse
@@ -55,6 +57,30 @@ SECTIONS = {
         "permission.",
     ),
 }
+
+# SAMPLE TEXT, not QNC's: only to show the layout while SHOW_SAMPLE_CONTENT is True. It is never
+# read by missing() or is_open(), so it can't open the page on production. Never copy it into
+# SECTIONS: that text comes from QNC.
+SAMPLE_TEXT = {
+    "banner": "Furniture and home interiors for Kerala homes.",
+    "story": "QNC Interior is a furniture and home interiors business in Kerala. Our name stands "
+    "for Quality Never Compromise, and that is how we choose every piece we sell.\n\n"
+    "We help families furnish their homes, from a single almirah to a full kitchen, bedroom or "
+    "living room. You can shop online, visit our showroom, or plan your room in 3D and talk it "
+    "through with us.",
+    "range": "Steel and wooden furniture, sofas, furniture for children and home accessories, "
+    "along with kitchens, wardrobes and full room interiors. Some pieces are made to order in the "
+    "size and finish you choose.",
+    "work": "Tell us about your room through the enquiry form, on WhatsApp or at the showroom. We "
+    "help you choose pieces and finishes that fit your space and budget, and give you a clear "
+    "quote with GST included. Once you confirm, we arrange production where needed and delivery "
+    "to your home.",
+    "team": "- Clear prices: the price you see includes GST.\n"
+    "- Made to fit: we plan around your room and how you use it.\n"
+    "- Easy to reach: by phone, WhatsApp or at our showroom.",
+}
+SAMPLE_TITLES = {"team": "Our values"}
+
 REQUIRED = ("banner", "story", "range")
 OPTIONAL = ("work", "team")
 BUSINESS = Section(
@@ -85,8 +111,7 @@ def url() -> str:
 
 def page(site) -> dict:
     samples = settings.SHOW_SAMPLE_CONTENT
-    view = {key: _view(section, site) for key, section in SECTIONS.items()}
-    line = " ".join(SECTIONS["banner"].text.split())
+    view = {key: _view(section, site, key) for key, section in SECTIONS.items()}
     story = view["story"]
     shop = ranges()
     interior = {
@@ -96,9 +121,9 @@ def page(site) -> dict:
     }
     return {
         "title": TITLE,
-        "intro": line or TITLE,  # the description for search engines
-        "line": line,
-        "banner_missing": view["banner"]["missing"],
+        # The description for search engines: only QNC's own line.
+        "intro": " ".join(SECTIONS["banner"].text.split()) or TITLE,
+        "banner": view["banner"],
         "image": picture("living.jpg"),
         # The first paragraph goes in the panel over the picture, the rest under it.
         "story": story | {"lead": story["blocks"][:1], "rest": story["blocks"][1:]},
@@ -115,9 +140,15 @@ def page(site) -> dict:
     }
 
 
-def _view(section, site) -> dict:
-    view = section_view(section, site)
-    if not settings.SHOW_SAMPLE_CONTENT:
+def _view(section, site, key="") -> dict:
+    """A section for the template. "sample" is True when its text is SAMPLE_TEXT."""
+    samples = settings.SHOW_SAMPLE_CONTENT
+    sample = samples and key in SAMPLE_TEXT and not section.text.strip()
+    if sample:
+        title = SAMPLE_TITLES.get(key, section.title)
+        section = replace(section, title=title, text=SAMPLE_TEXT[key])
+    view = section_view(section, site) | {"sample": sample}
+    if not samples:
         view["missing"] = []
     return view
 

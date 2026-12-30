@@ -698,7 +698,7 @@ PRD page 26: `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy
 
 PRD page 2: `/about/`, from `content.views.about`. The sections and their text are in `content/about.py` until the Page model in S2. In order: banner; "Who we are"; "What we make and sell"; "How we work" and "Our team and values"; the 3D band; Visit our showroom; "Business details".
 
-- **No invented text.** Every text is QNC's own. While `SHOW_SAMPLE_CONTENT` is True a "[Text from QNC]" box marks each missing one, and the page has `noindex`. No years, counts, awards, names or promises are ever written as an example.
+- **No invented text.** Every text is QNC's own. While `SHOW_SAMPLE_CONTENT` is True, `SAMPLE_TEXT` in `content/about.py` stands in for each missing one, with a "Sample text" tag (the "Sample picture" tag's style), and the page has `noindex`. That wording was agreed on 30 December 2026. It never shows on production, never counts as QNC's text and never closes an item in `launch_check`. Blank business details keep the "[Text from QNC]" box. No years, counts, awards, names or promises are ever written as an example.
 - **On production** the page is a 404 until the banner line, "Who we are" and "What we make and sell" are filled in. The footer links to it only through `about_url` from the site context processor, which is blank while it is closed. "How we work" and "Our team and values" are hidden while blank.
 - **It does not wait for photos.** Without them: the banner is plain navy with the amber line; "Who we are" is large text on a light panel; the ranges and Home interior are link tiles.
 - **Banner:** the room page's (section 8.12), with a short amber line under the title. Phones: the picture first.

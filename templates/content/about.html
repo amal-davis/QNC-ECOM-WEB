@@ -1,7 +1,7 @@
 {% extends "content/base_interior.html" %}{% load static %}
 {% comment %}
   PRD page 2: /about/ (docs/DESIGN.md section 8.16), from content.about. The text is QNC's own;
-  with sample content on, a "[Text from QNC]" box marks each missing one. Without pictures the
+  with sample content on, tagged sample text stands in for each missing one. Without pictures the
   banner is plain navy, the story a light panel, and the ranges link boxes.
 {% endcomment %}
 {% block meta %}{{ block.super }}{% if page.sample %}
@@ -13,8 +13,9 @@
   <div class="in-room__text">
     {% include "components/breadcrumb.html" with items=crumbs %}
     <h1 id="page-title">{{ page.title }}</h1>
-    {% if page.line %}<p class="in-room__lead">{{ page.line }}</p>{% endif %}
-    {% if page.banner_missing %}{% include "content/_from_qnc.html" with needs=page.banner_missing %}{% endif %}
+    {% for block in page.banner.blocks %}<p class="in-room__lead">{{ block.text }}</p>{% endfor %}
+    {% if page.banner.sample %}<p class="about-sample"><span class="in-sample">Sample text</span></p>{% endif %}
+    {% if page.banner.missing %}{% include "content/_from_qnc.html" with needs=page.banner.missing %}{% endif %}
     <div class="in-actions">{% include "components/button.html" with label="Shop furniture" href=shop_url %}{% include "components/button.html" with label="Home interior" href=interior_url variant="secondary" %}</div>
   </div>
 </section>
@@ -25,21 +26,21 @@
     <div class="in-spread__media">{% include "components/image.html" with image=page.story_image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 62vw, 875px" decorative=True %}{% include "content/_sample.html" %}</div>
     <div class="in-spread__text about-text">
       <h2 id="{{ page.story.key }}">{{ page.story.title }}</h2>
-      {% include "content/_about_text.html" with blocks=page.story.lead missing=page.story.missing %}
+      {% include "content/_about_text.html" with blocks=page.story.lead missing=page.story.missing sample=page.story.sample %}
     </div>
   </div>
   {% if page.story.rest %}<div class="about-text about-story__rest">{% include "content/_about_text.html" with blocks=page.story.rest missing=None %}</div>{% endif %}
   {% else %}
   <div class="about-panel" data-rise>
     <h2 id="{{ page.story.key }}">{{ page.story.title }}</h2>
-    <div class="about-text about-text--large">{% include "content/_about_text.html" with blocks=page.story.blocks missing=page.story.missing %}</div>
+    <div class="about-text about-text--large">{% include "content/_about_text.html" with blocks=page.story.blocks missing=page.story.missing sample=page.story.sample %}</div>
   </div>
   {% endif %}
 </section>
 
 <section class="container about-range" aria-labelledby="{{ page.range.key }}">
   {% include "components/section_heading.html" with title=page.range.title heading_id=page.range.key view_all_url=shop_url view_all_label="Shop furniture" %}
-  <div class="about-text">{% include "content/_about_text.html" with blocks=page.range.blocks missing=page.range.missing %}</div>
+  <div class="about-text">{% include "content/_about_text.html" with blocks=page.range.blocks missing=page.range.missing sample=page.range.sample %}</div>
   {% if page.ranges.0.image %}
   {% include "components/category_panels.html" with panels=page.ranges %}
   <a class="tile about-interior" href="{{ page.interior.url }}">
@@ -56,7 +57,7 @@
   {% for section in page.more %}
   <section class="about-text" aria-labelledby="{{ section.key }}" data-rise>
     <h2 id="{{ section.key }}">{{ section.title }}</h2>
-    {% include "content/_about_text.html" with blocks=section.blocks missing=section.missing %}
+    {% include "content/_about_text.html" with blocks=section.blocks missing=section.missing sample=section.sample %}
   </section>
   {% endfor %}
 </div>
