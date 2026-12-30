@@ -178,6 +178,10 @@ one command builds, checks and publishes it, then waits until it is live:
 .venv\Scripts\python scripts\publish_pages.py
 ```
 
+Every page carries a build stamp, `<meta name="build" content="COMMIT TIME">`. The command waits
+until the live site serves that exact stamp, and ends with an error after 5 minutes. Run it again
+from the same commit and it only checks the live site.
+
 Add `--dry-run` to build and check without publishing. The command stops if a page, the phone
 number or the showroom section is missing, or if a private file got in. The `gh-pages` branch
 holds only the built site, never the project's code.

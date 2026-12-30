@@ -5,6 +5,7 @@ import importlib.util
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from django.conf import settings
@@ -341,6 +342,58 @@ def test_publish_pages_only_from_a_pushed_clean_develop():
     assert "develop" in problem("feature/x", "", "a1", "a1")
     assert "not committed" in problem("develop", " M README.md", "a1", "a1")
     assert "origin/develop" in problem("develop", "", "a1", "b2")
+
+
+def test_publish_pages_stamps_every_page(tmp_path, monkeypatch):
+    script = load_script("publish_pages")
+    stamp = script.new_stamp("a1b2c3")
+    assert re.fullmatch(r"a1b2c3 \d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", stamp)
+    pages = [tmp_path / name for name in ("index.html", "404.html", "about/index.html")]
+    noindex = '<meta name="robots" content="noindex, nofollow">'
+    for page in pages:
+        page.parent.mkdir(exist_ok=True)
+        page.write_text(f"<html><head>\n{noindex}</head></html>", encoding="utf-8")
+    (tmp_path / "static").mkdir()
+    monkeypatch.setattr(script, "git", lambda *args: "")
+    with pytest.raises(SystemExit, match="No build stamp"):
+        script.check_files(tmp_path, stamp)
+    script.add_stamp(tmp_path, stamp)
+    script.check_files(tmp_path, stamp)
+    for page in pages:
+        assert page.read_text(encoding="utf-8").count(f'<meta name="build" content="{stamp}">') == 1
+
+
+def test_publish_pages_waits_for_its_own_stamp(monkeypatch):
+    """An old stamp, a page without one and an error all mean "not yet"."""
+    script = load_script("publish_pages")
+    answers = ["a1 old", "", None, "b2 older", "b2 new"]
+    waits = []
+    monkeypatch.setattr(script, "live_stamp", lambda: answers.pop(0))
+    monkeypatch.setattr(script.time, "sleep", waits.append)
+    script.wait_until_live("b2 new")
+    assert not answers and len(waits) == 4
+
+
+@pytest.mark.parametrize(
+    "found, says", [("a1 old", "a1 old"), ("", "stamp: none"), (None, "could not be read")]
+)
+def test_publish_pages_times_out_with_a_clear_message(monkeypatch, found, says):
+    script = load_script("publish_pages")
+    clock = [0]
+    monkeypatch.setattr(script, "live_stamp", lambda: found)
+    monkeypatch.setattr(
+        script,
+        "time",
+        SimpleNamespace(
+            monotonic=lambda: clock[0],
+            sleep=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+        ),
+    )
+    with pytest.raises(SystemExit) as stop:
+        script.wait_until_live("b2 new")
+    message = str(stop.value)
+    assert "Timed out after 5 minutes" in message and "Expected stamp: b2 new" in message
+    assert says in message and clock[0] == 300
 
 
 @pytest.mark.django_db
