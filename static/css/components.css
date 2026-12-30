@@ -337,6 +337,14 @@ a:hover .zoom .pic,
   .category-panels > li:not(:first-child) .tile__tag { padding-inline: 8px; white-space: normal; }
 }
 
+/* ---------- Link tiles ---------- */
+.link-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.link-tiles li { min-width: 0; }
+.link-tiles a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 100%; min-height: 4.5rem; padding: 1rem 1.25rem; background: var(--color-panel); color: var(--color-ink); font-size: var(--text-lg); font-weight: 640; text-decoration: none; }
+.link-tiles span { min-width: 0; }
+.link-tiles svg { flex: none; width: 1.25rem; height: 1.25rem; }
+.link-tiles a:hover { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
 /* ---------- Section heading ---------- */
 
 .section-heading {
