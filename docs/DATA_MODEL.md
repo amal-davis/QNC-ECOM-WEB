@@ -64,7 +64,14 @@ No customer data. Shared tools and settings.
 | order_alert_emails, enquiry_alert_emails, careers_alert_emails | JSON list | Who gets shop emails |
 | delivery_hsn_code, delivery_gst_rate | char 8, decimal | For the delivery order line (CA to confirm) |
 | delivery_code_type | `hsn` or `sac`, blank | Says whether `delivery_hsn_code` is an HSN or a SAC code |
-| delivery_info | text, blank | **S2 addition** (product page, agreed 22 December 2026). General delivery and installation text, shown in every product page's "Delivery and installation" section. No promises the client has not given. While it is blank, that section shows a placeholder marked "For the client to fill in" only when `SHOW_SAMPLE_CONTENT` is True; when it is False, the whole section is hidden |
+| office_address, branches | text 500, text 2000, blank | The head office, only if it is not the showroom (`office_lines` falls back to the showroom address), and every other branch, one per line (`branch_lines`). Added in S1 (migration `core/0004`), like every row below |
+| care_landline, care_mobile, care_email | char 20, char 20, email, blank | Customer care, on `/contact/#grievance` |
+| grievance_name, grievance_designation, grievance_landline, grievance_mobile, grievance_email | char 100, char 100, char 20, char 20, email, blank | The grievance officer. On production they show only with the name and at least one way to reach them |
+| delivery_info | text 2000, blank | "Delivery and installation" on every product page. No promises the client has not given. Blank: hidden, and with `SHOW_SAMPLE_CONTENT` True a box marked "For the client to fill in" names it. The same for the next three |
+| returns_info | text 2000, blank | A short version of the refund policy, for product pages |
+| return_shipping | text 500, blank | Who pays to send a product back, and how much. On product pages and in the refund policy |
+| ways_to_pay | char 200, blank | On product pages and in the Terms |
+| audit_date, audit_signed_by | date null, char 150 blank | The yearly dark patterns self-audit, on its certificate page |
 
 The three delivery fields are all filled or all blank (blank until the CA confirms). When filled, the code and rate follow the `core.tax` rules below.
 
@@ -215,6 +222,8 @@ This is how "unique across products and variants, never reused" is enforced. Sav
 | colour | FK Colour, null, protect | **S2 addition** (product page, agreed 22 December 2026). The product's colour, for "Also available in" |
 | family | slug 100, blank | **S2 addition** (product page, agreed 22 December 2026). Products that are the same item in other colours share a family (such as `three-seater-fabric-sofa`). The product page shows the family's other products as colour squares (their `colour.hex`) linking to their pages. Blank: none |
 | warranty, care_instructions | text, blank | The warranty shows only when filled in: the page never invents a warranty period |
+| country_of_origin | char 100, blank | **S2 addition** (policy pages, 29 December 2026). Shown in "Product details"; blank is hidden. Whether it is required to publish a product: lawyer to confirm |
+| importer | text, blank | **S2 addition** (the same). The importer's name and address, for imported goods only |
 | hsn_code | char 8 | Required to publish |
 | gst_rate | decimal 5,2, null | Required to publish. Null means "not set", never 0% |
 | is_active, is_featured | bool | |
@@ -539,7 +548,11 @@ Offline payments recorded by staff go through the same service as step 4.
 
 ### Page
 
-`slug` (unique), `title`, `body` (rich text, sanitised on save), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the four policies.
+`slug` (unique), `title`, `body` (rich text, sanitised on save), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the six policies.
+
+**For the policies (S2).** Until then the text is in `core/policies.py`. S2 moves it here and keeps its shape: each policy has fixed sections, each with its own text, and a "last updated" date; a page is published only when every section is filled in. `core.policies.links`, `is_open` and `checkout_open` stay the only places that decide whether a page opens, is linked, or closes checkout.
+
+**For orders (S3, proposed).** An order must show which text the customer agreed to. Keep every published version of the Terms, Refund and Shipping policies, never edited, and store on the order the three versions and the time the box was ticked.
 
 ### RoomPage
 

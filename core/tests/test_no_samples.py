@@ -8,6 +8,7 @@ import pytest
 from django.urls import URLResolver, get_resolver
 
 from catalog import sample
+from catalog.search import search
 from core.nav_sample import subcategories
 
 PATHS = {
@@ -111,3 +112,11 @@ def test_the_check_finds_samples(client, settings):
     html = visible(client.get("/").content.decode())
     for pattern in (r"₹\s*\d", r"\d+\s*% off", r"31 January 2027"):
         assert re.search(pattern, html), pattern
+
+
+def test_search_follows_the_setting(settings):
+    """The search keeps its words in memory. A search with samples off must not empty it for the
+    sample site, nor the other way round."""
+    for show in (False, True, False, True):
+        settings.SHOW_SAMPLE_CONTENT = show
+        assert bool(search("sofa").slugs) is show

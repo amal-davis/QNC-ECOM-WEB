@@ -23,6 +23,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from functools import lru_cache
 
+from django.conf import settings
+
 from catalog import sample
 
 MAX_LENGTH = 100  # characters; also the maxlength of the search boxes
@@ -174,10 +176,16 @@ class Entry:
         )
 
 
-@lru_cache(maxsize=1)
 def _index():
-    """Every product's words, in Featured order. Kept in memory: the sample text never
-    changes while the site runs. In S2, clear it when a product is saved."""
+    """Every product's words, in Featured order."""
+    return _built_index(settings.SHOW_SAMPLE_CONTENT)
+
+
+@lru_cache(maxsize=2)
+def _built_index(show_samples):
+    """Kept in memory: the sample text never changes while the site runs. One for each value of
+    SHOW_SAMPLE_CONTENT, because without it there are no products (the tests switch it). In S2,
+    clear it when a product is saved."""
     products = sample.sample_products()
     entries = []
     for product in products:

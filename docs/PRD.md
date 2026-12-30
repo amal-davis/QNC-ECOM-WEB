@@ -112,8 +112,8 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents — not in scope for now (decision 22 Dec). Order status comes from the tracking page (page 29) instead | S3 |
 | 23 | Careers | `/careers/` | Open jobs | S2 |
 | 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | S2 |
-| 25 | Contact | `/contact/` | Phone, WhatsApp, email and "Get directions" (a Google Maps link; no embedded map), Visit our showroom, enquiry form. `?order=<number>` only starts the message with "About order …". S1: the page, with the enquiry form in sample mode (docs/DESIGN.md §8.13) | S2 |
-| 26 | Policy (one template: privacy, terms, refund, shipping) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/` | Text from admin | S4 |
+| 25 | Contact | `/contact/` | Phone, WhatsApp, email and "Get directions" (a Google Maps link; no embedded map), Visit our showroom, enquiry form, and "Complaints and customer care" (`/contact/#grievance`): customer care, the grievance officer, how to complain and the business details. `?order=<number>` only starts the message with "About order …". S1: the page, with the enquiry form in sample mode (docs/DESIGN.md §8.13) | S2 |
+| 26 | Policy (one template: privacy, terms, refund, shipping, warranty, dark patterns certificate) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/`, `/warranty/`, `/dark-patterns-certificate/` | Text from QNC, checked by its lawyer. S1: the pages, with the text in `core/policies.py` and marked "[Text from QNC]" boxes only while `SHOW_SAMPLE_CONTENT` is True (docs/DESIGN.md §8.15). S2: text from admin. On production a page with missing text is a 404 and nothing links to it | S2. The text is needed **before launch** |
 | 27 | Error pages | none | 404, 403, 500, maintenance | S1 |
 | 28 | Order confirmation | `/order/<order-uuid>/?t=<signed token>` | A tick, "Thank you, <first name>. Your order is placed.", the order number large, where the details were emailed, what happens next, items, addresses, price summary with the GST lines, "Track your order" and "Continue shopping". With `view=status` the same URL is the tracking result. The order number is never in a URL; the token is the order's UUID signed with `django.core.signing`, valid for 30 days. S1: sample orders in the session, numbered `SAMPLE-ORD/26-27/00001` (docs/DESIGN.md §8.10) | S1 (sample), S3 |
 | 29 | Track your order | `/track/` | Order number (as the customer sees it, spaces and capitals ignored) and the phone or email used for the order; one message for any mismatch; 5 failed tries per IP address in 15 minutes (ACC-06's helper and X-Real-IP rule). The result: number, date, status timeline (Order placed, Confirmed, In production or Being prepared, Dispatched with the courier and tracking number, Delivered; Cancelled on its own), items, delivery address with the phone partly hidden, "Need help?". Linked from the footer and the cart. S1: three fixed sample orders and the sample checkout's orders (docs/DESIGN.md §8.11) | S1 (sample), S3 |
@@ -158,7 +158,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 - **CAT-04** SKUs are unique across products and variants, cannot be edited after creation, and are never reused, even after a product is removed.
 - **CAT-05** Products are archived (hidden), not deleted.
 - **CAT-06** Listing filters: sub-category, price range, material, colour, in stock, on offer. Sort: newest, price low to high, price high to low. Filters live in the URL so a filtered page can be shared.
-- **CAT-07** Prices are shown including GST **[D1]**. When MRP is higher than the selling price, MRP is shown struck through.
+- **CAT-07** Prices are shown including GST **[D1]**. When MRP is higher than the selling price, MRP is shown struck through. **On production no struck price, "% off" or Discount filter shows** until QNC's lawyer confirms the prior-price rule (E-Commerce Rules, rule 4(13)) and S2 records real prior prices (docs/DATA_MODEL.md, "Prior price and price history").
 - **CAT-08** An item that is out of stock shows "Out of stock" and an enquiry button. A made-to-order item can be bought with no stock. It shows a number of days only when its variant has `lead_time_days` filled in (the client's real data); otherwise it shows "Made to order. We'll confirm the delivery date after your order." No page promises a number of days that is not in the product's data.
 - **CAT-09** The product page shows a 3D view only when `PLANNER_ENABLED` is True and `planner.services.get_model_url(sku)` returns a URL. Try the selected variant's SKU first, then the product SKU. Load the viewer only when the customer taps "View in 3D".
 - **CAT-10** A product can't be published without an HSN code, a GST rate, at least one image and at least one active variant.
@@ -183,6 +183,8 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 - **CHK-08** Placing an order calls `orders.services.create_order(...)` and redirects to `orders:pay`. Store and planner orders use the same function and the same page.
 - **CHK-09** The cart is emptied when the order is paid, not when it is created. If the customer goes back and checks out again, the earlier unpaid order is cancelled.
 - **CHK-10** Unpaid store orders are cancelled automatically after 72 hours. Unpaid planner orders are not.
+- **CHK-11** Checkout is closed until the Terms, Refund and Shipping policies are published, because the customer agrees to them there. The cart says "Online orders are not open yet" and links to the Contact page (`core.policies.checkout_open`).
+- **CHK-12** The cart shows "Total before delivery", never a plain "Total". The product page and the cart show the delivery charge when it is the same for every order, otherwise "Delivery is worked out at checkout".
 
 ### 5.5 Payments (PAY)
 
@@ -276,8 +278,8 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 | S1 UI pages | 2 to 3 | Every page in section 4 as a static template | **Client approves the UI in writing** |
 | S2 Catalogue and content | 4 | Models and admin, pages read real data | Client can add a product and see it live on staging |
 | S3 Commerce | 5 to 6 | Cart, checkout, payments, orders, documents, accounts | Test order paid end to end. CA approves the invoice sample |
-| S4 Push, SEO, polish | 7 to 8 | Push, SEO, policies, performance, 3D view | Razorpay live account approved |
-| S5 Merge, QA, launch | 9 to 12 | Planner merged, UAT, go-live | A planner quote paid on staging. Release checklist signed |
+| S4 Push, SEO, polish | 7 to 8 | Push, SEO, performance, 3D view | Razorpay live account approved |
+| S5 Merge, QA, launch | 9 to 12 | Planner merged, UAT, go-live | Policy text published. A planner quote paid on staging. Release checklist signed |
 
 No back-end work on a page starts before the client has approved its UI.
 
@@ -292,7 +294,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | D1 | Are store prices entered and shown including GST? | Client | Yes, GST-inclusive | Week 1 |
 | D2 | Planner checkout: advance or full payment? How is the balance collected? | Client | Booking advance, % set in admin. Balance recorded by staff as an offline payment | Week 1 |
 | D3 | Delivery: which states, what charge, is assembly included? | Client | All India, free delivery, rules editable by state | Week 4 |
-| D4 | Is guest checkout needed? | Client | No. An account is required, and can be created during checkout | Week 2 |
+| D4 | Is guest checkout needed? QNC's lawyer should also say whether checkout may require an account. The plan, effort and risks are in `docs/GUEST_CHECKOUT_PLAN.md` | Client | No. An account is required, and can be created during checkout | Before S3 starts |
 | D5 | When is the tax invoice issued, and how are advances documented? | Client's CA | Receipt voucher on payment, tax invoice on dispatch | Week 4 |
 | D6 | Courier API? | Client | No. Manual tracking details | Week 5 |
 | D7 | WhatsApp order messages? | Client | No. Chat button only | Week 5 |
@@ -319,7 +321,12 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | Product list in our CSV format, with photos | Week 4 |
 | GSTIN, registered address, HSN codes and rates from the CA | Week 4 |
 | About, interior and job content | Week 4 |
-| Policy text approved | Week 6 |
+| Policy text for the six policy pages, approved by QNC's lawyer. Each page's boxes on staging say what is needed | Before launch |
+| Legal name, head office address and any other branches | Before launch |
+| Customer care landline, mobile and email; the grievance officer's name, designation, landline, mobile and email | Before launch |
+| Short texts for product pages: delivery and installation, returns, cost of return shipping, ways to pay | Before launch |
+| Country of origin for every product, the importer of imported ones, and each product's warranty, if any | Week 4 |
+| The yearly dark patterns self-audit: its date and who signed it | Before launch |
 
 ---
 
@@ -342,6 +349,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] UI approval in writing
 - [ ] CA approval of HSN codes, rates, invoice and receipt samples
 - [ ] Razorpay live keys, live webhook and automatic capture set, plus one real ₹1 payment refunded
+- [ ] `python manage.py launch_check` on the production server says "Ready.". It lists every missing page, policy text, setting and placeholder, and changes nothing. The groups are below, under "What launch_check lists"
 - [ ] Policy pages live
 - [ ] Site settings hold the real address, phone and Google Maps link: the Contact page gives the address and phone to search engines on production
 - [ ] If analytics is added: it gets page addresses without the query string (`/shop/search/`, never `?q=…`), so no customer's search words are sent. Checked in the browser's network panel
@@ -352,3 +360,47 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] Staging blocked from search engines, production allowed
 - [ ] Admin training done and roles assigned
 - [ ] Code handover terms agreed, including the client's access to the planner package
+
+### What launch_check lists
+
+`python manage.py launch_check` (`core/launch.py`) checks the site the way production works. The live list always comes from the command; these are its groups.
+
+**Pages not built**
+
+- [ ] `/about/`, `/offers/`, an offer's own page, `/careers/`
+
+**Policy text** (page 26; a page with anything missing is a 404 on production)
+
+- [ ] `/privacy-policy/`: what we collect, why, who we share it with, how long we keep it, your rights, contact
+- [ ] `/terms/`: who we are, orders, prices and GST, ways to pay, cancellation, liability, disputes
+- [ ] `/refund-policy/`: what can be returned, how to ask, cost of return shipping, refunds, exchange, cancelling an order, made to order
+- [ ] `/shipping-policy/`: where we deliver, charges, delivery time, made to order, installation, damage on arrival
+- [ ] `/warranty/`: what is covered, what is not, how to claim
+- [ ] `/dark-patterns-certificate/`: the statement and the self-audit
+- [ ] The "last updated" date of each page
+- [ ] `/contact/#grievance`: how to make a complaint
+
+**Site settings missing**
+
+- [ ] Business name, legal name, GSTIN, showroom address, phone, email, opening hours, Google Maps link
+- [ ] Customer care landline, mobile and email
+- [ ] Grievance officer's name, designation, landline, mobile and email
+- [ ] Delivery and installation, returns, cost of return shipping, ways to pay
+- [ ] Dark patterns audit date and who signed it
+- [ ] Order and enquiry alert emails, and the HSN or SAC code for delivery
+
+**Site settings left blank** (allowed, but a person must agree that blank is right)
+
+- [ ] Head office address (blank says it is the showroom), other branches, WhatsApp number, Facebook, Instagram and YouTube links
+
+**Samples and placeholders**
+
+- [ ] Real products (S2), enquiry form (S2), cart, orders and payment (S3), delivery charges (D3, S3)
+- [ ] `SHOW_SAMPLE_CONTENT` is False
+
+**To confirm by a person** (`CONFIRM` in `core/launch.py`; take an item out only when it is done)
+
+- [ ] Lawyer: the prior-price rule; the complaint steps and every policy page; whether checkout may need an account (D4)
+- [ ] CA: HSN codes, GST rates and how delivery is taxed
+- [ ] QNC: country of origin and importers; warranties; joining the National Consumer Helpline's process; the dark patterns self-audit, with the 3D planner's pages, every year
+- [ ] QNC: its own pictures for the banners, ranges, rooms, menu and showroom, and the wording of the home, interior and Contact pages
