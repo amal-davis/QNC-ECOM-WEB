@@ -71,7 +71,8 @@ Please send your own photos. The pictures on the preview website are computer-ma
 | Home interior page | One wide and one tall photo for the banner | Needed for launch |
 | Showroom | One good, wide photo, inside or outside | Needed for launch |
 | Contact page | One wide and one tall photo for the banner. It is also used on the policy pages | Needed for launch |
-| Order pages | One photo for the page that tracks an order, and one for the page that confirms it | Needed for launch |
+| About us page | Photos for your story, such as the showroom, your team or your work | Needed for launch |
+| Checkout, payment and order pages | Decorative photos only, such as one for the page that tracks an order and one for the page that confirms it. Plain navy works there until then | Can come later |
 | 3D room planner | A picture of a room planned in 3D. We can make this with you | Needed for launch |
 | Offers | One photo for each offer, when you run one | Can come later |
 | Videos | YouTube or Vimeo links for the interior rooms | Can come later |
@@ -136,7 +137,7 @@ Where there is a "what happens now", that is only how the website is planned tod
 | **Rounding of interior measurements.** Lengths are charged in half feet, rounded up: 600 mm is 1.97 feet and is charged as 2 feet. Areas are charged by the exact square feet. Do you agree? | As described | Needed for launch, if the 3D planner opens with the website |
 | **Job applications.** For how long do you keep job applicants' CVs? | 180 days | Can come later, before you publish a job |
 | **Coupon codes.** Do you want them? This is extra work, outside the agreed plan. If yes: which kinds, the smallest order, and how often each customer can use one | Not included. The codes on the preview are samples | Can come later |
-| **Cash on delivery.** Do you want it? This is also outside the agreed plan | Not included: customers pay online | Can come later |
+| **Cash on delivery.** Do you want it? This is also outside the agreed plan | Not included: customers pay online | Decision needed for launch (payment methods must be shown on the site, and the policies depend on it); building COD can come later. |
 | **Courier tracking.** Should tracking update by itself? | Your staff type in the courier and tracking number | Can come later |
 | **WhatsApp messages about orders.** Do you want them sent automatically? | A chat button only | Can come later |
 

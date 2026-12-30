@@ -145,17 +145,30 @@ def picture_slots() -> list[tuple[str, str]]:
         slots += [(page, "main photo"), (page, f"photos of finished work ({name.lower()})")]
     slots += [("Contact", "banner, a wide and a phone photo"), ("Contact", "the showroom")]
     slots += [("Policy pages", "banner (the Contact page's)")]
-    slots += [("Track your order", "banner"), ("Order confirmation", "one photo")]
+    slots += [("About us", "photos for QNC's story")]
     slots += [("Product pages", "photos of every product, at least 2000 pixels square")]
     return slots
 
 
-def picture_problems() -> list[str]:
-    return [f"{page}: {what}" for page, what in picture_slots()]
+# Decorative only: these pages are finished in plain navy, so a missing photo is a warning and
+# never holds up the launch.
+DECORATIVE_SLOTS = [
+    ("Track your order", "banner"),
+    ("Order confirmation", "one photo beside the thank-you"),
+]
+
+
+def _slot_lines(slots) -> list[str]:
+    return [f"{page}: {what}" for page, what in slots]
+
+
+def warnings() -> list[tuple[str, list[str]]]:
+    """(heading, items), like report(), for what can come after the launch."""
+    return [("Decorative photos (plain navy until then)", _slot_lines(DECORATIVE_SLOTS))]
 
 
 def report() -> list[tuple[str, list[str]]]:
-    """(heading, items) for each group with something in it."""
+    """(heading, items) for each group with something in it. Every item stops the launch."""
     site = SiteSettings.load()
     blank = [
         f"{_label(name)}: {what}"
@@ -167,7 +180,10 @@ def report() -> list[tuple[str, list[str]]]:
         ("Policy text missing (the page is a 404 on production)", policy_problems(site)),
         ("Site settings missing", setting_problems(site)),
         ("Site settings left blank: is that right?", blank),
-        ("Real photos missing (the place is plain or hidden on production)", picture_problems()),
+        (
+            "Real photos missing (the place is plain or hidden on production)",
+            _slot_lines(picture_slots()),
+        ),
         ("Samples and placeholders", sample_problems()),
         ("To confirm by a person", CONFIRM),
     ]

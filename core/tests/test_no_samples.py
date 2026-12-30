@@ -10,7 +10,7 @@ from django.urls import URLResolver, get_resolver
 from catalog import sample
 from catalog.search import search
 from core.home_sample import picture
-from core.launch import picture_slots
+from core.launch import DECORATIVE_SLOTS, picture_slots
 from core.nav_sample import subcategories
 from core.tests.test_ui import fill_settings
 
@@ -163,7 +163,7 @@ def test_launch_check_has_every_page_with_a_sample_picture(client, settings):
     """A page that shows a sample picture must be in the list of photos to ask for. The shop's
     pages show product photos, listed once for all products."""
     settings.SHOW_SAMPLE_CONTENT = True
-    listed = {page for page, _what in picture_slots()}
+    listed = {page for page, _what in [*picture_slots(), *DECORATIVE_SLOTS]}
     skip = ("catalog:", "cart:", "orders:checkout", "orders:pay", "ui_preview")
     for name, paths in PATHS.items():
         if name.startswith(skip):

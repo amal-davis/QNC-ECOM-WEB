@@ -289,3 +289,14 @@ def test_launch_check_drops_what_is_done(fill, monkeypatch):
     text, _ = run_check()
     assert "/terms/" not in text and "Checkout is closed" not in text
     assert "Grievance officer's name" not in text and "Ways to pay" not in text
+
+
+@pytest.mark.django_db
+def test_decorative_photos_never_hold_up_the_launch(monkeypatch):
+    """They are listed as warnings: with nothing else left, the check says the shop is ready."""
+    text, code = run_check()
+    assert "[!] Track your order: banner" in text and "[!] Order confirmation:" in text
+    assert "[ ] Track your order" not in text and code == 1
+    monkeypatch.setattr("core.management.commands.launch_check.report", lambda: [])
+    text, code = run_check()
+    assert "[!] Track your order: banner" in text and "Ready." in text and code == 0

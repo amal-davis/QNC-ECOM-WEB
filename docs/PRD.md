@@ -400,8 +400,10 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] Home page: the three banners, each range, the current offer, a room planned in 3D, each room, the showroom
 - [ ] Menu: one for each of the six menus
 - [ ] Home interior and each room's page: the banner or main photo, and photos of finished work
-- [ ] Contact, the policy pages, Track your order and the order confirmation
+- [ ] Contact, the policy pages and About us
 - [ ] Every product
+
+The decorative photos on Track your order and the order confirmation are only warnings: plain navy works there, so they can come after the launch.
 
 **Samples and placeholders**
 
