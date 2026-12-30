@@ -1,0 +1,17 @@
+{% comment %}
+  A row of tall picture tiles: the rooms (4) and the shop's ranges (5). Each is one link with
+  its name on the picture and a thin amber line above it.
+
+  tiles  [{name, url, picture}]. A tile with no picture is a plain night block; when none has
+         one, plain is True and the blocks are low (night-tiles--plain).
+{% endcomment %}<ul class="night-tiles night-tiles--{{ tiles|length }}{% if plain %} night-tiles--plain{% endif %}">
+  {% for tile in tiles %}
+    <li>
+      <a class="night-tile" href="{{ tile.url }}">
+        {% if tile.picture %}<span class="night-tile__media{% if tile.picture.treated %} is-treated{% endif %}">{% include "home/_picture.html" with picture=tile.picture priority=False %}</span>
+        {% if tile.picture.sample %}<span class="night-sample">Sample picture</span>{% endif %}{% endif %}
+        <span class="night-tile__name">{{ tile.name }}</span>
+      </a>
+    </li>
+  {% endfor %}
+</ul>

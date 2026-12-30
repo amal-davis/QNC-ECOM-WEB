@@ -1,0 +1,3 @@
+The home page's pictures, made by scripts/home_pictures.py. manifest.json says which are samples.
+The samples are crops of the renders in ../sample/ (slide-1, slide-3, kitchen, bedroom, dining, living, room-4, showroom and the c_ range pictures). ../sample/CREDITS.txt applies to them: they include 3D models by Wayfair, LLC and Darmstadt Graphics Group GmbH under CC BY 4.0, with colours changed.
+Replace them with the client's own photos before launch.

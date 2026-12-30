@@ -60,12 +60,28 @@ def test_section_with_all_details(client, fill):
     assert "<dd>Monday to Saturday, 9:30 am to 8 pm</dd>" in html
     assert "<dd>+91 98470 12345</dd>" in html
     for label in ("Address", "Opening hours", "Phone"):
-        assert re.search(
-            rf"<dt><svg[^>]*aria-hidden=\"true\".*?</svg>\s*{label}</dt>", html, re.S
-        ), label
-    assert html.count('<a class="btn btn--primary"') == 1
+        assert f"<dt>{label}</dt>" in html
     assert ">Get directions<" in html
-    assert '<a class="btn btn--secondary" href="tel:+919847012345">Call the showroom</a>' in html
+    assert '<a class="btn btn--night" href="tel:+919847012345">Call the showroom</a>' in html
+
+
+@pytest.mark.django_db
+def test_other_pages_keep_the_shared_section(client, fill):
+    """Home interior, Contact and About show the same details in home/showroom.html."""
+    fill(**FULL)
+    for path in ("/home-interior/", "/contact/", "/about/"):
+        html = client.get(path).content.decode()
+        html = html[html.index('class="showroom') :]
+        assert "<dd>12/345 MG Road, Near Town Hall<br>Kochi, Ernakulam, Kerala 682011</dd>" in html
+        for label in ("Address", "Opening hours", "Phone"):
+            assert re.search(
+                rf"<dt><svg[^>]*aria-hidden=\"true\".*?</svg>\s*{label}</dt>", html, re.S
+            ), label
+        second = (
+            '<a class="btn btn--secondary" href="/contact/">Contact us</a>',
+            '<a class="btn btn--secondary" href="tel:+919847012345">Call the showroom</a>',
+        )
+        assert any(button in html for button in second), path
 
 
 @pytest.mark.django_db
@@ -139,8 +155,7 @@ def test_directions_link_is_encoded_and_opens_in_a_new_tab(client, fill):
     html = showroom_html(client)
     escaped = url.replace("&", "&amp;")
     assert (
-        f'<a class="btn btn--primary" href="{escaped}" target="_blank" rel="noopener">'
-        "Get directions"
+        f'<a class="btn btn--night" href="{escaped}" target="_blank" rel="noopener">Get directions'
     ) in html
     assert "(opens Google Maps in a new tab)" in html
     # No map is embedded on any page.
@@ -175,9 +190,17 @@ def test_no_link_to_the_planner(client, fill, settings):
 
 
 @pytest.mark.django_db
-def test_picture_is_lazy_sized_with_srcset_and_empty_alt(client, fill):
+def test_home_page_has_its_own_picture(client, fill):
     fill(**FULL)
     html = showroom_html(client)
+    assert "band-showroom-desktop-" in html and "band-showroom-phone-" in html
+    assert "showroom__" not in html and "images/sample/" not in html
+
+
+def test_picture_is_lazy_sized_with_srcset_and_empty_alt():
+    html = render_to_string(
+        "home/showroom.html", {"s": SiteSettings(**FULL), "image": home_sample.showroom_image()}
+    )
     img = re.search(r"<img [^>]*>", html).group(0)
     assert 'alt=""' in img and 'loading="lazy"' in img
     assert 'width="2000" height="1150"' in img
@@ -189,8 +212,7 @@ def test_picture_is_lazy_sized_with_srcset_and_empty_alt(client, fill):
 
 
 def test_picture_path_comes_from_home_sample():
-    image = home_sample.get_home_content()["showroom_image"]
-    assert image == home_sample.showroom_image()
+    image = home_sample.showroom_image()
     assert image["url"].endswith("/images/sample/showroom.jpg")
     assert image["alt"] == ""
     sample = STATIC / "images" / "sample"
@@ -199,9 +221,10 @@ def test_picture_path_comes_from_home_sample():
 
 
 def test_template_never_uses_sample_contact_details():
-    template = Path(django_settings.BASE_DIR, "templates", "home", "showroom.html").read_text()
-    assert "home_sample" not in template.split("{% endcomment %}", 1)[1]
-    assert "[" not in template.split("{% endcomment %}", 1)[1]
+    for name in ("showroom.html", "showroom_band.html"):
+        template = Path(django_settings.BASE_DIR, "templates", "home", name).read_text()
+        assert "home_sample" not in template.split("{% endcomment %}", 1)[1]
+        assert "[" not in template.split("{% endcomment %}", 1)[1]
 
 
 # ---------- Reuse and /ui/ ----------
@@ -270,7 +293,7 @@ def test_card_rises_after_the_door_only_with_motion():
     # Inside the reduced-motion guard (test_motion checks every hiding rule in home.css).
     guard = home.index("@media screen and (prefers-reduced-motion: no-preference)")
     assert home.index(".motion .showroom__card") > guard
-    js = (STATIC / "js" / "home.js").read_text()
+    js = (STATIC / "js" / "interiors.js").read_text(encoding="utf-8")
     assert 'mark(".showroom__media", "motion-door", 0, 1);' in js
     assert 'mark(".showroom", "", 0, 1);' in js
 

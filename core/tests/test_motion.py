@@ -1,16 +1,14 @@
-"""The fixed header and the home page motion (S1, approved motion design): the header on
-every page, what loads where, the 3D section's stages, and the safety rules (nothing hidden
-without JavaScript or with reduced motion, and only transform, opacity and clip-path move)."""
+"""The fixed header and the shared motion (docs/DESIGN.md "Motion"): the header on every page,
+what loads where, and the safety rules (nothing hidden without JavaScript or with reduced
+motion, and only transform, opacity and clip-path move)."""
 
-import json
 import re
 from pathlib import Path
 
 import pytest
 from django.conf import settings as django_settings
 
-from core import home_sample
-from core.tests.test_home import get_home, section
+from core.tests.test_home import get_home
 from core.tests.test_ui import LINKED_PAGES
 
 STATIC = Path(django_settings.BASE_DIR) / "static"
@@ -130,92 +128,6 @@ def test_home_js_loads_on_the_home_page_only(client, settings):
         assert "/static/js/home.js" not in client.get(path).content.decode(), path
 
 
-# ---------- 3D section ----------
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize("enabled", [False, True])
-def test_3d_section_without_javascript_shows_the_furnished_room_only(client, settings, enabled):
-    settings.PLANNER_ENABLED = enabled
-    plan = section(get_home(client), 'id="design-3d"')
-    template = re.search(r"<template data-plan-rooms>(.*?)</template>", plan, re.S).group(1)
-    outside = plan.replace(template, "")
-    # Outside the template (all a page without JavaScript shows): room-4 only.
-    rooms = re.findall(r"room-(\d)\.webp\"", outside)
-    assert rooms == ["4"]
-    assert 'data-room="4"' in outside
-    assert "plan__dims" not in outside
-    # The earlier rooms wait in the template: decorative, with sizes and smaller versions.
-    for n in (1, 2, 3):
-        assert f'data-room="{n}"' in template
-        assert f"room-{n}-600.webp 600w" in template
-    assert template.count('alt=""') == 3
-    assert '<svg class="plan__dims"' in template and 'aria-hidden="true"' in template
-    # Both planner states are kept.
-    if enabled:
-        assert "Start designing" in plan and "Opening soon" not in plan
-    else:
-        assert "Opening soon" in plan and "Plan your room with us" in plan
-        assert "Until the planner opens" in plan
-
-
-@pytest.mark.django_db
-def test_3d_stage_numbers_come_from_python(client):
-    plan = section(get_home(client), 'id="design-3d"')
-    data = re.search(
-        r'<script id="design-3d-stages" type="application/json">(.*?)</script>', plan
-    ).group(1)
-    stages = json.loads(data)
-    assert stages == [
-        {"lines": 0, "gst": "₹0", "total": "₹0", "total_value": 0},
-        {"lines": 1, "gst": "₹7,560", "total": "₹49,560", "total_value": 49560},
-        {"lines": 3, "gst": "₹10,440", "total": "₹68,440", "total_value": 68440},
-        {"lines": 4, "gst": "₹14,310", "total": "₹93,810", "total_value": 93810},
-    ]
-    assert plan.count("data-estimate-line") == 4
-    assert "<dt>Shelf, sideboard, lamp</dt><dd>₹21,500</dd>" in plan
-
-
-def test_3d_tax_comes_from_calculate_gst(monkeypatch):
-    calls = []
-    real = home_sample.calculate_gst
-
-    def spy(lines, state):
-        calls.append(len(lines))
-        return real(lines, state)
-
-    monkeypatch.setattr(home_sample, "calculate_gst", spy)
-    estimate = home_sample.get_home_content()["planner"]["estimate"]
-    # Stages with 1, 3 and 4 lines, and the full estimate. Stage 1 has no lines and no tax.
-    assert sorted(calls) == [1, 3, 4, 4]
-    assert [stage["total_value"] for stage in estimate["stages"]] == [0, 49560, 68440, 93810]
-    assert str(estimate["total"]) == "93810.00"
-
-
-def test_home_js_only_shows_numbers():
-    js = read("js/home.js")
-    # No prices, rates or sums: it reads each stage from the page's JSON.
-    assert 'document.getElementById(plan.id + "-stages")' in js
-    for maths in ["1.18", "gst_rate", "reduce(", "42000", "prices"]:
-        assert maths not in js, maths
-    # The total ends on the page's own text for the stage.
-    assert "total.textContent = k < 1 ? rupees(current) : data.total;" in js
-
-
-def test_screen_readers_get_the_final_estimate_once():
-    js = read("js/home.js")
-    assert 'still.className = "visually-hidden";' in js
-    assert "still.innerHTML = estimate.innerHTML;" in js
-    assert 'estimate.setAttribute("aria-hidden", "true");' in js
-    assert "aria-live" not in js
-
-
-def test_earlier_rooms_load_just_before_the_section():
-    js = read("js/home.js")
-    assert "template.content.cloneNode(true)" in js
-    assert 'rootMargin: "100% 0px 100% 0px"' in js
-
-
 # ---------- Safety ----------
 
 
@@ -234,7 +146,9 @@ def test_motion_needs_javascript_and_no_reduced_motion():
         r"|position:\s*sticky|320vh|animation:\s*rise"
     )
     found = 0
-    for media, selector, body in css_rules(read("css/home.css") + read("css/motion.css")):
+    for media, selector, body in css_rules(
+        read("css/home.css") + read("css/home-night.css") + read("css/motion.css")
+    ):
         if not hiding.search(body) or any(m.startswith("@keyframes") for m in media):
             continue
         found += 1
@@ -242,9 +156,8 @@ def test_motion_needs_javascript_and_no_reduced_motion():
         assert media[0].startswith("@media screen and (prefers-reduced-motion: no-preference)")
         for part in re.split(r",(?![^()]*\))", selector):
             part = part.strip()
-            # The banner's entering slide is the one slider.js (or the page) opens.
-            assert part.startswith((".motion ", ".js .hero__slide.is-entering ")), part
-    assert found >= 8
+            assert part.startswith(".motion "), part
+    assert found >= 4
 
 
 LOGO_EXCEPTION = ".site-header--fixed .site-header__logo"
@@ -252,7 +165,7 @@ LOGO_EXCEPTION = ".site-header--fixed .site-header__logo"
 
 def test_animations_use_only_transform_opacity_and_clip_path():
     allowed = {"transform", "opacity", "clip-path"}
-    for name in ["tokens.css", "base.css", "components.css", "home.css"]:
+    for name in ["tokens.css", "base.css", "components.css", "home.css", "home-night.css"]:
         css = read(f"css/{name}")
         for _media, selector, body in css_rules(css):
             for value in re.findall(r"(?<![-\w])transition\s*:\s*([^;}]+)", body):
@@ -370,14 +283,12 @@ def test_door_timings_match_the_design():
     css = read("css/motion.css")
     assert "clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s)" in css
     assert "transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s)" in css
-    js = read("js/home.js")
-    assert 'mark(".category-panels .tile", "motion-door", 0.12, 5);' in js
-    assert 'mark(".rooms .tile", "motion-door", 0.12, 2);' in js
-    assert '".rooms > li:nth-child(even) .tile"' in js
+    # The home page has its own soft fades, and no doors.
+    assert "motion-door" not in read("js/home.js")
 
 
 def test_no_animation_library():
-    for name in ["home.js", "site.js", "slider.js", "motion.js", "shop.js"]:
+    for name in ["home.js", "site.js", "motion.js", "shop.js"]:
         js = read(f"js/{name}")
         assert "import " not in js and "require(" not in js, name
     base = (Path(django_settings.BASE_DIR) / "templates" / "base.html").read_text()
@@ -385,33 +296,38 @@ def test_no_animation_library():
     assert base.count("<script") == 3
 
 
-# ---------- Shared motion (motion.js and motion.css): the home page as before ----------
-
-# The home page's marks before the move to motion.js (commit 16f32fc), in order.
-HOME_MARKS = [
-    'mark(".category-panels .tile", "motion-door", 0.12, 5);',
-    'mark(".card-grid .product-card", "motion-set", 0.09, 4);',
-    'mark(".rooms .tile", "motion-door", 0.12, 2);',
-    'mark("main .section-heading", "", 0, 1);',
-    'mark(".offer", "", 0, 1);',
-    'mark(".showroom__media", "motion-door", 0, 1);',
-    'mark(".showroom", "", 0, 1);',
-    'mark(".help > *", "motion-set", 0.12, 2);',
-    'mark(".reviews__slider", "", 0, 1);',
-]
+# ---------- The home page's fades (home.js, home-night.css) ----------
 
 
-def test_home_marks_the_same_parts_in_the_same_order():
+def test_home_marks_have_their_styles_and_the_opening_never_hides():
     js = read("js/home.js")
-    positions = [js.index(line) for line in HOME_MARKS]
-    assert positions == sorted(positions)
-    assert len(re.findall(r"\bmark\(", js)) == len(HOME_MARKS)
-    assert '".rooms > li:nth-child(even) .tile"' in js
-    assert 'classList.add("motion-door--right")' in js
-    # The marks come first, then the reveals start, then the banner and 3D section.
-    assert (
-        js.index(HOME_MARKS[-1]) < js.index("motion.start();") < js.index("setUpPlan(planSection)")
-    )
+    marks = re.findall(r'motion\.mark\("([^"]+)", "([^"]*)", ([\d.]+), (\d)\);', js)
+    assert len(marks) == js.count("motion.mark(") >= 7
+    assert {name for _, name, _, _ in marks} == {"night-zoom", "night-fade"}
+    for selector, name, _, _ in marks:
+        if name == "night-fade":
+            assert "opening" not in selector and "path" not in selector, selector
+    assert js.rindex("motion.mark(") < js.index("motion.start();")
+    css = " ".join(read("css/home-night.css").split())
+    assert ".motion .night-fade { opacity: 0; transition: opacity 0.8s ease var(--d, 0s); }" in css
+    assert ".motion .night-fade.is-in { opacity: 1; }" in css
+    # The slow zoom moves the picture and never hides it.
+    assert ".motion .night-zoom .pic { transition: transform 10s" in css
+    assert ".motion .night-zoom.is-in .pic { transform: scale(1.06); }" in css
+
+
+def test_every_movement_on_the_home_page_is_guarded():
+    """Without the guard a visitor who asked for less movement would still see it."""
+    for media, selector, body in css_rules(read("css/home-night.css")):
+        if re.search(r"(?<![-\w])(transition|animation)\s*:", body):
+            assert media == ["@media screen and (prefers-reduced-motion: no-preference)"], selector
+
+
+def test_one_row_header_pushes_the_3d_link_right():
+    assert ".site-header.is-small .planner-link { margin-left: auto; }" in read("css/base.css")
+
+
+# ---------- Shared motion (motion.js and motion.css) ----------
 
 
 def test_shared_engine_keeps_the_old_steps():
@@ -453,14 +369,7 @@ def test_door_and_set_down_rules_moved_whole():
 def test_home_loads_motion_before_home_js(client):
     html = get_home(client)
     scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
-    assert scripts == ["site", "account", "slider", "reviews", "motion", "home"]
+    assert scripts == ["site", "account", "reviews", "motion", "home"]
     assert '<link rel="stylesheet" href="/static/css/motion.css">' in html
-    assert html.index("/static/css/home.css") < html.index("/static/css/motion.css")
-
-
-@pytest.mark.django_db
-def test_help_section_html_is_unchanged(client):
-    html = get_home(client)
-    help_section = section(html, 'aria-labelledby="home-help"')
-    assert '<h2 id="home-help">Not sure what fits?</h2>' in help_section
-    assert '<div class="help">' in help_section and '<div class="help__actions">' in help_section
+    sheets = re.findall(r'<link rel="stylesheet" href="/static/css/([a-z-]+)\.css">', html)
+    assert sheets[-3:] == ["home", "motion", "home-night"]

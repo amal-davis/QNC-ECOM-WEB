@@ -133,14 +133,14 @@ def test_section_with_sample_reviews(client, settings):
 
 
 @pytest.mark.django_db
-def test_place_between_showroom_and_help(client, settings, django_capture_on_commit_callbacks):
+def test_place_between_products_and_showroom(client, settings, django_capture_on_commit_callbacks):
     from core.tests.test_ui import fill_settings
 
     settings.SHOW_SAMPLE_CONTENT = True
     with django_capture_on_commit_callbacks(execute=True):
         fill_settings(address_line1="1 Main Road", city="Kochi", pincode="682001")
     html = get_home(client)
-    assert html.index('id="visit"') < html.index(MARKER) < html.index("Not sure what fits?")
+    assert html.index('id="home-products"') < html.index(MARKER) < html.index('id="visit"')
 
 
 @pytest.mark.django_db
@@ -309,13 +309,6 @@ def test_movement_drag_and_reduced_motion():
     js = script()
     assert 'section.classList.add("is-slider");' in js
     assert "Math.round(-offset / step())" in js  # Letting go snaps to the nearest card.
-
-
-def test_motion_sets_cards_down_one_after_another():
-    home = (STATIC / "js" / "home.js").read_text(encoding="utf-8")
-    assert 'mark(".reviews__slider", "", 0, 1);' in home
-    assert "(Math.min(index, 3) * 0.09).toFixed(2)" in home
-    assert ".motion .reviews__slider.is-in .reviews__card { opacity: 1; transform: none; }" in css()
 
 
 # ---------- Contrast ----------

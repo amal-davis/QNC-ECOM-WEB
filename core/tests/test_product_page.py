@@ -100,7 +100,8 @@ def test_unknown_product_and_the_old_url_are_404(client, path):
 def test_home_cards_link_to_product_pages(client):
     html = get(client, "/")
     links = re.findall(r'<a class="product-card__link" href="([^"]+)">', html)
-    assert links == [f"/product/{slug}/" for slug in home_sample.FEATURED]
+    on_home = home_sample.FEATURED[: home_sample.FEATURED_ON_HOME]
+    assert links == [f"/product/{slug}/" for slug in on_home]
     for link in links:
         get(client, link)
 

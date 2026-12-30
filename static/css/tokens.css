@@ -36,7 +36,7 @@
   --color-ink: #16283A;
   --color-muted: #5B6875;
   --color-panel: #EEF1F4;
-  --color-mist: #E4E8EA;   /* The light banner slide, behind its picture */
+  --color-mist: #E4E8EA;   /* The side face of the dimensions drawing (product page) */
   --color-line: #D3DAE1;
   --color-white: #FFFFFF;
   --color-success: #1E7A46;
@@ -60,6 +60,15 @@
   --color-selected: #F8FAFB;
   --color-card-line: #B9C4CF;
   --color-field-hover: #A9B5C1;
+
+  /* The home page's night palette (docs/DESIGN.md section 3). On night: soft is text, line is
+     the edge of a control, saving is "N% off", edge is a decorative line only. */
+  --color-night: #0B1520;
+  --color-night-raised: #121F2D;
+  --color-night-soft: #B9C4CE;
+  --color-night-line: #6F879E;
+  --color-night-saving: #7BC89A;
+  --color-night-edge: #2A3D50;
 
   /* The focus outline colour. Each surface sets its own (see base.css). */
   --focus-color: var(--color-ink);

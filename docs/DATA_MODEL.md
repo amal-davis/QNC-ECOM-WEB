@@ -542,9 +542,11 @@ Offline payments recorded by staff go through the same service as step 4.
 
 ## 9. content
 
-### Banner
+### HomePicture
 
-`title`, `subtitle`, `image_desktop`, `image_mobile`, `link_url`, `button_text`, `starts_at`, `ends_at`, `sort_order`, `is_active`.
+`slot` (unique, one of the names in `core/home_pictures.py`), `image_desktop`, `image_mobile` (blank: cut from the desktop picture), `focus_x`, `focus_y` (percent: the part to keep when it is cut), `is_sample`, `updated_at`, `updated_by`.
+
+One row for each fixed place on the home page. Staff upload, crop and replace the picture; the places, their order and their words do not change here. It replaces the dated `Banner` model of the first plan (decision, 30 December 2026: the home page has no slider; PRD CON-01). Until S2 the pictures are files in `static/images/home/` with a manifest, and `core.home_pictures.picture()` stays the only way a page gets one. A row with `is_sample` never shows on production.
 
 ### Page
 
@@ -636,6 +638,6 @@ Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review o
 | Phase | Tables |
 |---|---|
 | S0 | accounts.User, core.SiteSettings, core.NumberSequence |
-| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
+| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, HomePicture, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
 | S3 | Address, Cart, CartItem, Order, OrderLine, OrderStatusEvent, Document, DeliveryRule, GatewayOrder, Payment, Refund, WebhookEvent |
 | S4 | PushDevice, PushCampaign |

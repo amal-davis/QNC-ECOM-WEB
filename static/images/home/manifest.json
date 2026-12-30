@@ -1,0 +1,242 @@
+{
+  "hero-interiors": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 1350,
+        "height": 1350,
+        "widths": [
+          720,
+          1080,
+          1350
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "hero-shop": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 1350,
+        "height": 1350,
+        "widths": [
+          720,
+          1080,
+          1350
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "tile-kitchen": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 667,
+        "height": 1000,
+        "widths": [
+          360,
+          540,
+          667
+        ]
+      }
+    }
+  },
+  "tile-bedroom": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 667,
+        "height": 1000,
+        "widths": [
+          360,
+          540,
+          667
+        ]
+      }
+    }
+  },
+  "tile-dining": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 667,
+        "height": 1000,
+        "widths": [
+          360,
+          540,
+          667
+        ]
+      }
+    }
+  },
+  "tile-living": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 560,
+        "height": 840,
+        "widths": [
+          360,
+          540,
+          560
+        ]
+      }
+    }
+  },
+  "band-3d": {
+    "source": "sample",
+    "treated": false,
+    "crops": {
+      "desktop": {
+        "width": 2520,
+        "height": 1080,
+        "widths": [
+          1280,
+          1920,
+          2520
+        ]
+      },
+      "phone": {
+        "width": 1200,
+        "height": 1500,
+        "widths": [
+          480,
+          800,
+          1200
+        ]
+      }
+    }
+  },
+  "tile-steel": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 600,
+        "height": 900,
+        "widths": [
+          360,
+          540,
+          600
+        ]
+      }
+    }
+  },
+  "tile-wooden": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 547,
+        "height": 820,
+        "widths": [
+          360,
+          540,
+          547
+        ]
+      }
+    }
+  },
+  "tile-sofas": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 733,
+        "height": 1100,
+        "widths": [
+          360,
+          540,
+          733
+        ]
+      }
+    }
+  },
+  "tile-kids": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 547,
+        "height": 820,
+        "widths": [
+          360,
+          540,
+          547
+        ]
+      }
+    }
+  },
+  "tile-accessories": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 547,
+        "height": 820,
+        "widths": [
+          360,
+          540,
+          547
+        ]
+      },
+      "phone": {
+        "width": 1093,
+        "height": 820,
+        "widths": [
+          480,
+          800,
+          1093
+        ]
+      }
+    }
+  },
+  "band-showroom": {
+    "source": "sample",
+    "treated": true,
+    "crops": {
+      "desktop": {
+        "width": 2000,
+        "height": 1125,
+        "widths": [
+          1280,
+          1920,
+          2000
+        ]
+      },
+      "phone": {
+        "width": 920,
+        "height": 1150,
+        "widths": [
+          480,
+          800,
+          920
+        ]
+      }
+    }
+  }
+}

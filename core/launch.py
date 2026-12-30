@@ -9,8 +9,7 @@ from django.conf import settings
 from django.urls import URLPattern, URLResolver, get_resolver
 
 from content import about
-from core import policies
-from core.home_sample import SLIDES
+from core import home_pictures, policies
 from core.models import SiteSettings
 from core.nav_sample import ROOMS, TOP_LINKS
 from core.views import coming_soon
@@ -123,20 +122,19 @@ def sample_problems() -> list[str]:
 
 
 def picture_slots() -> list[tuple[str, str]]:
-    """(page, picture) for every place that needs a real photo from QNC. They are all empty:
-    until S2 the site can hold only samples, which never show on production
-    (core.home_sample.picture). S2 reads the Banner, Category, RoomPage, RoomPhoto and
+    """(page, picture) for every place that needs a real photo from QNC. The home page's slots
+    leave the list once they hold QNC's own photo (core.home_pictures). The rest are all empty:
+    until S2 those pages can hold only samples, which never show on production
+    (core.home_sample.picture). S2 reads the Category, RoomPage, RoomPhoto and
     ProductImage rows here instead, and lists only the ones without a photo."""
-    ranges = [top["label"] for top in TOP_LINKS if top["category"]]
     menu = [top["label"] for top in TOP_LINKS if top["image"]]
     rooms = [name for name, _slug in ROOMS]
     home, hub = "Home page", "Home interior"
-    slots = [(home, f'banner "{s["title"]}", a wide and a tall photo') for s in SLIDES]
-    slots += [(home, f"shop by range, {name}") for name in ranges]
-    slots += [(home, "the current offer, when there is one")]
-    slots += [(home, "a room planned in 3D")]
-    slots += [(home, f"interiors, {name}") for name in rooms]
-    slots += [(home, "the showroom")]
+    slots = [
+        (home, f"{slot.what} ({name})")
+        for name, slot in home_pictures.SLOTS.items()
+        if not home_pictures.is_real(name)
+    ]
     slots += [("Menu", name) for name in menu]
     slots += [(hub, "banner, a wide and a phone photo")]
     slots += [(hub, name) for name in rooms]

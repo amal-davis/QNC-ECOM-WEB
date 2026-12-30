@@ -1,0 +1,29 @@
+{% comment %}
+  The home page's own "Visit our showroom": a full-width picture with the visit details at its
+  lower left (docs/DESIGN.md section 8.3). Home interior, Contact and About keep
+  home/showroom.html.
+
+  s        The SiteSettings row. With no address the whole section is hidden; blank lines and
+           "Call the showroom" (needs the phone) are hidden too. No map is embedded.
+  picture  The band-showroom slot. None: the details alone on night.
+{% endcomment %}{% with lines=s.address_lines %}{% if lines %}
+<section class="band band--showroom{% if not picture %} band--plain{% endif %}" id="visit" aria-labelledby="showroom-title">
+  {% if picture %}<div class="band__media{% if picture.treated %} is-treated{% endif %}">{% include "home/_picture.html" with priority=False %}</div>{% endif %}
+  <div class="container band__inner">
+    <div class="band__text">
+      {% if picture.sample %}<p class="night-sample">Sample picture</p>{% endif %}
+      <h2 id="showroom-title">Visit our showroom</h2>
+      <p class="band__lead">Sit on the sofas, open the almirahs and see the finishes before you order.</p>
+      <dl class="visit">
+        <div><dt>Address</dt><dd>{% for line in lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd></div>
+        {% if s.opening_hours %}<div><dt>Opening hours</dt><dd>{{ s.opening_hours }}</dd></div>{% endif %}
+        {% if s.phone_url %}<div><dt>Phone</dt><dd>{{ s.phone }}</dd></div>{% endif %}
+      </dl>
+      <div class="night-actions">
+        <a class="btn btn--night" href="{{ s.directions_url }}" target="_blank" rel="noopener">Get directions<span class="visually-hidden"> (opens Google Maps in a new tab)</span></a>
+        {% if s.phone_url %}<a class="btn btn--night" href="{{ s.phone_url }}">Call the showroom</a>{% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endif %}{% endwith %}

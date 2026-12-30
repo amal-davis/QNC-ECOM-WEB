@@ -5,9 +5,9 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/home-night.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}"><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -230,32 +230,24 @@
   <section class="ui-section" aria-labelledby="ui-design-3d">
     <h2 id="ui-design-3d">Plan your space in 3D</h2>
     <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
-    <p>Here the section stands still, as it does without JavaScript or with reduced motion: the furnished room and the full estimate. On the home page it moves with the scroll (see Motion below).</p>
+    <p>A full-width band on the night palette, with the furnished planned room (the band-3d slot, core/home_pictures.py). Both states are shown under Motion.</p>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-motion">
     <h2 id="ui-motion">Motion</h2>
-    <p>Scroll motion runs on the home page only (static/js/home.js), once per part, and never with reduced motion or without JavaScript. The rules are in docs/DESIGN.md, "Motion".</p>
+    <p>Scroll motion plays once per part, and never with reduced motion or without JavaScript. The rules are in docs/DESIGN.md, "Motion".</p>
     <ul>
-      <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Later pages may use this.</li>
-      <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Later pages may use this.</li>
-      <li>Home page only: the banner slider (below), the banner picture moving slower than the page, the "Shop all" line drawing itself, the offer panel sliding out, and the 3D section holding in place while the room furnishes itself.</li>
+      <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Every page but the home page may use this.</li>
+      <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Every page but the home page may use this.</li>
+      <li>Home page only (static/js/home.js, static/css/home-night.css): soft fades (0.8 s), one slow zoom of each picture (10 s), and the opening panel that widens under the pointer.</li>
     </ul>
-  </section>
-  <section class="ui-section" aria-labelledby="ui-banner">
-    <h2 id="ui-banner">Home banner</h2>
-    <p>The text sits on the picture at the top left on every screen size; below 600 px the slides use tall pictures. With two or more slides the banner is a slider: the current numbered line fills in 6.5 seconds and the next slide opens like a door. It waits while the mouse is over it, during keyboard focus or a drag, and when it is off screen; the pause button stops it. Drag with the mouse or a finger, use the numbered lines, the arrows or the Left and Right keys. With one slide it is a plain banner with no controls. Headings here are h2, because this page has its own h1.</p>
   </section>
 </div>
 <div class="ui-wide">
-  <p class="container ui-caption">Three slides (the sample content): navy, amber and light.</p>
-  {% include "home/banner.html" with slides=banner_slides preview=True %}
-  <p class="container ui-caption">One slide: a plain banner, with no controls and no dragging.</p>
-  {% include "home/banner.html" with slides=banner_slides|slice:":1" preview=True %}
   <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
-  {% include "home/design_3d.html" with cta=planner_off planner=planner_sample section_id="ui-plan-off" %}
+  {% include "home/plan_band.html" with cta=planner_off picture=plan_picture section_id="ui-plan-off" %}
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>
-  {% include "home/design_3d.html" with cta=planner_on planner=planner_sample section_id="ui-plan-on" %}
+  {% include "home/plan_band.html" with cta=planner_on picture=plan_picture section_id="ui-plan-on" %}
 </div>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-mega">
@@ -274,7 +266,7 @@
   <div class="ui-drawer">{% include "includes/drawer_body.html" with hid="ui-drawer" count=0 open_key="steel" site_settings=filled_settings %}</div>
   <section class="ui-section" aria-labelledby="ui-showroom">
     <h2 id="ui-showroom">Visit our showroom</h2>
-    <p>The home page section (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
+    <p>The section on Home interior, Contact and About (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
   </section>
 </div>
 <div class="ui-wide">

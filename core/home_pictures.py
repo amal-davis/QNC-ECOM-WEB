@@ -1,0 +1,147 @@
+"""The home page's picture slots: every picture on the page has a name here, and nothing else
+decides which file shows (docs/DESIGN.md section 8.2).
+
+SLOTS says what each place needs: its shape and smallest size on desktop, and on phones when
+that differs. static/images/home/manifest.json says what is in it now. scripts/home_pictures.py
+writes both the files and the manifest: to replace a picture, put the new one in home-pictures/
+under the slot's name and run the script. No code changes.
+
+Each picture in the manifest has a source:
+
+  "qnc"     QNC's own photo. Shows everywhere, production included.
+  "sample"  Anything else: our renders, or stand-ins. Shows only while SHOW_SAMPLE_CONTENT is
+            True, with the "Sample picture" tag. picture() gives None on production, and the
+            page then shows a plain night block.
+
+"treated" marks our own bright renders, which home-night.css makes darker and warmer. Pictures
+added with the script are shown as they are.
+
+S2 replaces the manifest with rows that staff manage in the admin (PRD CON-01), returning the
+same keys.
+"""
+
+import json
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from django.conf import settings
+from django.templatetags.static import static
+
+FOLDER = "images/home/"
+DIRECTORY = Path(settings.BASE_DIR) / "static" / "images" / "home"
+MANIFEST = DIRECTORY / "manifest.json"
+
+# Up to 900 px the page uses the phone picture, where a slot has one.
+PHONE_MEDIA = "(max-width: 56.25em)"
+DESKTOP_MEDIA = "(min-width: 56.3125em)"
+
+
+@dataclass(frozen=True)
+class Crop:
+    """One shape of a slot: the smallest original to ask for, the widths made from it, the
+    largest AVIF file allowed at the largest width, and how wide it is shown."""
+
+    size: tuple[int, int]
+    widths: tuple[int, ...]
+    limit_kb: int
+    sizes: str
+
+
+@dataclass(frozen=True)
+class Slot:
+    what: str  # for launch_check and QNC
+    desktop: Crop
+    phone: Crop | None = None
+
+
+def _hero(what):
+    return Slot(
+        what,
+        # Each panel is half the screen, or 55% while it is wider (home-night.css).
+        Crop((2000, 2000), (720, 1080, 1440, 2000), 220, "55vw"),
+        # Taller than the screen is wide, so the picture is drawn wider than the screen.
+        Crop((1200, 1500), (480, 800, 1200), 100, "(max-width: 43.6875em) 120vw, 75vw"),
+    )
+
+
+TILE = Crop((1000, 1500), (360, 540, 800, 1000), 70, "")
+
+
+def _tile(what, across, phone=None):
+    """across: how many tiles share the row on desktop."""
+    sizes = f"(max-width: 56.25em) 50vw, (max-width: 90em) {100 // across}vw, {1312 // across}px"
+    return Slot(what, Crop(TILE.size, TILE.widths, TILE.limit_kb, sizes), phone)
+
+
+SLOTS = {
+    "hero-interiors": _hero("opening picture, Home interiors"),
+    "hero-shop": _hero("opening picture, Shop furniture"),
+    "tile-kitchen": _tile("interiors, Kitchen", 4),
+    "tile-bedroom": _tile("interiors, Bedroom", 4),
+    "tile-dining": _tile("interiors, Dining", 4),
+    "tile-living": _tile("interiors, Living room", 4),
+    "band-3d": Slot(
+        "a room planned in 3D",
+        Crop((2520, 1080), (1280, 1920, 2520), 240, "100vw"),
+        Crop((1200, 1500), (480, 800, 1200), 70, "100vw"),
+    ),
+    "tile-steel": _tile("shop by range, Steel furniture", 5),
+    "tile-wooden": _tile("shop by range, Wooden furniture", 5),
+    "tile-sofas": _tile("shop by range, Sofas", 5),
+    "tile-kids": _tile("shop by range, Kids", 5),
+    # On phones the fifth tile is wide, across both columns.
+    "tile-accessories": _tile(
+        "shop by range, Accessories", 5, Crop((1200, 900), (480, 800, 1200), 70, "100vw")
+    ),
+    "band-showroom": Slot(
+        "the showroom",
+        Crop((2560, 1440), (1280, 1920, 2560), 240, "100vw"),
+        Crop((1200, 1500), (480, 800, 1200), 70, "100vw"),
+    ),
+}
+
+
+def file_name(slot: str, crop: str, width: int, extension: str) -> str:
+    return f"{slot}-{crop}-{width}.{extension}"
+
+
+@lru_cache(maxsize=1)
+def _read(changed: int) -> dict:
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+
+def manifest() -> dict:
+    """{slot: {"source", "treated", "crops": {"desktop": {"width", "height", "widths"}, ...}}}.
+    Read again when the script has changed it, so a running dev server shows new pictures."""
+    return _read(MANIFEST.stat().st_mtime_ns)
+
+
+def is_real(slot: str) -> bool:
+    """True once the slot holds QNC's own photo."""
+    return manifest().get(slot, {}).get("source") == "qnc"
+
+
+def _srcset(slot, crop, widths, extension):
+    return ", ".join(f"{static(FOLDER + file_name(slot, crop, w, extension))} {w}w" for w in widths)
+
+
+def picture(slot: str) -> dict | None:
+    """What templates/home/_picture.html shows, or None for a plain block: an empty slot, or a
+    sample while SHOW_SAMPLE_CONTENT is False."""
+    row = manifest().get(slot)
+    if not row or (row["source"] != "qnc" and not settings.SHOW_SAMPLE_CONTENT):
+        return None
+    found = {"slot": slot, "sample": row["source"] != "qnc", "treated": row["treated"]}
+    for name, made in row["crops"].items():
+        crop = getattr(SLOTS[slot], name)
+        found[name] = {
+            "width": made["width"],
+            "height": made["height"],
+            "sizes": crop.sizes,
+            "avif": _srcset(slot, name, made["widths"], "avif"),
+            "webp": _srcset(slot, name, made["widths"], "webp"),
+            "url": static(FOLDER + file_name(slot, name, made["widths"][-1], "webp")),
+            "media": PHONE_MEDIA if name == "phone" else DESKTOP_MEDIA,
+        }
+    return found

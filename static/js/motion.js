@@ -1,5 +1,6 @@
 /* Shared scroll reveals (docs/DESIGN.md, "Motion"): the picture door and the card set-down.
-   Used by the home page (home.js) and the shop listing (shop.js); static/css/motion.css has
+   Used by the shop listing (shop.js), the Home interior pages (interiors.js) and the home page
+   (home.js, for its own fades); static/css/motion.css has
    the matching rules. No libraries.
 
    window.QNCMotion:
@@ -65,8 +66,7 @@
       ]);
     }
 
-    // Really on screen now (the home page's held 3D section changes the page height above
-    // Interiors).
+    // Really on screen now (the page may have moved since this was reported).
     function onScreen(element) {
       var box = element.getBoundingClientRect();
       return box.bottom > 0 && box.top < window.innerHeight;

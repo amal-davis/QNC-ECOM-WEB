@@ -1,5 +1,5 @@
 /* Shared scroll reveals (docs/DESIGN.md, "Motion"): the picture door and the card set-down.
-   Loaded with static/js/motion.js by the home page and the shop listing. Everything here
+   Loaded with static/js/motion.js by the pages that use them. Everything here
    needs screen media, no reduced-motion request, and .motion on <html>, which motion.js adds
    once it has started and removes again if anything fails. So without JavaScript, with
    reduced motion, or if the script fails, everything simply shows. Only transform, opacity

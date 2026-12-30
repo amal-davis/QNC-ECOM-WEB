@@ -1,0 +1,24 @@
+{% comment %}
+  "Plan your space in 3D" (docs/DESIGN.md sections 8 and 8.1): a full-width band with the
+  furnished planned room. It always shows on the home page. Its label, button and note come
+  from cta (core.planner_cta), so this template never checks PLANNER_ENABLED itself.
+
+  cta         planner_cta: on, "Start designing" to /planner/; off, "Opening soon", "Plan your
+              room with us" to Contact, and a note under the button.
+  picture     The band-3d slot (core.home_pictures). None: the words alone.
+  section_id  Default "design-3d", the header link's target. /ui/ shows two copies.
+{% endcomment %}{% with sid=section_id|default:"design-3d" %}
+<section class="band band--room{% if not picture %} band--plain{% endif %}" id="{{ sid }}" aria-labelledby="{{ sid }}-title">
+  {% if picture %}<div class="band__media{% if picture.treated %} is-treated{% endif %}">{% include "home/_picture.html" with priority=False %}</div>{% endif %}
+  <div class="container band__inner">
+    <div class="band__text">
+      {% if picture.sample %}<p class="night-sample">Sample picture</p>{% endif %}
+      {% if cta.label %}<p class="band__label">{{ cta.label }}</p>{% endif %}
+      <h2 id="{{ sid }}-title">Plan your space in 3D</h2>
+      <p class="band__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
+      <a class="btn btn--night" href="{{ cta.button_url }}">{{ cta.button_label }}</a>
+      {% if cta.note %}<p class="band__note">{{ cta.note }}</p>{% endif %}
+    </div>
+  </div>
+</section>
+{% endwith %}

@@ -46,8 +46,6 @@ PAIRS = [
     ("navy", "amber", NON_TEXT, "focus outline on amber"),
     ("ink", "amber", NON_TEXT, "focus outline on the amber search button"),
     ("navy", "amber", NON_TEXT, "dark button edge on the amber offer panel"),
-    ("navy", "mist", TEXT, "light banner slide while its picture loads"),
-    ("navy", "mist", NON_TEXT, "focus outline on the light banner slide"),
     ("muted", "white", NON_TEXT, "text input, select and textarea borders"),
     ("error", "white", NON_TEXT, "invalid input border"),
     ("navy", "white", NON_TEXT, "checkbox"),
@@ -63,6 +61,18 @@ PAIRS = [
     ("error", "error-panel", NON_TEXT, "failed payment icon"),
     ("muted", "selected", TEXT, "text in a selected box"),
     ("navy", "white", NON_TEXT, "selected payment method's edge"),
+    # The home page's night palette. Words on its pictures: test_home_night.py.
+    ("white", "night", TEXT, "home page headings and text"),
+    ("white", "night-raised", TEXT, "review cards, the 3D band and showroom on phones"),
+    ("night-soft", "night", TEXT, "home page help text, MRP and stock lines"),
+    ("night-soft", "night-raised", TEXT, "lead lines, labels, product and town"),
+    ("night-saving", "night", TEXT, "'N% off' on the home page's cards"),
+    ("night", "amber", TEXT, "outline buttons while pointed at, Book a consultation"),
+    ("night", "amber-hover", TEXT, "Book a consultation while pointed at"),
+    ("amber", "night", NON_TEXT, "outline button edges, focus outline"),
+    ("amber", "night-raised", NON_TEXT, "outline button edges, focus outline, stars"),
+    ("night-line", "night", NON_TEXT, "review slider buttons"),
+    ("night-line", "night-raised", NON_TEXT, "the Sample tag's edge"),
 ]
 
 
@@ -113,6 +123,12 @@ def test_tokens_have_the_agreed_colours():
         "selected": "#F8FAFB",
         "card-line": "#B9C4CF",
         "field-hover": "#A9B5C1",
+        "night": "#0B1520",
+        "night-raised": "#121F2D",
+        "night-soft": "#B9C4CE",
+        "night-line": "#6F879E",
+        "night-saving": "#7BC89A",
+        "night-edge": "#2A3D50",
     }
 
 
@@ -142,13 +158,14 @@ def test_amber_text_is_used_only_on_navy():
         ".site-header",
         ".site-footer",
         ".surface-navy",
-        ".plan",
+        ".night",
     )
     # The approved exception (docs/DESIGN.md, "Colours"): the review cards' large quote mark,
     # which is decorative and hidden from screen readers (checked in test_testimonials.py).
     decorative = {".reviews__quote"}
     css_dir = Path(settings.BASE_DIR) / "static" / "css"
-    for name in ("base.css", "components.css", "home.css", "checkout.css", "orders.css"):
+    names = ("base.css", "components.css", "home.css", "home-night.css", "checkout.css")
+    for name in (*names, "orders.css"):
         css = re.sub(r"/\*.*?\*/", "", css_dir.joinpath(name).read_text(), flags=re.S)
         for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
             if re.search(r"(?<![-\w])color:\s*var\(--color-amber\)", body):

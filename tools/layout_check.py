@@ -80,24 +80,21 @@ SWIPE = [
     ".in-gallery",
     ".in-bar-rooms ul",
     ".reviews__track",
-    ".hero",
 ]
 
 # Headings and display text: a word in these never breaks (docs/DESIGN.md "Responsive rules").
 HEADINGS = [
     "h1, h2, h3, h4, legend, summary, button, .btn, .text-link, nav a, .drawer a",
-    ".tile, .product-card__name, .cart-line__name, .co-item__name, .co-status__name",
+    ".tile, .night-tile, .product-card__name, .cart-line__name, .co-item__name, .co-status__name",
     ".in-bar-rooms a, .in-tile__name, .in-more__grid a",
 ]
 
 MEASURE = r"""
 ({width, swipe, headings}) => {
   const found = [];
-  // The banner moves on its own: measure it settled, never part way through a movement.
+  // Measure everything settled, never part way through a movement.
   for (const a of document.getAnimations()) {
-    if (a instanceof CSSTransition || a.animationName !== "hero-fill") {
-      try { a.finish(); } catch { /* one that never ends */ }
-    }
+    try { a.finish(); } catch { /* one that never ends */ }
   }
   const round = (n) => Math.round(n * 10) / 10;
   const name = (el) => {
@@ -416,6 +413,31 @@ class Pages:
         # The shop
         self.add("Home", "/")
         self.add("Home, with motion", "/", motion=True)
+        self.add("Home, first path focused", "/", press="path-1", motion=True)
+        self.add("Home, second path focused", "/", press="path-2", motion=True)
+        self.guest()  # loads the URLs before the setting changes, as conftest.py does
+        with override_settings(PLANNER_ENABLED=True):
+            html = self.guest().get("/").content.decode()
+        self.add("Home, planner on", "/", html=html)
+        blank = SiteSettings(pk=1)
+        long = deepcopy(site)
+        long.address_line1 = "Second Floor, Ananthapadmanabha Commercial Complex, Building 12/406"
+        long.address_line2 = "Opposite the Municipal Bus Stand, Chalakkamballikavala Junction Road"
+        long.opening_hours = (
+            "Monday to Saturday, 9:30 am to 8 pm; Sunday and holidays, 11 am to 5 pm"
+        )
+        for name, row, samples in (
+            ("no address", blank, True),
+            ("long address", long, True),
+            ("long address, no samples", long, False),
+            ("no address, no samples", blank, False),
+        ):
+            with (
+                mock.patch.object(SiteSettings, "load", return_value=row),
+                override_settings(SHOW_SAMPLE_CONTENT=samples),
+            ):
+                html = self.guest().get("/").content.decode()
+            self.add(f"Home, {name}", "/", html=html)
         self.add("Home, menu drawer", "/", press="drawer")
         self.add("Home, log in dialog", "/", press="login")
         self.add("Shop", "/shop/")
@@ -647,6 +669,8 @@ def press(page, action):
             "document.querySelectorAll('dialog[open] [aria-expanded=false]')"
             ".forEach((b) => b.click())"
         )
+    elif action.startswith("path-"):
+        page.focus(f".{action.replace('-', '--')} .btn")
     elif action == "login":
         page.evaluate("document.querySelector('[data-auth-open]').click()")
         page.wait_for_selector("dialog[open] [data-auth-form]")
