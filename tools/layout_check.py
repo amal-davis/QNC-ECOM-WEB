@@ -593,7 +593,13 @@ class Pages:
         self.add("Policy, full text", "/terms/", html=html)
         self.add("Policy, full text, contents", "/terms/", html=html, press="contents")
         with override_settings(SHOW_SAMPLE_CONTENT=False):
-            for name, url in (("Shop, no products", "/shop/"), ("Home, no samples", "/")):
+            for name, url in (
+                ("Shop, no products", "/shop/"),
+                ("Home, no samples", "/"),
+                ("Interiors, no samples", "/home-interior/"),
+                ("Interiors, kitchen, no samples", "/home-interior/kitchen/"),
+                ("Track, no samples", "/track/"),
+            ):
                 self.add(name, url, html=self.guest().get(url).content.decode())
         with mock.patch("core.policies.checkout_open", return_value=False):
             html = self.guest().get("/cart/").content.decode()

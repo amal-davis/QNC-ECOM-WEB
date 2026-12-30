@@ -311,6 +311,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | Item | Needed by |
 |---|---|
 | Logo, brand colours, showroom photos | Week 1 |
+| Real photos for the banners, the ranges, the menu, the interior rooms and finished work (`launch_check` lists each place). The site does not open without them | Before launch |
 | For the Contact page: the showroom's exact name and address, and its Google Maps link ("Share", then "Copy link") | Week 4 |
 | Opening hours for each day, with Sundays and holidays; is there more than one showroom? | Week 4 |
 | The phone, WhatsApp number and email to show; who receives enquiries, and at which address | Week 4 |
@@ -351,6 +352,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] Razorpay live keys, live webhook and automatic capture set, plus one real ₹1 payment refunded
 - [ ] `python manage.py launch_check` on the production server says "Ready.". It lists every missing page, policy text, setting and placeholder, and changes nothing. The groups are below, under "What launch_check lists"
 - [ ] Policy pages live
+- [ ] **Real photos in every place that needs one.** The pictures on staging are our own renders, not QNC's products or projects, so production never shows them: until a photo arrives, its place is plain or hidden
 - [ ] Site settings hold the real address, phone and Google Maps link: the Contact page gives the address and phone to search engines on production
 - [ ] If analytics is added: it gets page addresses without the query string (`/shop/search/`, never `?q=…`), so no customer's search words are sent. Checked in the browser's network panel
 - [ ] Search pages are `noindex` and not blocked in robots.txt, so search engines can read the `noindex`
@@ -393,6 +395,14 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 
 - [ ] Head office address (blank says it is the showroom), other branches, WhatsApp number, Facebook, Instagram and YouTube links
 
+**Real photos missing** (a launch condition; the command lists every place, by page)
+
+- [ ] Home page: the three banners, each range, the current offer, a room planned in 3D, each room, the showroom
+- [ ] Menu: one for each of the six menus
+- [ ] Home interior and each room's page: the banner or main photo, and photos of finished work
+- [ ] Contact, the policy pages, Track your order and the order confirmation
+- [ ] Every product
+
 **Samples and placeholders**
 
 - [ ] Real products (S2), enquiry form (S2), cart, orders and payment (S3), delivery charges (D3, S3)
@@ -403,4 +413,4 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 - [ ] Lawyer: the prior-price rule; the complaint steps and every policy page; whether checkout may need an account (D4)
 - [ ] CA: HSN codes, GST rates and how delivery is taxed
 - [ ] QNC: country of origin and importers; warranties; joining the National Consumer Helpline's process; the dark patterns self-audit, with the 3D planner's pages, every year
-- [ ] QNC: its own pictures for the banners, ranges, rooms, menu and showroom, and the wording of the home, interior and Contact pages
+- [ ] QNC: the wording of the home, interior and Contact pages

@@ -5,7 +5,8 @@
   value is empty ("Visit our showroom" when SiteSettings has no address), except two that
   always show: "Plan your space in 3D" (its label, button
   and links come from core.planner_cta) and the help section (its WhatsApp button only when the
-  number is filled in).
+  number is filled in). Without sample pictures (production, until QNC sends its own) the banner is
+  plain navy, and the ranges and rooms are links in plain boxes.
   static/js/motion.js and home.js add the scroll motion (docs/DESIGN.md, "Motion"); without it, or with
   reduced motion, the page is the same, standing still.
 {% endcomment %}
@@ -23,7 +24,7 @@
   <section class="container section" aria-labelledby="home-ranges">
     {% url 'catalog:shop' as shop_url %}
     {% include "components/section_heading.html" with title="Shop by range" heading_id="home-ranges" view_all_url=shop_url view_all_label="Shop all" view_all_hidden=" furniture" %}
-    {% include "components/category_panels.html" with panels=ranges %}
+    {% if ranges.0.image %}{% include "components/category_panels.html" with panels=ranges %}{% else %}{% include "components/link_tiles.html" with links=ranges %}{% endif %}
   </section>
 {% endif %}
 
@@ -60,7 +61,7 @@
   <section class="container section" aria-labelledby="home-interior">
     {% url 'content:home_interior' as interior_url %}
     {% include "components/section_heading.html" with title="Interiors, room by room" heading_id="home-interior" view_all_url=interior_url view_all_label="Home interior" %}
-    <ul class="rooms">
+    {% if rooms.0.image %}<ul class="rooms">
       {% for room in rooms %}
         <li>
           <a class="tile" href="{{ room.url }}">
@@ -69,7 +70,7 @@
           </a>
         </li>
       {% endfor %}
-    </ul>
+    </ul>{% else %}{% include "components/link_tiles.html" with links=rooms %}{% endif %}
   </section>
 {% endif %}
 

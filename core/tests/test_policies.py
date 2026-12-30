@@ -273,6 +273,9 @@ def test_launch_check_lists_everything_missing(settings, samples):
         "Grievance officer's name:",
         "Ways to pay:",
         "prior-price rule",
+        "Home page: shop by range, Sofas",
+        "/home-interior/kitchen/: main photo",
+        "Contact: the showroom",
         "Checkout is closed",
     ):
         assert part in text, part

@@ -9,7 +9,9 @@ from django.conf import settings
 from django.urls import URLPattern, URLResolver, get_resolver
 
 from core import policies
+from core.home_sample import SLIDES
 from core.models import SiteSettings
+from core.nav_sample import ROOMS, TOP_LINKS
 from core.views import coming_soon
 
 # Site settings that must be filled in: field, and what it is for.
@@ -64,8 +66,6 @@ CONFIRM = [
     "QNC: a warranty for each product, or none.",
     "QNC: join the National Consumer Helpline's process.",
     "QNC: do the dark patterns self-audit, with the 3D planner's pages, and repeat it every year.",
-    "QNC: its own pictures for the banners, ranges, rooms, menu and showroom. The pictures there "
-    "now are samples, and they also show on production.",
     "QNC: the wording of the home, interior and Contact pages.",
 ]
 
@@ -121,6 +121,39 @@ def sample_problems() -> list[str]:
     return found
 
 
+def picture_slots() -> list[tuple[str, str]]:
+    """(page, picture) for every place that needs a real photo from QNC. They are all empty:
+    until S2 the site can hold only samples, which never show on production
+    (core.home_sample.picture). S2 reads the Banner, Category, RoomPage, RoomPhoto and
+    ProductImage rows here instead, and lists only the ones without a photo."""
+    ranges = [top["label"] for top in TOP_LINKS if top["category"]]
+    menu = [top["label"] for top in TOP_LINKS if top["image"]]
+    rooms = [name for name, _slug in ROOMS]
+    home, hub = "Home page", "Home interior"
+    slots = [(home, f'banner "{s["title"]}", a wide and a tall photo') for s in SLIDES]
+    slots += [(home, f"shop by range, {name}") for name in ranges]
+    slots += [(home, "the current offer, when there is one")]
+    slots += [(home, "a room planned in 3D")]
+    slots += [(home, f"interiors, {name}") for name in rooms]
+    slots += [(home, "the showroom")]
+    slots += [("Menu", name) for name in menu]
+    slots += [(hub, "banner, a wide and a phone photo")]
+    slots += [(hub, name) for name in rooms]
+    slots += [(hub, "the showroom")]
+    for name, slug in ROOMS:
+        page = f"/home-interior/{slug}/"
+        slots += [(page, "main photo"), (page, f"photos of finished work ({name.lower()})")]
+    slots += [("Contact", "banner, a wide and a phone photo"), ("Contact", "the showroom")]
+    slots += [("Policy pages", "banner (the Contact page's)")]
+    slots += [("Track your order", "banner"), ("Order confirmation", "one photo")]
+    slots += [("Product pages", "photos of every product, at least 2000 pixels square")]
+    return slots
+
+
+def picture_problems() -> list[str]:
+    return [f"{page}: {what}" for page, what in picture_slots()]
+
+
 def report() -> list[tuple[str, list[str]]]:
     """(heading, items) for each group with something in it."""
     site = SiteSettings.load()
@@ -134,6 +167,7 @@ def report() -> list[tuple[str, list[str]]]:
         ("Policy text missing (the page is a 404 on production)", policy_problems(site)),
         ("Site settings missing", setting_problems(site)),
         ("Site settings left blank: is that right?", blank),
+        ("Real photos missing (the place is plain or hidden on production)", picture_problems()),
         ("Samples and placeholders", sample_problems()),
         ("To confirm by a person", CONFIRM),
     ]

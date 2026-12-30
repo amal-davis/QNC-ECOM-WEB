@@ -7,7 +7,7 @@ from core.models import SiteSettings
 
 class Command(BaseCommand):
     help = (
-        "Lists every missing page, policy text, site setting and placeholder before launch. "
+        "Lists every missing page, policy text, site setting, photo and placeholder before launch. "
         "It changes nothing. It exits with 1 while anything is left."
     )
 

@@ -7,7 +7,8 @@
                phone_url and directions_url properties (core/models.py) build the text and
                links. With no address at all, the whole section is hidden.
   image        The picture dict (core.home_sample.showroom_image until the client sends a photo
-               of the real showroom). Its alt text stays empty: the heading says what it is.
+               of the real showroom). Its alt text stays empty: the heading says what it is. None:
+               the navy card alone, at the full width.
   sample       True shows a "Sample picture" label (Home interior and Contact).
   lead         Another line under the heading (the Home interior page).
   contact_url  Shows "Contact us" to this address instead of "Call the showroom".
@@ -22,8 +23,8 @@
   0.25 s later. Without JavaScript or with reduced motion, everything simply shows.
 {% endcomment %}{% with sid=section_id|default:"showroom" lines=s.address_lines %}{% if lines %}
 <section class="container section showroom-wrap"{% if not section_id %} id="visit"{% endif %} aria-labelledby="{{ sid }}-title">
-  <div class="showroom">
-    <a class="showroom__media" href="{{ s.directions_url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 69vw, 985px" decorative=True label="Showroom photo" %}{% if sample and image %}{% include "content/_sample.html" %}{% endif %}</a>
+  <div class="showroom{% if not image %} showroom--plain{% endif %}">
+    {% if image %}<a class="showroom__media" href="{{ s.directions_url }}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">{% include "components/image.html" with image=image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 69vw, 985px" decorative=True label="Showroom photo" %}{% if sample %}{% include "content/_sample.html" %}{% endif %}</a>{% endif %}
     <div class="showroom__card surface-navy">
       <h2 id="{{ sid }}-title">Visit our showroom</h2>
       <p class="showroom__lead">{% firstof lead "Sit on the sofas, open the almirahs and see the finishes before you order." %}</p>

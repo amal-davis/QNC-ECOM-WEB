@@ -1,10 +1,10 @@
 {% comment %}
   The tracking hero (docs/DESIGN.md §8.11), on /track/, on the status page (for another
-  order) and in /ui/: the showroom picture, the title and the form in a white bar.
+  order) and in /ui/: the showroom picture (plain navy without one), the title and the form in a white bar.
   form  The TrackForm. The phone or email is never filled in for the customer.
   tid   A prefix for the title's id.   hl  The title's level (default h1).
 {% endcomment %}<section class="co-track surface-navy" aria-labelledby="{{ tid }}track-title">
-  {% include "components/image.html" with image=hero_image sizes="100vw" decorative=True priority=True class="co-track__picture" %}
+  {% if hero_image %}{% include "components/image.html" with image=hero_image sizes="100vw" decorative=True priority=True class="co-track__picture" %}{% endif %}
   <div class="container co-track__grid">
     <div>
       <{{ hl|default:"h1" }} class="co-track__title co-rise" id="{{ tid }}track-title">Track your order</{{ hl|default:"h1" }}>

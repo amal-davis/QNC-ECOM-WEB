@@ -49,7 +49,7 @@ h1, h2 { letter-spacing: var(--heading-tracking); }
    Only long codes may break anywhere: order numbers, emails, GSTIN, SKUs, coupon codes,
    links and the customer's own search words. They have .code (or their own class with the same rule), never a box of other text. */
 h1, h2, h3, h4, legend, summary, button, .btn, .text-link, nav a, .drawer a, .tile,
-.product-card__name, .cart-line__name, .co-item__name, .in-bar-rooms a, .in-tile__name, .in-more__grid a {
+.link-tiles a, .product-card__name, .cart-line__name, .co-item__name, .in-bar-rooms a, .in-tile__name, .in-more__grid a {
   overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;

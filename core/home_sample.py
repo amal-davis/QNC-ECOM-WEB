@@ -6,8 +6,10 @@ on the page, except the sample reviews, which carry a "Sample" tag and show only
 SHOW_SAMPLE_CONTENT is True (see SAMPLE_TESTIMONIALS below).
 
 The pictures are sample pictures from the approved home page design, in
-static/images/sample/ (see CREDITS.txt there). They stay until the client sends real photos.
-Every picture path on the home page comes from this file.
+static/images/sample/ (see CREDITS.txt there): our own renders, not the client's products or
+projects. picture() below gives them only while SHOW_SAMPLE_CONTENT is True, so production never
+shows one, on any page; launch_check lists the places that still need a real photo
+(core/launch.py). Every picture path on the home page comes from this file.
 
 S2 replaces get_home_content() with queries for banners, categories, featured products, the
 current offer, the planner block and room pages, returning the same keys. core.views.home
@@ -100,8 +102,12 @@ PICTURES = {
 }
 
 
-def picture(name: str, alt: str = "") -> dict:
-    """A picture dict for components/image.html: url, srcset, width, height and alt."""
+def picture(name: str, alt: str = "") -> dict | None:
+    """A picture dict for components/image.html: url, srcset, width, height and alt. None while
+    SHOW_SAMPLE_CONTENT is False: the one place that keeps every sample picture off production,
+    so each page must work without its pictures."""
+    if not settings.SHOW_SAMPLE_CONTENT:
+        return None
     width, height, smaller = PICTURES[name]
     stem, ext = name.rsplit(".", 1)
     files = [(f"{stem}-{w}.{ext}", w) for w in smaller]
@@ -174,23 +180,28 @@ TALL_MEDIA = "(max-width: 37.4375em)"
 
 
 def _slides():
-    """The banner slides. With one slide the banner is plain: no controls, no dragging."""
+    """The banner slides. With one slide the banner is plain: no controls, no dragging. Without
+    the sample pictures, only the first slide, on plain navy."""
+    if not settings.SHOW_SAMPLE_CONTENT:
+        return [_slide(SLIDES[0], None) | {"theme": "navy"}]
     slides = []
     for slide in SLIDES:
         image = picture(slide["wide"], slide["alt"])
         image["phone"] = {**picture(slide["tall"]), "media": TALL_MEDIA}
-        slides.append(
-            {
-                "title": slide["title"],
-                "text": slide["text"],
-                "button": slide["button"],
-                "url": reverse(slide["url_name"][0], args=slide["url_name"][1]),
-                "theme": slide["theme"],
-                "name": slide["name"],
-                "image": image,
-            }
-        )
+        slides.append(_slide(slide, image))
     return slides
+
+
+def _slide(slide, image):
+    return {
+        "title": slide["title"],
+        "text": slide["text"],
+        "button": slide["button"],
+        "url": reverse(slide["url_name"][0], args=slide["url_name"][1]),
+        "theme": slide["theme"],
+        "name": slide["name"],
+        "image": image,
+    }
 
 
 def _ranges():

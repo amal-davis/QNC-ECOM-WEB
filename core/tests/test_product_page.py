@@ -659,7 +659,13 @@ def as_production(monkeypatch, settings, **details):
             setattr(page, name, value)
         return page
 
+    def photo(name, alt=""):
+        """The product's own photo: sample pictures never show on production."""
+        url = "/media/products/photo.jpg"
+        return {"url": url, "srcset": f"{url} 900w", "width": 900, "height": 900, "alt": alt}
+
     monkeypatch.setattr(sample, "product_page", product_page)
+    monkeypatch.setattr("catalog.views.picture", photo)
     settings.SHOW_SAMPLE_CONTENT = False
 
 

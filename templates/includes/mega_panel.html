@@ -1,7 +1,7 @@
 {% comment %}
   One mega menu panel (docs/DESIGN.md, "Mega menu"): the group columns at the left, each
   with a bold heading (if it has one) and its links, and the feature picture with its
-  "Shop all …" link at the right.
+  "Shop all …" link at the right (only the link while there is no picture).
 
   item      One entry of main_menu (core.nav_sample).
   panel_id  The panel's id, named by its chevron button's aria-controls.
@@ -20,7 +20,7 @@
       {% endfor %}
     </div>
     <a class="mega__feature" href="{{ item.all_url }}">
-      <span class="mega__picture">{% include "components/image.html" with image=item.image sizes="(max-width: 90em) 24vw, 330px" decorative=True label="Photo" %}</span>
+      {% if item.image %}<span class="mega__picture">{% include "components/image.html" with image=item.image sizes="(max-width: 90em) 24vw, 330px" decorative=True label="Photo" %}</span>{% endif %}
       <span class="mega__all">{{ item.all_label }}{% include "includes/icon.html" with name="arrow-right" %}</span>
     </a>
   </div>
