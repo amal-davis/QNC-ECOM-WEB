@@ -2,6 +2,12 @@
   "hero-interiors": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 1350,
@@ -26,6 +32,12 @@
   "hero-shop": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 1350,
@@ -50,6 +62,12 @@
   "tile-kitchen": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 667,
@@ -65,6 +83,12 @@
   "tile-bedroom": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 667,
@@ -80,6 +104,12 @@
   "tile-dining": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 667,
@@ -95,6 +125,12 @@
   "tile-living": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 560,
@@ -110,6 +146,12 @@
   "band-3d": {
     "source": "sample",
     "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 2520,
@@ -134,6 +176,12 @@
   "tile-steel": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 600,
@@ -149,6 +197,12 @@
   "tile-wooden": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 547,
@@ -164,6 +218,12 @@
   "tile-sofas": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 733,
@@ -179,6 +239,12 @@
   "tile-kids": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 547,
@@ -194,6 +260,12 @@
   "tile-accessories": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 547,
@@ -218,6 +290,12 @@
   "band-showroom": {
     "source": "sample",
     "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
     "crops": {
       "desktop": {
         "width": 2000,

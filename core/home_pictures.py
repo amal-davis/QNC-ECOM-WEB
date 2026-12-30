@@ -14,7 +14,8 @@ Each picture in the manifest has a source:
             page then shows a plain night block.
 
 "treated" marks our own bright renders, which home-night.css makes darker and warmer. Pictures
-added with the script are shown as they are.
+added with the script are shown as they are. "credit" says where a picture came from (source,
+photographer, licence, date added); the script writes CREDITS.md from it.
 
 S2 replaces the manifest with rows that staff manage in the admin (PRD CON-01), returning the
 same keys.
@@ -120,6 +121,18 @@ def manifest() -> dict:
 def is_real(slot: str) -> bool:
     """True once the slot holds QNC's own photo."""
     return manifest().get(slot, {}).get("source") == "qnc"
+
+
+def sample_source(slot: str) -> str | None:
+    """Where the sample picture in the slot came from, for launch_check. None when there is no
+    sample in it."""
+    row = manifest().get(slot)
+    if not row or row["source"] == "qnc":
+        return None
+    credit = row.get("credit", {})
+    if not credit.get("source"):
+        return "NO SOURCE RECORDED"
+    return ", ".join(part for part in (credit["source"], credit.get("by")) if part)
 
 
 def _srcset(slot, crop, widths, extension):

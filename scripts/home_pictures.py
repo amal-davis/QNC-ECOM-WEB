@@ -30,6 +30,16 @@ another part, give the point to keep, in percent from the left and top, for one 
 
        .venv\Scripts\python scripts\home_pictures.py hero-shop --focus 70,50
 
+Say where each picture came from, for one slot at a time:
+
+       .venv\Scripts\python scripts\home_pictures.py hero-shop --source "https://..." --by "Name"
+
+   --source is the photo's page (not the picture file) and --by the photographer. The licence
+   name is filled in for Unsplash, Pexels and Pixabay; for any other site add --licence "...".
+   They are kept in manifest.json, and CREDITS.md is written from it: don't edit CREDITS.md. A
+   later run with the same picture keeps its credit; a different picture starts with none. A
+   sample with no source gets a warning here and in launch_check.
+
 It says when a picture is smaller than the slot asks for, and works out the page's weight. Then
 refresh the home page, look, and commit static/images/home/.
 
@@ -38,12 +48,15 @@ named). It never touches QNC's photos unless they are named.
 """
 
 import argparse
+import hashlib
 import io
 import json
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from PIL import Image, ImageCms, ImageOps
 
@@ -212,9 +225,105 @@ def read_manifest() -> dict:
     return json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
 
 
-def save(slot: str, source: str, treated: bool, made: dict) -> None:
-    """Write the slot's new files, then the manifest, then remove the slot's files that the
-    manifest no longer names."""
+# The licence of every free photo on these sites.
+LICENCES = {
+    "unsplash.com": "Unsplash License",
+    "pexels.com": "Pexels License",
+    "pixabay.com": "Pixabay Content License",
+}
+
+OUR_RENDER = {
+    "source": "Our own render",
+    "by": "Made for this website",
+    "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+}
+
+CREDITS_HEAD = """# Where the home page's pictures come from
+
+Written by scripts/home_pictures.py from manifest.json. Don't edit it: run the script with
+--source and --by.
+
+| Slot | Picture | Source | Photographer | Licence | Added |
+|---|---|---|---|---|---|
+"""
+
+CREDITS_FOOT = """
+"Our own render" is a crop of a picture in ../sample/, and ../sample/CREDITS.txt applies to it.
+Those renders include 3D models by Wayfair, LLC and Darmstadt Graphics Group GmbH under
+CC BY 4.0, with colours changed.
+"""
+
+
+def photo_page(text: str) -> str:
+    text = text.strip()
+    parts = urlsplit(text)
+    if parts.scheme not in ("http", "https") or not parts.hostname or " " in text:
+        raise argparse.ArgumentTypeError("give the photo page's full address, https://...")
+    return text
+
+
+def licence_for(source: str) -> str:
+    host = urlsplit(source).hostname or ""
+    for site, licence in LICENCES.items():
+        if host == site or host.endswith("." + site):
+            return licence
+    return ""
+
+
+def fingerprint(files: dict[str, Path]) -> str:
+    """The same for the same original pictures, whatever the cut."""
+    parts = (hashlib.sha256(files[name].read_bytes()).hexdigest() for name in sorted(files))
+    return hashlib.sha256("".join(parts).encode()).hexdigest()[:16]
+
+
+def credit_for(slot: str, files: dict[str, Path], source="", by="", licence="") -> dict:
+    """The slot's credit: what is given now, over what is known about the same picture."""
+    original = fingerprint(files)
+    known = read_manifest().get(slot, {}).get("credit", {})
+    if known.get("original") != original:
+        known = {}
+    if source and source != known.get("source"):
+        known = {"added": known.get("added")}  # another photo page: its own name and licence
+    source = source or known.get("source", "")
+    return {
+        "source": source,
+        "by": by.strip() or known.get("by", ""),
+        "licence": licence.strip() or known.get("licence") or licence_for(source),
+        "added": known.get("added") or date.today().isoformat(),
+        "original": original,
+    }
+
+
+def write_credits() -> None:
+    def cell(text):
+        return " ".join(text.split()).replace("|", "\\|") or "Not given"
+
+    lines = []
+    for slot, row in read_manifest().items():
+        credit = row.get("credit", {})
+        kind = "QNC's own" if row["source"] == "qnc" else "Sample"
+        values = [credit.get(key, "") for key in ("source", "by", "licence", "added")]
+        lines.append("| " + " | ".join([slot, kind, *map(cell, values)]) + " |\n")
+    text = CREDITS_HEAD + "".join(lines) + CREDITS_FOOT
+    (DIRECTORY / "CREDITS.md").write_text(text, encoding="utf-8", newline="\n")
+
+
+def warn_about_credits() -> None:
+    for slot, row in read_manifest().items():
+        if row["source"] == "qnc":
+            continue
+        credit = row.get("credit", {})
+        if not credit.get("source"):
+            print(f"  WARNING  {slot}: a sample picture with no source. Add it with")
+            print(f'           {slot} --source "https://..." --by "Name"')
+        elif not credit.get("licence"):
+            print(f"  WARNING  {slot}: no licence name for this site. Add it with")
+            print(f'           {slot} --licence "..."')
+
+
+def save(slot: str, source: str, treated: bool, made: dict, credit: dict) -> None:
+    """Write the slot's new files, then the manifest and CREDITS.md, then remove the slot's
+    files that the manifest no longer names."""
     crops, files = {}, {}
     for name, (entry, crop_files) in made.items():
         crops[name] = entry
@@ -223,11 +332,12 @@ def save(slot: str, source: str, treated: bool, made: dict) -> None:
     for name, data in files.items():
         (DIRECTORY / name).write_bytes(data)
     rows = read_manifest()
-    rows[slot] = {"source": source, "treated": treated, "crops": crops}
+    rows[slot] = {"source": source, "treated": treated, "credit": credit, "crops": crops}
     rows = {key: rows[key] for key in SLOTS if key in rows}
     new = MANIFEST.with_suffix(".new")
     new.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8", newline="\n")
     new.replace(MANIFEST)
+    write_credits()
     for crop in ("desktop", "phone"):
         for extension in ("avif", "webp"):
             for old in DIRECTORY.glob(f"{slot}-{crop}-*.{extension}"):
@@ -352,6 +462,9 @@ def main(arguments=None) -> int:
     parser.add_argument("slots", nargs="*", help="only these slots (default: all in the folder)")
     parser.add_argument("--real", action="store_true", help="QNC's own photos")
     parser.add_argument("--focus", type=focus_point, help="the point to keep, such as 70,50")
+    parser.add_argument("--source", type=photo_page, help="the photo's page, https://...")
+    parser.add_argument("--by", default="", help="the photographer")
+    parser.add_argument("--licence", default="", help="the licence, for a site not known here")
     parser.add_argument("--samples", action="store_true", help="put our own renders back")
     parser.add_argument("--list", action="store_true", help="the slots, sizes and what is in them")
     options = parser.parse_args(arguments)
@@ -360,8 +473,11 @@ def main(arguments=None) -> int:
         parser.error(f"no such slot: {', '.join(unknown)} (see --list)")
     if options.focus and len(options.slots) != 1:
         parser.error("--focus needs one slot name")
-    if options.samples and (options.real or options.focus):
-        parser.error("--samples is used without --real and --focus")
+    credit = {"source": options.source or "", "by": options.by, "licence": options.licence}
+    if any(credit.values()) and len(options.slots) != 1:
+        parser.error("--source, --by and --licence need one slot name")
+    if options.samples and (options.real or options.focus or any(credit.values())):
+        parser.error("--samples is used with slot names only")
     if options.list:
         show_list()
         return 0
@@ -375,7 +491,8 @@ def main(arguments=None) -> int:
         with ThreadPoolExecutor(4) as pool:
             for slot, made in zip(chosen, pool.map(build, chosen), strict=True):
                 # The 3D room already stands on the night colour.
-                save(slot, "sample", slot != "band-3d", made)
+                today = {"added": date.today().isoformat()}
+                save(slot, "sample", slot != "band-3d", made, OUR_RENDER | today)
         print(f"Our renders are in: {', '.join(chosen)}")
         return 0 if report_weight() else 1
 
@@ -394,12 +511,14 @@ def main(arguments=None) -> int:
             problems.append(slot)
             continue
         made = replace(slot, found[slot], options.focus or (50, 50))
-        save(slot, "qnc" if options.real else "sample", False, made)
+        kind = "qnc" if options.real else "sample"
+        save(slot, kind, False, made, credit_for(slot, found[slot], **credit))
     if options.real:
         print("\nMarked as QNC's own photos: they show on production, with no tag.")
     else:
         print('\nMarked as samples: they carry the "Sample picture" tag and never show on')
         print("production. For QNC's own photos, run it again with --real.")
+    warn_about_credits()
     within = report_weight()
     return 0 if within and not problems else 1
 

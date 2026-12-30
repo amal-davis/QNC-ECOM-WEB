@@ -1,0 +1,24 @@
+# Where the home page's pictures come from
+
+Written by scripts/home_pictures.py from manifest.json. Don't edit it: run the script with
+--source and --by.
+
+| Slot | Picture | Source | Photographer | Licence | Added |
+|---|---|---|---|---|---|
+| hero-interiors | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| hero-shop | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-kitchen | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-bedroom | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-dining | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-living | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| band-3d | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-steel | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-wooden | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-sofas | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-kids | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| tile-accessories | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| band-showroom | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+
+"Our own render" is a crop of a picture in ../sample/, and ../sample/CREDITS.txt applies to it.
+Those renders include 3D models by Wayfair, LLC and Darmstadt Graphics Group GmbH under
+CC BY 4.0, with colours changed.

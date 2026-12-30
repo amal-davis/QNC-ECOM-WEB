@@ -158,6 +158,17 @@ DECORATIVE_SLOTS = [
 ]
 
 
+def samples_in_use() -> list[str]:
+    """Every sample picture in the home page's slots, with where it came from. Each must be
+    replaced by QNC's own photo; until then its credit must be known (CREDITS.md)."""
+    found = []
+    for name, slot in home_pictures.SLOTS.items():
+        source = home_pictures.sample_source(name)
+        if source:
+            found.append(f"{slot.what} ({name}): {source}")
+    return found
+
+
 def _slot_lines(slots) -> list[str]:
     return [f"{page}: {what}" for page, what in slots]
 
@@ -186,6 +197,7 @@ def report() -> list[tuple[str, list[str]]]:
             "Real photos missing (the place is plain or hidden on production)",
             _slot_lines(picture_slots()),
         ),
+        ("Sample pictures still in use on the home page, and their source", samples_in_use()),
         ("Samples and placeholders", sample_problems()),
         ("To confirm by a person", CONFIRM),
     ]

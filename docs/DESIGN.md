@@ -417,6 +417,7 @@ With the planner off, no page links to `/planner/`, and `/planner/` and `/api/pl
 
 - **To replace a picture,** save it in `home-pictures/` (not in Git) under the slot's name and run `scripts/home_pictures.py`. The script explains itself: `--list` shows the slots and sizes. No code changes.
 - **Samples and real photos.** `--real` marks QNC's own photo: no tag, and it shows on production. Without it a picture is a sample: tagged "Sample picture", and never on production. `launch_check` lists a slot until it holds a real photo.
+- **Credits.** `--source` (the photo's page) and `--by` (the photographer) record where a picture came from, for one slot at a time. The script writes `static/images/home/CREDITS.md` with the licence and the date. A sample with no source gets a warning, and `launch_check` lists every sample still in use with its source.
 - **Words on a picture** stand on a shade of at least 78% night that belongs to the box of words, so they pass WCAG AA over any picture, even a white one (`core/tests/test_home_night.py`). Never put words on a picture without it.
 - **Our own renders** are made darker and warmer in CSS (`.is-treated`). Pictures added with the script are shown as they are.
 - **Weight,** whole page: 700 KB of pictures on a phone, 900 KB on desktop, 120 KB for the first picture on a phone. The script and a test check it. AVIF first, then WebP. Only the first picture is preloaded; all others are lazy.

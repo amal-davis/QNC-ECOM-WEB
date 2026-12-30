@@ -23,7 +23,7 @@ ROOT = Path(django_settings.BASE_DIR)
 def test_every_slot_has_its_files_and_nothing_else_is_kept():
     rows = json.loads(home_pictures.MANIFEST.read_text(encoding="utf-8"))
     assert list(rows) == list(SLOTS)
-    wanted = {"manifest.json", "CREDITS.txt"}
+    wanted = {"manifest.json", "CREDITS.md"}
     for slot, row in rows.items():
         assert row["source"] in ("qnc", "sample")
         assert set(row["crops"]) == set(script.crops_of(slot))
@@ -48,9 +48,17 @@ def test_the_page_stays_within_its_weight_limits():
 
 
 def test_credits_are_kept_with_the_renders():
-    credits = (home_pictures.DIRECTORY / "CREDITS.txt").read_text()
-    assert "CC BY 4.0" in credits
-    assert "Replace them with the client's own photos before launch." in credits
+    credits = (home_pictures.DIRECTORY / "CREDITS.md").read_text(encoding="utf-8")
+    assert "CC BY 4.0" in credits and "Wayfair, LLC and Darmstadt Graphics Group GmbH" in credits
+
+
+def test_credits_file_matches_the_manifest(tmp_path, monkeypatch):
+    kept = (home_pictures.DIRECTORY / "CREDITS.md").read_text(encoding="utf-8")
+    monkeypatch.setattr(script, "DIRECTORY", tmp_path)
+    script.write_credits()
+    assert (tmp_path / "CREDITS.md").read_text(encoding="utf-8") == kept
+    for slot in SLOTS:
+        assert f"\n| {slot} | " in kept
 
 
 # ---------- Samples and QNC's own photos ----------
@@ -159,7 +167,7 @@ def test_a_new_picture_goes_in_as_a_sample_unless_it_is_real(folders, capsys, ar
     assert "SMALL" in capsys.readouterr().out
     files = sorted(path.name for path in out.iterdir())
     assert files == sorted(
-        ["manifest.json"]
+        ["manifest.json", "CREDITS.md"]
         + [f"tile-kids-desktop-{w}.{e}" for w in (360, 540, 700) for e in ("avif", "webp")]
     )
     with Image.open(out / "tile-kids-desktop-360.webp") as image:
@@ -184,6 +192,91 @@ def test_a_slot_with_no_picture_is_reported(folders, capsys):
     assert script.main(["tile-sofas"]) == 1
     assert "NOT USED  tile-sofas" in capsys.readouterr().out
     assert not (out / "manifest.json").exists()
+
+
+PAGE = "https://unsplash.com/photos/a-room-abc123"
+
+
+def add(inbox, slot="tile-kids", colour="#806040"):
+    Image.new("RGB", (400, 600), colour).save(inbox / f"{slot}.png")
+
+
+def test_source_and_photographer_go_in_the_credits(folders, capsys):
+    inbox, out = folders
+    add(inbox)
+    assert script.main(["tile-kids", "--source", PAGE, "--by", "A | B"]) == 0
+    today = script.date.today().isoformat()
+    credit = rows_in(out)["tile-kids"]["credit"]
+    assert credit.pop("original")
+    assert credit == {
+        "source": PAGE, "by": "A | B", "licence": "Unsplash License", "added": today,
+    }  # fmt: skip
+    row = f"| tile-kids | Sample | {PAGE} | A \\| B | Unsplash License | {today} |"
+    assert row in (out / "CREDITS.md").read_text(encoding="utf-8")
+    assert "WARNING" not in capsys.readouterr().out
+
+
+def test_the_same_picture_keeps_its_credit_and_another_does_not(folders, capsys):
+    inbox, out = folders
+    add(inbox)
+    script.main(["tile-kids", "--source", PAGE, "--by", "Someone"])
+    before = rows_in(out)["tile-kids"]["credit"]
+    script.main([])
+    script.main(["tile-kids", "--focus", "10,10"])
+    assert rows_in(out)["tile-kids"]["credit"] == before
+    capsys.readouterr()
+    add(inbox, colour="#204060")
+    assert script.main([]) == 0
+    assert rows_in(out)["tile-kids"]["credit"]["source"] == ""
+    assert "WARNING  tile-kids: a sample picture with no source" in capsys.readouterr().out
+    assert "| Not given | Not given |" in (out / "CREDITS.md").read_text(encoding="utf-8")
+
+
+def test_a_new_photo_page_drops_the_old_name_and_licence(folders):
+    inbox, out = folders
+    add(inbox)
+    script.main(["tile-kids", "--source", PAGE, "--by", "Someone"])
+    script.main(["tile-kids", "--source", "https://www.pexels.com/photo/1/"])
+    credit = rows_in(out)["tile-kids"]["credit"]
+    assert (credit["by"], credit["licence"]) == ("", "Pexels License")
+
+
+def test_no_source_warning_for_real_photos_and_a_licence_one_for_other_sites(folders, capsys):
+    inbox, out = folders
+    add(inbox)
+    script.main(["--real"])
+    assert "WARNING" not in capsys.readouterr().out
+    script.main(["tile-kids", "--source", "https://notunsplash.com/1"])
+    assert "WARNING  tile-kids: no licence name" in capsys.readouterr().out
+    script.main(["tile-kids", "--licence", "CC BY 4.0"])
+    assert rows_in(out)["tile-kids"]["credit"]["licence"] == "CC BY 4.0"
+    assert "WARNING" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--source", PAGE],
+        ["tile-kids", "tile-sofas", "--by", "Someone"],
+        ["tile-kids", "--source", "photo.jpg"],
+        ["tile-kids", "--samples", "--by", "Someone"],
+    ],
+)
+def test_credits_are_for_one_slot_and_a_real_address(folders, arguments):
+    with pytest.raises(SystemExit):
+        script.main(arguments)
+
+
+def test_launch_check_lists_the_samples_in_use_with_their_source(monkeypatch):
+    set_rows(monkeypatch, hero_shop="qnc", tile_kids="sample", tile_sofas="sample")
+    rows = home_pictures.manifest()
+    rows["tile-kids"]["credit"] = {"source": PAGE, "by": "Someone"}
+    rows["tile-sofas"]["credit"] = {"source": "", "by": ""}
+    lines = launch.samples_in_use()
+    assert f"shop by range, Kids (tile-kids): {PAGE}, Someone" in lines
+    assert "shop by range, Sofas (tile-sofas): NO SOURCE RECORDED" in lines
+    assert not any("(hero-shop)" in line for line in lines)
+    assert len(lines) == sum(row["source"] == "sample" for row in rows.values())
 
 
 def test_an_empty_inbox_says_what_to_do(folders, capsys):
