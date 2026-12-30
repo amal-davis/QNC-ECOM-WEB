@@ -1,4 +1,91 @@
 {
+  "slide-1": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1867,
+        "height": 1050,
+        "widths": [
+          1280,
+          1867
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "slide-2": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1867,
+        "height": 1050,
+        "widths": [
+          1280,
+          1867
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "slide-3": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1867,
+        "height": 1050,
+        "widths": [
+          1280,
+          1867
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
   "hero-interiors": {
     "source": "sample",
     "treated": true,

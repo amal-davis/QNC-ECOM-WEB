@@ -58,8 +58,7 @@ def section(html, marker):
 def test_one_h1_title_and_meta_description(client):
     html = get_home(client)
     assert html.count("<h1") == 1
-    assert '<h1 id="home-title">Furniture and home interiors</h1>' in html
-    assert '<p class="opening__tagline">Quality Never Compromise</p>' in html
+    assert 'id="home-title">Furniture and home interiors</h1>' in html
     assert "<title>QNC Interior | Furniture and home interiors</title>" in html
     assert re.search(r'<meta name="description" content="[^"]{40,160}">', html)
 
@@ -98,17 +97,10 @@ def test_ids_are_unique(client, django_capture_on_commit_callbacks):
 
 
 @pytest.mark.django_db
-def test_the_old_banner_and_its_files_are_gone(client):
+def test_the_old_sections_are_gone(client):
     html = get_home(client)
-    for old in ("hero__", "slider.js", "data-slider", "plan__", "/images/sample/slide-"):
+    for old in ("hero__", "plan__", "/images/sample/slide-"):
         assert old not in html, old
-    root = Path(django_settings.BASE_DIR)
-    for name in (
-        "static/js/slider.js",
-        "templates/home/banner.html",
-        "templates/home/design_3d.html",
-    ):
-        assert not (root / name).exists(), name
 
 
 # ---------- Choose your path ----------
@@ -116,7 +108,8 @@ def test_the_old_banner_and_its_files_are_gone(client):
 
 @pytest.mark.django_db
 def test_two_paths_each_with_one_link(client):
-    opening = section(get_home(client), 'id="home-title"')
+    html = get_home(client)
+    opening = html[html.index('class="paths"') : html.index('id="home-interior"')]
     paths = re.split(r'<div class="path path--\d', opening)[1:]
     assert len(paths) == 2
     for path, title, url, button in zip(
@@ -161,8 +154,8 @@ def test_sample_content_fills_every_section(client):
     assert re.findall(r'<a class="night-tile" href="([^"]+)">', shop) == [
         f"/shop/{slug}/" for slug in ("steel", "wooden", "sofas", "kids", "accessories")
     ]
-    # Every sample picture is marked, in its own box: 2 paths, 9 tiles, the 3D band.
-    assert html.count("night-sample") == 2 + 9 + 1
+    # Every sample picture is marked, in its own box: 3 slides, 2 paths, 9 tiles, the 3D band.
+    assert html.count("night-sample") == 3 + 2 + 9 + 1
 
 
 @pytest.mark.django_db
@@ -209,12 +202,12 @@ def test_first_picture_loads_first_and_the_rest_lazily(client, django_capture_on
         fill_settings(**SHOWROOM)
     html = get_home(client)
     images = [tag for tag in img_tags(main_of(html)) if "/static/images/" in tag]
-    assert 'fetchpriority="high"' in images[0] and "hero-interiors-desktop" in images[0]
+    assert 'fetchpriority="high"' in images[0] and "slide-1-desktop" in images[0]
     assert "loading=" not in images[0]
     for tag in images[1:]:
         assert 'loading="lazy"' in tag and "fetchpriority" not in tag, tag
     # Preloaded: the same AVIF files, one line for phones and one for wider screens.
-    first = home_pictures.picture("hero-interiors")
+    first = home_pictures.picture("slide-1")
     preloads = re.findall(r'<link rel="preload" as="image"[^>]*>', html.split("</head>")[0])
     assert len(preloads) == 2
     for tag, crop in zip(preloads, (first["phone"], first["desktop"]), strict=True):
@@ -231,8 +224,8 @@ def test_every_picture_has_a_size_a_srcset_and_an_empty_alt(
         fill_settings(**SHOWROOM)
     html = main_of(get_home(client))
     tags = [t for t in re.findall(r"<(?:img|source) [^>]*>", html) if "/static/images/" in t]
-    # 13 slots and 4 products.
-    assert sum(tag.startswith("<img") for tag in tags) == 13 + 4
+    # 16 slots and 4 products.
+    assert sum(tag.startswith("<img") for tag in tags) == 16 + 4
     for tag in tags:
         assert re.search(r' width="\d+" height="\d+"', tag), tag
         assert re.search(r'srcset="[^"]+ \d+w', tag) and 'sizes="' in tag, tag

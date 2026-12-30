@@ -32,6 +32,7 @@ line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar. The he
 import argparse
 import dataclasses
 import os
+import re
 import sys
 import time
 import uuid
@@ -93,7 +94,9 @@ MEASURE = r"""
 ({width, swipe, headings}) => {
   const found = [];
   // Measure everything settled, never part way through a movement.
+  // Finishing the slider's clock would open the next slide.
   for (const a of document.getAnimations()) {
+    if (a.animationName === "slide-fill") continue;
     try { a.finish(); } catch { /* one that never ends */ }
   }
   const round = (n) => Math.round(n * 10) / 10;
@@ -413,6 +416,16 @@ class Pages:
         # The shop
         self.add("Home", "/")
         self.add("Home, with motion", "/", motion=True)
+        for number in (2, 3):
+            self.add(f"Home, slide {number}", "/", press=f"slide-{number}")
+            self.add(
+                f"Home, slide {number}, with motion", "/", press=f"slide-{number}", motion=True
+            )
+        self.add("Home, slider paused", "/", press="slide-pause", motion=True)
+        html = self.guest().get("/").content.decode()
+        # The page's own part: the shared header without JavaScript is not measured here.
+        html = re.sub(r"<script.*?</script>|<header.*?</header>", "", html, flags=re.S)
+        self.add("Home, without JavaScript", "/", html=html)
         self.add("Home, first path focused", "/", press="path-1", motion=True)
         self.add("Home, second path focused", "/", press="path-2", motion=True)
         self.guest()  # loads the URLs before the setting changes, as conftest.py does
@@ -669,6 +682,15 @@ def press(page, action):
             "document.querySelectorAll('dialog[open] [aria-expanded=false]')"
             ".forEach((b) => b.click())"
         )
+    elif action == "slide-pause":
+        page.click("[data-slider-pause]")
+        page.wait_for_selector(".slider.is-paused")
+    elif action.startswith("slide-"):
+        number = action[-1]
+        page.click(f"[data-slider-mark]:nth-child({number}) button")
+        page.wait_for_selector(f"[data-slide]:nth-child({number}).is-on")
+        page.wait_for_function("!document.querySelector('.was-on')")
+        # Keep this slide: the mouse stays over the slider, and the clock waits.
     elif action.startswith("path-"):
         page.focus(f".{action.replace('-', '--')} .btn")
     elif action == "login":

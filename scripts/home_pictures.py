@@ -79,6 +79,18 @@ NIGHT_RAISED = "#121F2D"
 
 # Our renders, and the part of each to use: (picture, left, top, right, bottom).
 RENDERS = {
+    "slide-1": {
+        "desktop": ("slide-1.jpg", 333, 0, 2200, 1050),
+        "phone": ("slide-1-tall.jpg", 0, 475, 900, 1600),
+    },
+    "slide-2": {
+        "desktop": ("slide-2.jpg", 333, 0, 2200, 1050),
+        "phone": ("slide-2-tall.jpg", 0, 475, 900, 1600),
+    },
+    "slide-3": {
+        "desktop": ("slide-3.jpg", 333, 0, 2200, 1050),
+        "phone": ("slide-3-tall.jpg", 0, 475, 900, 1600),
+    },
     "hero-interiors": {
         "desktop": ("slide-3.jpg", 850, 0, 2200, 1050),
         "phone": ("slide-3-tall.jpg", 0, 700, 900, 1600),
@@ -123,7 +135,7 @@ def band_3d(crop: str) -> Image.Image:
 
 
 def with_floor(picture: Image.Image, shape: tuple[int, int]) -> Image.Image:
-    """The opening pictures' words stand on the lowest part, where our renders have the
+    """The words of the two paths stand on the lowest part, where our renders have the
     furniture. This carries the floor on below the render, fading to night, up to the shape."""
     height = round(picture.width * shape[1] / shape[0])
     extra = height - picture.height
@@ -395,7 +407,7 @@ def pick(widths: list[int], needed: float) -> int:
 
 
 # How wide each picture is drawn, as a share of the screen: (phone 390 px, desktop 1440 px).
-SHOWN = {"hero": (1.2, 0.55), "band": (1, 1), "tile": (0.5, 0.25)}
+SHOWN = {"slide": (1, 1), "hero": (1.2, 0.55), "band": (1, 1), "tile": (0.5, 0.25)}
 LIMIT_KB = {"phone": 700, "desktop": 900, "first": 120}
 PRODUCTS_KB = {"phone": 60, "desktop": 60}  # the four product cards, at most
 
@@ -416,8 +428,9 @@ def weight() -> dict[str, float]:
             width = pick(row["crops"][crop]["widths"], pixels * share)
             size = (DIRECTORY / file_name(slot, crop, width, "avif")).stat().st_size / 1000
             totals[screen] += size
-            if slot == "hero-interiors" and screen == "phone":
-                totals["first"] = size
+            # The first slide, or the first path when the slider is hidden (production).
+            if slot in ("slide-1", "hero-interiors") and screen == "phone":
+                totals["first"] = max(totals["first"], size)
     for screen, extra in PRODUCTS_KB.items():
         totals[screen] += extra
     return totals

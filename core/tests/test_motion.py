@@ -288,7 +288,7 @@ def test_door_timings_match_the_design():
 
 
 def test_no_animation_library():
-    for name in ["home.js", "site.js", "motion.js", "shop.js"]:
+    for name in ["home.js", "slider.js", "site.js", "motion.js", "shop.js"]:
         js = read(f"js/{name}")
         assert "import " not in js and "require(" not in js, name
     base = (Path(django_settings.BASE_DIR) / "templates" / "base.html").read_text()
@@ -369,7 +369,7 @@ def test_door_and_set_down_rules_moved_whole():
 def test_home_loads_motion_before_home_js(client):
     html = get_home(client)
     scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
-    assert scripts == ["site", "account", "reviews", "motion", "home"]
+    assert scripts == ["site", "account", "slider", "reviews", "motion", "home"]
     assert '<link rel="stylesheet" href="/static/css/motion.css">' in html
     sheets = re.findall(r'<link rel="stylesheet" href="/static/css/([a-z-]+)\.css">', html)
     assert sheets[-3:] == ["home", "motion", "home-night"]

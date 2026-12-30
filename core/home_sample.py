@@ -124,9 +124,13 @@ def picture(name: str, alt: str = "") -> dict | None:
 
 
 def get_home_content() -> dict:
-    rooms, shop = _rooms(), _shop_tiles()
+    rooms, shop, slides, paths = _rooms(), _shop_tiles(), _slides(), _paths()
+    # The page's first picture loads first; every other one is lazy.
+    paths[0]["priority"] = not slides
     return {
-        "paths": _paths(),
+        "slides": slides,
+        "paths": paths,
+        "first_picture": (slides or paths)[0]["picture"],
         "rooms": rooms,
         "rooms_plain": not any(tile["picture"] for tile in rooms),
         "plan_picture": home_pictures.picture("band-3d"),
@@ -139,8 +143,51 @@ def get_home_content() -> dict:
     }
 
 
+TAGLINE = "Quality Never Compromise"
+
+# The banner slider: each slide's words, link and picture slot. S2: HomeSlide rows (DATA_MODEL),
+# which staff order and date.
+SLIDES = [
+    {
+        "slot": "slide-1",
+        "title": "Furniture and interiors for the whole home",
+        "text": "Order sofas, steel and wooden furniture online, or plan a complete room with us.",
+        "button": "Shop all furniture",
+        "url_name": ("catalog:shop", []),
+    },
+    {
+        "slot": "slide-2",
+        "title": "Steel almirahs for every room",
+        "text": "Two and three door almirahs, lockers and storage, in colours that suit your home.",
+        "button": "See steel furniture",
+        "url_name": ("catalog:category", ["steel"]),
+    },
+    {
+        "slot": "slide-3",
+        "title": "Kitchens planned to fit your home",
+        "text": "Cabinets, worktops and finishes, measured for your room.",
+        "button": "See home interior",
+        "url_name": ("content:home_interior", []),
+    },
+]
+
+
+def _slides():
+    """The slides that have a picture to show. On production that is only QNC's own photos: with
+    none, the list is empty and the page has no slider at all."""
+    slides = []
+    for slide in SLIDES:
+        image = home_pictures.picture(slide["slot"])
+        if image:
+            name, args = slide["url_name"]
+            slides.append(slide | {"url": reverse(name, args=args), "picture": image})
+    if slides:
+        slides[0]["tagline"] = TAGLINE
+    return slides
+
+
 def _paths():
-    """The opening: two ways in. The words are QNC's to approve (docs/QNC_NEEDS.md)."""
+    """Choose your path: two ways in. The words are QNC's to approve (docs/QNC_NEEDS.md)."""
     return [
         {
             "title": "Home interiors",

@@ -1,0 +1,51 @@
+{% comment %}
+  The home page's banner slider, on the night palette (docs/DESIGN.md section 8.0): the first
+  part under the header. Each slide is a full-width picture with its words over it on a night
+  shade (from 901 px) or under it (up to 900 px).
+
+  slides  [{title, text, button, url, picture}], and tagline on the first. Every slide has a
+          picture: core.home_sample leaves out the ones without. With no slides at all, include
+          nothing: the page then starts with the two paths.
+
+  Every heading is an h2; the page's h1 stands still above the slides (templates/core/home.html).
+  With one slide there are no controls. With two or more, static/js/slider.js shows them and
+  changes slides. Without JavaScript the first slide shows, and the others are listed under it
+  as words with their links. The other slides' pictures wait in a <template>, so no browser
+  fetches them before the page has loaded.
+{% endcomment %}{% with total=slides|length %}
+<section class="slider{% if total == 1 %} slider--one{% endif %}" aria-label="Featured" aria-roledescription="carousel"{% if total > 1 %} data-slider{% endif %}>
+  <div class="slider__track" data-slider-track>
+    {% for slide in slides %}
+      <div class="slide{% if forloop.first %} is-on{% endif %}"{% if total > 1 %} role="group" aria-label="Slide {{ forloop.counter }} of {{ total }}" data-slide{% endif %}>
+        <div class="slide__media{% if slide.picture.treated %} is-treated{% endif %}">{% if forloop.first %}{% include "home/_picture.html" with picture=slide.picture priority=True %}{% else %}<template data-slide-picture>{% include "home/_picture.html" with picture=slide.picture priority=False %}</template>{% endif %}</div>
+        <div class="container slide__inner">
+          <div class="slide__text">
+            {% if slide.picture.sample %}<p class="night-sample">Sample picture</p>{% endif %}
+            {% if slide.tagline %}<p class="slide__small">{{ slide.tagline }}</p>{% endif %}
+            <h2>{{ slide.title }}</h2>
+            <p class="slide__line">{{ slide.text }}</p>
+            <a class="btn btn--night" href="{{ slide.url }}">{{ slide.button }}</a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if total > 1 %}
+    <div class="slider__controls container" data-slider-controls hidden>
+      <div class="slider__row">
+        <ol class="slider__marks">
+          {% for slide in slides %}
+            <li class="slider__mark{% if forloop.first %} is-now{% endif %}" data-slider-mark><button type="button" aria-label="Slide {{ forloop.counter }} of {{ total }}: {{ slide.title }}"><i></i></button></li>
+          {% endfor %}
+        </ol>
+        <div class="slider__buttons">
+          <button class="slider__button" type="button" aria-label="Previous slide" data-slider-prev><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
+          <button class="slider__button slider__pause" type="button" aria-label="Pause slides" data-slider-pause><svg class="slider__icon-pause" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg><svg class="slider__icon-play" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z"/></svg></button>
+          <button class="slider__button" type="button" aria-label="Next slide" data-slider-next><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <p class="visually-hidden" aria-live="polite" data-slider-say></p>
+  {% endif %}
+</section>
+{% endwith %}

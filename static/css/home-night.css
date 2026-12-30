@@ -9,14 +9,14 @@
 
 body.night-page { background: var(--color-night); }
 
-.night, .band {
+.night, .band, .slider {
   --focus-color: var(--color-amber);
   color: var(--color-white);
 }
 .night { background: var(--color-night); }
 
 /* Light, wide headings. Thin weights are for large text only (24 px and up). */
-.night :is(h1, h2), .band h2 {
+.night :is(h1, h2), .band h2, .slider h2 {
   margin: 0;
   color: var(--color-white);
   font-stretch: 120%;
@@ -24,7 +24,7 @@ body.night-page { background: var(--color-night); }
   letter-spacing: 0.03em;
   line-height: 1.18;
 }
-.night p, .band p { margin: 0; }
+.night p, .band p, .slider p { margin: 0; }
 
 /* A thin amber outline that fills on hover. "Book a consultation" alone is solid amber. */
 .btn--night { background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-amber); color: var(--color-white); font-weight: 500; }
@@ -46,11 +46,91 @@ body.night-page { background: var(--color-night); }
   background: radial-gradient(ellipse at 50% 42%, rgb(255 175 34 / 0.09), rgb(11 21 32 / 0.14) 48%, rgb(11 21 32 / 0.62));
 }
 
-/* ---------- 1. Choose your path ---------- */
+/* ---------- 1. The banner slider ---------- */
 
-.opening__words { container-type: inline-size; padding-block: 1.5rem 1.75rem; }
+/* The h1 stands still over the top of the slides, on a shade of its own. Without slides it is
+   a line above the two paths. */
+.opening { position: relative; }
+.opening__words { padding-block: 1.25rem; }
+.opening--slides .opening__words {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  padding-block: 0.875rem 3.5rem;
+  background: linear-gradient(to bottom, rgb(11 21 32 / 0.88), rgb(11 21 32 / 0.78) calc(100% - 3.5rem), transparent);
+  pointer-events: none;
+}
+
+/* Up to 900 px: the picture, its words under it, then the controls. */
+.slider { position: relative; background: var(--color-night); touch-action: pan-y; }
+.slide { position: relative; display: flex; flex-direction: column; min-width: 0; background: var(--color-night); }
+.slide__media { position: relative; aspect-ratio: 4 / 5; width: 100%; max-height: 72svh; overflow: hidden; background: var(--color-night-raised); }
+.slide__media .pic { position: absolute; inset: 0; }
+.slide__inner { position: relative; width: 100%; padding-block: 1.25rem 1rem; }
+.slider--one .slide__inner { padding-bottom: 2.5rem; }
+.slide__text { container-type: inline-size; max-width: 32rem; }
+.slider .night-sample { margin-bottom: 0.875rem; }
+.slide__small { color: var(--color-night-soft); font-size: var(--text-sm); letter-spacing: 0.08em; }
+.slider .slide__small { margin-bottom: 0.5rem; }
+.slider h2 { font-size: clamp(1.75rem, 1rem + 5cqi, 3.25rem); text-wrap: balance; }
+.slider .slide__line { margin: 0.75rem 0 1.25rem; color: var(--color-night-soft); }
+
+/* With JavaScript all slides share one place, as high as the highest, and only the current one
+   is drawn (and, while it fades in, the one before it). */
+.js .slider__track { display: grid; }
+.js .slide { grid-area: 1 / 1; }
+.js .slide:not(.is-on):not(.was-on) { visibility: hidden; }
+.slide.was-on { z-index: 1; }
+.slide.is-on { z-index: 2; }
+
+/* Without it, the others are listed under the first: words and links, no pictures. */
+.no-js .slide + .slide .slide__media, .no-js .slide + .slide::before { display: none; }
+.no-js .slide + .slide { min-height: 0; border-top: 1px solid var(--color-night-edge); }
+.no-js .slide + .slide .slide__inner { padding-block: 1.5rem; }
+
+.slider__controls { position: relative; z-index: 3; padding-bottom: 2.25rem; }
+.slider__controls[hidden] { display: none; }
+.slider__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; max-width: 32rem; }
+.slider__marks { display: flex; flex: 1 1 8.25rem; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.slider__mark { flex: 1 1 0; min-width: 0; }
+.slider__mark button { position: relative; display: block; width: 100%; height: var(--tap-size); padding: 0; border: 0; background: none; cursor: pointer; }
+/* A thin line for each slide; the current one fills with a thicker amber line. */
+.slider__mark i { position: absolute; inset: 50% 0 auto; height: 1px; background: var(--color-night-soft); }
+.slider__mark i::before { content: ""; position: absolute; inset: -1px 0; background: var(--color-amber); transform: scaleX(0); transform-origin: 0 0; }
+.slider__mark.is-now i::before { transform: none; }
+.slider__buttons { display: flex; gap: 0.5rem; }
+.slider__button { display: grid; place-items: center; width: var(--tap-size); height: var(--tap-size); padding: 0; border: 1.5px solid var(--color-night-soft); border-radius: 50%; background: none; color: var(--color-white); cursor: pointer; }
+.slider__button[hidden] { display: none; }
+.slider__button svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentcolor; stroke-width: 1.6; }
+.slider__icon-play, .slider.is-paused .slider__icon-pause { display: none; }
+.slider.is-paused .slider__icon-play { display: block; }
+@media (hover: hover) {
+  .slider__button:hover { border-color: var(--color-amber); background: var(--color-amber); color: var(--color-night); }
+}
+
+@media (min-width: 56.3125em) {
+  .slide { flex-direction: row; align-items: flex-end; min-height: clamp(520px, 78vh, 820px); isolation: isolate; }
+  .no-js .slide + .slide { min-height: 0; }
+  .slide__media { position: absolute; inset: 0; z-index: -2; aspect-ratio: auto; max-height: none; }
+  /* The room under the words is for the controls, which stand on the same shade. */
+  .slide__inner { padding-block: 5rem 7.5rem; }
+  .slider--one .slide__inner { padding-bottom: 4rem; }
+  .slide__text { width: 32rem; }
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: -1;
+    width: calc(max(var(--page-gutter), 50% - var(--page-max-width) / 2 + var(--page-gutter)) + 41rem);
+    background: linear-gradient(to right, rgb(11 21 32 / 0.92), rgb(11 21 32 / 0.78) calc(100% - 9rem), transparent);
+  }
+  .slider__controls { position: absolute; inset: auto 0 2.5rem; padding-bottom: 0; pointer-events: none; }
+  .slider__row { pointer-events: auto; }
+}
+
+/* ---------- 2. Choose your path ---------- */
+
 .night .opening__words h1 { color: var(--color-night-soft); font-size: var(--text-md); font-stretch: 112%; font-weight: 400; letter-spacing: 0.06em; }
-.night .opening__tagline { margin-top: 0.5rem; font-size: clamp(1.75rem, 1rem + 4.2cqi, 4rem); font-stretch: 120%; font-weight: 250; letter-spacing: 0.03em; line-height: 1.12; text-wrap: balance; }
 
 /* The pictures and the words share the grid's cells. On phones there are two rows, each about
    two thirds of the screen, so the second path shows below the first. */
@@ -227,6 +307,8 @@ body.night-page { background: var(--color-night); }
 
 .night .reviews { padding-top: clamp(4.5rem, 9vw, 8.5rem); }
 .night .reviews h2 { font-size: clamp(1.75rem, 1rem + 2.4vw, 3.25rem); }
+/* Labels for screen readers stay inside the row, also when it scrolls (no JavaScript). */
+.night .reviews__slider { position: relative; }
 .night .reviews__note { margin-top: 0.75rem; color: var(--color-night-soft); }
 .night .reviews__note svg { color: var(--color-amber); }
 .night .reviews__card { border-color: var(--color-night-edge); background: var(--color-night-raised); color: var(--color-white); }
@@ -253,6 +335,15 @@ body.night-page { background: var(--color-night); }
   .night-help { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3rem; }
 }
 
+@keyframes slide-zoom {
+  from { transform: none; }
+  to { transform: scale(1.06); }
+}
+@keyframes slide-fill {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
 /* ---------- Motion (docs/DESIGN.md section 8.2) ----------
    Soft fades and one slow zoom. Everything needs screen media, no reduced-motion request and
    .motion, which motion.js adds once it has started and removes again if anything fails. The
@@ -268,6 +359,13 @@ body.night-page { background: var(--color-night); }
   .motion .night-tile__media { transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
   .motion .night-tile:hover .night-tile__media { transform: scale(1.04); }
   .motion .night-tile__name::before { transition: transform 0.5s ease; }
+
+  /* The slider's clock and zoom: transform only. Paused, the zoom stands still and the line is
+     full; held (the mouse, focus), both wait where they are. slider.js fades the slides. */
+  .js .slide:is(.is-on, .was-on) .pic { animation: slide-zoom 8s ease-out both; }
+  .js .slider:not(.is-paused) .slider__mark.is-now i::before { animation: slide-fill 6.5s linear both; }
+  .js .slider:is(.is-paused, .is-holding) .pic,
+  .js .slider.is-holding .slider__mark i::before { animation-play-state: paused; }
 
   .motion .paths__media { transition: clip-path 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
 }

@@ -75,9 +75,20 @@ def _tile(what, across, phone=None):
     return Slot(what, Crop(TILE.size, TILE.widths, TILE.limit_kb, sizes), phone)
 
 
+def _slide(what):
+    return Slot(
+        what,
+        Crop((2560, 1440), (1280, 1920, 2560), 240, "100vw"),
+        Crop((1200, 1500), (480, 800, 1200), 100, "100vw"),
+    )
+
+
 SLOTS = {
-    "hero-interiors": _hero("opening picture, Home interiors"),
-    "hero-shop": _hero("opening picture, Shop furniture"),
+    "slide-1": _slide("banner slide 1, the whole home"),
+    "slide-2": _slide("banner slide 2, steel almirahs"),
+    "slide-3": _slide("banner slide 3, a kitchen"),
+    "hero-interiors": _hero("choose your path, Home interiors"),
+    "hero-shop": _hero("choose your path, Shop furniture"),
     "tile-kitchen": _tile("interiors, Kitchen", 4),
     "tile-bedroom": _tile("interiors, Bedroom", 4),
     "tile-dining": _tile("interiors, Dining", 4),

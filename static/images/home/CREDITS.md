@@ -5,6 +5,9 @@ Written by scripts/home_pictures.py from manifest.json. Don't edit it: run the s
 
 | Slot | Picture | Source | Photographer | Licence | Added |
 |---|---|---|---|---|---|
+| slide-1 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| slide-2 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| slide-3 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | hero-interiors | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | hero-shop | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | tile-kitchen | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |

@@ -7,7 +7,7 @@
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/home-night.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}"><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -31,6 +31,7 @@
       <li><a href="#ui-images">Images and picture tiles</a></li>
       <li><a href="#ui-design-3d">Plan your space in 3D</a></li>
       <li><a href="#ui-motion">Motion</a></li>
+      <li><a href="#ui-banner">Banner slider</a></li>
       <li><a href="#ui-mega">Mega menu and drawer</a></li>
       <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-reviews">What our customers say</a></li>
@@ -244,6 +245,10 @@
   </section>
 </div>
 <div class="ui-wide">
+  <p class="container ui-caption" id="ui-banner">Banner slider (templates/home/banner.html, static/js/slider.js): three slides, then one, with no controls. docs/DESIGN.md section 8.0.</p>
+  {% include "home/banner.html" with slides=banner_slides %}
+  <p class="container ui-caption">One slide.</p>
+  {% include "home/banner.html" with slides=banner_slides|slice:":1" %}
   <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
   {% include "home/plan_band.html" with cta=planner_off picture=plan_picture section_id="ui-plan-off" %}
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>

@@ -30,6 +30,8 @@ def over_white(alpha):
 
 # The shade under each box of words: its selector, and how far the fade reaches.
 SHADES = {
+    ".opening--slides .opening__words": "3.5rem",
+    ".slide::before": "9rem",
     ".path__text": "5rem",
     ".night-tile__name": "3.5rem",
     ".band:not(.band--plain)::before": "9rem",
@@ -55,12 +57,17 @@ def test_words_on_pictures_pass_over_a_white_picture(selector, fade):
 
 def test_the_fade_is_only_padding():
     rules = {s: b for media, s, b in css_rules(css()) if not media}
+    assert "padding-block: 0.875rem 3.5rem;" in rules[".opening--slides .opening__words"]
     assert "padding: 5rem " in rules[".path__text"]
     assert "padding: 3.5rem " in rules[".night-tile__name"]
     # The band's words are 32rem wide; the shade reaches 9rem further.
     wide = {s: b for media, s, b in css_rules(css()) if media}
     assert "+ 41rem)" in wide[".band:not(.band--plain)::before"]
     assert ".band__text { width: 32rem; }" in css()
+    # The slider's words and controls, the same.
+    assert "+ 41rem)" in wide[".slide::before"]
+    assert ".slide__text { width: 32rem; }" in css()
+    assert "max-width: 32rem" in rules[".slider__row"]
 
 
 def test_sample_tag_passes_over_a_white_picture():
@@ -94,8 +101,8 @@ def test_only_treated_pictures_are_darkened():
 def test_no_effect_on_other_pages():
     """Every rule is under a name that only the home page (and /ui/'s 3D band) uses."""
     ours = re.compile(
-        r"^(\.motion )?(body\.night-page|\.night|\.btn--night|\.path|\.opening|\.band|\.visit"
-        r"|\.is-treated)"
+        r"^(\.motion |\.js |\.no-js )?(body\.night-page|\.slide|\.night|\.btn--night"
+        r"|\.path|\.opening|\.band|\.visit|\.is-treated)"
     )
     for _media, selector, _body in css_rules(css()):
         for part in re.split(r",(?![^()]*\))", selector):
