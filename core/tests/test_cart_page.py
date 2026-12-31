@@ -968,12 +968,10 @@ def test_a_refused_add_shows_its_reason_in_the_same_place(client):
 
 
 def test_highlight_rules():
+    # It stays until the page changes: messages and forms never animate (DESIGN.md section 13).
     r = rules()
-    assert ".cart-line.is-added { animation: cart-added 1.5s ease-out both; }" in r
-    assert "from { background: var(--color-panel);" in r and "to { background: transparent;" in r
-    assert (
-        "@media (prefers-reduced-motion: reduce) { .cart-line.is-added { animation: none; } }" in r
-    )
+    assert ".cart-line.is-added { background: var(--color-panel); box-shadow:" in r
+    assert "cart-added" not in r
 
 
 def test_picks_same_sub_category_first_and_nothing_in_the_cart():

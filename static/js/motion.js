@@ -1,114 +1,179 @@
-/* Shared scroll reveals (docs/DESIGN.md, "Motion"): the picture door and the card set-down.
-   Used by the shop listing (shop.js), the Home interior pages (interiors.js) and the home page
-   (home.js, for its own fades); static/css/motion.css has
-   the matching rules. No libraries.
+/* The site's motion (docs/DESIGN.md section 13), on every page. No libraries.
+   static/css/motion.css has the matching rules.
 
-   window.QNCMotion:
-     ok            false with reduced motion or without IntersectionObserver: then the page
-                   only marks nothing and every part simply shows.
-     mark(selector, className, delay, perRow)
-                   marks the parts to reveal. className is "motion-door" (the picture opens
-                   like a wardrobe door, once its pictures are ready, at most 1.5 s), or
-                   "motion-set" (set down), or "" (the page's own CSS reveals it with .is-in).
-                   Each gets --d, its delay: (index % perRow) * delay seconds.
-     start()       applies the starting states in one step (.motion and .motion-setup on
-                   <html>), then reveals each marked part once, when 15% of it is on screen.
-     fail(error)   removes .motion again, so every part of the page shows.
+   - The parts in REVEAL fade up the first time they come into view. Cards in one row follow
+     each other. Whatever is on the screen when the page opens is never hidden.
+   - The pictures in ZOOM grow slowly, once, from the first time they are seen.
+   - The order's progress line (STATUS) fills once, when it is seen.
+   - LIGHT pages (cart, checkout, payment, orders, log in) have only the banner's zoom and STATUS.
 
-   Each reveal plays once. .is-done follows 1.8 s after .is-in. */
+   It does nothing with reduced motion or without IntersectionObserver. If anything fails,
+   .motion goes from <html> and every part shows. One observer watches everything; a part is
+   let go once it has been seen. The banner slider and the 3D scene have scripts of their own;
+   plan-scene.js uses window.QNCMotion (ok, fail) and runs only while .motion is on. */
 (function () {
   "use strict";
+
+  // Never a form, a price outside a card, a button on its own, an error or a message.
+  var REVEAL = [
+    // Home
+    ".night-heading, .night-offer, .night-main-action, .night-tiles > li, .night .card-grid > li",
+    ".night .reviews, .band__text, .night-help",
+    // The words of the 3D scene (plan-scene.css: they only fade)
+    ".plan3d__text",
+    // Home interior, its rooms, About and Contact
+    ".in-bar-rooms li, .in-contact li, .in-spreads > .section-heading, .in-spread__media, .in-spread__text",
+    ".in-head, .in-gallery > li, .in-details, .in-process > .section-heading, .in-steps > li, .in-video",
+    ".in-enquiry__side, .in-more > .section-heading, .in-more__grid > li",
+    ".about-panel, .about-story__rest, .about-range > .section-heading, .about-range > .about-text",
+    ".category-panels > li, .about-interior, .about-more > section, .about-business",
+    ".showroom__media, .showroom__card, .grievance > h2, .grievance__group",
+    // The shop: product cards only
+    ".shop-grid > li",
+    // Product page: only what is under the product
+    ".product-top ~ .section .section-heading, .product-top ~ .section .rail > li, .product-top ~ .section .help",
+  ].join(",");
+  // Boxes with a picture (.pic) that they cut off at their edges.
+  var ZOOM =
+    ".paths__media, .night-tile__media, .band__media, .in-hero, .in-room__media, .in-spread__media, " +
+    ".in-photo, .in-more__room, .category-panels .tile, .about-interior, .showroom__media, " +
+    ".co-track, .co-done__picture";
+  var STATUS = ".co-progress";
+  var LIGHT = ".cart-body, .checkout-body, .account-body";
+  var STEP = 0.07; // seconds between two cards in a row
+  var MOST = 6; // cards that follow each other; any more come with the sixth
 
   var root = document.documentElement;
   var ok =
     !!window.matchMedia &&
     !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
     "IntersectionObserver" in window;
-  var marked = [];
 
-  function mark(selector, className, delay, perRow) {
-    document.querySelectorAll(selector).forEach(function (element, index) {
-      if (className) element.classList.add(className);
-      element.style.setProperty("--d", ((index % perRow) * delay).toFixed(2) + "s");
-      marked.push(element);
-    });
-  }
-
-  function start() {
-    // Door pictures load early. Chrome does not load a loading="lazy" picture while it is
-    // fully clipped, so without this the door would open on an empty box. One screen before
-    // a door is reached, its pictures switch to eager loading.
-    var early = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (!entry.isIntersecting) return;
-          entry.target.querySelectorAll("img").forEach(function (img) {
-            img.loading = "eager";
-          });
-          early.unobserve(entry.target);
-        });
-      },
-      { rootMargin: "100% 0px" }
-    );
-
-    // A door opens only when its pictures are ready to show, but never waits more than
-    // 1.5 seconds.
-    function ready(element) {
-      return Promise.race([
-        Promise.all(
-          Array.prototype.map.call(element.querySelectorAll("img"), function (img) {
-            return img.decode ? img.decode().catch(function () {}) : null;
-          })
-        ),
-        new Promise(function (resolve) {
-          window.setTimeout(resolve, 1500);
-        }),
-      ]);
-    }
-
-    // Really on screen now (the page may have moved since this was reported).
-    function onScreen(element) {
-      var box = element.getBoundingClientRect();
-      return box.bottom > 0 && box.top < window.innerHeight;
-    }
-
-    // Reveal each marked part once, when a little of it is on screen.
-    var seen = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          var element = entry.target;
-          if (!entry.isIntersecting || !onScreen(element)) return;
-          seen.unobserve(element);
-          var open = function () {
-            element.classList.add("is-in");
-            window.setTimeout(function () {
-              element.classList.add("is-done");
-            }, 1800);
-          };
-          if (element.classList.contains("motion-door")) {
-            ready(element).then(open);
-          } else {
-            open();
-          }
-        });
-      },
-      { threshold: 0.15, rootMargin: "0px 0px -6% 0px" }
-    );
-
-    // Apply the starting states in one step, with no transition, then start watching.
-    root.classList.add("motion", "motion-setup");
-    void document.body.offsetWidth;
-    root.classList.remove("motion-setup");
-    marked.forEach(function (element) {
-      seen.observe(element);
-      if (element.classList.contains("motion-door")) early.observe(element);
-    });
-  }
+  // Until the visitor does something, the page is still opening: a part that comes into view
+  // (a link to #enquiry, Back, a reload half way down) shows at once.
+  var used = false;
 
   function fail(error) {
-    root.classList.remove("motion", "motion-setup");
+    root.classList.remove("motion");
     if (window.console) window.console.error(error);
   }
 
-  window.QNCMotion = { ok: ok, mark: mark, start: start, fail: fail };
+  function all(selector) {
+    return Array.prototype.slice.call(document.querySelectorAll(selector));
+  }
+
+  // The part of a shop address that names the category: "steel", or "" for the whole shop.
+  function category(path) {
+    var rest = path.split("/shop/")[1];
+    return rest === undefined ? null : rest.split("/")[0];
+  }
+
+  // Product cards fade up when a shop page is opened, not when its filters, sort or page
+  // change. A product type ticked on /shop/ opens that category's page, so coming from /shop/
+  // counts as a change too.
+  function shopChanged() {
+    var changed = false;
+    new URLSearchParams(window.location.search).forEach(function (value, key) {
+      if (key !== "q") changed = true;
+    });
+    if (changed || !document.referrer) return changed;
+    var from = new URL(document.referrer);
+    var before = from.origin === window.location.origin ? category(from.pathname) : null;
+    return before === "" || (before !== null && before === category(window.location.pathname));
+  }
+
+  function start() {
+    var waiting = [];
+
+    if (!document.body.matches(LIGHT)) {
+      var shopStill = document.querySelector(".shop-grid") && shopChanged();
+      // Measure everything first, then hide.
+      waiting = all(REVEAL).filter(function (part) {
+        if (shopStill && part.parentNode.matches(".shop-grid")) return false;
+        return part.getClientRects().length && part.getBoundingClientRect().top >= window.innerHeight;
+      });
+    }
+
+    function show(part, place) {
+      part.style.setProperty("--d", (Math.min(place, MOST - 1) * STEP).toFixed(2) + "s");
+      part.classList.add("is-in");
+      window.setTimeout(function () {
+        part.classList.remove("motion-rise");
+        part.style.removeProperty("--d");
+      }, 1400);
+    }
+
+    function showAtOnce(part) {
+      part.classList.remove("motion-rise");
+      if (!part.classList.contains("motion-zoom")) observer.unobserve(part);
+    }
+
+    // The whole row comes with its first card, also the cards past the edge of a sliding row.
+    // Parts the visitor jumped over (a link further down) show at once, above the screen.
+    function reveal(part) {
+      var top = part.getBoundingClientRect().top;
+      var row = waiting.filter(function (other) {
+        return (
+          other === part ||
+          (other.parentNode === part.parentNode &&
+            Math.abs(other.getBoundingClientRect().top - top) < 2)
+        );
+      });
+      var passed = waiting.filter(function (other) {
+        return row.indexOf(other) < 0 && other.getBoundingClientRect().bottom <= 0;
+      });
+      waiting = waiting.filter(function (other) {
+        return row.indexOf(other) < 0 && passed.indexOf(other) < 0;
+      });
+      passed.forEach(showAtOnce);
+      row.forEach(function (other, place) {
+        if (!used) return showAtOnce(other);
+        show(other, place);
+        if (!other.classList.contains("motion-zoom")) observer.unobserve(other);
+      });
+    }
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          var part = entry.target;
+          if (!entry.isIntersecting) return;
+          if (waiting.indexOf(part) >= 0) reveal(part);
+          part.classList.add("is-in");
+          observer.unobserve(part);
+        });
+      },
+      { rootMargin: "0px 0px -8% 0px" }
+    );
+
+    ["wheel", "touchstart", "pointerdown", "mousedown", "keydown"].forEach(function (name) {
+      window.addEventListener(
+        name,
+        function () {
+          used = true;
+        },
+        { capture: true, once: true, passive: true }
+      );
+    });
+
+    waiting.forEach(function (part) {
+      part.classList.add("motion-rise");
+    });
+    var pictures = all(ZOOM);
+    pictures.forEach(function (box) {
+      box.classList.add("motion-zoom");
+    });
+    root.classList.add("motion");
+    waiting.concat(pictures, all(STATUS)).forEach(function (part) {
+      observer.observe(part);
+    });
+  }
+
+  window.QNCMotion = { ok: ok, fail: fail };
+  if (!ok) return;
+  try {
+    start();
+  } catch (error) {
+    fail(error);
+  }
 })();

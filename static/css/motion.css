@@ -1,35 +1,68 @@
-/* Shared scroll reveals (docs/DESIGN.md, "Motion"): the picture door and the card set-down.
-   Loaded with static/js/motion.js by the pages that use them. Everything here
-   needs screen media, no reduced-motion request, and .motion on <html>, which motion.js adds
-   once it has started and removes again if anything fails. So without JavaScript, with
-   reduced motion, or if the script fails, everything simply shows. Only transform, opacity
-   and clip-path change. */
+/* The site's motion (docs/DESIGN.md section 13), for every page, with
+   static/js/motion.js. One soft fade-up, one slow zoom and one hover zoom, then four
+   small movements of controls and status signals, and nothing else.
+   The banner slider (home-night.css) and the 3D scene (plan-scene.css) keep their own.
+
+   Everything needs screen media, no reduced-motion request, and .motion on <html>, which only
+   motion.js adds, and removes again if anything fails. So without JavaScript or with reduced
+   motion everything simply shows and stands still. Only opacity and transform change (scale
+   and translate are parts of transform that add to the slow zoom), and the tick's line. */
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* motion.js sets the starting states in one step, without playing them backwards. */
-  .motion-setup *,
-  .motion-setup *::after { transition: none !important; }
-
-  /* Pictures open sideways, like a wardrobe door. The link itself is never clipped, so it is
-     always there to be found and focused. */
-  .motion .motion-door .pic {
-    clip-path: inset(0 100% 0 0);
-    transform: scale(1.12);
-    transition:
-      clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s),
-      transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+  /* A section, or a card in a row, the first time it is seen. motion.js sets --d, its place in
+     the row. The transition is only on the way in, so hiding is never seen. */
+  .motion .motion-rise { opacity: 0; transform: translateY(20px); }
+  .motion .motion-rise.is-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.8s ease-out var(--d, 0s), transform 0.8s ease-out var(--d, 0s);
   }
-  .motion .motion-door--right .pic { clip-path: inset(0 0 0 100%); }
-  .motion .motion-door.is-in .pic { clip-path: inset(0); transform: none; }
-  .motion .motion-door.is-done:hover .pic { transform: scale(1.035); transition: transform var(--motion-zoom); }
 
-  /* Product cards (and the help section's two halves) are set down one after another. */
-  .motion .motion-set {
-    opacity: 0;
-    transform: translateY(2.25rem);
-    transition:
-      opacity 0.5s ease var(--d, 0s),
-      transform 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0s);
+  /* A picture grows once, slowly. Its box cuts it off (overflow: hidden). */
+  .motion .motion-zoom.is-in .pic {
+    transform: scale(1.06);
+    transition: transform 10s cubic-bezier(0.2, 0.6, 0.3, 1), scale 0.5s ease-out;
   }
-  .motion .motion-set.is-in { opacity: 1; transform: none; }
+
+  /* A picture that is a link, under the pointer. */
+  .motion :is(.zoom, .night-tile, .in-more__room, a.in-spread__media, a.showroom__media, .in-photo, .mega__picture) .pic { transition: scale 0.5s ease-out; }
 }
+@media screen and (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .motion :is(a:hover .zoom, .zoom:hover, .product-card:hover .zoom, .night-tile:hover, .in-more__room:hover, a.in-spread__media:hover, a.showroom__media:hover, .in-photo:hover, .mega__feature:hover .mega__picture) .pic { scale: 1.04; }
+}
+
+/* ---------- Controls and status signals: the four exceptions ---------- */
+
+/* 1. Home, side by side (home-night.css): the panel being pointed at, or with keyboard focus,
+   widens from 50% to 55%. Its box slides over by the part that is cut off while its picture
+   slides back by as much, so only the edge moves. It stays on top until it has gone back. */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 43.75em) and (hover: hover) and (pointer: fine) {
+  .motion .paths__media { transition: translate 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), z-index 0s 0.7s; }
+  .motion .paths__media.motion-zoom .pic { transition: transform 10s cubic-bezier(0.2, 0.6, 0.3, 1), translate 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
+  .motion .paths:has(.path--1:hover, .path--1:focus-within) .paths__media--1,
+  .motion .paths:has(.path--2:hover, .path--2:focus-within) .paths__media--2 { z-index: 2; translate: none; transition-delay: 0s; }
+  .motion .paths:has(.path--1:hover, .path--1:focus-within) .paths__media--1 .pic,
+  .motion .paths:has(.path--2:hover, .path--2:focus-within) .paths__media--2 .pic { translate: none; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* 2. The phone's bars slide up when they appear. */
+  .motion :is(.cart-bar, .buy-bar, .in-bar).is-shown { animation: bar-up 0.2s ease-out; }
+
+  /* 3. Order placed: the tick draws itself once. .js, not .motion, so it starts with the page. */
+  .js .co-done__tick svg { stroke-dasharray: 40; animation: tick-draw 0.5s ease-out; }
+
+  /* 4. Order status: the line fills once to the current step when it is seen (across, or step by
+     step down the page on phones), and the current step's ring pulses gently. */
+  .motion .co-progress.is-in::after { transform-origin: 0 0; animation: line-across 1s ease-out; }
+  .motion .co-progress.is-in .co-progress__step.is-done::after { transform-origin: 0 0; animation: line-down 0.25s linear backwards; }
+  .motion .co-progress.is-in .co-progress__step.is-done:nth-child(2)::after { animation-delay: 0.25s; }
+  .motion .co-progress.is-in .co-progress__step.is-done:nth-child(3)::after { animation-delay: 0.5s; }
+  .motion .co-progress.is-in .co-progress__step.is-done:nth-child(4)::after { animation-delay: 0.75s; }
+  .motion .co-progress__step.is-current .co-progress__mark::after { animation: step-pulse 1.4s ease-in-out infinite alternate; }
+}
+@keyframes bar-up { from { transform: translateY(100%); } }
+@keyframes tick-draw { from { stroke-dashoffset: 40; } }
+@keyframes line-across { from { transform: scaleX(0); } }
+@keyframes line-down { from { transform: scaleY(0); } }
+@keyframes step-pulse { to { opacity: 0.35; transform: scale(1.08); } }

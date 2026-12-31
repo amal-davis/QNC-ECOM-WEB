@@ -132,7 +132,6 @@
      approved motion design, and runs only when reduced motion is off. */
   --motion-fast: 160ms;
   --motion-medium: 220ms;
-  --motion-zoom: 500ms;
 }
 
 /* The one layout breakpoint is 901 px (56.3125em): below it is the phone layout. */
@@ -148,6 +147,5 @@
   :root {
     --motion-fast: 0ms;
     --motion-medium: 0ms;
-    --motion-zoom: 0ms;
   }
 }

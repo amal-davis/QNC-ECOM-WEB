@@ -590,8 +590,6 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 .mega__group a:hover { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
 .mega .mega__feature { display: block; color: var(--color-navy); text-decoration: none; }
 .mega__picture { display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--color-panel); }
-.mega__picture .pic { transition: transform var(--motion-zoom); }
-.mega__feature:hover .mega__picture .pic { transform: scale(1.035); }
 .mega__all { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap-size); font-weight: 620; }
 .mega__all svg { width: 1.25rem; height: 1.25rem; }
 .mega__feature:hover .mega__all { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }

@@ -669,7 +669,6 @@
   border-top: 1px solid var(--color-line);
   background: var(--color-white);
   transform: translateY(100%);
-  transition: transform var(--motion-medium) ease;
 }
 .buy-bar[hidden] { display: none; }
 .buy-bar.is-shown { transform: none; }

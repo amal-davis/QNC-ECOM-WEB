@@ -95,8 +95,9 @@
    has started and removes again if anything fails. Only opacity and transform change. */
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .motion .plan3d-fade { opacity: 0; transition: opacity 0.8s ease var(--d, 0s); }
-  .motion .plan3d-fade.is-in { opacity: 1; }
+  /* The words only fade (motion.js, motion.css): they never rise. */
+  .motion .plan3d__text.motion-rise { transform: none; }
+  .motion .plan3d__text.motion-rise.is-in { transition: opacity 0.8s ease; }
 
   /* plan-scene.js sets data-step (1 to 4), the figures and each step's --p. Each stage shows its
      own room over the earlier ones. */

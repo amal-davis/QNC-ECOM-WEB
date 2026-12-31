@@ -564,6 +564,7 @@ class Pages:
         self.add("Home, menu drawer", "/", press="drawer")
         self.add("Home, log in dialog", "/", press="login")
         self.add("Shop", "/shop/")
+        self.add("Shop, with motion", "/shop/", motion=True)
         self.add("Shop, filters open", "/shop/", press="filters")
         self.add("Shop, filters open and chosen", "/shop/steel/?discount=10", press="filters")
         self.add("Shop, sort open", "/shop/", press="sort")
@@ -597,6 +598,7 @@ class Pages:
                     break
         for slug in sorted(chosen):
             self.add(f"Product, {slug[:28]}", f"/product/{slug}/", press="details")
+        self.add("Product, with motion", f"/product/{sorted(chosen)[0]}/", motion=True)
         self.add("Product, photo viewer", f"/product/{sorted(chosen)[0]}/", press="viewer")
 
         # The cart
@@ -685,6 +687,8 @@ class Pages:
             label = f"{status}{', made to order' if made and status == 'processing' else ''}"
             self.add(f"Tracking, {label}", order_url(copy["uuid"], status=True), paid)
         session.save()
+        self.add("Order placed, with motion", placed, paid, motion=True)
+        self.add("Track, with motion", "/track/", motion=True)
         self.add("Track", "/track/")
         self.add("Track, not found", "/track/", press="track")
         self.add("Order link, expired", f"/order/{uuid.uuid4()}/?t=x")
@@ -750,6 +754,7 @@ class Pages:
             ):
                 self.add(name, url, html=self.guest().get(url).content.decode())
         # About: sample text, then production with each amount of QNC's text and no photos
+        self.add("About, with motion", "/about/", motion=True)
         self.add("About", "/about/")
         words = deepcopy(site)
         words.legal_name = "Quality Furniture and Interior Contracting Partnership Company " * 2

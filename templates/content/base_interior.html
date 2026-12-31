@@ -3,7 +3,7 @@
   Shared by /home-interior/, /home-interior/<room>/ (docs/DESIGN.md section 8.12) and /contact/
   (section 8.13) and /about/ (section 8.16), from the
   approved design in design/interiors-reference/. home.css has the showroom section;
-  interiors.css everything else. static/js/interiors.js adds motion, the photo row's lines, the
+  interiors.css everything else. static/js/interiors.js adds the photo row's lines, the
   form's inline checks and the phone bar: the pages work without it. The 3D band (page.plan) is
   the shared scene, with its own stylesheet and script.
 {% endcomment %}
@@ -12,7 +12,6 @@
   <link rel="canonical" href="{{ canonical }}">
   <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% if business_json %}
   <script type="application/ld+json">{{ business_json|safe }}</script>{% endif %}{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% if page.photos %}<link rel="stylesheet" href="{% static 'css/product.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/motion.css' %}"><link rel="stylesheet" href="{% static 'css/interiors.css' %}">{% if page.plan %}<link rel="stylesheet" href="{% static 'css/plan-scene.css' %}">{% endif %}{% endblock %}
-{% block extra_scripts %}{% if form and not sent %}{% include "content/_bar.html" %}{% endif %}<script src="{% static 'js/motion.js' %}" defer></script>
-{% if page.photos %}<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% if page.photos %}<link rel="stylesheet" href="{% static 'css/product.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/interiors.css' %}">{% if page.plan %}<link rel="stylesheet" href="{% static 'css/plan-scene.css' %}">{% endif %}{% endblock %}
+{% block extra_scripts %}{% if form and not sent %}{% include "content/_bar.html" %}{% endif %}{% if page.photos %}<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>
 {% endif %}<script src="{% static 'js/interiors.js' %}" defer></script>{% if page.plan.scene %}<script src="{% static 'js/plan-scene.js' %}" defer></script>{% endif %}{% endblock %}
