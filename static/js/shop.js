@@ -2,7 +2,6 @@
    filters are a normal form with every group open, the price as two drop-downs (inside
    <noscript>) and Apply, and Sort is a select with its own button.
 
-   - The product cards are set down as on the home page (motion.js).
    - Filter groups open and close (their heading buttons, aria-expanded); closed groups are
      kept in sessionStorage for the visit. "Show all (N)" shows a long group's other options.
    - Price: the slider is static/js/price-slider.js (loaded first). Here its value goes in
@@ -20,16 +19,6 @@
      1099 px). */
 (function () {
   "use strict";
-
-  var motion = window.QNCMotion;
-  if (motion && motion.ok) {
-    try {
-      motion.mark(".shop-grid .product-card", "motion-set", 0.09, 4);
-      motion.start();
-    } catch (error) {
-      motion.fail(error);
-    }
-  }
 
   var root = document.documentElement;
   var wide = window.matchMedia("(min-width: 68.75em)");

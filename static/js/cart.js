@@ -321,7 +321,6 @@
   /* ---------- The phone's bar ---------- */
 
   var phone = window.matchMedia("(max-width: 56.25em)");
-  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var checkout = layout.querySelector("[data-cart-checkout]");
   var buttonGone = false;
   var footerShown = false;
@@ -329,14 +328,9 @@
   function showBar(wanted) {
     if (!bar) return;
     var shown = wanted && phone.matches && buttonGone && !footerShown && liveLines().length > 0;
-    if (shown) bar.hidden = false;
+    bar.hidden = !shown;
     bar.classList.toggle("is-shown", shown);
     root.classList.toggle("has-cart-bar", shown);
-    if (!shown) {
-      window.setTimeout(function () {
-        if (!bar.classList.contains("is-shown")) bar.hidden = true;
-      }, reducedMotion.matches ? 0 : 240);
-    }
   }
 
   if (bar && checkout && "IntersectionObserver" in window) {

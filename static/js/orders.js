@@ -1,6 +1,5 @@
-/* The order pages (docs/DESIGN.md 8.10 and 8.11): the copy buttons, and the tracking
-   progress line, which fills after the page settles. Without this script the copy buttons
-   are hidden (checkout.css) and the line is simply filled (orders.css). */
+/* The order pages (docs/DESIGN.md 8.10 and 8.11): the copy buttons. Without this script they
+   are hidden (checkout.css). */
 (function () {
   "use strict";
 
@@ -48,11 +47,5 @@
         label.textContent = "Copy";
       }, 1800);
     });
-  });
-
-  document.querySelectorAll("[data-progress]").forEach(function (line) {
-    window.setTimeout(function () {
-      line.classList.add("is-go");
-    }, 350);
   });
 })();

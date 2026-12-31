@@ -1,6 +1,4 @@
 /* The Home interior pages (docs/DESIGN.md section 8.12) the Contact page (section 8.13) and the About page (section 8.16). Everything works without it.
-   - Motion: the shared picture door (motion.js) on the room pictures, photos and showroom;
-     panels rise; the 3D room fills in stage by stage, then its estimate (interiors.css).
    - Photos: the lines under the row follow the swipe. product.js opens the picture viewer.
    - Form: tapping the chosen room again clears it, a character count, and each error beside
      its field before anything is sent, with focus on the first. The server checks it all again.
@@ -10,35 +8,10 @@
   "use strict";
 
   var root = document.documentElement;
-  var motion = window.QNCMotion;
   var observes = "IntersectionObserver" in window;
 
   function each(selector, handler, within) {
     Array.prototype.forEach.call((within || document).querySelectorAll(selector), handler);
-  }
-
-  if (motion && motion.ok) {
-    try {
-      motion.mark(".in-spread__media, .in-gallery > li, .in-more__room", "motion-door", 0.1, 3);
-      each(
-        ".in-spread--flip .in-spread__media, .in-gallery > li:nth-child(even), " +
-          ".in-more__grid > li:nth-child(even) .in-more__room",
-        function (item) {
-          item.classList.add("motion-door--right");
-        }
-      );
-      motion.mark(".section-heading", "", 0, 1); // draws the line under its link (home.css)
-      motion.mark(".in-spread", "in-reveal", 0, 1);
-      motion.mark(".in-enquiry__side, .in-enquiry__card", "in-rise", 0.12, 2);
-      motion.mark("[data-rise]", "in-rise", 0.12, 2);
-      motion.mark(".category-panels .tile, .about-interior", "motion-door", 0.1, 3);
-      motion.mark("[data-stage]", "in-stage--fill", 0, 1);
-      motion.mark(".showroom__media", "motion-door", 0, 1);
-      motion.mark(".showroom", "", 0, 1);
-      motion.start();
-    } catch (error) {
-      motion.fail(error);
-    }
   }
 
   /* ---------- Photos ---------- */

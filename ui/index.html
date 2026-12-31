@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-IN" class="no-js">
 <head>
-<meta name="build" content="e373060538b60d0473368a8b888ab557464c9f52 2026-12-30T06:26:13Z">
+<meta name="build" content="3d98a101e64fe2d9b34bdfd3235269df6a4e7d7e 2026-12-31T12:13:12Z">
 <meta name="robots" content="noindex, nofollow">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,9 +16,11 @@
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/tokens.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/base.css">
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/components.css">
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/motion.css">
   <script src="/QNC-ECOM-WEB/static/js/site.js" defer></script>
+  
   <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/account.css"><script src="/QNC-ECOM-WEB/static/js/account.js" defer></script>
-  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/preview.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/home.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/product.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/rail.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/cart.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/checkout.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/orders.css">
+  <link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/preview.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/home.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/home-night.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/plan-scene.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/shop.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/product.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/rail.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/cart.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/checkout.css"><link rel="stylesheet" href="/QNC-ECOM-WEB/static/css/orders.css">
 </head>
 <body class="">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -490,6 +492,7 @@
       <li><a href="#ui-images">Images and picture tiles</a></li>
       <li><a href="#ui-design-3d">Plan your space in 3D</a></li>
       <li><a href="#ui-motion">Motion</a></li>
+      <li><a href="#ui-banner">Banner slider</a></li>
       <li><a href="#ui-mega">Mega menu and drawer</a></li>
       <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-reviews">What our customers say</a></li>
@@ -3006,93 +3009,87 @@ Previous</a>
 
   <section class="ui-section" aria-labelledby="ui-design-3d">
     <h2 id="ui-design-3d">Plan your space in 3D</h2>
-    <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
-    <p>Here the section stands still, as it does without JavaScript or with reduced motion: the furnished room and the full estimate. On the home page it moves with the scroll (see Motion below).</p>
+    <p>One section for the home page, Home interior, its room pages and About (templates/components/plan_scene.html), in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
+    <p>The steps, the room (core/plan_scene.py) and the sample estimate, on night for the home page and on navy for the others. Both states and the navy theme are shown under Motion. Here they stand still, as without JavaScript or with reduced motion; on the site the room fills up as the visitor scrolls.</p>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-motion">
     <h2 id="ui-motion">Motion</h2>
-    <p>Scroll motion runs on the home page only (static/js/home.js), once per part, and never with reduced motion or without JavaScript. The rules are in docs/DESIGN.md, "Motion".</p>
+    <p>One set of rules for the whole site (static/js/motion.js, static/css/motion.css; docs/DESIGN.md section 13), never with reduced motion or without JavaScript. On this page everything stands still.</p>
     <ul>
-      <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Later pages may use this.</li>
-      <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Later pages may use this.</li>
-      <li>Home page only: the banner slider (below), the banner picture moving slower than the page, the "Shop all" line drawing itself, the offer panel sliding out, and the 3D section holding in place while the room furnishes itself.</li>
+      <li>Fade-up: a section, or a card, fades in and rises 20 px (0.8 s) the first time it is seen. Cards in a row follow each other by 0.07 s, six at most. What is on the screen when the page opens never waits.</li>
+      <li>Slow zoom: a large picture grows once from 100% to 106% (10 s). A picture that is a link grows by 4% under the pointer (0.5 s).</li>
+      <li>Cart, checkout, payment, order, tracking and log in pages: the banner picture's slow zoom only. Never a form, a price, a button or a message.</li>
+      <li>Four controls and status signals: the home page's two panels widen under the pointer, the phone's bottom bars slide up, the order's tick draws itself once, and the tracking line fills to the current step, which pulses gently.</li>
+      <li>Two parts have their own motion: the home page's banner slider and the 3D scene, which follows the scroll.</li>
     </ul>
-  </section>
-  <section class="ui-section" aria-labelledby="ui-banner">
-    <h2 id="ui-banner">Home banner</h2>
-    <p>The text sits on the picture at the top left on every screen size; below 600 px the slides use tall pictures. With two or more slides the banner is a slider: the current numbered line fills in 6.5 seconds and the next slide opens like a door. It waits while the mouse is over it, during keyboard focus or a drag, and when it is off screen; the pause button stops it. Drag with the mouse or a finger, use the numbered lines, the arrows or the Left and Right keys. With one slide it is a plain banner with no controls. Headings here are h2, because this page has its own h1.</p>
   </section>
 </div>
 <div class="ui-wide">
-  <p class="container ui-caption">Three slides (the sample content): navy, amber and light.</p>
+  <p class="container ui-caption" id="ui-banner">Banner slider (templates/home/banner.html, static/js/slider.js): three slides, then one, with no controls. docs/DESIGN.md section 8.0.</p>
   
-
-<section class="hero" aria-label="Featured" aria-roledescription="carousel" data-slider>
-  <div class="hero__slides" data-slider-track>
+<section class="slider" aria-label="Featured" aria-roledescription="carousel" data-slider>
+  <div class="slider__track" data-slider-track>
     
-      <div class="hero__slide hero__slide--navy is-on is-entering" role="group" aria-roledescription="slide" aria-label="1 of 3" data-slide>
-        <div class="hero__copy container">
-          <div class="hero__words">
-            <h2 class="hero__title">Furniture and interiors for the whole home</h2>
-            <p class="hero__text">Order sofas, steel and wooden furniture online, or plan a complete room with us.</p>
-            <a class="btn btn--primary" href="/QNC-ECOM-WEB/shop/">Shop all furniture</a>
-
+      <div class="slide is-on" role="group" aria-label="Slide 1 of 3" data-slide>
+        <div class="slide__media is-treated"><picture><source media="(max-width: 37.4375em)" type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-phone-480.avif 480w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-800.avif 800w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-900.avif 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source media="(max-width: 37.4375em)" type="image/webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-phone-480.webp 480w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-800.webp 800w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-900.webp 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-desktop-1280.avif 1280w, /QNC-ECOM-WEB/static/images/home/slide-1-desktop-1867.avif 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/slide-1-desktop-1867.webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-desktop-1280.webp 1280w, /QNC-ECOM-WEB/static/images/home/slide-1-desktop-1867.webp 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050" alt="" fetchpriority="high" decoding="async"></picture>
+</div>
+        <div class="container slide__inner">
+          <div class="slide__text">
+            <p class="night-sample">Sample picture</p>
+            <p class="slide__small">Quality Never Compromise</p>
+            <h2>Furniture and interiors for the whole home</h2>
+            <p class="slide__line">Order sofas, steel and wooden furniture online, or plan a complete room with us.</p>
+            <a class="btn btn--night" href="/QNC-ECOM-WEB/shop/">Shop all furniture</a>
           </div>
-        </div>
-        <div class="hero__media">
-          <picture><source media="(max-width: 37.4375em)" srcset="/QNC-ECOM-WEB/static/images/sample/slide-1-tall-450.jpg 450w, /QNC-ECOM-WEB/static/images/sample/slide-1-tall-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/slide-1-tall.jpg 900w" sizes="100vw" width="900" height="1600"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/slide-1.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/slide-1-800.jpg 800w, /QNC-ECOM-WEB/static/images/sample/slide-1-1200.jpg 1200w, /QNC-ECOM-WEB/static/images/sample/slide-1-1600.jpg 1600w, /QNC-ECOM-WEB/static/images/sample/slide-1.jpg 2200w" sizes="(max-width: 70em) 1175px, 105vw" width="2200" height="1050" alt="Living room with a cream sofa, an amber armchair and a wooden sideboard" fetchpriority="high" decoding="async"></picture>
-
         </div>
       </div>
     
-      <div class="hero__slide hero__slide--amber" role="group" aria-roledescription="slide" aria-label="2 of 3" data-slide>
-        <div class="hero__copy container">
-          <div class="hero__words">
-            <h2 class="hero__title">Steel almirahs for every room</h2>
-            <p class="hero__text">Two and three door almirahs, lockers and storage, in colours that suit your home.</p>
-            <a class="btn btn--dark" href="/QNC-ECOM-WEB/shop/steel/">See steel furniture</a>
-
+      <div class="slide" role="group" aria-label="Slide 2 of 3" data-slide>
+        <div class="slide__media is-treated"><template data-slide-picture><picture><source media="(max-width: 37.4375em)" type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-2-phone-480.avif 480w, /QNC-ECOM-WEB/static/images/home/slide-2-phone-800.avif 800w, /QNC-ECOM-WEB/static/images/home/slide-2-phone-900.avif 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source media="(max-width: 37.4375em)" type="image/webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-2-phone-480.webp 480w, /QNC-ECOM-WEB/static/images/home/slide-2-phone-800.webp 800w, /QNC-ECOM-WEB/static/images/home/slide-2-phone-900.webp 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-2-desktop-1280.avif 1280w, /QNC-ECOM-WEB/static/images/home/slide-2-desktop-1867.avif 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/slide-2-desktop-1867.webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-2-desktop-1280.webp 1280w, /QNC-ECOM-WEB/static/images/home/slide-2-desktop-1867.webp 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050" alt="" loading="lazy" decoding="async"></picture>
+</template></div>
+        <div class="container slide__inner">
+          <div class="slide__text">
+            <p class="night-sample">Sample picture</p>
+            
+            <h2>Steel almirahs for every room</h2>
+            <p class="slide__line">Two and three door almirahs, lockers and storage, in colours that suit your home.</p>
+            <a class="btn btn--night" href="/QNC-ECOM-WEB/shop/steel/">See steel furniture</a>
           </div>
-        </div>
-        <div class="hero__media">
-          <picture><source media="(max-width: 37.4375em)" srcset="/QNC-ECOM-WEB/static/images/sample/slide-2-tall-450.jpg 450w, /QNC-ECOM-WEB/static/images/sample/slide-2-tall-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/slide-2-tall.jpg 900w" sizes="100vw" width="900" height="1600"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/slide-2.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/slide-2-800.jpg 800w, /QNC-ECOM-WEB/static/images/sample/slide-2-1200.jpg 1200w, /QNC-ECOM-WEB/static/images/sample/slide-2-1600.jpg 1600w, /QNC-ECOM-WEB/static/images/sample/slide-2.jpg 2200w" sizes="(max-width: 70em) 1175px, 105vw" width="2200" height="1050" alt="Navy and white steel almirahs against an amber wall" loading="lazy" decoding="async"></picture>
-
         </div>
       </div>
     
-      <div class="hero__slide hero__slide--light" role="group" aria-roledescription="slide" aria-label="3 of 3" data-slide>
-        <div class="hero__copy container">
-          <div class="hero__words">
-            <h2 class="hero__title">Kitchens planned to fit your home</h2>
-            <p class="hero__text">Cabinets, worktops and finishes, measured for your room.</p>
-            <a class="btn btn--dark" href="/QNC-ECOM-WEB/home-interior/">See home interior</a>
-
+      <div class="slide" role="group" aria-label="Slide 3 of 3" data-slide>
+        <div class="slide__media is-treated"><template data-slide-picture><picture><source media="(max-width: 37.4375em)" type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-3-phone-480.avif 480w, /QNC-ECOM-WEB/static/images/home/slide-3-phone-800.avif 800w, /QNC-ECOM-WEB/static/images/home/slide-3-phone-900.avif 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source media="(max-width: 37.4375em)" type="image/webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-3-phone-480.webp 480w, /QNC-ECOM-WEB/static/images/home/slide-3-phone-800.webp 800w, /QNC-ECOM-WEB/static/images/home/slide-3-phone-900.webp 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-3-desktop-1280.avif 1280w, /QNC-ECOM-WEB/static/images/home/slide-3-desktop-1867.avif 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/slide-3-desktop-1867.webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-3-desktop-1280.webp 1280w, /QNC-ECOM-WEB/static/images/home/slide-3-desktop-1867.webp 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050" alt="" loading="lazy" decoding="async"></picture>
+</template></div>
+        <div class="container slide__inner">
+          <div class="slide__text">
+            <p class="night-sample">Sample picture</p>
+            
+            <h2>Kitchens planned to fit your home</h2>
+            <p class="slide__line">Cabinets, worktops and finishes, measured for your room.</p>
+            <a class="btn btn--night" href="/QNC-ECOM-WEB/home-interior/">See home interior</a>
           </div>
-        </div>
-        <div class="hero__media">
-          <picture><source media="(max-width: 37.4375em)" srcset="/QNC-ECOM-WEB/static/images/sample/slide-3-tall-450.jpg 450w, /QNC-ECOM-WEB/static/images/sample/slide-3-tall-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/slide-3-tall.jpg 900w" sizes="100vw" width="900" height="1600"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/slide-3.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/slide-3-800.jpg 800w, /QNC-ECOM-WEB/static/images/sample/slide-3-1200.jpg 1200w, /QNC-ECOM-WEB/static/images/sample/slide-3-1600.jpg 1600w, /QNC-ECOM-WEB/static/images/sample/slide-3.jpg 2200w" sizes="(max-width: 70em) 1175px, 105vw" width="2200" height="1050" alt="Kitchen with navy base units, wooden wall units and an island" loading="lazy" decoding="async"></picture>
-
         </div>
       </div>
     
   </div>
   
-    <div class="hero__controls" data-slider-controls hidden>
-      <div class="hero__controls-inner container">
-        <ol class="hero__marks">
+    <div class="slider__controls container" data-slider-controls hidden>
+      <div class="slider__row">
+        <ol class="slider__marks">
           
-            <li class="hero__mark is-now"><button type="button" aria-label="Slide 1: Living" data-slider-goto="0"><b>01</b><span>Living</span><i></i></button></li>
+            <li class="slider__mark is-now" data-slider-mark><button type="button" aria-label="Slide 1 of 3: Furniture and interiors for the whole home"><i></i></button></li>
           
-            <li class="hero__mark"><button type="button" aria-label="Slide 2: Steel" data-slider-goto="1"><b>02</b><span>Steel</span><i></i></button></li>
+            <li class="slider__mark" data-slider-mark><button type="button" aria-label="Slide 2 of 3: Steel almirahs for every room"><i></i></button></li>
           
-            <li class="hero__mark"><button type="button" aria-label="Slide 3: Kitchens" data-slider-goto="2"><b>03</b><span>Kitchens</span><i></i></button></li>
+            <li class="slider__mark" data-slider-mark><button type="button" aria-label="Slide 3 of 3: Kitchens planned to fit your home"><i></i></button></li>
           
         </ol>
-        <div class="hero__buttons">
-          <button class="hero__round hero__pause" type="button" aria-label="Pause slides" data-slider-pause><svg class="hero__icon hero__icon--pause" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg><svg class="hero__icon hero__icon--play" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z"/></svg></button>
-          <button class="hero__round" type="button" aria-label="Previous slide" data-slider-prev><svg class="hero__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
-          <button class="hero__round" type="button" aria-label="Next slide" data-slider-next><svg class="hero__icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+        <div class="slider__buttons">
+          <button class="slider__button" type="button" aria-label="Previous slide" data-slider-prev><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
+          <button class="slider__button slider__pause" type="button" aria-label="Pause slides" data-slider-pause><svg class="slider__icon-pause" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg><svg class="slider__icon-play" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10-6.5z"/></svg></button>
+          <button class="slider__button" type="button" aria-label="Next slide" data-slider-next><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
         </div>
       </div>
     </div>
@@ -3101,24 +3098,22 @@ Previous</a>
 </section>
 
 
-  <p class="container ui-caption">One slide: a plain banner, with no controls and no dragging.</p>
+  <p class="container ui-caption">One slide.</p>
   
-
-<section class="hero" aria-label="Featured">
-  <div class="hero__slides" data-slider-track>
+<section class="slider slider--one" aria-label="Featured" aria-roledescription="carousel">
+  <div class="slider__track" data-slider-track>
     
-      <div class="hero__slide hero__slide--navy is-on is-entering">
-        <div class="hero__copy container">
-          <div class="hero__words">
-            <h2 class="hero__title">Furniture and interiors for the whole home</h2>
-            <p class="hero__text">Order sofas, steel and wooden furniture online, or plan a complete room with us.</p>
-            <a class="btn btn--primary" href="/QNC-ECOM-WEB/shop/">Shop all furniture</a>
-
+      <div class="slide is-on">
+        <div class="slide__media is-treated"><picture><source media="(max-width: 37.4375em)" type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-phone-480.avif 480w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-800.avif 800w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-900.avif 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source media="(max-width: 37.4375em)" type="image/webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-phone-480.webp 480w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-800.webp 800w, /QNC-ECOM-WEB/static/images/home/slide-1-phone-900.webp 900w" sizes="max(100vw, 439px)" width="900" height="1600"><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-desktop-1280.avif 1280w, /QNC-ECOM-WEB/static/images/home/slide-1-desktop-1867.avif 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/slide-1-desktop-1867.webp" srcset="/QNC-ECOM-WEB/static/images/home/slide-1-desktop-1280.webp 1280w, /QNC-ECOM-WEB/static/images/home/slide-1-desktop-1867.webp 1867w" sizes="(max-width: 62.25em) 996px, 100vw" width="1867" height="1050" alt="" fetchpriority="high" decoding="async"></picture>
+</div>
+        <div class="container slide__inner">
+          <div class="slide__text">
+            <p class="night-sample">Sample picture</p>
+            <p class="slide__small">Quality Never Compromise</p>
+            <h2>Furniture and interiors for the whole home</h2>
+            <p class="slide__line">Order sofas, steel and wooden furniture online, or plan a complete room with us.</p>
+            <a class="btn btn--night" href="/QNC-ECOM-WEB/shop/">Shop all furniture</a>
           </div>
-        </div>
-        <div class="hero__media">
-          <picture><source media="(max-width: 37.4375em)" srcset="/QNC-ECOM-WEB/static/images/sample/slide-1-tall-450.jpg 450w, /QNC-ECOM-WEB/static/images/sample/slide-1-tall-600.jpg 600w, /QNC-ECOM-WEB/static/images/sample/slide-1-tall.jpg 900w" sizes="100vw" width="900" height="1600"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/slide-1.jpg" srcset="/QNC-ECOM-WEB/static/images/sample/slide-1-800.jpg 800w, /QNC-ECOM-WEB/static/images/sample/slide-1-1200.jpg 1200w, /QNC-ECOM-WEB/static/images/sample/slide-1-1600.jpg 1600w, /QNC-ECOM-WEB/static/images/sample/slide-1.jpg 2200w" sizes="(max-width: 70em) 1175px, 105vw" width="2200" height="1050" alt="Living room with a cream sofa, an amber armchair and a wooden sideboard" fetchpriority="high" decoding="async"></picture>
-
         </div>
       </div>
     
@@ -3129,57 +3124,47 @@ Previous</a>
 
   <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
   
-<section class="plan surface-navy" id="ui-plan-off" aria-labelledby="ui-plan-off-title" data-plan>
-  <div class="container plan__inner">
-    <div class="plan__text">
-      <p class="plan__label"><span class="badge badge--amber">Opening soon</span>
-</p>
+<section class="plan3d plan3d--night scene" id="ui-plan-off" aria-labelledby="ui-plan-off-title" data-scene>
+  <div class="container plan3d__inner scene__inner">
+    <div class="plan3d__text">
+      <p class="plan3d__label">Opening soon</p>
       <h2 id="ui-plan-off-title">Plan your space in 3D</h2>
-      <p class="plan__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
-      <ol class="plan__steps">
-        <li>Enter your room size</li>
-        <li>Place furniture and choose finishes</li>
-        <li>Get a quotation with GST and book online</li>
+      <p class="plan3d__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
+      <ol class="plan3d__steps">
+        <li><span>Enter your room size</span></li>
+        <li><span>Place furniture and choose finishes</span></li>
+        <li><span>Get a quotation with GST</span></li>
       </ol>
-      <a class="btn btn--primary" href="/QNC-ECOM-WEB/contact/">Plan your room with us</a>
-
-      <p class="plan__note">Until the planner opens, send us your room size and we will plan it with you.</p>
+      <a class="btn btn--night" href="/QNC-ECOM-WEB/contact/">Plan your room with us</a>
+      <p class="plan3d__note">Until the planner opens, send us your room size and we will plan it with you.</p>
+      
     </div>
     
-      <div class="plan__stage">
-        
-          <div class="plan__room">
-            
-              <template data-plan-rooms>
-                <div class="plan__layer" data-room="1"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-1.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-1-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-1-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-1.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async">
-</div><div class="plan__layer" data-room="2"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-2.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-2-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-2-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-2.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async">
-</div><div class="plan__layer" data-room="3"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-3.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-3-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-3-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-3.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async">
+      <div class="scene__stage">
+        <div class="scene__room">
+          <template data-scene-rooms>
+            <div class="scene__layer" data-room="1"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div><div class="scene__layer" data-room="2"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div><div class="scene__layer" data-room="3"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
 </div>
-                <svg class="plan__dims" viewBox="0 0 1400 1200" aria-hidden="true" focusable="false"><path d="M78 842 786 1136M64 866 92 818M772 1160 800 1112M822 1138 1291 806M808 1112 836 1164M1277 780 1305 832"/><text x="384" y="1052" transform="rotate(22.5 384 1052)">4.4 m</text><text x="1062" y="1046" transform="rotate(-35 1062 1046)">3.8 m</text></svg>
-              </template>
-            
-            <div class="plan__layer" data-room="4"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-4.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-4-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-4-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-4.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="3D view of a living room planned with a sofa, armchair, shelf and coffee table" loading="lazy" decoding="async">
+            <svg class="scene__size" viewBox="0 0 1400 1200" aria-hidden="true" focusable="false"><path d="M78 842 786 1136M64 866 92 818M772 1160 800 1112M822 1138 1291 806M808 1112 836 1164M1277 780 1305 832"/><text x="384" y="1052" transform="rotate(22.5 384 1052)">4.4 m</text><text x="1062" y="1046" transform="rotate(-35 1062 1046)">3.8 m</text></svg>
+          </template>
+          <div class="scene__layer" data-room="4"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
 </div>
-          </div>
+          <p class="scene__sample">Sample picture</p>
+        </div>
         
-        
-          <div class="estimate">
-            <h3 class="estimate__title">Sample estimate</h3>
+          <div class="scene__estimate" data-scene-estimate>
+            <h3>Sample estimate</h3>
             <dl>
-              
-                <div data-estimate-line><dt>Curved sofa</dt><dd>₹42,000</dd></div>
-              
-                <div data-estimate-line><dt>Lounge chair</dt><dd>₹9,500</dd></div>
-              
-                <div data-estimate-line><dt>Coffee table</dt><dd>₹6,500</dd></div>
-              
-                <div data-estimate-line><dt>Shelf, sideboard, lamp</dt><dd>₹21,500</dd></div>
-              
-              <div><dt>GST 18%</dt><dd data-estimate-gst>₹14,310</dd></div>
-              <div class="estimate__total"><dt>Total</dt><dd data-estimate-total>₹93,810</dd></div>
+              <div data-from-stage="2"><dt>Curved sofa</dt><dd>₹42,000</dd></div>
+              <div data-from-stage="3"><dt>Lounge chair</dt><dd>₹9,500</dd></div>
+              <div data-from-stage="3"><dt>Coffee table</dt><dd>₹6,500</dd></div>
+              <div data-from-stage="4"><dt>Shelf, sideboard, lamp</dt><dd>₹21,500</dd></div>
+              <div><dt>GST 18%</dt><dd data-scene-gst data-stage-1="₹0" data-stage-2="₹7,560" data-stage-3="₹10,440" data-stage-4="₹14,310">₹14,310</dd></div>
+              <div class="scene__total"><dt>Total</dt><dd data-scene-total data-stage-1="₹0" data-value-1="0" data-stage-2="₹49,560" data-value-2="49560" data-stage-3="₹68,440" data-value-3="68440" data-stage-4="₹93,810" data-value-4="93810">₹93,810</dd></div>
             </dl>
           </div>
-          <script id="ui-plan-off-stages" type="application/json">[{"lines": 0, "gst": "\u20b90", "total": "\u20b90", "total_value": 0}, {"lines": 1, "gst": "\u20b97,560", "total": "\u20b949,560", "total_value": 49560}, {"lines": 3, "gst": "\u20b910,440", "total": "\u20b968,440", "total_value": 68440}, {"lines": 4, "gst": "\u20b914,310", "total": "\u20b993,810", "total_value": 93810}]</script>
         
       </div>
     
@@ -3189,56 +3174,98 @@ Previous</a>
 
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>
   
-<section class="plan surface-navy" id="ui-plan-on" aria-labelledby="ui-plan-on-title" data-plan>
-  <div class="container plan__inner">
-    <div class="plan__text">
+<section class="plan3d plan3d--night scene" id="ui-plan-on" aria-labelledby="ui-plan-on-title" data-scene>
+  <div class="container plan3d__inner scene__inner">
+    <div class="plan3d__text">
       
       <h2 id="ui-plan-on-title">Plan your space in 3D</h2>
-      <p class="plan__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
-      <ol class="plan__steps">
-        <li>Enter your room size</li>
-        <li>Place furniture and choose finishes</li>
-        <li>Get a quotation with GST and book online</li>
+      <p class="plan3d__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
+      <ol class="plan3d__steps">
+        <li><span>Enter your room size</span></li>
+        <li><span>Place furniture and choose finishes</span></li>
+        <li><span>Get a quotation with GST</span></li>
       </ol>
-      <a class="btn btn--primary" href="#ui-plan-on">Start designing</a>
-
+      <a class="btn btn--night" href="#ui-plan-on">Start designing</a>
+      
       
     </div>
     
-      <div class="plan__stage">
-        
-          <div class="plan__room">
-            
-              <template data-plan-rooms>
-                <div class="plan__layer" data-room="1"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-1.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-1-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-1-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-1.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async">
-</div><div class="plan__layer" data-room="2"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-2.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-2-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-2-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-2.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async">
-</div><div class="plan__layer" data-room="3"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-3.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-3-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-3-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-3.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async">
+      <div class="scene__stage">
+        <div class="scene__room">
+          <template data-scene-rooms>
+            <div class="scene__layer" data-room="1"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div><div class="scene__layer" data-room="2"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div><div class="scene__layer" data-room="3"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
 </div>
-                <svg class="plan__dims" viewBox="0 0 1400 1200" aria-hidden="true" focusable="false"><path d="M78 842 786 1136M64 866 92 818M772 1160 800 1112M822 1138 1291 806M808 1112 836 1164M1277 780 1305 832"/><text x="384" y="1052" transform="rotate(22.5 384 1052)">4.4 m</text><text x="1062" y="1046" transform="rotate(-35 1062 1046)">3.8 m</text></svg>
-              </template>
-            
-            <div class="plan__layer" data-room="4"><img class="pic" src="/QNC-ECOM-WEB/static/images/sample/room-4.webp" srcset="/QNC-ECOM-WEB/static/images/sample/room-4-600.webp 600w, /QNC-ECOM-WEB/static/images/sample/room-4-1000.webp 1000w, /QNC-ECOM-WEB/static/images/sample/room-4.webp 1400w" sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="3D view of a living room planned with a sofa, armchair, shelf and coffee table" loading="lazy" decoding="async">
+            <svg class="scene__size" viewBox="0 0 1400 1200" aria-hidden="true" focusable="false"><path d="M78 842 786 1136M64 866 92 818M772 1160 800 1112M822 1138 1291 806M808 1112 836 1164M1277 780 1305 832"/><text x="384" y="1052" transform="rotate(22.5 384 1052)">4.4 m</text><text x="1062" y="1046" transform="rotate(-35 1062 1046)">3.8 m</text></svg>
+          </template>
+          <div class="scene__layer" data-room="4"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
 </div>
-          </div>
+          <p class="scene__sample">Sample picture</p>
+        </div>
         
-        
-          <div class="estimate">
-            <h3 class="estimate__title">Sample estimate</h3>
+          <div class="scene__estimate" data-scene-estimate>
+            <h3>Sample estimate</h3>
             <dl>
-              
-                <div data-estimate-line><dt>Curved sofa</dt><dd>₹42,000</dd></div>
-              
-                <div data-estimate-line><dt>Lounge chair</dt><dd>₹9,500</dd></div>
-              
-                <div data-estimate-line><dt>Coffee table</dt><dd>₹6,500</dd></div>
-              
-                <div data-estimate-line><dt>Shelf, sideboard, lamp</dt><dd>₹21,500</dd></div>
-              
-              <div><dt>GST 18%</dt><dd data-estimate-gst>₹14,310</dd></div>
-              <div class="estimate__total"><dt>Total</dt><dd data-estimate-total>₹93,810</dd></div>
+              <div data-from-stage="2"><dt>Curved sofa</dt><dd>₹42,000</dd></div>
+              <div data-from-stage="3"><dt>Lounge chair</dt><dd>₹9,500</dd></div>
+              <div data-from-stage="3"><dt>Coffee table</dt><dd>₹6,500</dd></div>
+              <div data-from-stage="4"><dt>Shelf, sideboard, lamp</dt><dd>₹21,500</dd></div>
+              <div><dt>GST 18%</dt><dd data-scene-gst data-stage-1="₹0" data-stage-2="₹7,560" data-stage-3="₹10,440" data-stage-4="₹14,310">₹14,310</dd></div>
+              <div class="scene__total"><dt>Total</dt><dd data-scene-total data-stage-1="₹0" data-value-1="0" data-stage-2="₹49,560" data-value-2="49560" data-stage-3="₹68,440" data-value-3="68440" data-stage-4="₹93,810" data-value-4="93810">₹93,810</dd></div>
             </dl>
           </div>
-          <script id="ui-plan-on-stages" type="application/json">[{"lines": 0, "gst": "\u20b90", "total": "\u20b90", "total_value": 0}, {"lines": 1, "gst": "\u20b97,560", "total": "\u20b949,560", "total_value": 49560}, {"lines": 3, "gst": "\u20b910,440", "total": "\u20b968,440", "total_value": 68440}, {"lines": 4, "gst": "\u20b914,310", "total": "\u20b993,810", "total_value": 93810}]</script>
+        
+      </div>
+    
+  </div>
+</section>
+
+
+  <p class="container ui-caption">On navy, with the room links of Home interior.</p>
+  
+<section class="plan3d plan3d--navy surface-navy scene" id="ui-plan-navy" aria-labelledby="ui-plan-navy-title" data-scene>
+  <div class="container plan3d__inner scene__inner">
+    <div class="plan3d__text">
+      
+      <h2 id="ui-plan-navy-title">Plan your space in 3D</h2>
+      <p class="plan3d__lead">Plan a kitchen, living room or bedroom at home and know the cost before you order.</p>
+      <ol class="plan3d__steps">
+        <li><span>Enter your room size</span></li>
+        <li><span>Place furniture and choose finishes</span></li>
+        <li><span>Get a quotation with GST</span></li>
+      </ol>
+      <a class="btn btn--primary" href="#ui-plan-on">Start designing</a>
+      
+      <p class="plan3d__pick" id="ui-plan-navy-rooms">Or start with a room</p>
+      <ul class="plan3d__rooms" aria-labelledby="ui-plan-navy-rooms"><li><a href="#ui-plan-navy">Kitchen</a></li><li><a href="#ui-plan-navy">Living room</a></li></ul>
+    </div>
+    
+      <div class="scene__stage">
+        <div class="scene__room">
+          <template data-scene-rooms>
+            <div class="scene__layer" data-room="1"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-1-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div><div class="scene__layer" data-room="2"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-2-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div><div class="scene__layer" data-room="3"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-3-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div>
+            <svg class="scene__size" viewBox="0 0 1400 1200" aria-hidden="true" focusable="false"><path d="M78 842 786 1136M64 866 92 818M772 1160 800 1112M822 1138 1291 806M808 1112 836 1164M1277 780 1305 832"/><text x="384" y="1052" transform="rotate(22.5 384 1052)">4.4 m</text><text x="1062" y="1046" transform="rotate(-35 1062 1046)">3.8 m</text></svg>
+          </template>
+          <div class="scene__layer" data-room="4"><picture><source type="image/avif" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-600.avif 600w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1000.avif 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.avif 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200"><img class="pic" src="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.webp" srcset="/QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-600.webp 600w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1000.webp 1000w, /QNC-ECOM-WEB/static/images/home/3d-step-4-desktop-1400.webp 1400w" sizes="(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px" width="1400" height="1200" alt="" loading="lazy" decoding="async"></picture>
+</div>
+          <p class="scene__sample">Sample picture</p>
+        </div>
+        
+          <div class="scene__estimate" data-scene-estimate>
+            <h3>Sample estimate</h3>
+            <dl>
+              <div data-from-stage="2"><dt>Curved sofa</dt><dd>₹42,000</dd></div>
+              <div data-from-stage="3"><dt>Lounge chair</dt><dd>₹9,500</dd></div>
+              <div data-from-stage="3"><dt>Coffee table</dt><dd>₹6,500</dd></div>
+              <div data-from-stage="4"><dt>Shelf, sideboard, lamp</dt><dd>₹21,500</dd></div>
+              <div><dt>GST 18%</dt><dd data-scene-gst data-stage-1="₹0" data-stage-2="₹7,560" data-stage-3="₹10,440" data-stage-4="₹14,310">₹14,310</dd></div>
+              <div class="scene__total"><dt>Total</dt><dd data-scene-total data-stage-1="₹0" data-value-1="0" data-stage-2="₹49,560" data-value-2="49560" data-stage-3="₹68,440" data-value-3="68440" data-stage-4="₹93,810" data-value-4="93810">₹93,810</dd></div>
+            </dl>
+          </div>
         
       </div>
     
@@ -3494,7 +3521,7 @@ Chat on WhatsApp</a></li>
 </div>
   <section class="ui-section" aria-labelledby="ui-showroom">
     <h2 id="ui-showroom">Visit our showroom</h2>
-    <p>The home page section (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
+    <p>The section on Home interior, Contact and About (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
   </section>
 </div>
 <div class="ui-wide">
@@ -4230,7 +4257,7 @@ Previous</a>
   <div class="product__block product__actions">
     
     <form class="buy" action="/QNC-ECOM-WEB/cart/add/" method="post" data-buy>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="STL-0017-183" data-buy-sku>
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="STL-0017-183" data-buy-sku>
       <div class="qty">
         <label class="qty__label visually-hidden" for="quantity">Quantity</label>
         <div class="qty__box">
@@ -4445,7 +4472,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-with-mirror/">Two door steel almirah with mirror</a></h3>
   <p class="product-card__detail">Steel · 2 door</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="STL-0018-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="STL-0018-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah with mirror to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4476,7 +4503,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white/">Two door steel almirah, white</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="STL-0061-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="STL-0061-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4507,7 +4534,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige/">Two door steel almirah, beige</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="STL-0062-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="STL-0062-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4538,7 +4565,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-white-with-locker/">Two door steel almirah, white, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="STL-0079-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="STL-0079-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, white, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4569,7 +4596,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/two-door-steel-almirah-beige-with-locker/">Two door steel almirah, beige, with locker</a></h3>
   <p class="product-card__detail">Steel · 2 doors</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="STL-0080-STD"><input type="hidden" name="quantity" value="1">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="STL-0080-STD"><input type="hidden" name="quantity" value="1">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Two door steel almirah, beige, with locker to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4667,11 +4694,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="STL-0017-183">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="STL-0017-183">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Two door steel almirah with locker</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="STL-0017-183">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="STL-0017-183">
       <label class="visually-hidden" for="qty-STL-0017-183">Quantity of Two door steel almirah with locker (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4706,11 +4733,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0032-4">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0032-4">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Teak wood dining chairs</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0032-4">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0032-4">
       <label class="visually-hidden" for="qty-WOD-0032-4">Quantity of Teak wood dining chairs (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4745,11 +4772,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="SOF-0049-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="SOF-0049-STD">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Three seater fabric sofa, cream</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="SOF-0049-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="SOF-0049-STD">
       <label class="visually-hidden" for="qty-SOF-0049-STD">Quantity of Three seater fabric sofa, cream (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4784,11 +4811,11 @@ Added to cart</p>
   </div>
   <div class="cart-line__actions">
     <form class="cart-line__remove" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-remove>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0030-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="remove"><input type="hidden" name="sku" value="WOD-0030-STD">
       <button class="cart-link" type="submit">Remove<span class="visually-hidden"> Four seater wooden dining set</span></button>
     </form>
     <form class="cart-qty" method="post" action="/QNC-ECOM-WEB/cart/" data-cart-qty>
-      <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0030-STD">
+      <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="update"><input type="hidden" name="sku" value="WOD-0030-STD">
       <label class="visually-hidden" for="qty-WOD-0030-STD">Quantity of Four seater wooden dining set (0 removes it)</label>
       <button class="cart-qty__update" type="submit" name="step" value="0">Update</button>
       <div class="qty__box">
@@ -4801,7 +4828,7 @@ Added to cart</p>
 </li>
 <li class="cart-line cart-line--removed">
   <form class="cart-undo" method="post" action="/QNC-ECOM-WEB/cart/">
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="action" value="restore"><input type="hidden" name="sku" value=""><input type="hidden" name="quantity" value="1"><input type="hidden" name="position" value="2">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="action" value="restore"><input type="hidden" name="sku" value=""><input type="hidden" name="quantity" value="1"><input type="hidden" name="position" value="2">
     <p role="status">Five tier open bookshelf removed.</p>
     <button class="cart-link" type="submit">Undo</button>
   </form>
@@ -4874,7 +4901,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/three-seater-fabric-sofa-grey/">Three seater fabric sofa, grey</a></h3>
   <p class="product-card__detail">Fabric · 3 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="SOF-0001-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="SOF-0001-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Three seater fabric sofa, grey to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4935,7 +4962,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/wide-lounge-chair-mustard-velvet/">Wide lounge chair, mustard velvet</a></h3>
   <p class="product-card__detail">Fabric · 1 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="SOF-0005-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="SOF-0005-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Wide lounge chair, mustard velvet to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4966,7 +4993,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/four-seater-wooden-dining-set/">Four seater wooden dining set</a></h3>
   <p class="product-card__detail">Teak wood · 4 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="WOD-0030-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="WOD-0030-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Four seater wooden dining set to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -4997,7 +5024,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/kids-single-cot-with-two-drawers/">Kids single cot with two drawers</a></h3>
   <p class="product-card__detail">Engineered wood · Single</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="KID-0037-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="KID-0037-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Kids single cot with two drawers to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -5028,7 +5055,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/five-tier-open-bookshelf/">Five tier open bookshelf</a></h3>
   <p class="product-card__detail">Engineered wood · 5 shelves</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="WOD-0029-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="WOD-0029-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Five tier open bookshelf to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
@@ -5059,7 +5086,7 @@ Added to cart</p>
   <h3 class="product-card__name"><a class="product-card__link" href="/QNC-ECOM-WEB/product/carved-wooden-sofa-with-cushions/">Carved wooden sofa with cushions</a></h3>
   <p class="product-card__detail">Teak wood · 3 seater</p>
   <form class="card-action" method="post" action="/QNC-ECOM-WEB/cart/add/" data-card-add>
-    <input type="hidden" name="csrfmiddlewaretoken" value="geAbxIQshe3dj57NQ9wMrCiYQ4ia1YTNQ9VnGHSr8zndboi3EcfM1BBy9Q2LlZCj"><input type="hidden" name="variant" value="SOF-0012-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
+    <input type="hidden" name="csrfmiddlewaretoken" value="FZFXZ1XFnfwwpmstBgGDwlsKAilbNy8S4dtKhFFZooIF2lWYubp4Z8bD6J6OYbVN"><input type="hidden" name="variant" value="SOF-0012-STD"><input type="hidden" name="quantity" value="1"><input type="hidden" name="from" value="cart">
     <button class="card-action__button card-action__button--add" type="submit" aria-label="Add Carved wooden sofa with cushions to cart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 8h14l1 13H4zM8.5 8a3.5 3.5 0 0 1 7 0"/><path d="M12 11.5v6M9 14.5h6"/></svg>
 <span class="card-action__tip" aria-hidden="true">Add to cart</span></button>
   </form>
