@@ -23,6 +23,9 @@ What it looks for:
   f  a word cut in two: part of it on one line and the rest on the next, in a heading, button,
      menu link, room tile or card title (HEADINGS). Long codes (.code) may break
 
+On every page the header is measured twice more, full size and in one row, as a logged-in
+customer with 99 items in the cart sees it: that is the widest it gets.
+
 What it leaves out on purpose: rows meant to be swiped (SWIPE); pictures cropped by their
 frame; text for screen readers only; links inside a sentence, which are as tall as their
 line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar. The header from
@@ -67,7 +70,7 @@ from django.utils import timezone  # noqa: E402
 
 from core import home_pictures  # noqa: E402
 
-WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1280, 1440, 1680, 1920]
+WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1240, 1280, 1440, 1680, 1920]
 TEXT_SIZES = ["100%", "125%"]
 HEIGHT = 800
 CHECKS = "abcdef"
@@ -94,7 +97,7 @@ HEADINGS = [
 ]
 
 MEASURE = r"""
-({width, swipe, headings}) => {
+({width, swipe, headings, within}) => {
   const found = [];
   // Measure everything settled, never part way through a movement.
   // Finishing the slider's clock would open the next slide.
@@ -117,8 +120,9 @@ MEASURE = r"""
   };
   const say = (check, el, text) => found.push({check, el: name(el), text});
   const swipeRows = swipe.join(",");
-  const modal = document.querySelector("dialog[open]");
-  const root = modal || document.body;
+  // within: measure only this part (the header).
+  const modal = within ? null : document.querySelector("dialog[open]");
+  const root = within ? document.querySelector(within) : modal || document.body;
 
   // The page's overflow-x: clip would hide a page that is too wide.
   const style = document.createElement("style");
@@ -320,6 +324,30 @@ MEASURE = r"""
 }
 """
 
+# Puts the server's own cart and account links, of a logged-in customer with 99 items, in the
+# page's header, in its full or its one-row size. False on a page without that header.
+HEADER_CART = """({cart, account, small}) => {
+  const header = document.querySelector(".site-header--fixed");
+  if (!header) return false;
+  const links = [".site-header__cart", ".site-header__account"];
+  window.qncHeader ||= {
+    links: links.map((link) => header.querySelector(link)),
+    small: header.classList.contains("is-small"),
+  };
+  [cart, account].forEach((html, n) => { header.querySelector(links[n]).outerHTML = html; });
+  header.classList.toggle("is-small", small);
+  return true;
+}"""
+# Puts the page's own links and size back.
+HEADER_BACK = """() => {
+  const header = document.querySelector(".site-header--fixed");
+  for (const link of window.qncHeader.links) {
+    header.querySelector("." + link.classList[0]).replaceWith(link);
+  }
+  header.classList.toggle("is-small", window.qncHeader.small);
+  window.qncHeader = null;
+}"""
+
 SCROLL_THROUGH = """async () => {
   for (let y = 0; y < document.body.scrollHeight; y += 500) {
     window.scrollTo(0, y);
@@ -482,6 +510,16 @@ class Pages:
         self.user = get_user_model().objects.create_user(
             EMAIL, uuid.uuid4().hex, first_name=ADDRESS["name"], phone="+919876543210"
         )
+
+        # The header of a logged-in customer with 99 items, measured on every page (HEADER_CART)
+        client = Client(HTTP_HOST="127.0.0.1")
+        client.force_login(self.user)
+        with mock.patch("cart.session_cart.count", return_value=99):
+            html = client.get("/careers/").content.decode()
+        self.header = {
+            part: re.search(rf'<a class="site-header__{part}".*?</a>', html, re.S).group()
+            for part in ("cart", "account")
+        }
 
         # The shop
         self.add("Home", "/")
@@ -812,7 +850,7 @@ def press(page, action):
         page.wait_for_timeout(700)
 
 
-def check_part(pages, base, widths):
+def check_part(pages, base, widths, header):
     """One browser's share of the pages. See check()."""
     from playwright.sync_api import Error, sync_playwright
 
@@ -892,6 +930,22 @@ def check_part(pages, base, widths):
                             )
                             if cut:
                                 found.append({"check": "b", "el": ".scene__inner", "text": cut})
+                            for small in (False, True):
+                                if not page.evaluate(HEADER_CART, {**header, "small": small}):
+                                    break
+                                extra = page.evaluate(
+                                    MEASURE,
+                                    {
+                                        "width": width,
+                                        "swipe": SWIPE,
+                                        "headings": ", ".join(HEADINGS),
+                                        "within": ".site-header--fixed",
+                                    },
+                                )
+                                for one in extra:
+                                    one["text"] += " (header with items in the cart)"
+                                found += extra
+                                page.evaluate(HEADER_BACK)
                             results[item["name"], width, size] = found
                     if missing:
                         failures.append(f"{item['name']}: did not load {missing[0]}")
@@ -904,11 +958,14 @@ def check_part(pages, base, widths):
     return results, failures
 
 
-def check(pages, base, widths):
+def check(pages, base, widths, header):
     """{(page name, width, text size): [finding, ...]}, and the pages that did not open."""
     results, failures = {}, []
     with ThreadPoolExecutor(BROWSERS) as pool:
-        parts = [pool.submit(check_part, pages[n::BROWSERS], base, widths) for n in range(BROWSERS)]
+        parts = [
+            pool.submit(check_part, pages[n::BROWSERS], base, widths, header)
+            for n in range(BROWSERS)
+        ]
         for part in parts:
             found, failed = part.result()
             results.update(found)
@@ -969,7 +1026,8 @@ def main() -> int:
         connection.creation.create_test_db(verbosity=0, autoclobber=True, serialize=False)
         server = None
         try:
-            pages = [p for p in Pages().list if options.page.lower() in p["name"].lower()]
+            built = Pages()
+            pages = [p for p in built.list if options.page.lower() in p["name"].lower()]
             server = LiveServerThread("127.0.0.1", StaticFilesHandler)
             server.daemon = True
             # Room for every browser's connections at once (the default queue is 10).
@@ -980,7 +1038,9 @@ def main() -> int:
                 raise server.error
             # The error states post wrong details on purpose; the limits must not stop them.
             with mock.patch("accounts.ratelimit.blocked", return_value=False):
-                results, failures = check(pages, f"http://127.0.0.1:{server.port}", widths)
+                results, failures = check(
+                    pages, f"http://127.0.0.1:{server.port}", widths, built.header
+                )
             status = report(pages, widths, results, failures)
         finally:
             if server:
