@@ -160,13 +160,25 @@ DECORATIVE_SLOTS = [
 
 
 def scene_pictures() -> list[str]:
-    """The 3D scene's pictures still to come from the planner team (docs/INTERNAL_TODO.md).
-    Warnings: production has the plain band until all four are real."""
+    """The general 3D scene's pictures still to come from the planner team
+    (docs/INTERNAL_TODO.md). Warnings: production has the plain band until all four are real."""
     return [
         f"{slot.what} ({name})"
         for name, slot in home_pictures.SLOTS.items()
-        if not slot.needed and not home_pictures.is_real(name)
+        if not slot.needed and not slot.room and not home_pictures.is_real(name)
     ]
+
+
+def room_scene_pictures() -> list[str]:
+    """One line for each room page whose own 3D scene is not complete, also for the planner
+    team. The page has the general scene until then."""
+    found = []
+    for room, name in home_pictures.SCENE_ROOMS.items():
+        slots = home_pictures.scene_slots(room)
+        ready = sum(map(home_pictures.is_real, slots))
+        if ready < len(slots):
+            found.append(f"{name}: {ready} of 4 ({slots[0]} to {slots[-1]})")
+    return found
 
 
 def samples_in_use() -> list[str]:
@@ -189,6 +201,7 @@ def warnings() -> list[tuple[str, list[str]]]:
     groups = [
         ("Decorative photos (plain navy until then)", _slot_lines(DECORATIVE_SLOTS)),
         ("3D pictures from the planner team (a plain band until then)", scene_pictures()),
+        ("3D pictures of each room (the general ones until then)", room_scene_pictures()),
     ]
     return [(title, items) for title, items in groups if items]
 

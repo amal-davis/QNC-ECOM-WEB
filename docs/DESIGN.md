@@ -32,6 +32,7 @@ The cabinet frame and the line drawings from the first S1 design are no longer u
 | `static/css/checkout.css`, `static/js/checkout.js` | Checkout and payment, and the parts the order pages share with them (section 8.9) |
 | `static/css/orders.css`, `static/js/orders.js` | Order confirmation and tracking (sections 8.10 and 8.11) |
 | `core/planner_cta.py` | The one place that decides the 3D label, button and links (section 8.1), and the product page's "Plan this in your room" link |
+| `templates/components/plan_scene.html`, `static/css/plan-scene.css`, `static/js/plan-scene.js`, `core/plan_scene.py` | The 3D band and its scene on the home page, Home interior, its room pages and About (section 8.1.1). Loaded only there |
 | `static/js/site.js` | The fixed header (shrinking it after scrolling down), the menu drawer, the search row, and the cart count kept for the visit until the cart is built (section 8.6) |
 | `static/fonts/archivo/` | Archivo woff2 files and `LICENSE.txt` (SIL Open Font License 1.1) |
 | `static/images/brand/` | The original logo and the files made from it |
@@ -391,7 +392,7 @@ In order, each section disappearing when its data is empty:
 0. **Banner slider** (section 8.0). Hidden when no slide has a picture to show. The page's `h1`, "Furniture and home interiors", is a small line that stands still over the top of the slides, or above the two paths when there is no slider.
 1. **Choose your path.** Straight under the slider, two panels, "Home interiors" to `/home-interior/` and "Shop furniture" to `/shop/`. The whole panel is the button's tap area. From 700 px they stand side by side and nearly fill the screen under the header (448 to 832 px high); below that they are stacked, each about two thirds of the screen high, so the second shows under the first. The panel being pointed at, or with keyboard focus, widens from 50% to 55%: only the picture's edge moves (`clip-path`), never the layout.
 2. **Interiors, room by room.** Four tall tiles (2:3) to the room pages, two by two on phones. Then "Book a consultation", to the enquiry form at `/home-interior/#enquiry`. **It is the page's one solid amber button;** all the others are amber outlines that fill on hover (`.btn--night`).
-3. **Plan your space in 3D** (`templates/home/plan_band.html`, id `design-3d`). The scroll-driven scene (section 8.1.1), or the plain band with the words, steps and button when its pictures may not show. It always shows, with the planner on or off (section 8.1).
+3. **Plan your space in 3D** (`templates/components/plan_scene.html`, id `design-3d`). The scroll-driven scene (section 8.1.1), or the plain band with the words, steps and button when its pictures may not show. It always shows, with the planner on or off (section 8.1).
 4. **Shop by range.** Five tall tiles in the menu's order; on phones two by two with Accessories wide below. Above them the current offer in one line, only while there is one. Then "Featured furniture": four product cards (7.5) in night colours. No filter or tint on a product photo.
 5. **What our customers say** (section 8.4), in night colours. Hidden when there are no reviews to show.
 6. **Visit our showroom** (`templates/home/showroom_band.html`): a full-width picture with the details at the lower left; on phones the picture is on top. The same SiteSettings data and rules as section 8.3. Hidden with no address.
@@ -427,7 +428,25 @@ One function, `planner_cta()`, decides the 3D label, button and links from `PLAN
 
 With the planner off, no page links to `/planner/`, and `/planner/` and `/api/planner/` return 404. `/ui/` shows both states.
 
-### 8.1.1 The 3D scene (`templates/home/plan_band.html`, `static/js/home.js`)
+### 8.1.1 The shared 3D scene (`templates/components/plan_scene.html`, `core/plan_scene.py`)
+
+One section, "Plan your space in 3D", on the home page, Home interior, its four room pages and About. A page has one at most. It has its own stylesheet and script, `plan-scene.css` and `plan-scene.js`, loaded only where it is used; the script comes after the page's own (`home.js` or `interiors.js`), and only when there is a scene.
+
+| Parameter | Home page | Home interior, About | A room page |
+|---|---|---|---|
+| `title`, `text` | "Plan your space in 3D" (the defaults) | "Plan your room in 3D before you visit" | "Plan your room in 3D"; with its own pictures, "Plan your kitchen in 3D" and what goes in that room |
+| `scene`: `plan_scene(room)` | `"any"` | `"any"` | `"kitchen"`, `"bedroom"`, `"dining"` or `"living"` |
+| `theme` | `night` | `navy` | `navy` |
+| `cta`: `planner_cta(room, enquiry_url)`, planner on | `/planner/` | `/planner/`, "Start designing" | `/planner/?room=kitchen`, "Start a kitchen plan" |
+| Planner off | Contact | the enquiry form (`#enquiry`; About: `/home-interior/#enquiry`) | `#enquiry` |
+| `room_links` | None | The four rooms, with the planner on | None |
+| `section_id` | `design-3d` | `plan` | `plan` |
+
+**Themes.** Night: the home page's colours, thin wide headings and outline button. Navy: the band and headings of the interiors pages, the estimate on `--color-deep`, and the solid amber button.
+
+**Sets of pictures.** The general set is `3d-step-1` to `3d-step-4`. Each room can have its own: `3d-kitchen-step-1` to `-4`, and the same for bedroom, dining and living. A room page uses its own set only when all four may show; until then it has the general pictures, wording and estimate, and only its planner link is the room's.
+
+**How it moves.**
 
 A room fills up as the visitor scrolls. How far the page has scrolled through the scene, 0 to 1, sets one of four stages:
 
@@ -441,15 +460,15 @@ A room fills up as the visitor scrolls. How far the page has scrolled through th
 - **From 901 px wide and 680 px high** the section is 320vh tall and its content holds under the header: the words and steps at the left, the room at the right, the estimate in the room's clear lower right corner (under the room, a little over the floor's edge, below 1240 px).
 - **Up to 900 px, and on shorter screens,** nothing holds. The words and steps come first, then the room, then the estimate. The stages run while the room passes: from 80% down the screen, over 62% of its height.
 - **Steps.** Each has a thin amber line that the scroll fills (0 to 0.24, 0.24 to 0.68, 0.68 to 0.92). The words of the current step are at full strength, the others at 62%.
-- **Figures.** Python works out every stage's lines, GST and total (`core.home_sample.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
+- **Figures.** Python works out every stage's lines, GST and total (`core.plan_scene.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. Each set has its own sample lines (`ESTIMATES`): sofa, chair, table and shelf in the general one; cabinets, worktop and tall unit in the kitchen; bed, wardrobe and side tables in the bedroom; table, chairs and sideboard in dining. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
 - **Standing still.** Without JavaScript or with reduced motion: the finished room, every step done and the full estimate.
 - **Scrolling.** One passive listener and one `requestAnimationFrame`. Positions are measured on load, on resize and when the page's height changes, never while scrolling. Only `transform` and `opacity` move.
-- **Pictures.** Slots `3d-step-1` to `3d-step-4`: cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the planner team's pictures arrive (`docs/INTERNAL_TODO.md`); `launch_check` only warns about them.
-- **Production.** With `SHOW_SAMPLE_CONTENT` False the section is the plain band: words, steps and button, no scene and no prices. Once all four pictures are real (`--real`), the scene shows, still without the estimate, because that is always a sample.
+- **Pictures.** Cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the planner team's pictures arrive (`docs/INTERNAL_TODO.md`); `launch_check` only warns about them. The amber size lines fit the general pictures' floor, so a room's own set has none.
+- **Production.** With `SHOW_SAMPLE_CONTENT` False the section is the plain band: words, steps and button, no scene and no prices. `plan_scene()` gives None then. Once all four pictures of a set are real (`--real`), the scene shows, still without the estimate, because that is always a sample.
 
 ### 8.2 The home page's pictures, and Motion
 
-**Picture slots.** Every picture on the page has a name in `core/home_pictures.py`: `slide-1`, `slide-2`, `slide-3`, `hero-interiors`, `hero-shop`, `tile-kitchen`, `tile-bedroom`, `tile-dining`, `tile-living`, `3d-step-1` to `3d-step-4`, `tile-steel`, `tile-wooden`, `tile-sofas`, `tile-kids`, `tile-accessories` and `band-showroom`. The slides, the two paths, the bands and Accessories also have a phone picture. `static/images/home/manifest.json` says what is in each.
+**Picture slots.** Every picture on the page has a name in `core/home_pictures.py`: `slide-1`, `slide-2`, `slide-3`, `hero-interiors`, `hero-shop`, `tile-kitchen`, `tile-bedroom`, `tile-dining`, `tile-living`, `3d-step-1` to `3d-step-4`, `tile-steel`, `tile-wooden`, `tile-sofas`, `tile-kids`, `tile-accessories` and `band-showroom`. The room pages' own 3D scenes have 16 more, `3d-kitchen-step-1` to `3d-living-step-4` (section 8.1.1), which may be empty. The slides, the two paths, the bands and Accessories also have a phone picture. `static/images/home/manifest.json` says what is in each.
 
 - **To replace a picture,** save it in `home-pictures/` (not in Git) under the slot's name and run `scripts/home_pictures.py`. The script explains itself: `--list` shows the slots and sizes. No code changes.
 - **Samples and real photos.** `--real` marks QNC's own photo: no tag, and it shows on production. Without it a picture is a sample: tagged "Sample picture", and never on production. `launch_check` lists a slot until it holds a real photo.
@@ -481,7 +500,7 @@ A room fills up as the visitor scrolls. How far the page has scrolled through th
 | Banner slider | Home only | A cross-fade between slides (0.9 s), a slow zoom of the current picture (100% to 106%, 8 s) and the line that fills (6.5 s). |
 | Soft fade | Home only | A section's words, tiles and cards fade in (`opacity`, 0.8 s; tiles 0.1 s apart). The first slide and the two paths are never hidden. |
 | Slow zoom | Home only | Each picture grows once from 100% to 106% over 10 s when it is first seen; a tile grows to 104% under the pointer. |
-| 3D scene | Home only | The room, steps and estimate follow the scroll (section 8.1.1). |
+| 3D scene | Home, Home interior, room pages, About | The room, steps and estimate follow the scroll (section 8.1.1). |
 | Path panel | Home only, from 700 px | The panel being pointed at widens from 50% to 55% (`clip-path`, 0.7 s; at once without motion). |
 | Section link line | Home interior, Contact and About | The amber line under a section's link draws from the left (0.7 s, after 0.3 s). |
 | Visit our showroom | Home interior, Contact and About | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |
@@ -686,7 +705,7 @@ PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedr
 - **"Choose a room":** a wide picture (8 of 12 columns) with a white panel over its lower corner and an amber line on top, sides alternating. Phones: the picture edge to edge, the panel over it. "Plan a kitchen in 3D" goes to `/planner/?room=kitchen`, or to the 3D band while the planner is off.
 - **Banner, room:** a navy text column (5 parts) and the picture to the screen's right edge (7 parts), with links to the other rooms at the foot. Phones: the picture first.
 - **Photos:** one tall picture and three around it; one, two or three pictures fill the same height. Phones: a swipe row with a line for each picture. Tapping a photo opens the product page's picture viewer (section 8.6), from `product.js` and `product.css`.
-- **3D band** (`_plan.html`): full width, navy, id `plan`. Planner on: room buttons on Home interior; one button on a room page, with `?room=` (`living` for the living room). Planner off: "Opening soon", and the button goes to the enquiry on the same page. The room and the sample estimate (the home page's numbers, GST from `calculate_gst`) show only while `SHOW_SAMPLE_CONTENT` is True.
+- **3D band** (`_plan.html`, id `plan`): the shared 3D scene on navy (section 8.1.1), with the room's own link. Planner off: "Opening soon", and the button goes to the enquiry on the same page.
 - **"Other rooms":** three pictures with the name on a white corner, and a navy "Shop furniture" tile. Two by two on phones.
 - **Sample pictures:** the project's own renders, only while `SHOW_SAMPLE_CONTENT` is True. "Sample picture" labels on the banners, the room pictures and the showroom; a line beside the photos' heading covers the photos. Without them the banners and room panels are plain.
 - **Enquiry** (`_enquiry.html`, `_field.html`, `content/forms.py`, id `enquiry`): a navy side panel (WhatsApp, Call and Showroom, each only when site settings have the value; it stays in view beside the card from 1181 px) and a white card on the light panel.
@@ -696,7 +715,7 @@ PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedr
   - Spam: a honeypot field that people never see or reach, and limits of 5 accepted enquiries an hour per phone and 20 per IP address (`accounts/ratelimit.py`).
   - **Sample mode (until S2):** the form is checked, but nothing is saved or sent. A label by the button says so, and so does the thank-you with the tick ("Sample: this enquiry was not sent"). With `SHOW_SAMPLE_CONTENT` False there is no form: "Talk to us about your room" with the contact buttons.
 - **Phone bar** (`_bar.html`, up to 900 px): "Send an enquiry" and WhatsApp. It shows after the banner and hides while the form is on screen; the floating WhatsApp button is hidden while it shows. Not on a page without a form.
-- **Motion,** only with JavaScript and without reduced motion. Beyond section 8.2, for these pages only: the banner text rises and its picture settles or opens as the page loads; the panels beside the room pictures and the enquiry rise; the 3D room fills in stage by stage, then its estimate.
+- **Motion,** only with JavaScript and without reduced motion. Beyond section 8.2, for these pages only: the banner text rises and its picture settles or opens as the page loads; the panels beside the room pictures and the enquiry rise.
 
 ### 8.13 Contact (`templates/content/contact.html`, `_contact_options.html`)
 
@@ -754,7 +773,7 @@ PRD page 2: `/about/`, from `content.views.about`. The sections and their text a
 - **"Who we are":** the Home interior page's wide picture with a white panel over its corner. The panel holds the first paragraph; the rest goes under the picture.
 - **"What we make and sell":** the text, the category panels, then Home interior as a wide tile, and "Tell us about your room" to `/home-interior/#enquiry`. The page has no form of its own.
 - **"How we work" and "Our team and values":** side by side, or one across the row.
-- **3D band:** the Home interior page's. With the planner off, its button goes to `/home-interior/#enquiry`.
+- **3D band:** the Home interior page's (section 8.1.1). With the planner off, its button goes to `/home-interior/#enquiry`.
 - **Business details:** the legal name, GSTIN and head office address, only from site settings. A blank one is hidden, and so is the section with none.
 - **For search engines:** Organization data only on production, and only with the business name and legal name filled in; blank details are left out. The GSTIN is not in it.
 - **Motion:** the interiors pages' picture doors and rising panels, each once (`interiors.js`).

@@ -1,5 +1,6 @@
 """The home page's picture slots: every picture on the page has a name here, and nothing else
-decides which file shows (docs/DESIGN.md section 8.2).
+decides which file shows (docs/DESIGN.md section 8.2). So do the pictures of the 3D scene, which
+the Home interior pages and About show too (core/plan_scene.py).
 
 SLOTS says what each place needs: its shape and smallest size on desktop, and on phones when
 that differs. static/images/home/manifest.json says what is in it now. scripts/home_pictures.py
@@ -59,6 +60,7 @@ class Slot:
     media: tuple[str, str] = (PHONE_MEDIA, DESKTOP_MEDIA)  # when each of the two is used
     clear: bool = False  # a cut-out: its clear background is kept
     needed: bool = True  # False: launch_check only warns, because the page is complete without it
+    room: str = ""  # a room page's own 3D scene ("kitchen"): not on the home page
 
 
 def _hero(what):
@@ -91,11 +93,29 @@ def _slide(what):
     )
 
 
-def _room(what):
-    """One layer of the 3D scene. The four are shown over each other, so all have the same
-    framing. With --real they come from the real planner."""
+ANY_ROOM = "any"  # the general 3D scene
+SCENE_ROOMS = {"kitchen": "Kitchen", "bedroom": "Bedroom", "dining": "Dining", "living": "Living"}
+SCENE_STEPS = ("the empty room", "the first furniture", "more furniture", "the finished room")
+
+
+def scene_slots(room: str) -> list[str]:
+    """The four slots of the general 3D scene ("any") or of a room's own."""
+    prefix = "3d" if room == ANY_ROOM else f"3d-{room}"
+    return [f"{prefix}-step-{number}" for number in (1, 2, 3, 4)]
+
+
+def _scene(room=ANY_ROOM):
+    """The four layers of one 3D scene. They are shown over each other, so all four have the same
+    framing. With --real they come from the real planner. A room's own slots stay empty until all
+    four of its pictures are in (core/plan_scene.py)."""
+    name = f"{SCENE_ROOMS[room]} 3D scene" if room != ANY_ROOM else "3D scene"
     sizes = "(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px"
-    return Slot(what, Crop((1400, 1200), (600, 1000, 1400), 45, sizes), clear=True, needed=False)
+    crop = Crop((1400, 1200), (600, 1000, 1400), 45, sizes)
+    own = "" if room == ANY_ROOM else room
+    return {
+        slot: Slot(f"{name}, step {n}, {step}", crop, clear=True, needed=False, room=own)
+        for n, (slot, step) in enumerate(zip(scene_slots(room), SCENE_STEPS, strict=True), 1)
+    }
 
 
 SLOTS = {
@@ -108,10 +128,7 @@ SLOTS = {
     "tile-bedroom": _tile("interiors, Bedroom", 4),
     "tile-dining": _tile("interiors, Dining", 4),
     "tile-living": _tile("interiors, Living room", 4),
-    "3d-step-1": _room("3D scene, step 1, the empty room"),
-    "3d-step-2": _room("3D scene, step 2, the first furniture"),
-    "3d-step-3": _room("3D scene, step 3, more furniture"),
-    "3d-step-4": _room("3D scene, step 4, the finished room"),
+    **_scene(),
     "tile-steel": _tile("shop by range, Steel furniture", 5),
     "tile-wooden": _tile("shop by range, Wooden furniture", 5),
     "tile-sofas": _tile("shop by range, Sofas", 5),
@@ -125,6 +142,7 @@ SLOTS = {
         Crop((2560, 1440), (1280, 1920, 2560), 240, "100vw"),
         Crop((1200, 1500), (480, 800, 1200), 70, "100vw"),
     ),
+    **{slot: found for room in SCENE_ROOMS for slot, found in _scene(room).items()},
 }
 
 

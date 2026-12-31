@@ -147,7 +147,7 @@ def test_motion_needs_javascript_and_no_reduced_motion():
     )
     found = 0
     for media, selector, body in css_rules(
-        read("css/home.css") + read("css/home-night.css") + read("css/motion.css")
+        "".join(read(f"css/{n}.css") for n in ("home", "home-night", "motion", "plan-scene"))
     ):
         if not hiding.search(body) or any(m.startswith("@keyframes") for m in media):
             continue
@@ -165,7 +165,8 @@ LOGO_EXCEPTION = ".site-header--fixed .site-header__logo"
 
 def test_animations_use_only_transform_opacity_and_clip_path():
     allowed = {"transform", "opacity", "clip-path"}
-    for name in ["tokens.css", "base.css", "components.css", "home.css", "home-night.css"]:
+    names = ["tokens.css", "base.css", "components.css", "home.css", "home-night.css"]
+    for name in [*names, "plan-scene.css"]:
         css = read(f"css/{name}")
         for _media, selector, body in css_rules(css):
             for value in re.findall(r"(?<![-\w])transition\s*:\s*([^;}]+)", body):
@@ -288,7 +289,7 @@ def test_door_timings_match_the_design():
 
 
 def test_no_animation_library():
-    for name in ["home.js", "slider.js", "site.js", "motion.js", "shop.js"]:
+    for name in ["home.js", "plan-scene.js", "slider.js", "site.js", "motion.js", "shop.js"]:
         js = read(f"js/{name}")
         assert "import " not in js and "require(" not in js, name
     base = (Path(django_settings.BASE_DIR) / "templates" / "base.html").read_text()
@@ -303,9 +304,9 @@ def test_home_marks_have_their_styles_and_the_opening_never_hides():
     js = read("js/home.js")
     marks = re.findall(r'motion\.mark\("([^"]+)", "([^"]*)", ([\d.]+), (\d)\);', js)
     assert len(marks) == js.count("motion.mark(") >= 7
-    assert {name for _, name, _, _ in marks} == {"night-zoom", "night-fade"}
+    assert {name for _, name, _, _ in marks} == {"night-zoom", "night-fade", "plan3d-fade"}
     for selector, name, _, _ in marks:
-        if name == "night-fade":
+        if name != "night-zoom":
             assert "opening" not in selector and "path" not in selector, selector
     assert js.rindex("motion.mark(") < js.index("motion.start();")
     css = " ".join(read("css/home-night.css").split())
@@ -318,7 +319,7 @@ def test_home_marks_have_their_styles_and_the_opening_never_hides():
 
 def test_every_movement_on_the_home_page_is_guarded():
     """Without the guard a visitor who asked for less movement would still see it."""
-    for media, selector, body in css_rules(read("css/home-night.css")):
+    for media, selector, body in css_rules(read("css/home-night.css") + read("css/plan-scene.css")):
         if re.search(r"(?<![-\w])(transition|animation)\s*:", body):
             assert media == ["@media screen and (prefers-reduced-motion: no-preference)"], selector
 
@@ -368,8 +369,9 @@ def test_door_and_set_down_rules_moved_whole():
 @pytest.mark.django_db
 def test_home_loads_motion_before_home_js(client):
     html = get_home(client)
-    scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
-    assert scripts == ["site", "account", "slider", "reviews", "motion", "home"]
+    scripts = re.findall(r'<script src="/static/js/([a-z-]+)\.js" defer>', html)
+    # The scene last: it runs only once home.js has started the motion.
+    assert scripts == ["site", "account", "slider", "reviews", "motion", "home", "plan-scene"]
     assert '<link rel="stylesheet" href="/static/css/motion.css">' in html
     sheets = re.findall(r'<link rel="stylesheet" href="/static/css/([a-z-]+)\.css">', html)
-    assert sheets[-3:] == ["home", "motion", "home-night"]
+    assert sheets[-4:] == ["home", "motion", "home-night", "plan-scene"]

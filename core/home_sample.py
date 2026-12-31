@@ -17,15 +17,12 @@ offer and room pages, returning the same keys. core.views.home
 only calls this function, and each section of the page disappears when its value is empty.
 """
 
-from decimal import Decimal
-
 from django.conf import settings
 from django.templatetags.static import static
 from django.urls import reverse
 
 from core import home_pictures
-from core.tax import CodeType, calculate_gst
-from core.templatetags.money import inr
+from core.plan_scene import plan_scene
 
 SAMPLE_DIR = "images/sample/"
 
@@ -308,98 +305,6 @@ def _offer():
         "button": "See the offer",
         "url": reverse("catalog:offer", args=["steel-almirahs"]),
     }
-
-
-# The 3D scene's four stages: how many estimate lines each one has (empty room, sofa, sofa chair
-# and table, everything). The room picture for stage N is the slot 3d-step-N on the home page,
-# and room-N.webp on the Home interior pages.
-PLANNER_STAGE_LINES = (0, 1, 3, 4)
-
-
-def plan_scene() -> dict | None:
-    """The home page's 3D scene (templates/home/plan_band.html), or None for the plain band:
-    until all four room pictures may be shown. The estimate is always a sample, so it is None
-    while SHOW_SAMPLE_CONTENT is False, also with real pictures."""
-    rooms = [home_pictures.picture(f"3d-step-{n}") for n in (1, 2, 3, 4)]
-    if not all(rooms):
-        return None
-    return {
-        "earlier": rooms[:3],  # shown only with JavaScript, as the visitor scrolls
-        "finished": rooms[3],
-        "sample": any(room["sample"] for room in rooms),
-        "estimate": sample_estimate() if settings.SHOW_SAMPLE_CONTENT else None,
-    }
-
-
-def planner_sample():
-    """The room pictures and sample estimate of the Home interior pages' 3D band."""
-    alt = "3D view of a living room planned with a sofa, armchair, shelf and coffee table"
-    return {
-        "image": picture("room-4.webp", alt),
-        # The room as it fills up. Shown only with JavaScript, as the visitor scrolls.
-        "stages": [picture(f"room-{n}.webp") for n in (1, 2, 3)],
-        "estimate": sample_estimate(),
-    }
-
-
-def sample_estimate() -> dict:
-    """The sample estimate, whole and at each stage. GST comes from core.tax.calculate_gst (PRD
-    section 3, rule 2); the scripts only show these figures. A line's "stage" is the first one
-    that has it."""
-    lines = [
-        ("Curved sofa", Decimal("42000"), "9401"),
-        ("Lounge chair", Decimal("9500"), "9401"),
-        ("Coffee table", Decimal("6500"), "9403"),
-        ("Shelf, sideboard, lamp", Decimal("21500"), "9403"),
-    ]
-    gst_rate = Decimal("18")
-    stages = []
-    for count in PLANNER_STAGE_LINES:
-        result = _sample_gst(lines[:count], gst_rate)
-        stages.append(
-            {
-                "lines": count,
-                "gst": inr(result["gst"]),
-                "total": inr(result["total"]),
-                "total_value": int(result["total"]),
-            }
-        )
-    final = _sample_gst(lines, gst_rate)
-    return {
-        "lines": [
-            {
-                "label": label,
-                "amount": amount,
-                "stage": next(n for n, c in enumerate(PLANNER_STAGE_LINES, 1) if c > index),
-            }
-            for index, (label, amount, _) in enumerate(lines)
-        ],
-        "gst_rate": gst_rate,
-        "gst": final["gst"],
-        "total": final["total"],
-        "stages": stages,
-    }
-
-
-def _sample_gst(lines, gst_rate):
-    """GST on sample estimate lines (prices before tax), in the seller's own state."""
-    if not lines:
-        return {"gst": Decimal("0"), "total": Decimal("0")}
-    result = calculate_gst(
-        [
-            {
-                "unit_price": amount,
-                "quantity": 1,
-                "hsn_code": hsn,
-                "code_type": CodeType.HSN,
-                "gst_rate": gst_rate,
-                "price_includes_tax": False,
-            }
-            for _, amount, hsn in lines
-        ],
-        settings.SELLER_STATE_CODE,
-    )
-    return {"gst": result.tax_total, "total": result.total}
 
 
 def _rooms():

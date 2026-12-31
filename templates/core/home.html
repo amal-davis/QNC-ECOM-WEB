@@ -8,13 +8,13 @@
   The words and lists come from core.home_sample until S2; every picture is a named slot in
   core.home_pictures. A slot without a picture (on production, until QNC's own photos are in)
   is a plain night block, never an empty box. Shared sections have their own versions here, so
-  no other page changes. home.js adds the soft fades, the slow zoom and the scroll-driven 3D
-  scene; without it, or with reduced motion, everything simply shows.
+  no other page changes. home.js adds the soft fades and the slow zoom, and plan-scene.js the
+  scroll-driven 3D scene; without them, or with reduced motion, everything simply shows.
 {% endcomment %}
 {% block title %}{% firstof site_settings.business_name "QNC Interior" %} | Furniture and home interiors{% endblock %}
 {% block meta %}<meta name="description" content="Steel furniture, wooden furniture, sofas and home interiors. Shop online or plan your room.">{% endblock %}
 {% block extra_head %}{% with first=first_picture %}{% if first %}{% with p=first.phone d=first.desktop %}<link rel="preload" as="image" type="image/avif" media="{{ p.media }}" imagesrcset="{{ p.avif }}" imagesizes="{{ p.sizes }}" fetchpriority="high"><link rel="preload" as="image" type="image/avif" media="{{ d.media }}" imagesrcset="{{ d.avif }}" imagesizes="{{ d.sizes }}" fetchpriority="high">
-  {% endwith %}{% endif %}{% endwith %}{% if testimonials %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/motion.css' %}"><link rel="stylesheet" href="{% static 'css/home-night.css' %}">{% endblock %}
+  {% endwith %}{% endif %}{% endwith %}{% if testimonials %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/motion.css' %}"><link rel="stylesheet" href="{% static 'css/home-night.css' %}"><link rel="stylesheet" href="{% static 'css/plan-scene.css' %}">{% endblock %}
 {% block body_class %}night-page{% endblock %}
 {% block content %}
 <div class="night">
@@ -47,7 +47,7 @@
     </section>
   {% endif %}
 
-  {% include "home/plan_band.html" with cta=planner_cta scene=plan_scene %}
+  {% include "components/plan_scene.html" with cta=planner_cta scene=plan_scene %}
 
   {% if ranges %}
     <section class="container night-section" aria-labelledby="home-ranges">
@@ -92,4 +92,5 @@
 {% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>
 {% endif %}{% if testimonials|length > 1 %}<script src="{% static 'js/reviews.js' %}" defer></script>{% endif %}
 <script src="{% static 'js/motion.js' %}" defer></script>
-<script src="{% static 'js/home.js' %}" defer></script>{% endblock %}
+<script src="{% static 'js/home.js' %}" defer></script>{% if plan_scene %}
+<script src="{% static 'js/plan-scene.js' %}" defer></script>{% endif %}{% endblock %}

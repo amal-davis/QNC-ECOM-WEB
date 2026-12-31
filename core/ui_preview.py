@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from core import home_sample
 from core.models import SiteSettings
+from core.plan_scene import plan_scene
 
 LONG_NAME = (
     "Three-door steel wardrobe with full-length mirror, locker, hanging rail and four "
@@ -475,7 +476,8 @@ def preview_context(request):
         "planner_on": planner_states()[0],
         "planner_off": planner_states()[1],
         "banner_slides": home_sample.get_home_content()["slides"],
-        "plan_scene": home_sample.plan_scene(),
+        "plan_scene": plan_scene(),
+        "plan_rooms": [{"name": n, "url": "#ui-plan-navy"} for n in ("Kitchen", "Living room")],
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
         # The product page: the almirah with its 183 cm height chosen, and a colour family.
         "product_preview": product_context(

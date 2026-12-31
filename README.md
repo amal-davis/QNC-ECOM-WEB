@@ -188,7 +188,7 @@ holds only the built site, never the project's code.
 
 - `scripts\build_pages.py ..\pages_site` only builds, into a folder outside the project. The
   sample shop's name, address and phone are in that script, not in your database.
-- `scripts\home_pictures.py` puts new pictures on the home page, with no code changes: save them
+- `scripts\home_pictures.py` puts new pictures on the home page and in the 3D scenes, with no code changes: save them
   in `home-pictures\` under their slot names, then run it (`--list` shows the names and sizes).
 - `scripts\export_static.py ..\pages_home` is an older, separate export of the home page only,
   with relative paths, so it works under any folder.

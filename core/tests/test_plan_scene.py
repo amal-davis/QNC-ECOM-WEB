@@ -1,13 +1,15 @@
-"""The home page's scroll-driven 3D scene (docs/DESIGN.md section 8.1.1): the stages, the figures
-from calculate_gst, standing still without JavaScript or with reduced motion, and the plain band
-without prices on production. tools/layout_check.py scrolls to each stage in a real browser."""
+"""The scroll-driven 3D scene (docs/DESIGN.md section 8.1.1) of the home page, Home interior, its
+room pages and About: the stages, the figures from calculate_gst, each page's room, link and
+pictures, standing still without JavaScript or with reduced motion, and the plain band without
+prices on production. tools/layout_check.py scrolls to each stage in a real browser."""
 
 import re
 from decimal import Decimal
 
 import pytest
 
-from core import home_pictures, home_sample
+from content import interiors
+from core import home_pictures, plan_scene
 from core.tax import CodeType, calculate_gst
 from core.templatetags.money import inr
 from core.tests.test_home import get_home, section
@@ -36,15 +38,15 @@ def attributes(band, marker, name):
 
 
 def scene_js():
-    return " ".join(read("js/home.js").split())
+    return " ".join(read("js/plan-scene.js").split())
 
 
 # ---------- The figures ----------
 
 
-def expected(count):
-    """GST and total of the first lines, worked out here on their own."""
-    lines = home_sample.sample_estimate()["lines"][:count]
+def expected(room, stage):
+    """GST and total of the lines on show at a stage, worked out here on their own."""
+    lines = [line for line in plan_scene.sample_estimate(room)["lines"] if line["stage"] <= stage]
     if not lines:
         return Decimal(0), Decimal(0)
     result = calculate_gst(
@@ -67,7 +69,7 @@ def expected(count):
 @pytest.mark.django_db
 def test_every_stage_has_the_figures_of_calculate_gst(client):
     band = band_of(client)
-    figures = [expected(count) for count in home_sample.PLANNER_STAGE_LINES]
+    figures = [expected("any", stage) for stage in (1, 2, 3, 4)]
     assert attributes(band, "data-scene-gst", "data-stage") == [inr(gst) for gst, _ in figures]
     assert attributes(band, "data-scene-total", "data-stage") == [inr(t) for _, t in figures]
     values = attributes(band, "data-scene-total", "data-value")
@@ -85,8 +87,6 @@ def test_lines_come_in_at_their_stage(client):
         ("3", "Coffee table", "₹6,500"),
         ("4", "Shelf, sideboard, lamp", "₹21,500"),
     ]
-    for stage, count in enumerate(home_sample.PLANNER_STAGE_LINES, 1):
-        assert sum(int(first) <= stage for first, _, _ in lines) == count
 
 
 def test_the_script_has_no_money_maths():
@@ -119,7 +119,7 @@ def test_the_section_holds_on_large_screens_only():
     assert f'window.matchMedia("{query}")' in scene_js()
     held = [
         (media, body)
-        for media, selector, body in css_rules(read("css/home-night.css"))
+        for media, selector, body in css_rules(read("css/plan-scene.css"))
         if "sticky" in body or "320vh" in body
     ]
     assert len(held) == 2
@@ -168,9 +168,13 @@ def test_without_motion_the_page_is_the_finished_scene(client):
     assert "<h3>Sample estimate</h3>" in band
     assert re.search(r"<dd data-scene-gst[^>]*>₹14,310</dd>", band)
     assert re.search(r"<dd data-scene-total[^>]*>₹93,810</dd>", band)
-    assert "if (!motion || !motion.ok) return;" in scene_js()
+    js = scene_js()
+    assert "if (!scene || !motion || !motion.ok) return;" in js
+    # Nor when the page's own script failed, which takes .motion away.
+    assert 'if (!document.documentElement.classList.contains("motion")) return;' in js
+    assert "motion.fail(error);" in js
     # Only .motion, inside the reduced-motion guard, hides or shortens anything.
-    for media, selector, body in css_rules(read("css/home-night.css")):
+    for media, selector, body in css_rules(read("css/plan-scene.css")):
         if ".scene" in selector and re.search(r"opacity|scaleX|translate|sticky", body):
             assert selector.startswith(".motion "), selector
             assert media[0].startswith("@media screen and (prefers-reduced-motion: no-preference)")
@@ -218,17 +222,21 @@ def test_the_script_works_without_an_estimate():
 # ---------- Look ----------
 
 
-def test_night_colours_and_an_amber_line_over_the_total():
+def test_theme_colours_and_an_amber_line_over_the_total():
     rules = {}
-    for media, selector, body in css_rules(read("css/home-night.css")):
+    for media, selector, body in css_rules(read("css/plan-scene.css")):
         if not media:
             rules[selector] = rules.get(selector, "") + body
-    assert "background: var(--color-night);" in rules[".scene"]
-    assert "background: var(--color-night-raised);" in rules[".scene__estimate"]
+    assert "background: var(--plan-ground);" in rules[".plan3d"]
+    assert "background: var(--plan-card);" in rules[".scene__estimate"]
+    night, navy = rules[".plan3d--night"], rules[".plan3d--navy"]
+    assert "--plan-ground: var(--color-night);" in rules[".plan3d--night.scene"]
+    assert "--plan-card: var(--color-night-raised);" in night
+    assert "--plan-ground: var(--color-navy);" in navy and "--plan-card: var(--color-deep);" in navy
     total = rules[".scene__estimate dl > .scene__total"]
     assert "border-top: 1.5px solid var(--color-amber);" in total
     assert "stroke: var(--color-amber);" in rules[".scene__size path"]
-    assert "background: var(--color-amber);" in rules[".scene .night-steps li::after"]
+    assert "background: var(--color-amber);" in rules[".scene .plan3d__steps li::after"]
 
 
 def test_the_four_layers_have_one_framing_and_a_clear_background():
@@ -244,3 +252,172 @@ def test_the_four_layers_have_one_framing_and_a_clear_background():
             with Image.open(home_pictures.DIRECTORY / name) as image:
                 assert image.size == (1400, 1200)
                 assert image.convert("RGBA").getpixel((2, 2))[3] == 0, name
+
+
+def test_text_passes_on_the_navy_theme():
+    from core.tests.test_contrast import TEXT, contrast, read_colours
+
+    colours = read_colours()
+    for text in ("white", "navy-link"):
+        for ground in ("navy", "deep"):
+            assert contrast(colours[text], colours[ground]) >= TEXT
+
+
+# ---------- The other pages ----------
+
+ROOM_PAGES = {
+    "/home-interior/kitchen/": ("kitchen", "kitchen"),
+    "/home-interior/bedroom/": ("bedroom", "bedroom"),
+    "/home-interior/dining/": ("dining", "dining room"),
+    "/home-interior/living-room/": ("living", "living room"),
+}
+ANY_PAGES = ("/home-interior/", "/about/")
+NAVY_PAGES = (*ANY_PAGES, *ROOM_PAGES)
+
+
+def plan_of(client, path):
+    response = client.get(path)
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert html.count('id="plan"') == 1
+    return section(html, 'id="plan"'), html
+
+
+def give_room_pictures(monkeypatch, room, sources):
+    """The room's own slots filled with these sources, on top of what is there now."""
+    rows = dict(home_pictures.manifest())
+    general = rows["3d-step-1"]
+    for slot, source in zip(home_pictures.scene_slots(room), sources, strict=True):
+        if source:
+            rows[slot] = general | {"source": source}
+    monkeypatch.setattr(home_pictures, "manifest", lambda: rows)
+
+
+def pictures_in(band):
+    """The scene's slots, in order, from the picture files on the page."""
+    return re.findall(r'src="[^"]*/(3d-[a-z0-9-]+?)-desktop-1400\.webp"', band)
+
+
+GENERAL = [f"3d-step-{n}" for n in (1, 2, 3, 4)]
+
+
+@pytest.mark.django_db
+def test_every_page_uses_the_one_scene_and_only_once(client):
+    for path in ("/", *NAVY_PAGES):
+        html = client.get(path).content.decode()
+        assert html.count(" data-scene>") == 1, path
+        assert html.count("css/plan-scene.css") == html.count("js/plan-scene.js") == 1, path
+        scripts = re.findall(r"js/([a-z-]+)\.js", html)
+        page_script = "home" if path == "/" else "interiors"
+        order = [scripts.index(name) for name in ("motion", page_script, "plan-scene")]
+        assert order == sorted(order), path
+    for path in ("/contact/", "/shop/", "/cart/", "/privacy/"):
+        html = client.get(path).content.decode()
+        assert "plan-scene" not in html and "data-scene" not in html, path
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("enabled", [False, True])
+def test_the_link_on_every_page(client, settings, enabled):
+    settings.PLANNER_ENABLED = enabled
+    for path in ANY_PAGES:
+        band, _ = plan_of(client, path)
+        form = "#enquiry" if path == "/home-interior/" else "/home-interior/#enquiry"
+        button = ("/planner/", "Start designing") if enabled else (form, "Plan your room with us")
+        assert '<a class="btn btn--primary" href="{}">{}</a>'.format(*button) in band, path
+        rooms = re.findall(r'<li><a href="([^"]+)">([^<]+)</a>', band)
+        keys = ["kitchen", "bedroom", "dining", "living"]
+        assert [url for url, _ in rooms] == [f"/planner/?room={k}" for k in keys] * enabled
+        assert ("Opening soon" in band) is not enabled
+        assert 'id="plan-title">Plan your room in 3D before you visit</h2>' in band
+    for path, (key, noun) in ROOM_PAGES.items():
+        band, _ = plan_of(client, path)
+        button = (
+            (f"/planner/?room={key}", f"Start a {noun} plan")
+            if enabled
+            else ("#enquiry", "Plan your room with us")
+        )
+        assert '<a class="btn btn--primary" href="{}">{}</a>'.format(*button) in band, path
+        assert "plan3d__rooms" not in band and ("Opening soon" in band) is not enabled
+
+
+@pytest.mark.django_db
+def test_general_pictures_words_and_estimate_until_a_room_has_its_own(client):
+    home = band_of(client)
+    figures = r"<dd data-scene-(?:gst|total)[^>]*>[^<]*</dd>"
+    for path in NAVY_PAGES:
+        band, _ = plan_of(client, path)
+        assert "plan3d--navy surface-navy scene" in band
+        assert pictures_in(band) == GENERAL, path
+        assert steps_in(band) == STEPS
+        assert "<h3>Sample estimate</h3>" in band and "Sample picture" in band
+        assert re.findall(figures, band) == re.findall(figures, home) != []
+        assert "4.4 m" in band
+        if path in ROOM_PAGES:
+            assert 'id="plan-title">Plan your room in 3D</h2>' in band
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("path", "room"), ROOM_PAGES.items())
+def test_a_rooms_own_pictures_only_when_all_four_are_there(client, monkeypatch, path, room):
+    key, noun = room
+    own = home_pictures.scene_slots(key)
+    give_room_pictures(monkeypatch, key, ["sample", "sample", "sample", None])
+    assert pictures_in(plan_of(client, path)[0]) == GENERAL
+    give_room_pictures(monkeypatch, key, ["sample"] * 4)
+    band, _ = plan_of(client, path)
+    assert pictures_in(band) == own
+    assert f'id="plan-title">Plan your {noun} in 3D</h2>' in band
+    assert "4.4 m" not in band  # the size lines fit the general pictures only
+    # Its own lines, with every stage's figures.
+    lines = re.findall(r'<div data-from-stage="(\d)"><dt>([^<]+)</dt>', band)
+    assert lines == [(str(li.stage), li.label) for li in plan_scene.ESTIMATES[key]]
+    figures = [expected(key, stage) for stage in (1, 2, 3, 4)]
+    assert attributes(band, "data-scene-gst", "data-stage") == [inr(gst) for gst, _ in figures]
+    assert attributes(band, "data-scene-total", "data-stage") == [inr(t) for _, t in figures]
+    values = attributes(band, "data-scene-total", "data-value")
+    assert [Decimal(value) for value in values] == [total for _, total in figures]
+    assert figures[0][1] < figures[1][1] < figures[2][1] < figures[3][1]
+    # The other pages keep the general ones.
+    for other in ("/", "/home-interior/", *(p for p in ROOM_PAGES if p != path)):
+        html = client.get(other).content.decode()
+        assert own[0] not in html, other
+
+
+def test_every_rooms_estimate_grows_at_each_stage():
+    assert set(plan_scene.ESTIMATES) == {"any", *home_pictures.SCENE_ROOMS}
+    assert set(home_pictures.SCENE_ROOMS) == {room["key"] for room in interiors.ROOMS}
+    assert plan_scene.ESTIMATES["living"] == plan_scene.ESTIMATES["any"]
+    for room, lines in plan_scene.ESTIMATES.items():
+        assert {line.stage for line in lines} == {2, 3, 4}, room
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("enabled", [False, True])
+def test_production_has_the_plain_navy_band_without_prices(client, settings, enabled):
+    settings.SHOW_SAMPLE_CONTENT = False
+    settings.PLANNER_ENABLED = enabled
+    for path in ("/home-interior/", *ROOM_PAGES):
+        band, html = plan_of(client, path)
+        assert steps_in(band) == STEPS and "plan3d--navy" in band
+        assert "css/plan-scene.css" in html and "js/plan-scene.js" not in html
+        for gone in ("data-scene", "scene__", "<img", "<template", "₹", "Sample"):
+            assert gone not in band, (path, gone)
+
+
+@pytest.mark.django_db
+def test_production_uses_a_rooms_real_pictures_only_when_all_are_real(
+    client, settings, monkeypatch
+):
+    settings.SHOW_SAMPLE_CONTENT = False
+    kitchen = "/home-interior/kitchen/"
+    give_room_pictures(monkeypatch, "kitchen", ["qnc", "qnc", "qnc", "sample"])
+    assert "data-scene" not in plan_of(client, kitchen)[0]
+    # The general set is real, the room's is not: the general one.
+    set_rows(monkeypatch, **REAL)
+    assert pictures_in(plan_of(client, kitchen)[0]) == GENERAL
+    give_room_pictures(monkeypatch, "kitchen", ["qnc"] * 4)
+    band, _ = plan_of(client, kitchen)
+    assert pictures_in(band) == home_pictures.scene_slots("kitchen")
+    for gone in ("₹", "scene__estimate", "Sample"):
+        assert gone not in band, gone

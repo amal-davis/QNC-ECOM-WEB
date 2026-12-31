@@ -128,10 +128,12 @@ Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is 
 |---|---|---|
 | Header and phone menu, "Plan your space in 3D" | `/planner/` | `/#design-3d` (the home page section) |
 | Home, "Plan your space in 3D" section | `/planner/` ("Start designing") | `/contact/` ("Plan your room with us") |
-| Kitchen | `/planner/?room=kitchen` | Hidden |
-| Living | `/planner/?room=living` | Hidden |
-| Bedroom | `/planner/?room=bedroom` | Hidden |
-| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** | Hidden |
+| Kitchen | `/planner/?room=kitchen` | The enquiry form on the page ("Plan your room with us") |
+| Living | `/planner/?room=living` | The enquiry form on the page ("Plan your room with us") |
+| Bedroom | `/planner/?room=bedroom` | The enquiry form on the page ("Plan your room with us") |
+| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** | The enquiry form on the page ("Plan your room with us") |
+| Home interior | `/planner/` ("Start designing"), and a link for each room | The enquiry form on the page |
+| About | `/planner/` ("Start designing"), and a link for each room | `/home-interior/#enquiry` |
 
 The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` and `dining`; the planner ignores unknown values. Akhil agreed to them on 21 December 2026.
 

@@ -16,8 +16,8 @@ from core.tests.test_motion import css_rules
 ROOT = Path(django_settings.BASE_DIR)
 
 
-def css():
-    text = (ROOT / "static" / "css" / "home-night.css").read_text(encoding="utf-8")
+def css(name="home-night"):
+    text = (ROOT / "static" / "css" / f"{name}.css").read_text(encoding="utf-8")
     return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
 
 
@@ -81,16 +81,17 @@ def test_sample_tag_passes_over_a_white_picture():
 
 
 def test_nothing_under_14_px_and_thin_type_only_when_large():
-    for _media, selector, body in css_rules(css()):
+    text = css() + css("plan-scene")
+    for _media, selector, body in css_rules(text):
         for value in re.findall(r"font-size:\s*([^;]+);", body):
             smallest = re.search(r"(?:clamp\()?([\d.]+)rem", value)
             if smallest:
                 assert float(smallest.group(1)) >= 0.875, (selector, value)
         weight = re.search(r"font-weight:\s*(\d+)", body)
         if weight and int(weight.group(1)) < 400:
-            assert "h1, h2" in selector or "tagline" in selector, selector
+            assert re.search(r"h1, h2|tagline|^\.plan3d--night h2$", selector), selector
     # Every heading that takes the thin weight is at least 24 px.
-    sizes = re.findall(r"(?:h2|tagline)[^{}]*\{[^}]*font-size:\s*clamp\(([\d.]+)rem", css())
+    sizes = re.findall(r"(?:h2|tagline)[^{}]*\{[^}]*font-size:\s*clamp\(([\d.]+)rem", text)
     assert len(sizes) >= 6
     assert min(map(float, sizes)) >= 1.5
 
@@ -103,10 +104,10 @@ def test_only_treated_pictures_are_darkened():
 
 
 def test_no_effect_on_other_pages():
-    """Every rule is under a name that only the home page (and /ui/'s 3D band) uses."""
+    """Every rule is under a name that only the home page (and /ui/) uses."""
     ours = re.compile(
         r"^(\.motion |\.js |\.no-js )?(body\.night-page|\.slide|\.night|\.btn--night"
-        r"|\.path|\.opening|\.band|\.scene|\.visit|\.is-treated)"
+        r"|\.path|\.opening|\.band|\.visit|\.is-treated)"
     )
     for _media, selector, _body in css_rules(css()):
         for part in re.split(r",(?![^()]*\))", selector):

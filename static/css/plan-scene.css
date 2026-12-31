@@ -1,0 +1,129 @@
+/* "Plan your space in 3D": the band and its scroll-driven scene (docs/DESIGN.md section 8.1.1;
+   templates/components/plan_scene.html). Loaded only by pages that have it: the home page, Home
+   interior, its room pages, About and /ui/. Phones first; side by side from 901 px. */
+
+/* ---------- Themes ----------
+   ground: behind the band. card: the estimate. soft: text. edge: decorative lines only. */
+
+.plan3d--night { --plan-ground: var(--color-night-raised); --plan-card: var(--color-night-raised); --plan-soft: var(--color-night-soft); --plan-edge: var(--color-night-edge); }
+.plan3d--night.scene { --plan-ground: var(--color-night); }
+.plan3d--navy { --plan-ground: var(--color-navy); --plan-card: var(--color-deep); --plan-soft: var(--color-navy-link); --plan-edge: var(--color-navy-line); }
+
+/* ---------- The band: the words, the steps and the button ---------- */
+
+.plan3d { --focus-color: var(--color-amber); position: relative; isolation: isolate; overflow: hidden; background: var(--plan-ground); color: var(--color-white); }
+.plan3d:focus { outline: none; } /* links jump to it (site.js moves the focus) */
+.plan3d__inner { padding-block: clamp(3.5rem, 7vw, 6rem); }
+.plan3d__text { container-type: inline-size; max-width: 32rem; }
+.plan3d h2 { margin: 0; color: var(--color-white); font-size: clamp(1.75rem, 1rem + 5cqi, 3.25rem); }
+/* The home page's light, wide headings. The other pages keep the shared bold ones. */
+.plan3d--night h2 { font-stretch: 120%; font-weight: 280; letter-spacing: 0.03em; line-height: 1.18; }
+.plan3d p { margin: 0; }
+.plan3d__label { width: fit-content; padding-bottom: 0.25rem; border-bottom: 1.5px solid var(--color-amber); font-size: var(--text-sm); }
+.plan3d .plan3d__label { margin-bottom: 1.125rem; }
+.plan3d .plan3d__lead { margin: 0.875rem 0 1.75rem; color: var(--plan-soft); font-size: var(--text-lg); }
+.plan3d .plan3d__note { margin-top: 1.125rem; color: var(--plan-soft); }
+.plan3d .plan3d__pick { margin-top: 1rem; color: var(--plan-soft); font-size: var(--text-sm); }
+.plan3d__rooms { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+.plan3d__rooms a { display: inline-flex; align-items: center; min-width: var(--tap-size); min-height: var(--tap-size); color: var(--color-white); font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-amber); text-underline-offset: 6px; }
+.plan3d__rooms a:hover { text-decoration-thickness: 3px; }
+
+@media (max-width: 43.6875em) {
+  .plan3d .btn { display: flex; width: 100%; }
+}
+@media (min-width: 56.3125em) {
+  .plan3d { display: grid; }
+  .plan3d__inner { display: flex; align-items: center; width: 100%; }
+  .plan3d__text { width: 32rem; }
+}
+
+/* ---------- The scene ----------
+   Stacked up to 900 px and on short screens (under 680 px): the words, the room, the estimate.
+   Side by side from 901 px. This is the finished scene, standing still: the whole room, every
+   step done and the full estimate. plan-scene.js drives the stages (see Motion below). */
+
+.plan3d__steps { margin: 0 0 1.5rem; padding: 0; border-top: 1px solid var(--plan-edge); list-style: none; counter-reset: step; }
+.plan3d__steps li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid var(--plan-edge); counter-increment: step; }
+.plan3d__steps li::before { content: counter(step); color: var(--color-amber); font-weight: 560; }
+/* The amber line over the edge under a step: full when the step is done. */
+.scene .plan3d__steps li::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--color-amber); transform-origin: 0 0; }
+
+/* Not clipped: overflow would stop the scene from holding. */
+.scene { overflow: visible; }
+.scene .scene__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 1rem clamp(1.5rem, 4vw, 3rem); }
+.scene .plan3d__lead { margin-bottom: 1.25rem; }
+.scene__stage { position: relative; justify-self: center; width: min(100%, 40rem, max(20rem, 110vh)); }
+
+/* Every layer has the same framing (1400 x 1200), so they lie exactly over each other. */
+.scene__room { position: relative; aspect-ratio: 1400 / 1200; }
+.scene__layer, .scene__layer .pic, .scene__size { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene__sample { position: absolute; top: 0; left: 0; width: fit-content; padding: 0.1875rem 0.5rem; background: rgb(11 21 32 / 0.82); color: var(--color-night-soft); font-size: var(--text-xs); font-weight: 400; line-height: 1.35; }
+.scene__size { overflow: visible; }
+.scene__size path { fill: none; stroke: var(--color-amber); stroke-width: 4; }
+.scene__size text { fill: var(--color-white); font: 560 48px var(--font-sans); }
+@media (max-width: 43.7em) { .scene__size text { font-size: 72px; } } /* 14 px or more on every phone */
+
+/* Under the room, clear of the furniture. */
+.scene__estimate { position: relative; z-index: 1; margin-top: 0.5rem; padding: 0.875rem 1rem; border: 1px solid var(--plan-edge); background: var(--plan-card); font-size: var(--text-sm); font-variant-numeric: tabular-nums; line-height: 1.4; }
+.scene__estimate h3 { margin: 0 0 0.25rem; font-size: var(--text-sm); font-stretch: 100%; font-weight: 560; letter-spacing: 0; line-height: 1.4; }
+.scene__estimate dl, .scene__estimate dd { margin: 0; }
+.scene__estimate dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; padding: 0.125rem 0; }
+.scene__estimate dt { color: var(--plan-soft); }
+.scene__estimate dl > .scene__total { margin-top: 0.375rem; padding-top: 0.375rem; border-top: 1.5px solid var(--color-amber); font-size: var(--text-lg); font-weight: 560; }
+.scene__total dt { color: var(--color-white); }
+
+@media (min-width: 37.5em) { /* 600 px: a card at the right, a little over the floor's edge */
+  .scene__estimate { width: 17rem; margin: -8% 0 0 auto; }
+}
+
+@media (min-width: 56.3125em) and (min-height: 42.5em) { /* the same screens as in plan-scene.js */
+  .scene .scene__inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1.5rem, 3vw, 3.5rem); }
+  .scene .plan3d__text { width: auto; max-width: 30rem; }
+  .scene h2 { font-size: clamp(1.75rem, 1rem + 4cqi, 2.75rem); }
+  /* The room and the card under it both fit in the screen below the header. */
+  .scene__stage { justify-self: end; width: min(100%, calc((100vh - 20rem) * 1.28)); }
+  .scene__estimate { width: 15rem; padding: 0.625rem 0.875rem; }
+  .scene__estimate dl > div { padding: 0.0625rem 0; }
+}
+@media (min-width: 77.5em) and (min-height: 42.5em) { /* 1240 px: room for the card in the clear corner */
+  .scene__stage { width: min(100%, calc((100vh - 7.5rem) * 1.1667)); }
+  .scene__estimate { position: absolute; right: 0; bottom: -1.5rem; margin: 0; }
+}
+
+/* ---------- Motion ----------
+   Only with screen media, no reduced-motion request and .motion, which motion.js adds once it
+   has started and removes again if anything fails. Only opacity and transform change. */
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .motion .plan3d-fade { opacity: 0; transition: opacity 0.8s ease var(--d, 0s); }
+  .motion .plan3d-fade.is-in { opacity: 1; }
+
+  /* plan-scene.js sets data-step (1 to 4), the figures and each step's --p. Each stage shows its
+     own room over the earlier ones. */
+  .motion .scene[data-step] :is(.scene__layer, .scene__size) { opacity: 0; transition: opacity 0.6s; }
+  .motion .scene[data-step] .scene__layer[data-room="1"],
+  .motion .scene[data-step="1"] .scene__size,
+  .motion .scene[data-step="2"] .scene__layer[data-room="2"],
+  .motion .scene[data-step="3"] .scene__layer:is([data-room="2"], [data-room="3"]),
+  .motion .scene[data-step="4"] .scene__layer { opacity: 1; }
+
+  .motion .scene[data-step] .plan3d__steps li::after { transform: scaleX(var(--p, 0)); }
+  .motion .scene[data-step] .plan3d__steps li > span { opacity: 0.62; transition: opacity 0.4s; }
+  .motion .scene[data-step] .plan3d__steps li.is-now > span { opacity: 1; }
+
+  .motion .scene[data-step] .scene__estimate { transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1); }
+  .motion .scene[data-step="1"] .scene__estimate { opacity: 0; transform: translateY(1.5rem); }
+  .motion .scene[data-step] [data-from-stage] { transition: opacity 0.4s ease var(--d, 0s); }
+  .motion .scene[data-step] [data-from-stage].is-waiting { opacity: 0; transition-delay: 0s; }
+}
+
+/* Large screens: the scene holds under the header while the page scrolls through it. */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 56.3125em) and (min-height: 42.5em) {
+  .motion .scene[data-scene] { height: 320vh; }
+  .motion .scene[data-scene] .scene__inner {
+    position: sticky;
+    top: var(--header-small-height);
+    height: calc(100vh - var(--header-small-height));
+    padding-block: 1rem;
+  }
+}

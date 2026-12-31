@@ -22,7 +22,9 @@ ROOT = Path(django_settings.BASE_DIR)
 
 def test_every_slot_has_its_files_and_nothing_else_is_kept():
     rows = json.loads(home_pictures.MANIFEST.read_text(encoding="utf-8"))
-    assert list(rows) == list(SLOTS)
+    assert list(rows) == [slot for slot in SLOTS if slot in rows]
+    # Only a room's own 3D scene may be empty: its page shows the general one until then.
+    assert all(SLOTS[slot].room for slot in SLOTS if slot not in rows)
     wanted = {"manifest.json", "CREDITS.md"}
     for slot, row in rows.items():
         assert row["source"] in ("qnc", "sample")
@@ -57,7 +59,7 @@ def test_credits_file_matches_the_manifest(tmp_path, monkeypatch):
     monkeypatch.setattr(script, "DIRECTORY", tmp_path)
     script.write_credits()
     assert (tmp_path / "CREDITS.md").read_text(encoding="utf-8") == kept
-    for slot in SLOTS:
+    for slot in home_pictures.manifest():
         assert f"\n| {slot} | " in kept
 
 
@@ -304,7 +306,7 @@ def test_launch_check_lists_the_samples_in_use_with_their_source(monkeypatch):
 def test_the_3d_pictures_are_a_launch_warning_only(monkeypatch):
     """Production shows the plain band without them (test_plan_scene.py)."""
     layers = [f"3d-step-{n}" for n in (1, 2, 3, 4)]
-    assert [name for name, slot in SLOTS.items() if not slot.needed] == layers
+    assert [n for n, slot in SLOTS.items() if not slot.needed and not slot.room] == layers
     set_rows(monkeypatch, **{name.replace("-", "_"): "sample" for name in layers})
     blocking = [what for _, what in launch.picture_slots()] + launch.samples_in_use()
     assert not any("3d-step" in what for what in blocking)
@@ -315,6 +317,46 @@ def test_the_3d_pictures_are_a_launch_warning_only(monkeypatch):
     assert len(launch.scene_pictures()) == 3
     set_rows(monkeypatch, **{name.replace("-", "_"): "qnc" for name in layers})
     assert not any("planner team" in title for title, _ in launch.warnings())
+
+
+ROOM_SLOTS = [
+    f"3d-{room}-step-{n}"
+    for room in ("kitchen", "bedroom", "dining", "living")
+    for n in range(1, 5)
+]
+
+
+def test_each_room_has_four_slots_of_its_own():
+    assert [name for name, slot in SLOTS.items() if slot.room] == ROOM_SLOTS
+    for name in ROOM_SLOTS:
+        slot = SLOTS[name]
+        assert slot.room == name.split("-")[1]
+        assert (slot.desktop.size, slot.phone, slot.clear) == ((1400, 1200), None, True)
+        assert not slot.needed
+
+
+def test_launch_check_has_one_warning_line_for_each_room(monkeypatch):
+    def lines():
+        return next((i for title, i in launch.warnings() if "each room" in title), [])
+
+    monkeypatch.setattr(home_pictures, "manifest", lambda: {})
+    assert lines()[0] == "Kitchen: 0 of 4 (3d-kitchen-step-1 to 3d-kitchen-step-4)"
+    assert len(lines()) == 4
+    rows = {slot: {"source": "qnc"} for slot in ROOM_SLOTS if slot != "3d-living-step-4"}
+    monkeypatch.setattr(home_pictures, "manifest", lambda: rows)
+    assert lines() == ["Living: 3 of 4 (3d-living-step-1 to 3d-living-step-4)"]
+    blocking = [what for _, what in launch.picture_slots()] + launch.samples_in_use()
+    assert not any("3d-" in what for what in blocking)
+
+
+def test_room_pictures_do_not_count_as_the_home_pages(folders, capsys):
+    inbox, out = folders
+    Image.new("RGBA", (1400, 1200)).save(inbox / "3d-kitchen-step-1.png")
+    assert script.main([]) == 0
+    assert list(rows_in(out)) == ["3d-kitchen-step-1"]
+    assert script.weight()["phone"] == script.PRODUCTS_KB["phone"]
+    with pytest.raises(SystemExit):  # there is no render of ours for it
+        script.main(["3d-kitchen-step-1", "--samples"])
 
 
 def test_the_3d_pictures_are_not_on_the_clients_list():

@@ -38,6 +38,10 @@ The 3D scene's four pictures (3d-step-1 to 3d-step-4) are layers: the same room 
 place, empty at step 1 and finished at step 4. Save them as transparent WebP or PNG, 1400 x 1200,
 all four with the same framing. For pictures from the real planner, add --real.
 
+The four room pages of Home interior can have a 3D scene of their own: 3d-kitchen-step-1 to
+3d-kitchen-step-4, and the same for bedroom, dining and living. A room's four are used once all
+four are in; until then its page shows the general ones. There are no renders of ours for them.
+
 Say where each picture came from, for one slot at a time:
 
        .venv\Scripts\python scripts\home_pictures.py hero-shop --source "https://..." --by "Name"
@@ -420,10 +424,12 @@ PRODUCTS_KB = {"phone": 60, "desktop": 60}  # the four product cards, at most
 
 
 def weight() -> dict[str, float]:
-    """KB of the page's own pictures after a full scroll: a phone (390 px, 3x) and a desktop
+    """KB of the home page's own pictures after a full scroll: a phone (390 px, 3x) and a desktop
     (1440 px), with the product cards, and the first picture alone on a phone."""
     totals = {"phone": 0.0, "desktop": 0.0, "first": 0.0}
     for slot, row in read_manifest().items():
+        if SLOTS[slot].room:
+            continue  # shown on a room page
         shares = SHOWN[slot.split("-")[0]]
         for screen, pixels, share in (
             ("phone", 390 * 3, shares[0]),
@@ -458,15 +464,15 @@ def report_weight() -> bool:
 def show_list() -> None:
     rows = read_manifest()
     print("Slide pictures need a calm area for the words: the top on phones, the left on desktop.")
-    print("The four 3d-step pictures need a clear background and the same framing.")
-    print(f"{'Slot':<18}{'Desktop, at least':<20}{'Phone, at least':<18}Now")
+    print("The four pictures of a 3D scene need a clear background and the same framing.")
+    print(f"{'Slot':<20}{'Desktop, at least':<20}{'Phone, at least':<18}Now")
     for name, slot in SLOTS.items():
         desktop = "{} x {}".format(*slot.desktop.size)
         phone = "{} x {}".format(*slot.phone.size) if slot.phone else "the same"
         now = {"qnc": "QNC's photo", "sample": "sample"}.get(rows.get(name, {}).get("source"), "-")
         if rows.get(name, {}).get("treated"):
             now += " (our render)"
-        print(f"{name:<18}{desktop:<20}{phone:<18}{now}")
+        print(f"{name:<20}{desktop:<20}{phone:<18}{now}")
 
 
 def focus_point(text: str) -> tuple[float, float]:
@@ -497,6 +503,8 @@ def main(arguments=None) -> int:
     unknown = [name for name in options.slots if name not in SLOTS]
     if unknown:
         parser.error(f"no such slot: {', '.join(unknown)} (see --list)")
+    if options.samples and any(SLOTS[name].room for name in options.slots):
+        parser.error("a room's own 3D scene has no renders of ours to put back")
     if options.focus and len(options.slots) != 1:
         parser.error("--focus needs one slot name")
     credit = {"source": options.source or "", "by": options.by, "licence": options.licence}
@@ -509,7 +517,8 @@ def main(arguments=None) -> int:
         return 0
     if options.samples:
         rows = read_manifest()
-        chosen = options.slots or [s for s in SLOTS if s not in rows or rows[s]["treated"]]
+        ours = [slot for slot in SLOTS if not SLOTS[slot].room]
+        chosen = options.slots or [s for s in ours if s not in rows or rows[s]["treated"]]
 
         def build(slot):
             return {name: make(slot, name, render(slot, name)) for name in crops_of(slot)}

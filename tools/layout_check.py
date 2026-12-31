@@ -15,7 +15,7 @@ with 1 if there are any. The browser is always closed at the end. It never takes
 
 What it looks for:
   a  the page is wider than the screen (measured with the page's overflow-x: clip off)
-  b  an element whose content is wider than its box, or the home page's held 3D scene not
+  b  an element whose content is wider than its box, or the held 3D scene not
      fitting between the header and the bottom of the screen
   c  a text box under 80 px wide with more than 12 characters
   d  buttons, links or fields that overlap each other
@@ -64,6 +64,8 @@ from django.test import Client, override_settings  # noqa: E402
 from django.test.testcases import LiveServerThread  # noqa: E402
 from django.test.utils import setup_test_environment, teardown_test_environment  # noqa: E402
 from django.utils import timezone  # noqa: E402
+
+from core import home_pictures  # noqa: E402
 
 WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1280, 1440, 1680, 1920]
 TEXT_SIZES = ["100%", "125%"]
@@ -327,7 +329,7 @@ SCROLL_THROUGH = """async () => {
   await new Promise((done) => setTimeout(done, 1200));
 }"""
 
-# Scrolls to the middle of one stage of the home page's 3D scene, as home.js works it out, and
+# Scrolls to the middle of one stage of the page's 3D scene, as plan-scene.js works it out, and
 # waits until the scene shows it. Run again at every width, because the scene's length changes.
 # The thresholds are 0.24, 0.46 and 0.68.
 SCENE_STAGE = """async (number) => {
@@ -393,7 +395,7 @@ class Pages:
                 "press": press,
                 "html": html,
                 "motion": motion,
-                "stage": stage,  # of the home page's 3D scene, 1 to 4
+                "stage": stage,  # of the page's 3D scene, 1 to 4
             }
         )
 
@@ -405,6 +407,36 @@ class Pages:
         for step, data in steps:
             client.post("/checkout/", {"step": step, **data})
         return client
+
+    def scenes(self):
+        """The 3D scene of the Home interior pages and About: every stage, with a room's own
+        pictures too (the general ones under its slots' names), and the planner on."""
+        hub, dining = "/home-interior/", "/home-interior/dining/"
+        with override_settings(PLANNER_ENABLED=True):
+            # A new visitor, like the pages opened by address: guest() has the sample cart.
+            visitor = Client(HTTP_HOST="127.0.0.1")
+            hub_on = visitor.get(hub).content.decode()
+            rows = dict(home_pictures.manifest())
+            for own, general in zip(
+                home_pictures.scene_slots("dining"), home_pictures.scene_slots("any"), strict=True
+            ):
+                rows[own] = rows[general]
+            with mock.patch.object(home_pictures, "manifest", return_value=rows):
+                own_on = visitor.get(dining).content.decode()
+        if "Plan your dining room in 3D" not in own_on:
+            raise AssertionError("the dining page did not use its own 3D pictures")
+        own_on = own_on.replace("/3d-dining-step-", "/3d-step-")  # the files that exist
+        self.add("Interiors, planner on", hub, html=hub_on)
+        for number in (1, 2, 3, 4):
+            for name, url, html in (
+                ("Interiors", hub, None),
+                ("Dining", dining, None),
+                ("Dining, own set", dining, own_on),
+                ("About", "/about/", None),
+            ):
+                label = f"{name}, 3D scene, stage {number}"
+                self.add(label, url, html=html, motion=True, stage=number)
+        self.add("Interiors, planner on, 3D, stage 4", hub, html=hub_on, motion=True, stage=4)
 
     def build(self):
         from django.contrib.auth import get_user_model
@@ -623,6 +655,7 @@ class Pages:
         self.add("Interiors", "/home-interior/")
         for room in ("kitchen", "bedroom", "dining", "living-room"):
             self.add(f"Interiors, {room}", f"/home-interior/{room}/")
+        self.scenes()
         self.add("Interiors, with motion", "/home-interior/", motion=True)
         self.add("Interiors, form errors", "/home-interior/", press="enquiry")
         self.add("Interiors, form sent", "/home-interior/", press="enquiry-sent")

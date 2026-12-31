@@ -1,6 +1,6 @@
 /* The Home interior pages (docs/DESIGN.md section 8.12) the Contact page (section 8.13) and the About page (section 8.16). Everything works without it.
    - Motion: the shared picture door (motion.js) on the room pictures, photos and showroom;
-     panels rise; the 3D room fills in stage by stage, then its estimate (interiors.css).
+     panels rise. The 3D scene has its own script, plan-scene.js, after this one.
    - Photos: the lines under the row follow the swipe. product.js opens the picture viewer.
    - Form: tapping the chosen room again clears it, a character count, and each error beside
      its field before anything is sent, with focus on the first. The server checks it all again.
@@ -32,7 +32,7 @@
       motion.mark(".in-enquiry__side, .in-enquiry__card", "in-rise", 0.12, 2);
       motion.mark("[data-rise]", "in-rise", 0.12, 2);
       motion.mark(".category-panels .tile, .about-interior", "motion-door", 0.1, 3);
-      motion.mark("[data-stage]", "in-stage--fill", 0, 1);
+      motion.mark(".plan3d__text", "plan3d-fade", 0, 1);
       motion.mark(".showroom__media", "motion-door", 0, 1);
       motion.mark(".showroom", "", 0, 1);
       motion.start();

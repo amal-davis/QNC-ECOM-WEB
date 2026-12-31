@@ -1,0 +1,125 @@
+"""The "Plan your space in 3D" scene (docs/DESIGN.md section 8.1.1): which room pictures and
+which sample estimate a page shows. The home page, Home interior, its room pages and About use it
+through templates/components/plan_scene.html, static/css/plan-scene.css and
+static/js/plan-scene.js.
+
+A set is four pictures of one room, from empty to finished, in the slots of core.home_pictures:
+
+  "any"                                    the general set, 3d-step-1 to 3d-step-4
+  "kitchen", "bedroom", "dining", "living" a room's own set, 3d-kitchen-step-1 and so on
+
+A room's own set is used only when all four of its pictures may show; until then its page has the
+general set, with the general estimate. Without a complete general set there is no scene: the page
+shows the plain band.
+
+SAMPLE PRICES. The estimates only show how the planner works, so there is none while
+SHOW_SAMPLE_CONTENT is False, also with real pictures. GST comes from core.tax.calculate_gst (PRD
+section 3, rule 2), and every stage is worked out here: the script only shows these figures.
+"""
+
+from dataclasses import dataclass
+from decimal import Decimal
+
+from django.conf import settings
+
+from core import home_pictures
+from core.home_pictures import ANY_ROOM
+from core.tax import CodeType, calculate_gst
+from core.templatetags.money import inr
+
+STAGES = (1, 2, 3, 4)
+GST_RATE = Decimal("18")
+
+
+@dataclass(frozen=True)
+class Line:
+    """One sample item: its price before GST, and the first stage whose picture has it."""
+
+    label: str
+    amount: Decimal
+    hsn: str
+    stage: int
+
+
+LIVING = (
+    Line("Curved sofa", Decimal("42000"), "9401", 2),
+    Line("Lounge chair", Decimal("9500"), "9401", 3),
+    Line("Coffee table", Decimal("6500"), "9403", 3),
+    Line("Shelf, sideboard, lamp", Decimal("21500"), "9403", 4),
+)
+ESTIMATES = {
+    ANY_ROOM: LIVING,  # the general pictures are of a living room
+    "kitchen": (
+        Line("Base and wall cabinets", Decimal("96000"), "9403", 2),
+        Line("Worktop", Decimal("28500"), "9403", 3),
+        Line("Tall unit", Decimal("24000"), "9403", 4),
+    ),
+    "bedroom": (
+        Line("Bed", Decimal("32000"), "9403", 2),
+        Line("Wardrobe", Decimal("38500"), "9403", 3),
+        Line("Side tables", Decimal("9000"), "9403", 4),
+    ),
+    "dining": (
+        Line("Dining table", Decimal("24500"), "9403", 2),
+        Line("Chairs", Decimal("26000"), "9401", 3),
+        Line("Sideboard", Decimal("19500"), "9403", 4),
+    ),
+    "living": LIVING,
+}
+
+
+def plan_scene(room: str = ANY_ROOM) -> dict | None:
+    """The scene for a room's page, or for "any" room. None: the plain band."""
+    for name in dict.fromkeys((room, ANY_ROOM)):
+        pictures = [home_pictures.picture(slot) for slot in home_pictures.scene_slots(name)]
+        if all(pictures):
+            return {
+                "set": name,
+                "earlier": pictures[:3],  # shown only with JavaScript, as the visitor scrolls
+                "finished": pictures[3],
+                "sample": any(picture["sample"] for picture in pictures),
+                # The amber size lines fit the general pictures' floor only.
+                "size": name == ANY_ROOM,
+                "estimate": sample_estimate(name) if settings.SHOW_SAMPLE_CONTENT else None,
+            }
+    return None
+
+
+def sample_estimate(name: str = ANY_ROOM) -> dict:
+    """A set's sample estimate: whole, and its GST and total at each stage."""
+    lines = ESTIMATES[name]
+    stages = []
+    for stage in STAGES:
+        gst, total = _gst([line for line in lines if line.stage <= stage])
+        stages.append({"gst": inr(gst), "total": inr(total), "total_value": int(total)})
+    gst, total = _gst(lines)
+    return {
+        "lines": [
+            {"label": line.label, "amount": line.amount, "stage": line.stage} for line in lines
+        ],
+        "gst_rate": GST_RATE,
+        "gst": gst,
+        "total": total,
+        "stages": stages,
+    }
+
+
+def _gst(lines) -> tuple[Decimal, Decimal]:
+    """GST and total of these lines, in the seller's own state."""
+    if not lines:
+        return Decimal("0"), Decimal("0")
+    result = calculate_gst(
+        [
+            {
+                "unit_price": line.amount,
+                "quantity": 1,
+                "hsn_code": line.hsn,
+                "code_type": CodeType.HSN,
+                "gst_rate": GST_RATE,
+                "price_includes_tax": False,
+            }
+            for line in lines
+        ],
+        settings.SELLER_STATE_CODE,
+    )
+    return result.tax_total, result.total

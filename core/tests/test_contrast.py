@@ -159,13 +159,14 @@ def test_amber_text_is_used_only_on_navy():
         ".site-footer",
         ".surface-navy",
         ".night",
+        ".plan3d",  # night or navy
     )
     # The approved exception (docs/DESIGN.md, "Colours"): the review cards' large quote mark,
     # which is decorative and hidden from screen readers (checked in test_testimonials.py).
     decorative = {".reviews__quote"}
     css_dir = Path(settings.BASE_DIR) / "static" / "css"
     names = ("base.css", "components.css", "home.css", "home-night.css", "checkout.css")
-    for name in (*names, "orders.css"):
+    for name in (*names, "orders.css", "plan-scene.css"):
         css = re.sub(r"/\*.*?\*/", "", css_dir.joinpath(name).read_text(), flags=re.S)
         for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
             if re.search(r"(?<![-\w])color:\s*var\(--color-amber\)", body):

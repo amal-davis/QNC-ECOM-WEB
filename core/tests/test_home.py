@@ -155,7 +155,8 @@ def test_sample_content_fills_every_section(client):
         f"/shop/{slug}/" for slug in ("steel", "wooden", "sofas", "kids", "accessories")
     ]
     # Every sample picture is marked, in its own box: 3 slides, 2 paths, 9 tiles, the 3D scene.
-    assert html.count("night-sample") == 3 + 2 + 9 + 1
+    assert html.count("night-sample") == 3 + 2 + 9
+    assert html.count("scene__sample") == 1
 
 
 @pytest.mark.django_db
@@ -178,7 +179,7 @@ def test_without_samples_plain_blocks_and_no_address(client, settings):
     assert "<img" not in html and "<picture" not in html and "Sample" not in html
     assert html.count("path--plain") == 2
     assert html.count("night-tiles--plain") == 2 and html.count('class="night-tile"') == 9
-    assert "band--plain" in section(html, 'id="design-3d"')
+    assert "scene" not in section(html, 'id="design-3d"')
     for marker in ALWAYS:
         assert marker in html
     for gone in ("offer", "products", "testimonials"):
@@ -328,27 +329,11 @@ def test_3d_band_with_the_planner_on_and_off(client, settings, enabled):
         assert "Opening soon" not in band and NOTE not in band
         assert "Plan your room with us" not in band
     else:
-        assert band.index('<p class="band__label">Opening soon</p>') < band.index("<h2")
+        assert band.index('<p class="plan3d__label">Opening soon</p>') < band.index("<h2")
         assert '<a class="btn btn--night" href="/contact/">Plan your room with us</a>' in band
-        assert f'<p class="band__note">{NOTE}</p>' in band
+        assert f'<p class="plan3d__note">{NOTE}</p>' in band
         assert "Start designing" not in band
         assert "/planner/" not in html
-
-
-def test_interiors_estimate_still_comes_from_calculate_gst(monkeypatch):
-    """The Home interior pages' 3D band: its sample estimate, stage by stage."""
-    calls = []
-    real = home_sample.calculate_gst
-
-    def spy(lines, state):
-        calls.append(len(lines))
-        return real(lines, state)
-
-    monkeypatch.setattr(home_sample, "calculate_gst", spy)
-    estimate = home_sample.planner_sample()["estimate"]
-    assert sorted(calls) == [1, 3, 4, 4]
-    assert [stage["total_value"] for stage in estimate["stages"]] == [0, 49560, 68440, 93810]
-    assert str(estimate["total"]) == "93810.00"
 
 
 def test_preview_3d_is_gone():
