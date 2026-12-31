@@ -13,7 +13,7 @@
   <link rel="canonical" href="{{ canonical }}">
   {% if noindex %}<meta name="robots" content="noindex, follow">{% endif %}
   <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/shop.css' %}">{% endblock %}
 {% block content %}
 <div class="container shop-head">
   {% include "components/breadcrumb.html" with items=crumbs %}
@@ -48,6 +48,5 @@
 {% include "includes/help.html" with heading_id="shop-help" %}
 {% if listing.data %}{{ filter_data|json_script:"shop-filter-data" }}{% endif %}
 {% endblock %}
-{% block extra_scripts %}{% if listing.data %}<script src="{% static 'js/motion.js' %}" defer></script>
-<script src="{% static 'js/price-slider.js' %}" defer></script>
+{% block extra_scripts %}{% if listing.data %}<script src="{% static 'js/price-slider.js' %}" defer></script>
 <script src="{% static 'js/shop.js' %}" defer></script>{% endif %}{% endblock %}

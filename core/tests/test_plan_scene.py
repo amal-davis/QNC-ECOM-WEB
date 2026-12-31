@@ -170,7 +170,7 @@ def test_without_motion_the_page_is_the_finished_scene(client):
     assert re.search(r"<dd data-scene-total[^>]*>₹93,810</dd>", band)
     js = scene_js()
     assert "if (!scene || !motion || !motion.ok) return;" in js
-    # Nor when the page's own script failed, which takes .motion away.
+    # Nor when motion.js failed, which takes .motion away.
     assert 'if (!document.documentElement.classList.contains("motion")) return;' in js
     assert "motion.fail(error);" in js
     # Only .motion, inside the reduced-motion guard, hides or shortens anything.
@@ -308,9 +308,7 @@ def test_every_page_uses_the_one_scene_and_only_once(client):
         assert html.count(" data-scene>") == 1, path
         assert html.count("css/plan-scene.css") == html.count("js/plan-scene.js") == 1, path
         scripts = re.findall(r"js/([a-z-]+)\.js", html)
-        page_script = "home" if path == "/" else "interiors"
-        order = [scripts.index(name) for name in ("motion", page_script, "plan-scene")]
-        assert order == sorted(order), path
+        assert scripts.index("motion") < scripts.index("plan-scene"), path
     for path in ("/contact/", "/shop/", "/cart/", "/privacy/"):
         html = client.get(path).content.decode()
         assert "plan-scene" not in html and "data-scene" not in html, path

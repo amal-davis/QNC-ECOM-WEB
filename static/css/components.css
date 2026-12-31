@@ -195,12 +195,8 @@
   text-align: center;
 }
 
-/* A slow zoom on hover, for picture links (product cards and picture tiles). */
+/* The box of a picture link; motion.css zooms the picture on hover. */
 .zoom { display: block; overflow: hidden; background: var(--color-panel); }
-.zoom .pic { transition: transform var(--motion-zoom); }
-a:hover .zoom .pic,
-.zoom:hover .pic,
-.product-card:hover .zoom .pic { transform: scale(1.035); }
 
 /* ---------- Product card ---------- */
 

@@ -3,7 +3,6 @@
    choice is a form with a button, Add to cart goes to the cart page and the information
    sections open and close by themselves.
 
-   - Cards in "You may also like" are set down as on the home page (motion.js).
    - Gallery: a thumbnail click (or the Left and Right arrow keys on a thumbnail, from
      901 px) changes the main picture, which fades in. Up to 900 px the main picture swipes,
      with the line indicators under it (a tap slides the row to that picture)
@@ -53,16 +52,6 @@
   var TAP_ZOOM = 2.5;
   // The viewer closes when a picture at 1x is dragged down further than this (px).
   var CLOSE_DRAG = 120;
-
-  var motion = window.QNCMotion;
-  if (motion && motion.ok) {
-    try {
-      motion.mark(".rail .product-card", "motion-set", 0.09, 4);
-      motion.start();
-    } catch (error) {
-      motion.fail(error);
-    }
-  }
 
   function behaviour() {
     return reducedMotion.matches ? "auto" : "smooth";
@@ -926,14 +915,9 @@
 
     var update = function () {
       var shown = phone.matches && buttonGone && !footerShown;
-      if (shown) bar.hidden = false;
+      bar.hidden = !shown;
       bar.classList.toggle("is-shown", shown);
       root.classList.toggle("has-buy-bar", shown);
-      if (!shown) {
-        window.setTimeout(function () {
-          if (!bar.classList.contains("is-shown")) bar.hidden = true;
-        }, reducedMotion.matches ? 0 : 240);
-      }
     };
 
     // Gone means scrolled up past it, not still below on the way down.

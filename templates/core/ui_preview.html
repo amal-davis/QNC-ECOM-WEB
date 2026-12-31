@@ -8,6 +8,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/home-night.css' %}"><link rel="stylesheet" href="{% static 'css/plan-scene.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}"><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
+{% block motion_script %}{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -236,12 +237,12 @@
 
   <section class="ui-section" aria-labelledby="ui-motion">
     <h2 id="ui-motion">Motion</h2>
-    <p>Scroll motion plays once per part, and never with reduced motion or without JavaScript. The rules are in docs/DESIGN.md, "Motion".</p>
+    <p>One set of rules for the whole site (static/js/motion.js, static/css/motion.css; docs/DESIGN.md section 13), never with reduced motion or without JavaScript. On this page everything stands still.</p>
     <ul>
-      <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Every page but the home page may use this.</li>
-      <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Every page but the home page may use this.</li>
-      <li>Home page only (static/js/home.js, static/css/home-night.css): soft fades (0.8 s), one slow zoom of each picture (10 s), and the opening panel that widens under the pointer.</li>
-      <li>3D scene: the home page, Home interior, its room pages and About (static/js/plan-scene.js, static/css/plan-scene.css). The room follows the scroll.</li>
+      <li>Fade-up: a section, or a card, fades in and rises 20 px (0.8 s) the first time it is seen. Cards in a row follow each other by 0.07 s, six at most. What is on the screen when the page opens never waits.</li>
+      <li>Slow zoom: a large picture grows once from 100% to 106% (10 s). A picture that is a link grows by 4% under the pointer (0.5 s).</li>
+      <li>Cart, checkout, payment, order, tracking and log in pages: the banner picture's slow zoom only. Never a form, a price, a button or a message.</li>
+      <li>Two parts have their own motion: the home page's banner slider and the 3D scene, which follows the scroll.</li>
     </ul>
   </section>
 </div>

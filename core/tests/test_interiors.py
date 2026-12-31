@@ -601,21 +601,11 @@ def test_banner_text_can_be_read_over_any_picture():
     assert (text + 0.05) / (luminance(behind) + 0.05) >= 4.5
 
 
-def test_motion_only_with_javascript_and_when_allowed():
-    moving = 0
-    for media, selector, body in css_rules(css()):
-        if re.search(r"opacity: 0;|animation: in-", body) and not re.search(
-            r"input|\.in-tile__tick", selector
-        ):
-            moving += 1
-            assert any("prefers-reduced-motion: no-preference" in m for m in media), selector
-            assert selector.startswith((".js ", ".motion ")), selector
-    assert moving >= 7
-
-
-def test_script_uses_the_shared_motion():
-    script = (STATIC / "js" / "interiors.js").read_text(encoding="utf-8")
-    assert "window.QNCMotion" in script and "motion.ok" in script and "motion.fail" in script
+def test_nothing_waits_hidden():
+    """Motion is the site's own (motion.css and motion.js, test_motion.py)."""
+    for _, selector, body in css_rules(css()):
+        if "opacity: 0;" in body:
+            assert re.search(r"input|\.in-tile__tick", selector), selector
 
 
 def test_script_checks_the_form_like_the_server():

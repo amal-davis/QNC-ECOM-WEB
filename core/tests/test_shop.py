@@ -1496,7 +1496,7 @@ def test_assets(client):
     scripts = re.findall(r'<script src="/static/js/([a-z]+)\.js" defer>', html)
     scripts = re.findall(r'<script src="/static/js/([a-z-]+)\.js" defer>', html)
     # account.js: the log in pop-up, for logged-out visitors (base.html). The slider before shop.js.
-    assert scripts == ["site", "account", "motion", "price-slider", "shop"]
+    assert scripts == ["site", "motion", "account", "price-slider", "shop"]
 
 
 def test_sticky_filter_column_scrolls_on_its_own(settings):

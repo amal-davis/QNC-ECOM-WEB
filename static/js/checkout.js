@@ -1,17 +1,14 @@
 /* Checkout (docs/DESIGN.md 8.9). Without this script every step is a normal form post and the
    page reloads at the next step. With it, a step is sent in the background (with the form's
    CSRF token) and the server answers with the step line, the cards, the summary and the
-   phone's bar as HTML. The cards on the page are kept and brought up to date one by one, so
-   the old one closes while the new one opens (checkout.css). Which step is open, and every
-   amount, always come from the server. If anything goes wrong the form is sent normally, or
-   the link is followed. */
+   phone's bar as HTML. The cards on the page are kept and brought up to date one by one.
+   Which step is open, and every amount, always come from the server. If anything goes wrong
+   the form is sent normally, or the link is followed. */
 (function () {
   "use strict";
 
   var root = document.querySelector("[data-co]");
   if (!root) return;
-  var CLOSING = 600; // ms: a little more than the card's 0.55 s
-  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   var side = root.querySelector(".co-side");
   var mini = root.querySelector("[data-co-mini]");
 
@@ -33,7 +30,6 @@
   var announce = root.querySelector("[data-co-announce]");
   var bar = document.querySelector("[data-co-bar]");
   var line = document.querySelector("[data-co-line]");
-  var scrollTimer = 0;
 
   function parse(html) {
     var box = document.createElement("template");
@@ -47,7 +43,7 @@
     else old.removeAttribute("aria-current");
   }
 
-  // The step line: the same elements with new states, so the amber line grows.
+  // The step line: the same elements with new states.
   function updateLine(html) {
     var fresh = parse(html);
     var oldItems = line.querySelectorAll(".co-line__step");
@@ -59,31 +55,16 @@
     line.querySelector(".co-line-now").innerHTML = fresh.querySelector(".co-line-now").innerHTML;
   }
 
-  // One card. The form of a card that closes stays until it has closed, without its ids (the
-  // next form may use the same ones) and out of the keyboard's way.
+  // One card. A closed card has no form.
   function updateCard(old, fresh) {
     var inner = old.querySelector(".co-step__inner");
-    var wasOpen = old.classList.contains("is-open");
-    var opens = fresh.classList.contains("is-open");
     [".co-step__number", ".co-step__text", ".co-step__action"].forEach(function (part) {
       old.querySelector(part).innerHTML = fresh.querySelector(part).innerHTML;
     });
-    if (opens) {
-      window.clearTimeout(old.closeTimer);
-      inner.innerHTML = fresh.querySelector(".co-step__inner").innerHTML;
-      inner.inert = false;
-    } else if (wasOpen) {
-      inner.inert = true;
-      inner.querySelectorAll("[id]").forEach(function (element) {
-        element.removeAttribute("id");
-      });
-      old.closeTimer = window.setTimeout(function () {
-        inner.innerHTML = "";
-        inner.inert = false;
-      }, reduced.matches ? 0 : CLOSING);
-    }
+    inner.innerHTML = fresh.classList.contains("is-open")
+      ? fresh.querySelector(".co-step__inner").innerHTML
+      : "";
     matchState(old, fresh);
-    return wasOpen && !opens;
   }
 
   function apply(answer) {
@@ -91,9 +72,8 @@
       window.location.assign(answer.redirect);
       return;
     }
-    var closing = false;
     parse(answer.steps).querySelectorAll(".co-step").forEach(function (fresh) {
-      if (updateCard(document.getElementById(fresh.id), fresh)) closing = true;
+      updateCard(document.getElementById(fresh.id), fresh);
     });
     if (line) updateLine(answer.line);
     document.querySelectorAll("[data-co-summary]").forEach(function (box) {
@@ -109,14 +89,7 @@
     var target = errors || steps.querySelector("#step-" + answer.open + "-title");
     if (target) {
       target.focus({ preventScroll: true });
-      // The page moves only once the card above has closed, or the place would be wrong.
-      window.clearTimeout(scrollTimer);
-      scrollTimer = window.setTimeout(function () {
-        (errors || document.getElementById("step-" + answer.open)).scrollIntoView({
-          block: "start",
-          behavior: reduced.matches ? "auto" : "smooth",
-        });
-      }, closing && !reduced.matches ? CLOSING : 0);
+      (errors || document.getElementById("step-" + answer.open)).scrollIntoView({ block: "start" });
     }
     if (announce && !errors && target) announce.textContent = target.textContent;
   }

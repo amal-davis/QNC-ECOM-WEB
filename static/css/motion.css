@@ -1,35 +1,33 @@
-/* Shared scroll reveals (docs/DESIGN.md, "Motion"): the picture door and the card set-down.
-   Loaded with static/js/motion.js by the pages that use them. Everything here
-   needs screen media, no reduced-motion request, and .motion on <html>, which motion.js adds
-   once it has started and removes again if anything fails. So without JavaScript, with
-   reduced motion, or if the script fails, everything simply shows. Only transform, opacity
-   and clip-path change. */
+/* The site's motion (docs/DESIGN.md section 13), for every page, with
+   static/js/motion.js. One soft fade-up, one slow zoom and one hover zoom, and nothing else.
+   The banner slider (home-night.css) and the 3D scene (plan-scene.css) keep their own.
+
+   Everything needs screen media, no reduced-motion request, and .motion on <html>, which only
+   motion.js adds, and removes again if anything fails. So without JavaScript or with reduced
+   motion everything simply shows and stands still. Only opacity and transform change (scale is
+   the transform property of its own that lets the hover zoom add to the slow zoom). */
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  /* motion.js sets the starting states in one step, without playing them backwards. */
-  .motion-setup *,
-  .motion-setup *::after { transition: none !important; }
-
-  /* Pictures open sideways, like a wardrobe door. The link itself is never clipped, so it is
-     always there to be found and focused. */
-  .motion .motion-door .pic {
-    clip-path: inset(0 100% 0 0);
-    transform: scale(1.12);
-    transition:
-      clip-path 0.9s cubic-bezier(0.65, 0, 0.15, 1) var(--d, 0s),
-      transform 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s);
+  /* A section, or a card in a row, the first time it is seen. motion.js sets --d, its place in
+     the row. The transition is only on the way in, so hiding is never seen. */
+  .motion .motion-rise { opacity: 0; transform: translateY(20px); }
+  .motion .motion-rise.is-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.8s ease-out var(--d, 0s), transform 0.8s ease-out var(--d, 0s);
   }
-  .motion .motion-door--right .pic { clip-path: inset(0 0 0 100%); }
-  .motion .motion-door.is-in .pic { clip-path: inset(0); transform: none; }
-  .motion .motion-door.is-done:hover .pic { transform: scale(1.035); transition: transform var(--motion-zoom); }
 
-  /* Product cards (and the help section's two halves) are set down one after another. */
-  .motion .motion-set {
-    opacity: 0;
-    transform: translateY(2.25rem);
-    transition:
-      opacity 0.5s ease var(--d, 0s),
-      transform 0.7s cubic-bezier(0.2, 0.75, 0.2, 1) var(--d, 0s);
+  /* A picture grows once, slowly. Its box cuts it off (overflow: hidden). */
+  .motion .motion-zoom.is-in .pic {
+    transform: scale(1.06);
+    transition: transform 10s cubic-bezier(0.2, 0.6, 0.3, 1), scale 0.5s ease-out;
   }
-  .motion .motion-set.is-in { opacity: 1; transform: none; }
+
+  /* A picture that is a link, under the pointer. */
+  .motion :is(.zoom, .night-tile, .in-more__room, a.in-spread__media, a.showroom__media, .in-photo, .mega__picture) .pic { transition: scale 0.5s ease-out; }
+}
+@media screen and (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .motion :is(a:hover .zoom, .zoom:hover, .product-card:hover .zoom, .night-tile:hover, .in-more__room:hover, a.in-spread__media:hover, a.showroom__media:hover, .in-photo:hover, .mega__feature:hover .mega__picture) .pic,
+  .motion .paths:has(.path--1:hover) .paths__media--1 .pic,
+  .motion .paths:has(.path--2:hover) .paths__media--2 .pic { scale: 1.04; }
 }

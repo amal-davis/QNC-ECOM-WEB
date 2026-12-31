@@ -5,9 +5,9 @@
   first on phones.
   pid  A prefix for the ids ("" on the page).
   hl   The panel title's level: h2 on the page, lower in /ui/.
-{% endcomment %}<p class="co-strip co-rise">{% include "includes/icon.html" with name="info" %}<span><strong>Sample payment.</strong> No money is taken. Use the buttons below to see a successful and a failed payment.</span></p>
+{% endcomment %}<p class="co-strip">{% include "includes/icon.html" with name="info" %}<span><strong>Sample payment.</strong> No money is taken. Use the buttons below to see a successful and a failed payment.</span></p>
 <div class="co-paygrid">
-  <section class="co-panel co-rise" style="--i: 1" aria-labelledby="{{ pid }}pay-title">
+  <section class="co-panel" aria-labelledby="{{ pid }}pay-title">
     <div class="co-panel__head"><{{ hl|default:"h2" }} class="co-panel__title" id="{{ pid }}pay-title">Choose how to pay</{{ hl|default:"h2" }}><span class="co-lock">{% include "includes/icon.html" with name="lock" %}Secure payment</span></div>
     <form class="co-panel__body co-form" method="post" action="{% url 'orders:pay' %}">
       {% csrf_token %}
@@ -24,7 +24,7 @@
       {% if failed %}{% include "orders/_failed.html" with payment=True %}{% endif %}
     </form>
   </section>
-  <aside class="co-amount surface-navy co-rise" style="--i: 2" aria-label="Amount to pay">
+  <aside class="co-amount surface-navy" aria-label="Amount to pay">
     <p class="co-amount__label">Amount to pay</p>
     <p class="co-amount__total">{{ n.total|inr }}</p>
     <p class="co-amount__gst">Including GST of {{ n.gst_total|inr }}</p>

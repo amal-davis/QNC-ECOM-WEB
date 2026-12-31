@@ -210,15 +210,7 @@ body.night-page { background: var(--color-night); }
   .paths__media, .path { grid-row: 1; }
   .paths__media--2, .path--2 { grid-column: 2; }
 
-  /* Each picture is 10% wider than its half and cut back to the middle line. The panel being
-     pointed at shows all of its picture, so its edge moves and nothing else does. */
-  .paths__media { width: 110%; }
-  .paths__media--1 { clip-path: inset(0 9.0909% 0 0); }
-  .paths__media--2 { justify-self: end; clip-path: inset(0 0 0 9.0909%); }
-  .paths:has(.path--1:hover, .path--1:focus-within) .paths__media--1,
-  .paths:has(.path--2:hover, .path--2:focus-within) .paths__media--2 { z-index: 1; clip-path: inset(0); }
-
-  /* The words keep clear of the edge that moves (10% of the panel). */
+  /* The words keep clear of the line between the two (10% of the panel). */
   .path--1 .path__text { padding-right: calc(10% + 1rem); }
   .path--2 .path__text { padding-left: calc(10% + 1rem); }
   .path--2 .night-sample { margin-left: calc(10% + 1rem); }
@@ -392,28 +384,14 @@ body.night-page { background: var(--color-night); }
   to { transform: none; }
 }
 
-/* ---------- Motion (docs/DESIGN.md section 8.2) ----------
-   Soft fades and one slow zoom. Everything needs screen media, no reduced-motion request and
-   .motion, which motion.js adds once it has started and removes again if anything fails. The
-   opening's words and pictures never fade. Only opacity, transform and clip-path change. */
+/* ---------- The banner slider's motion (docs/DESIGN.md section 8.0) ----------
+   The page's other motion is in motion.css. */
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .motion .night-fade { opacity: 0; transition: opacity 0.8s ease var(--d, 0s); }
-  .motion .night-fade.is-in { opacity: 1; }
-
-  .motion .night-zoom .pic { transition: transform 10s cubic-bezier(0.2, 0.6, 0.3, 1); }
-  .motion .night-zoom.is-in .pic { transform: scale(1.06); }
-
-  .motion .night-tile__media { transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .motion .night-tile:hover .night-tile__media { transform: scale(1.04); }
-  .motion .night-tile__name::before { transition: transform 0.5s ease; }
-
   /* The slider's clock and zoom: transform only. Paused, the zoom stands still and the line is
      full; held (the mouse, focus), both wait where they are. slider.js fades the slides. */
   .js .slide:is(.is-on, .was-on) .pic { animation: slide-zoom 8s ease-out both; }
   .js .slider:not(.is-paused) .slider__mark.is-now i::before { animation: slide-fill 6.5s linear both; }
   .js .slider:is(.is-paused, .is-holding) .pic,
   .js .slider.is-holding .slider__mark.is-now i::before { animation-play-state: paused; }
-
-  .motion .paths__media { transition: clip-path 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
 }

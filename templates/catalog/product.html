@@ -23,7 +23,7 @@
   <meta property="og:image" content="{{ og_image }}">
   <script type="application/ld+json">{{ product_json|safe }}</script>
   <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}">{% endblock %}
 {% block content %}
 <div class="container product-top">
   {% include "components/breadcrumb.html" with items=crumbs %}
@@ -41,5 +41,4 @@
 {% include "catalog/_viewer.html" %}
 {{ variant_data|json_script:"product-variants" }}
 {% endblock %}
-{% block extra_scripts %}<script src="{% static 'js/motion.js' %}" defer></script>
-<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}

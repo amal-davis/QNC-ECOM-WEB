@@ -285,17 +285,10 @@ def test_layout_matches_the_design():
     assert "aspect-ratio: 2000 / 1150;" in desktop
 
 
-def test_card_rises_after_the_door_only_with_motion():
-    home = compact(css())
-    rule = re.search(r"\.motion \.showroom__card \{([^}]*)\}", home).group(1)
-    assert "opacity: 0;" in rule and "translateY(2.5rem)" in rule
-    assert "opacity 0.6s 0.25s" in rule and "0.8s cubic-bezier(0.2, 0.75, 0.2, 1) 0.25s" in rule
-    # Inside the reduced-motion guard (test_motion checks every hiding rule in home.css).
-    guard = home.index("@media screen and (prefers-reduced-motion: no-preference)")
-    assert home.index(".motion .showroom__card") > guard
-    js = (STATIC / "js" / "interiors.js").read_text(encoding="utf-8")
-    assert 'mark(".showroom__media", "motion-door", 0, 1);' in js
-    assert 'mark(".showroom", "", 0, 1);' in js
+def test_motion_is_the_sites_own():
+    assert ".motion" not in compact(css())
+    js = (STATIC / "js" / "motion.js").read_text(encoding="utf-8")
+    assert ".showroom__media, .showroom__card," in js
 
 
 @pytest.mark.parametrize(

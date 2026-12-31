@@ -1,6 +1,6 @@
 /* The 3D scene (docs/DESIGN.md section 8.1.1; templates/components/plan_scene.html), on the home
-   page, Home interior, its room pages and About. Loaded only with a scene, after motion.js and
-   the page's own script (home.js or interiors.js), which starts the motion.
+   page, Home interior, its room pages and About. Loaded only with a scene, after motion.js,
+   which starts the page's motion.
 
    Four stages follow the scroll: the empty room with its size, two with more furniture, and the
    finished room. Every figure is written in the page by Python; this only shows the right one.
