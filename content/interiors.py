@@ -17,8 +17,10 @@ import re
 from django.conf import settings
 from django.urls import reverse
 
-from core.home_sample import picture, planner_sample, showroom_image
-from core.planner_cta import PLANNER_URL, planner_cta
+from core.home_pictures import ANY_ROOM
+from core.home_sample import picture, showroom_image
+from core.plan_scene import plan_scene
+from core.planner_cta import planner_cta, planner_url
 
 HUB = {
     "title": "Home interior",
@@ -28,8 +30,8 @@ HUB = {
     "picture": "slide-3.jpg",
     "phone_picture": "slide-3-phone.jpg",
     "plan_title": "Plan your room in 3D before you visit",
-    "plan_text": "Enter your room size, place furniture and choose finishes. You see the "
-    "estimate with GST as you go, and can save the design to discuss with us.",
+    # The band's three steps say the rest (room size, furniture and finishes, quotation).
+    "plan_text": "See the estimate with GST as you go, and save the design to discuss with us.",
     # The client's own steps, in order: [{"title": ..., "text": ...}].
     "process": [],
 }
@@ -98,6 +100,10 @@ ROOMS = [
 ]
 
 
+# A room page's 3D band while its pictures are the general ones.
+ROOM_PLAN_TITLE = "Plan your room in 3D"
+
+
 def room_by_slug(slug: str) -> dict | None:
     return next((room for room in ROOMS if room["slug"] == slug), None)
 
@@ -108,10 +114,6 @@ def room_url(room: dict) -> str:
 
 def _sample(name: str, alt: str = "") -> dict | None:
     return picture(name, alt) if settings.SHOW_SAMPLE_CONTENT else None
-
-
-def _planner_url(room: dict) -> str:
-    return f"{PLANNER_URL}?room={room['key']}"
 
 
 def _card(room: dict) -> dict:
@@ -125,47 +127,34 @@ def _card(room: dict) -> dict:
         "image": _sample(room["picture"]),
         "ideas_label": f"See {room['name'].lower()} ideas",
         "plan_label": f"Plan a {room['noun']} in 3D",
-        "plan_url": _planner_url(room) if planner_cta()["enabled"] else "#plan",
+        "plan_url": planner_url(room["key"]) if planner_cta()["enabled"] else "#plan",
     }
 
 
-def _plan(room: dict | None = None) -> dict:
-    """The 3D band. Planner on: room buttons on Home interior, or one button on a room page.
-    Off: "Opening soon", and the enquiry form on the same page."""
-    cta = planner_cta()
-    sample = planner_sample() if settings.SHOW_SAMPLE_CONTENT else None
-    plan = {
-        "enabled": cta["enabled"],
-        "label": cta["label"],
-        "title": f"Plan your {room['noun']} in 3D" if room else HUB["plan_title"],
-        "text": cta["note"],
-        "button_label": cta["button_label"],
-        "button_url": "#enquiry",
-        "rooms": [],
-        "stages": [*sample["stages"], sample["image"]] if sample else [],
-        "estimate": sample["estimate"] if sample else None,
-    }
-    if not cta["enabled"]:
-        return plan
+def _plan(room: dict | None = None, enquiry_url: str = "#enquiry") -> dict:
+    """The 3D band (templates/components/plan_scene.html). A room page names its room once the
+    room has its own pictures; until then the pictures and the wording are the general ones, and
+    only the planner link is the room's."""
+    key = room["key"] if room else ANY_ROOM
+    scene = plan_scene(key)
+    cta = planner_cta(room=key, enquiry_url=enquiry_url)
+    plan = {"title": HUB["plan_title"], "text": HUB["plan_text"], "scene": scene, "rooms": []}
     if room:
-        return plan | {
-            "text": f"Enter the room size, place {room['place']}, and choose finishes. The "
-            "estimate with GST updates as you go, and you can save the design to discuss with us.",
-            "button_label": f"Start a {room['noun']} plan",
-            "button_url": _planner_url(room),
-        }
-    return plan | {
-        "text": HUB["plan_text"],
-        "button_url": "",
-        "rooms": [{"name": item["name"], "url": _planner_url(item)} for item in ROOMS],
-    }
+        plan["title"] = ROOM_PLAN_TITLE
+        if scene and scene["set"] == key:
+            plan["title"] = f"Plan your {room['noun']} in 3D"
+            plan["text"] = f"Place {room['place']} in your own room size. {HUB['plan_text']}"
+        if cta["enabled"]:
+            cta["button_label"] = f"Start a {room['noun']} plan"
+    elif cta["enabled"]:
+        plan["rooms"] = [{"name": r["name"], "url": planner_url(r["key"])} for r in ROOMS]
+    return plan | {"cta": cta}
 
 
 def hub_plan(enquiry_url: str) -> dict:
     """The Home interior page's 3D band for a page without the enquiry form (About): with the
     planner off, its button goes to the form at enquiry_url."""
-    plan = _plan()
-    return plan | {"button_url": enquiry_url} if plan["button_url"] else plan
+    return _plan(enquiry_url=enquiry_url)
 
 
 def tiles() -> list[dict]:

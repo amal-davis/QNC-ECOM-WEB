@@ -1115,25 +1115,22 @@ def test_layout_rules():
     assert "overflow-wrap: anywhere;" in css("orders").split(".co-number {")[1].split("}")[0]
 
 
-def test_cards_open_and_close_with_the_grid_rows_animation():
+def test_cards_open_and_close_at_once():
     r = css()
-    assert "grid-template-rows: 0fr; transition: grid-template-rows 0.55s var(--co-ease);" in r
+    assert ".co-step__body { display: grid; grid-template-rows: 0fr; }" in r
     assert ".co-step.is-open .co-step__body { grid-template-rows: 1fr; }" in r
     script = js()
-    assert "var CLOSING = 600;" in script
-    assert "}, closing && !reduced.matches ? CLOSING : 0);" in script  # then the page scrolls
-    assert 'behavior: reduced.matches ? "auto" : "smooth",' in script
+    assert '.scrollIntoView({ block: "start" });' in script and "setTimeout" not in script
+    # A closed card keeps no form, so no id is on the page twice.
+    assert re.search(r'inner\.innerHTML = fresh\.classList\.contains\("is-open"\)', script)
 
 
-def test_reduced_motion_stops_everything():
-    """Every animated or hidden-at-first part of the four pages shows at once."""
+def test_nothing_is_hidden_at_first_or_moves():
+    """The four pages stand still (DESIGN.md section 13)."""
     for name in ("checkout", "orders"):
-        sheet = css(name)
-        moving, still = sheet.split("@media (prefers-reduced-motion: reduce)")
-        for selector in re.findall(r"^\s*([^{}@/]+?) \{[^}]*\banimation: co-", moving, re.M):
-            key = selector.split()[-1]
-            assert key in still, (name, selector)
-    assert "transition: none !important;" in css()
+        assert not re.search(r"\banimation|\btransition|@keyframes|co-rise|clip-path", css(name)), (
+            name
+        )
 
 
 def test_no_colours_outside_the_tokens():

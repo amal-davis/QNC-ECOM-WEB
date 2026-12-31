@@ -1,0 +1,8 @@
+{% comment %}
+  One home page picture, from a named slot (core.home_pictures.picture; docs/DESIGN.md
+  section 8.2). It fills its box. AVIF first, then WebP; up to 900 px the phone picture, where
+  the slot has one. The alt text is empty: the words beside or on the picture name it.
+
+  picture   The slot's picture. With None, include nothing: the page shows a plain night block.
+  priority  True for the page's first picture only: it loads first. All others load lazily.
+{% endcomment %}<picture>{% with p=picture.phone %}{% if p %}<source media="{{ p.media }}" type="image/avif" srcset="{{ p.avif }}" sizes="{{ p.sizes }}" width="{{ p.width }}" height="{{ p.height }}"><source media="{{ p.media }}" type="image/webp" srcset="{{ p.webp }}" sizes="{{ p.sizes }}" width="{{ p.width }}" height="{{ p.height }}">{% endif %}{% endwith %}{% with d=picture.desktop %}<source type="image/avif" srcset="{{ d.avif }}" sizes="{{ d.sizes }}" width="{{ d.width }}" height="{{ d.height }}"><img class="pic" src="{{ d.url }}" srcset="{{ d.webp }}" sizes="{{ d.sizes }}" width="{{ d.width }}" height="{{ d.height }}" alt=""{% if priority %} fetchpriority="high"{% else %} loading="lazy"{% endif %} decoding="async">{% endwith %}</picture>

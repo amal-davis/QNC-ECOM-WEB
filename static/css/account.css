@@ -51,11 +51,6 @@
   .auth-dialog__panel { min-height: 100%; padding: var(--space-7) var(--space-4) var(--space-6); }
 }
 
-@media screen and (prefers-reduced-motion: no-preference) {
-  .auth-dialog[open] { animation: auth-in 0.2s ease; }
-  @keyframes auth-in { from { opacity: 0; transform: translateY(0.75rem); } }
-}
-
 /* ---------- The full pages ---------- */
 
 .account-body main { background: var(--color-panel); }
@@ -130,7 +125,6 @@
   transform: translateY(-50%);
   transform-origin: left top;
   pointer-events: none;
-  transition: top 0.15s ease, font-size 0.15s ease;
 }
 .float-field__box input:focus + .float-field__label,
 .float-field__box input:not(:placeholder-shown) + .float-field__label {
@@ -140,9 +134,6 @@
 .float-field__box input:autofill + .float-field__label { top: 0.875rem; font-size: 0.875rem; }
 .float-field__box input:-webkit-autofill + .float-field__label { top: 0.875rem; font-size: 0.875rem; }
 .float-field--invalid .float-field__box input { border-color: var(--color-error); box-shadow: inset 0 0 0 1px var(--color-error); }
-@media (prefers-reduced-motion: reduce) {
-  .float-field__label { transition: none; }
-}
 
 /* The eye button inside the password box. */
 .float-field--password .float-field__box input { padding-right: 3.5rem; }

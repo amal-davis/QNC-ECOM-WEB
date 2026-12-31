@@ -116,7 +116,7 @@ def test_nothing_sample_shows(client, settings, django_capture_on_commit_callbac
         with django_capture_on_commit_callbacks(execute=True):
             fill_settings(**SHOP)
     raw = client.get(path, follow=True).content.decode()
-    assert "images/sample" not in raw, path
+    assert "images/sample" not in raw and "images/home" not in raw, path
     assert "pic-empty" not in raw, f"{path}: a grey box in place of a picture"
     html = visible(raw)
     for pattern in LEAKS:
@@ -172,7 +172,7 @@ def test_launch_check_has_every_page_with_a_sample_picture(client, settings):
         for path in paths:
             html = client.get(path, follow=True).content.decode()
             body = html[html.index("<main") : html.index("</main>")]
-            if "images/sample" in body:
+            if "images/sample" in body or "images/home" in body:
                 page = SLOT_PAGES.get(path.split("?")[0], "Policy pages")
                 assert page in listed, path
     menu = [what for page, what in picture_slots() if page == "Menu"]

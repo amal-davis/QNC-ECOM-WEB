@@ -61,19 +61,21 @@ We also need four short texts for every product page:
 
 Please send your own photos. The pictures on the preview website are computer-made samples, not your products or projects, so the real website will not show them. Large, sharp originals are best: please don't send them through WhatsApp, which makes them smaller. If people can be recognised in a photo, or it shows a customer's home, please get their permission first.
 
+**The home page.** It opens with a sliding banner of three pictures, then two large pictures, "Home interiors" and "Shop furniture", so visitors can choose at once. Your staff will be able to change every picture, and the banner's slides, their order and their dates. The banner shows only when we have your own photos for it.
+
 | Where | What we need | When |
 |---|---|---|
 | Products | At least one photo of every product, square, at least 2000 × 2000 pixels. More angles are better | Needed for launch |
-| Home page banner | Three scenes: a living room, steel almirahs and a kitchen. A wide and a tall photo of each, with some empty wall for the words | Needed for launch |
-| Product ranges and the menu | One each for sofas, steel furniture, wooden furniture, kids and accessories. The menu also needs one for home interiors | Needed for launch |
-| Interior rooms | One main photo each of a kitchen, a bedroom, a dining room and a living room | Needed for launch |
+| Home page, the sliding banner | Three scenes: a living room, steel almirahs and a kitchen. For each, one wide photo (at least 2560 × 1440 pixels) and one tall photo for phones (at least 1080 × 1920 pixels). Please leave the left side of the wide photo and the top half of the tall photo calm, such as plain wall, because the words go there | Needed for launch |
+| Home page, the two large pictures under the banner | One beautiful finished interior and one furniture scene. A large, nearly square photo of each (at least 2000 × 2000 pixels), and a tall one if you have it. Please leave the lower part calm, because the words go there | Needed for launch |
+| Product ranges (home page) and the menu | Tall photos (at least 1000 × 1500 pixels), one each for sofas, steel furniture, wooden furniture, kids and accessories. The menu also needs one for home interiors | Needed for launch |
+| Interior rooms | One main photo each, wide, and a tall one for the home page (at least 1000 × 1500 pixels), of a kitchen, a bedroom, a dining room and a living room | Needed for launch |
 | Finished interior work | A few photos of real projects for each of those four rooms | Needed for launch |
 | Home interior page | One wide and one tall photo for the banner | Needed for launch |
-| Showroom | One good, wide photo, inside or outside | Needed for launch |
+| Showroom | One good, wide photo, inside or outside, at least 2560 × 1440 pixels. It fills the screen on the home page | Needed for launch |
 | Contact page | One wide and one tall photo for the banner. It is also used on the policy pages | Needed for launch |
 | About us page | One wide and one tall photo for the banner, and one or two for your story, such as the showroom, your team or your work | Needed for launch |
 | Checkout, payment and order pages | Decorative photos only, such as one for the page that tracks an order and one for the page that confirms it. Plain navy works there until then | Can come later |
-| 3D room planner | A picture of a room planned in 3D. We can make this with you | Needed for launch |
 | Offers | One photo for each offer, when you run one | Can come later |
 | Videos | YouTube or Vimeo links for the interior rooms | Can come later |
 

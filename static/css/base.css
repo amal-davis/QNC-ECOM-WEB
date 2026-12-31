@@ -481,6 +481,16 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   }
 }
 
+/* 1100 to 1535 px: with larger text and items in the cart, the one row is full. The logo, the
+   icons, the arrows and "Log in" or "My account" then stop at their normal size, so the menu, the 3D link
+   and the icons never meet. Nothing changes at the normal text size. */
+@media (min-width: 68.75em) and (max-width: 95.9375em) {
+  .site-header.is-small .site-header__logo { width: min(7.5rem, 120px); }
+  .site-header.is-small .mega-toggle { width: min(1.5rem, 24px); }
+  .site-header.is-small :is(.site-header__search-button, .site-header__account, .site-header__cart) svg { width: min(1.375rem, 22px); height: min(1.375rem, 22px); }
+  .site-header.is-small .site-header__account { font-size: min(var(--text-md), 1.3vw); }
+}
+
 /* ---------- Drawer (phones) ---------- */
 
 .drawer {
@@ -580,8 +590,6 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 .mega__group a:hover { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
 .mega .mega__feature { display: block; color: var(--color-navy); text-decoration: none; }
 .mega__picture { display: block; overflow: hidden; aspect-ratio: 4 / 3; background: var(--color-panel); }
-.mega__picture .pic { transition: transform var(--motion-zoom); }
-.mega__feature:hover .mega__picture .pic { transform: scale(1.035); }
 .mega__all { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap-size); font-weight: 620; }
 .mega__all svg { width: 1.25rem; height: 1.25rem; }
 .mega__feature:hover .mega__all { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }

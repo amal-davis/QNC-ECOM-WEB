@@ -88,7 +88,7 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 
 | # | Page | URL | Main content | Data phase |
 |---|---|---|---|---|
-| 1 | Home | `/` | Banner slider, featured categories, featured products, current offers, "Plan your space in 3D" block, WhatsApp button | S2 |
+| 1 | Home | `/` | Banner slider, two paths (Home interiors, Shop furniture), interiors room by room, "Plan your space in 3D" band, shop by range with the current offer and four featured products, reviews, showroom, WhatsApp help line (docs/DESIGN.md §8) | S2 |
 | 2 | About Us | `/about/` | Story, what QNC makes and sells, how it works, team or values, showroom photos, business details. S1: the page, with tagged sample text until QNC sends its own; a 404 on production until the needed text exists (docs/DESIGN.md §8.16) | S2 |
 | 3 | Category pages (Steel, Wooden, Sofas, Kids, Accessories) | `/shop/<category>/`, the shop listing (page 6). The old showroom URLs `/steel-furniture/`, `/wooden-furniture/` and `/sofas/` redirect permanently (301) to `/shop/steel/`, `/shop/wooden/` and `/shop/sofas/` | See page 6. There is no separate showroom category page | S2 |
 | 4 | Home Interior hub | `/home-interior/` | Four room cards, process, enquiry button | S2 |
@@ -128,10 +128,12 @@ Razorpay webhook endpoint: `/payments/webhook/razorpay/`. It has no page and is 
 |---|---|---|
 | Header and phone menu, "Plan your space in 3D" | `/planner/` | `/#design-3d` (the home page section) |
 | Home, "Plan your space in 3D" section | `/planner/` ("Start designing") | `/contact/` ("Plan your room with us") |
-| Kitchen | `/planner/?room=kitchen` | Hidden |
-| Living | `/planner/?room=living` | Hidden |
-| Bedroom | `/planner/?room=bedroom` | Hidden |
-| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** | Hidden |
+| Kitchen | `/planner/?room=kitchen` | The enquiry form on the page ("Plan your room with us") |
+| Living | `/planner/?room=living` | The enquiry form on the page ("Plan your room with us") |
+| Bedroom | `/planner/?room=bedroom` | The enquiry form on the page ("Plan your room with us") |
+| Dining | `/planner/?room=dining` (free placement, as for living) **[D9]** | The enquiry form on the page ("Plan your room with us") |
+| Home interior | `/planner/` ("Start designing"), and a link for each room | The enquiry form on the page |
+| About | `/planner/` ("Start designing"), and a link for each room | `/home-interior/#enquiry` |
 
 The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` and `dining`; the planner ignores unknown values. Akhil agreed to them on 21 December 2026.
 
@@ -213,7 +215,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 
 ### 5.7 Content (CON)
 
-- **CON-01** Staff manage home banners with desktop and mobile images, a link, dates and order.
+- **CON-01** Staff manage the home page's banner slider from the admin: slides with a heading, one line, a button and its link, a picture for desktop and one for phones, an order, and start and end dates. A slide shows only between its dates and only with a picture; with no slide to show, the page has no slider (docs/DESIGN.md §8.0). Staff also upload, crop and replace the picture in every other place on the home page (§8.2).
 - **CON-02** Staff edit About, policy and interior room pages, including photos and video links.
 - **CON-03** Videos are YouTube or Vimeo embeds and load only when tapped.
 - **CON-04** Staff manage business details (phones, emails, WhatsApp number, address, map, social links) in one place, used across the site.
@@ -311,7 +313,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | Item | Needed by |
 |---|---|
 | Logo, brand colours, showroom photos | Week 1 |
-| Real photos for the banners, the ranges, the menu, the interior rooms and finished work (`launch_check` lists each place). The site does not open without them | Before launch |
+| Real photos for the home page, the banners, the ranges, the menu, the interior rooms and finished work (`launch_check` lists each place). The site does not open without them | Before launch |
 | For the Contact page: the showroom's exact name and address, and its Google Maps link ("Share", then "Copy link") | Week 4 |
 | Opening hours for each day, with Sundays and holidays; is there more than one showroom? | Week 4 |
 | The phone, WhatsApp number and email to show; who receives enquiries, and at which address | Week 4 |
@@ -402,13 +404,13 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 
 **Real photos missing** (a launch condition; the command lists every place, by page)
 
-- [ ] Home page: the three banners, each range, the current offer, a room planned in 3D, each room, the showroom
+- [ ] Home page: the three slider pictures (without them there is no slider), the two path pictures, each room, each range, the showroom (`scripts/home_pictures.py --real`)
 - [ ] Menu: one for each of the six menus
 - [ ] Home interior and each room's page: the banner or main photo, and photos of finished work
 - [ ] Contact, the policy pages and About us
 - [ ] Every product
 
-The decorative photos on Track your order and the order confirmation are only warnings: plain navy works there, so they can come after the launch.
+The decorative photos on Track your order and the order confirmation are only warnings: plain navy works there, so they can come after the launch. The four pictures of the home page's 3D scene are warnings too: they come from the planner team (`docs/INTERNAL_TODO.md`), and the plain band shows without them.
 
 **Samples and placeholders**
 

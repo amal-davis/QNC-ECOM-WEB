@@ -1,86 +1,95 @@
 {% extends "base.html" %}{% load static %}
 {% comment %}
-  Home page (PRD section 4, page 1), as in the approved design (docs/DESIGN.md, "Home page").
-  The content comes from core.home_sample until S2, and every section disappears when its
-  value is empty ("Visit our showroom" when SiteSettings has no address), except two that
-  always show: "Plan your space in 3D" (its label, button
-  and links come from core.planner_cta) and the help section (its WhatsApp button only when the
-  number is filled in). Without sample pictures (production, until QNC sends its own) the banner is
-  plain navy, and the ranges and rooms are links in plain boxes.
-  static/js/motion.js and home.js add the scroll motion (docs/DESIGN.md, "Motion"); without it, or with
-  reduced motion, the page is the same, standing still.
+  Home page (PRD section 4, page 1): the premium redesign on the night palette (docs/DESIGN.md
+  section 8). In order: the banner slider (hidden without pictures), choose your path, interiors,
+  3D planning, the shop, reviews (sample mode only, until real ones exist), the showroom, and
+  one line of help.
+
+  The words and lists come from core.home_sample until S2; every picture is a named slot in
+  core.home_pictures. A slot without a picture (on production, until QNC's own photos are in)
+  is a plain night block, never an empty box. Shared sections have their own versions here, so
+  no other page changes. motion.js (every page) adds the fade-ups and the slow zoom, and plan-scene.js
+  the scroll-driven 3D scene; without them, or with reduced motion, everything simply shows.
 {% endcomment %}
 {% block title %}{% firstof site_settings.business_name "QNC Interior" %} | Furniture and home interiors{% endblock %}
 {% block meta %}<meta name="description" content="Steel furniture, wooden furniture, sofas and home interiors. Shop online or plan your room.">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/motion.css' %}">{% endblock %}
+{% block extra_head %}{% with first=first_picture %}{% if first %}{% with p=first.phone d=first.desktop %}<link rel="preload" as="image" type="image/avif" media="{{ p.media }}" imagesrcset="{{ p.avif }}" imagesizes="{{ p.sizes }}" fetchpriority="high"><link rel="preload" as="image" type="image/avif" media="{{ d.media }}" imagesrcset="{{ d.avif }}" imagesizes="{{ d.sizes }}" fetchpriority="high">
+  {% endwith %}{% endif %}{% endwith %}{% if testimonials %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endif %}<link rel="stylesheet" href="{% static 'css/home-night.css' %}"><link rel="stylesheet" href="{% static 'css/plan-scene.css' %}">{% endblock %}
+{% block body_class %}night-page{% endblock %}
 {% block content %}
-{% if slides %}
-  {% include "home/banner.html" with slides=slides %}
-{% else %}
-  <h1 class="visually-hidden">{% firstof site_settings.business_name "QNC Interior" %}: furniture and home interiors</h1>
-{% endif %}
-
-{% if ranges %}
-  <section class="container section" aria-labelledby="home-ranges">
-    {% url 'catalog:shop' as shop_url %}
-    {% include "components/section_heading.html" with title="Shop by range" heading_id="home-ranges" view_all_url=shop_url view_all_label="Shop all" view_all_hidden=" furniture" %}
-    {% if ranges.0.image %}{% include "components/category_panels.html" with panels=ranges %}{% else %}{% include "components/link_tiles.html" with links=ranges %}{% endif %}
-  </section>
-{% endif %}
-
-{% if products %}
-  <section class="container section" aria-labelledby="home-products">
-    {% url 'catalog:shop' as shop_url %}
-    {% include "components/section_heading.html" with title="Featured furniture" heading_id="home-products" view_all_url=shop_url view_all_label="View all" view_all_hidden=" furniture" %}
-    <ul class="card-grid">
-      {% for p in products %}
-        <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp status=p.status lead_days=p.lead_days image=p.image %}</li>
+<div class="night">
+  <div class="opening{% if slides %} opening--slides{% endif %}">
+    <div class="opening__words"><h1 class="container" id="home-title">Furniture and home interiors</h1></div>
+    {% if slides %}{% include "home/banner.html" %}{% endif %}
+    <div class="paths">
+      {% for path in paths %}
+        {% if path.picture %}<div class="paths__media paths__media--{{ forloop.counter }}{% if path.picture.treated %} is-treated{% endif %}">{% include "home/_picture.html" with picture=path.picture priority=path.priority %}</div>{% endif %}
+        <div class="path path--{{ forloop.counter }}{% if not path.picture %} path--plain{% endif %}">
+          {% if path.picture.sample %}<p class="night-sample">Sample picture</p>{% endif %}
+          <div class="path__text">
+            <h2>{{ path.title }}</h2>
+            <p>{{ path.text }}</p>
+            <a class="btn btn--night" href="{{ path.url }}">{{ path.button }}</a>
+          </div>
+        </div>
       {% endfor %}
-    </ul>
-  </section>
-{% endif %}
+    </div>
+  </div>
 
-{% if offer %}
-  <section class="section" aria-labelledby="home-offer">
-    <div class="offer surface-amber">
-      <div class="offer__media">
-        {% include "components/image.html" with image=offer.image sizes="(max-width: 56.25em) 100vw, 56vw" label="Offer photo" %}
+  {% if rooms %}
+    <section class="container night-section" aria-labelledby="home-interior">
+      <div class="night-heading">
+        <h2 id="home-interior">Interiors, room by room</h2>
+        <p>Choose a room to see how we can plan it with you.</p>
       </div>
-      <div class="offer__text">
-        <h2 id="home-offer">{{ offer.title }}</h2>
-        <p>{{ offer.text }}</p>
-        {% include "components/button.html" with label=offer.button href=offer.url variant="dark" %}
+      {% include "home/_tiles.html" with tiles=rooms plain=rooms_plain %}
+      <p class="night-main-action"><a class="btn btn--primary" href="{% url 'content:home_interior' %}#enquiry">Book a consultation</a></p>
+    </section>
+  {% endif %}
+
+  {% include "components/plan_scene.html" with cta=planner_cta scene=plan_scene %}
+
+  {% if ranges %}
+    <section class="container night-section" aria-labelledby="home-ranges">
+      <div class="night-heading">
+        <h2 id="home-ranges">Shop by range</h2>
+        <a class="night-link" href="{% url 'catalog:shop' %}">Shop all<span class="visually-hidden"> furniture</span></a>
       </div>
+      {% if offer %}<p class="night-offer"><span>{{ offer.title }}, {{ offer.until }}.</span> <a class="night-link" href="{{ offer.url }}">{{ offer.button }}</a></p>{% endif %}
+      {% include "home/_tiles.html" with tiles=ranges plain=ranges_plain %}
+    </section>
+  {% endif %}
+
+  {% if products %}
+    <section class="container night-section night-section--near" aria-labelledby="home-products">
+      <div class="night-heading night-heading--small">
+        <h2 id="home-products">Featured furniture</h2>
+      </div>
+      <ul class="card-grid">
+        {% for p in products %}
+          <li>{% include "components/product_card.html" with name=p.name url=p.url price=p.price mrp=p.mrp status=p.status lead_days=p.lead_days image=p.image %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  {% include "home/testimonials.html" with reviews=testimonials %}
+
+  {% include "home/showroom_band.html" with s=site_settings picture=showroom_picture %}
+
+  <section class="container night-help" aria-labelledby="home-help">
+    <div>
+      <h2 id="home-help">Not sure what fits?</h2>
+      <p>{% if site_settings.whatsapp_url %}Send your room size and a photo on WhatsApp. We will suggest pieces that fit.{% else %}Send us your room size and a photo. We will suggest pieces that fit.{% endif %}</p>
+    </div>
+    <div class="night-actions">
+      {% if site_settings.whatsapp_url %}<a class="btn btn--night" href="{{ site_settings.whatsapp_url }}" rel="noopener">Chat on WhatsApp</a>{% endif %}
+      <a class="btn btn--night" href="{% url 'content:contact' %}">Contact us</a>
     </div>
   </section>
-{% endif %}
-
-{% include "home/design_3d.html" with cta=planner_cta planner=planner after_offer=offer %}
-
-{% if rooms %}
-  <section class="container section" aria-labelledby="home-interior">
-    {% url 'content:home_interior' as interior_url %}
-    {% include "components/section_heading.html" with title="Interiors, room by room" heading_id="home-interior" view_all_url=interior_url view_all_label="Home interior" %}
-    {% if rooms.0.image %}<ul class="rooms">
-      {% for room in rooms %}
-        <li>
-          <a class="tile" href="{{ room.url }}">
-            <span class="zoom">{% if forloop.counter == 1 or forloop.counter == 4 %}{% include "components/image.html" with image=room.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 53vw, 760px" decorative=True label="Room photo" %}{% else %}{% include "components/image.html" with image=room.image sizes="(max-width: 56.25em) 100vw, (max-width: 90em) 39vw, 565px" decorative=True label="Room photo" %}{% endif %}</span>
-            <span class="tile__tag">{{ room.name }}</span>
-          </a>
-        </li>
-      {% endfor %}
-    </ul>{% else %}{% include "components/link_tiles.html" with links=rooms %}{% endif %}
-  </section>
-{% endif %}
-
-{% include "home/showroom.html" with s=site_settings image=showroom_image %}
-
-{% include "home/testimonials.html" with reviews=testimonials %}
-
-{% include "includes/help.html" with heading_id="home-help" %}
+</div>
 {% endblock %}
-{% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>{% endif %}
-{% if testimonials|length > 1 %}<script src="{% static 'js/reviews.js' %}" defer></script>{% endif %}
-<script src="{% static 'js/motion.js' %}" defer></script>
-<script src="{% static 'js/home.js' %}" defer></script>{% endblock %}
+{% block extra_scripts %}{% if slides|length > 1 %}<script src="{% static 'js/slider.js' %}" defer></script>
+{% endif %}{% if testimonials|length > 1 %}<script src="{% static 'js/reviews.js' %}" defer></script>{% endif %}
+{% if plan_scene %}
+<script src="{% static 'js/plan-scene.js' %}" defer></script>{% endif %}{% endblock %}

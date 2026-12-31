@@ -9,7 +9,9 @@ from django.contrib.messages.storage.base import Message
 from django.core.paginator import Paginator
 from django.urls import reverse
 
+from core import home_sample
 from core.models import SiteSettings
+from core.plan_scene import plan_scene
 
 LONG_NAME = (
     "Three-door steel wardrobe with full-length mirror, locker, hanging rail and four "
@@ -118,12 +120,6 @@ def sample_site_settings():
     )
 
 
-def _planner_sample():
-    from core.home_sample import get_home_content
-
-    return get_home_content()["planner"]
-
-
 def _showroom_image():
     from core.home_sample import showroom_image
 
@@ -154,12 +150,6 @@ def almost_empty_settings():
 def address_only_settings():
     """An unsaved row with an address and nothing else: no hours, no phone."""
     return SiteSettings(business_name="Sample business", city="Sample city", pincode="100001")
-
-
-def _banner_slides():
-    from core.home_sample import get_home_content
-
-    return get_home_content()["slides"]
 
 
 def _sample_reviews():
@@ -485,8 +475,9 @@ def preview_context(request):
         "filled_settings": sample_site_settings(),
         "planner_on": planner_states()[0],
         "planner_off": planner_states()[1],
-        "planner_sample": _planner_sample(),
-        "banner_slides": _banner_slides(),
+        "banner_slides": home_sample.get_home_content()["slides"],
+        "plan_scene": plan_scene(),
+        "plan_rooms": [{"name": n, "url": "#ui-plan-navy"} for n in ("Kitchen", "Living room")],
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
         # The product page: the almirah with its 183 cm height chosen, and a colour family.
         "product_preview": product_context(

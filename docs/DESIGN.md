@@ -1,15 +1,15 @@
 # Design rules and components
 
-Every page built from S1 onwards follows this file. The approved home page design (19 December 2026) set the look: full-width pictures, navy and amber blocks, large wide headings and plain white space. To see every component in every state, run the dev server and open `/ui/`. That page exists only when `DEBUG` is True and returns 404 otherwise.
+Every page built from S1 onwards follows this file. The approved design of 19 December 2026 set the look: full-width pictures, navy and amber blocks, large wide headings and plain white space. **The home page has its own look since 30 December 2026** (section 8): dark, calm and picture-led. Its rules are for that page only; every other page follows sections 1 to 7. To see every component in every state, run the dev server and open `/ui/`. That page exists only when `DEBUG` is True and returns 404 otherwise.
 
 ## 1. The idea
 
 Real pictures carry the page. Navy and amber are used in large, flat blocks: the header, the footer, the 3D block, the offer panel. Everything else is white, with generous space between sections.
 
-- Corners are square everywhere: no `border-radius`. **The one exception** is the banner slider's round pause, previous and next buttons, as in the slider design.
-- No shadows, no gradients and no borders around cards. (The review cards in "What our customers say" are the one card with a border: a 1 px line round the light panel, section 8.4. The one-row header's 1 px line underneath is drawn with `box-shadow`, as in the design: it is a line, not a shadow. **The one gradient** is the dark fade at the bottom of the banner pictures, which keeps the white slider controls readable.)
+- Corners are square everywhere: no `border-radius`. **The one exception** is the round buttons of the two sliders: the home page's banner (section 8.0) and the reviews (section 8.4).
+- No shadows, no gradients and no borders around cards. (The review cards in "What our customers say" are the one card with a border: a 1 px line round the light panel, section 8.4. The one-row header's 1 px line underneath is drawn with `box-shadow`, as in the design: it is a line, not a shadow. **The one place with gradients** is the home page: the shade under words on its pictures, and the darker edge on our own renders, section 8.2.)
 - Pictures fill their box edge to edge and are cropped to fit (`object-fit: cover`). Names sit on a white tab at the bottom left of a picture, or under it on product cards.
-- Motion follows section 8.2. In short: opening and closing (the drawer, the search row), a slow 3.5% zoom when the pointer is over a picture link, and the approved scroll motion. Later pages may use only the picture door and card set-down reveals; everything else, including the held 3D section, is for the home page only. Only `transform`, `opacity` and `clip-path` ever animate (the header logo's width is the one exception), and nothing moves for `prefers-reduced-motion`.
+- Motion follows section 13: one soft fade-up, one slow picture zoom and one hover zoom, the same on every page. Nothing moves for `prefers-reduced-motion`.
 - Design for phones first, from 360 px, then the one layout breakpoint at **901 px** (`56.3125em`). Nothing may scroll sideways at 360 px.
 - Use sentence case everywhere: headings, buttons, links and badges. Never use all-caps labels or `text-transform: uppercase`. The only capitals are in the logo image itself.
 
@@ -23,13 +23,17 @@ The cabinet frame and the line drawings from the first S1 design are no longer u
 | `static/css/base.css` | Reset, type, focus, layout, header, drawer, footer, WhatsApp button and the full-screen page |
 | `static/css/components.css` | The shared components in section 7 |
 | `static/css/preview.css` | Layout for `/ui/` only. Never load it on a real page |
-| `static/css/home.css`, `static/js/slider.js`, `static/js/home.js` | The home page only: its styles and motion, the banner slider, and the scroll motion (section 8.2) |
+| `static/css/motion.css`, `static/js/motion.js` | Every page: the site's motion (section 13) |
+| `static/css/home-night.css`, `static/js/slider.js` | The home page only: its night look (section 8) and the banner slider (section 8.0). `/ui/` loads them too |
+| `static/css/home.css`, `static/js/reviews.js` | "Visit our showroom" on Home interior, Contact and About (section 8.3), and the review slider (section 8.4) |
+| `core/home_pictures.py`, `static/images/home/`, `scripts/home_pictures.py` | The home page's named picture slots, the pictures with their manifest, and the script that replaces them (section 8.2) |
 | `static/css/product.css`, `static/js/product.js` | The product page only (section 8.6) |
 | `static/css/policy.css`, `static/js/policy.js` | The policy pages, and "Complaints and customer care" on the Contact page (sections 8.13 and 8.15) |
 | `core/policies.py` | The policy pages' sections and text, and the one place that decides whether each page opens, is linked, and whether checkout is open (section 8.15) |
 | `static/css/checkout.css`, `static/js/checkout.js` | Checkout and payment, and the parts the order pages share with them (section 8.9) |
 | `static/css/orders.css`, `static/js/orders.js` | Order confirmation and tracking (sections 8.10 and 8.11) |
 | `core/planner_cta.py` | The one place that decides the 3D label, button and links (section 8.1), and the product page's "Plan this in your room" link |
+| `templates/components/plan_scene.html`, `static/css/plan-scene.css`, `static/js/plan-scene.js`, `core/plan_scene.py` | The 3D band and its scene on the home page, Home interior, its room pages and About (section 8.1.1). Loaded only there |
 | `static/js/site.js` | The fixed header (shrinking it after scrolling down), the menu drawer, the search row, and the cart count kept for the visit until the cart is built (section 8.6) |
 | `static/fonts/archivo/` | Archivo woff2 files and `LICENSE.txt` (SIL Open Font License 1.1) |
 | `static/images/brand/` | The original logo and the files made from it |
@@ -49,7 +53,7 @@ Always use the variables. Never write a hex value outside `tokens.css`.
 |---|---|---|
 | `--color-navy` | #223A52 | Header, footer, the 3D block, dark buttons, links |
 | `--color-deep` | #1A2E42 | Dark button hover |
-| `--color-mist` | #E4E8EA | Behind the light banner slide while its picture loads (navy text) |
+| `--color-mist` | #E4E8EA | The side face of the dimensions drawing on the product page |
 | `--color-amber` | #FFAF22 | Primary buttons, the offer panel, accents on navy |
 | `--color-amber-hover` | #FFC04D | Primary and search button hover |
 | `--color-ink` | #16283A | Text |
@@ -68,6 +72,10 @@ Always use the variables. Never write a hex value outside `tokens.css`.
 | `--color-note-panel`, `--color-note-icon` | #FFF8EA, #8A5600 | The made-to-order note at checkout |
 | `--color-error-panel` | #FBECEB | Behind a failed payment and a step that cannot go on |
 | `--color-selected` | #F8FAFB | A selected delivery option or payment method |
+| `--color-night`, `--color-night-raised` | #0B1520, #121F2D | The home page's ground; its cards, bands and empty picture boxes |
+| `--color-night-soft` | #B9C4CE | Second text on night: lead lines, labels, MRP, stock lines |
+| `--color-night-line`, `--color-night-edge` | #6F879E, #2A3D50 | The edge of a control on night; divider lines (decorative) |
+| `--color-night-saving` | #7BC89A | "N% off" on night |
 | `--color-card-line`, `--color-field-hover` | #B9C4CF, #A9B5C1 | The open step card's edge; a field's edge on hover (decorative) |
 
 Rules:
@@ -77,7 +85,7 @@ Rules:
 - `--color-line`, `--color-navy-rule` and `--color-navy-line` are too faint for anything that must be seen. Input borders use `--color-muted`.
 - Muted text is never used on navy.
 
-`core/tests/test_contrast.py` reads the colours from `tokens.css`. It checks every pair below against WCAG 2.2 AA: 4.5:1 for text, and 3:1 for focus outlines, input borders and button edges. It also checks that amber text appears only in CSS rules scoped to a navy surface (`.site-header`, `.site-footer`, `.surface-navy`, `.plan`). To use a new pair, add it to that test first.
+`core/tests/test_contrast.py` reads the colours from `tokens.css`. It checks every pair below against WCAG 2.2 AA: 4.5:1 for text, and 3:1 for focus outlines, input borders and button edges. It also checks that amber text appears only in CSS rules scoped to a navy surface (`.site-header`, `.site-footer`, `.surface-navy`, `.night`). To use a new pair, add it to that test first.
 
 | Text pairs that pass (4.5:1 or more) |
 |---|
@@ -85,6 +93,7 @@ Rules:
 | White, amber, navy-link or navy-small on navy; white or amber on deep |
 | Navy on amber or amber-hover |
 | Success or error on white; white on success or error |
+| White or night-soft on night or night-raised; night-saving on night; night on amber or amber-hover |
 
 ## 4. Font
 
@@ -102,6 +111,8 @@ The font is Archivo, a variable font with weight 100–900 and width 62–125%. 
 | Header, menu, footer links | 16 px (`--text-md`), weight 540–560 |
 | Prices | Weight 660, 21 px on desktop and 19 px on phones |
 | Small | `--text-sm` (15 px) for badges, stock lines and the MRP; `--text-xs` (14 px) for the footer copyright line, and on the product page the breadcrumb, "Inclusive of all taxes" and the option labels (section 8.6). Nothing is smaller than 14 px (section 12) |
+
+**The home page** has lighter, wider headings: `font-stretch: 120%`, weight 250–280, letter spacing 0.03em, 28 to 64 px. Weights under 400 are for text of 24 px and more only. Their size follows the box they are in (`cqi`), so no word breaks. Its body text is the same as everywhere.
 
 Use one `h1` per page, then `h2` for sections. Do not skip heading levels for size. Pick the level for the structure and change the size in CSS if needed.
 
@@ -131,7 +142,7 @@ Use one `h1` per page, then `h2` for sections. Do not skip heading levels for si
 
 - **Fixed on every page.** `base.html` includes the header with `fixed=True`: it stays at the top of the screen, and an empty `.site-header-space` before it keeps the full header's height, so the page never moves when the header changes size. `static/js/site.js` measures the full header with `ResizeObserver` (and again once the web fonts are ready, and when it grows back from the one-row size) and sets `--header-space` on `<html>`; the CSS values (68 px on phones, 147 px on desktop, 92 px from 901 to 1099 px) are the fallback until then. Nothing may be placed in the page flow before the header: it is fixed, so anything above `.site-header-space` would show as a gap under it. Without JavaScript it is an ordinary header at the top of the page.
 - **It shrinks after scrolling down** (`site.js`): past 150 px it becomes one row; within 50 px of the top it returns to full size. The two points stop it flickering. On phones only a thin line appears under it; the phone header is 68 px either way.
-- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Plan your space in 3D" (pushed to the right beside the icons with `margin-left: auto`, as in the design), the search button, Log in and Cart (icons only, 16 px apart, each tapped up to half way to the next, and at least 44 px wide up to 1099 px; the words are hidden but read by screen readers). From 1100 px the seven menu links and the 3D link sit in the row with **short names** (Steel, Wooden, Sofas, Kids, Accessories, Interiors, Offers, "Plan in 3D"; the rest of each full name is in a visually hidden span, so screen readers hear the full name, and no `title` attribute is used), `clamp(8px, 1vw, 30px)` apart, never wrapping, and open the mega menu: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
+- **Desktop, one row, 64 px** (`--header-small-height`, class `is-small`), with the design's values: logo (120 px wide, its width easing over 0.25 s), the menu, "Plan your space in 3D" (pushed to the right beside the icons with `margin-left: auto`, as in the design), the search button, Log in and Cart (icons only, 16 px apart, each tapped up to half way to the next, and at least 44 px wide up to 1099 px; the words are hidden but read by screen readers). From 1100 px the seven menu links and the 3D link sit in the row with **short names** (Steel, Wooden, Sofas, Kids, Accessories, Interiors, Offers, "Plan in 3D"; the rest of each full name is in a visually hidden span, so screen readers hear the full name, and no `title` attribute is used), `clamp(8px, 1vw, 30px)` apart, never wrapping, and open the mega menu: 15 px below 1240 px, 16 px from 1240 px, where the word "Log in" also shows. With larger text, from 1100 to 1535 px, the logo, icons, arrows and "Log in" or "My account" stay at their normal size, so the row has room for the cart count; the layout check measures the header with a full cart on every page. From 901 to 1099 px they do not fit, so the menu button opens them in the drawer instead. The icons take only their own 22 px width in this row, as in the design; each stays 44 px high with 16 px between them, which passes WCAG 2.2's 24 px target rule. The search button opens the search box as a full-width row under the header. If someone is typing in the search box when the header shrinks, the box stays open.
 - **Page jumps** (`/#design-3d`, the skip link, any `#id`) stop below the header: `scroll-padding-top` is `--header-fixed-height` (64 px on desktop, 68 px on phones).
 - **Desktop (901 px and up), full size, row 1, 92 px high:** logo (176 px wide), a white search box up to 640 px wide with an amber search button, then "Log in" (or "My account") and "Cart" with their icons at the right. From 901 to 1099 px (with JavaScript) this is the whole header: the menu button sits before the logo and opens the drawer, and `--header-space` is 92 px.
 - **Desktop from 1100 px, row 2, 54 px high**, under a thin line: Steel furniture, Wooden furniture, Sofas, Kids, Accessories, Home interior and Offers, `clamp(14px, 1.5vw, 40px)` apart, and "Plan your space in 3D" in amber text at the right. Each link with a panel is followed by its chevron button. Hover, the current page and the open panel's link get a 3 px amber line underneath. Without JavaScript the row shows at every width, without chevrons or panels.
@@ -279,7 +290,7 @@ Each component is a partial in `templates/components/`. The comment at the top o
 - With a saving of 1% or more, the MRP struck through in muted text and "20% off" in `--color-success` follow the price on one line (section 7.3). No badge on the picture and no "Save ₹…" line on cards. Without an MRP the card shows the price alone.
 - The status line: "Out of stock", "Made to order" (with ", 21 days" only when the variant's `lead_time_days` is filled in, PRD CAT-08), or "In stock". "In stock" is left out when "N% off" is shown, so a card never has two grey lines. Out of stock and made to order always show.
 - Long names are cut to three lines on screen but read in full by screen readers.
-- The whole card is clickable, through the name link. The picture zooms slowly on hover.
+- The whole card is clickable, through the name link. The picture zooms on hover (section 13).
 - `.card-grid` has 2 columns on phones and 4 from 901 px.
 - **Shop listing additions** (all optional; the home page passes none of them): `detail`, a muted 15 px line under the name such as "Fabric · 3 seater"; `tag`, a small navy-outlined tag under the price, only "Made to order" (no day count, which would be a delivery promise); `image2`, a second picture in the same box, shown over the first when a mouse is over the card from 1100 px (`@media (hover: hover)`), so nothing moves.
 - `heading=2` when the cards sit directly under the page's `h1`. Otherwise the name is an `h3`.
@@ -296,7 +307,7 @@ Each component is a partial in `templates/components/`. The comment at the top o
 <a class="tile" href="{{ url }}"><span class="zoom">{% include "components/image.html" with image=room.image sizes="..." decorative=True %}</span><span class="tile__tag">Kitchen</span></a>
 ```
 
-- A **tile** is a picture link with its name on a white tab at the bottom left (21 px, weight 620, width 108%). On hover the picture zooms slowly and the name gets a thick amber underline.
+- A **tile** is a picture link with its name on a white tab at the bottom left (21 px, weight 620, width 108%). On hover the picture zooms (section 13) and the name gets a thick amber underline.
 - **Category panels** are five tiles. `panels` is a list of `name`, `url` and `image`. The first is the large one.
   - **Desktop:** the first is tall on the left (1.22 : 1 : 1 columns), with two columns of two beside it, 10 px apart.
   - **Phones:** the first full width on top, then two columns, 8 px apart.
@@ -373,28 +384,37 @@ In views, call `messages.success()`, `messages.error()` or `messages.info()`. `b
 - **Sample pictures** live in `static/images/sample/`, with `CREDITS.txt`, until the client sends real photos. Their paths come only from the page's sample-content file (`core/home_sample.py`, `picture()`). After adding or changing one, run `scripts/build_sample_images.py` to make the smaller files, and add its size to `PICTURES`.
 - Do not download or copy photos, text or code from other websites.
 
-## 8. The home page (`templates/core/home.html`, `static/css/home.css`)
+## 8. The home page (`templates/core/home.html`, `static/css/home-night.css`)
 
-In order, each section disappearing when its data is empty. With `SHOW_SAMPLE_CONTENT` False the sample offer, products, estimate, reviews and every sample picture are hidden. Until QNC's own photos arrive, production then shows: the banner as one plain navy slide with no controls (`.hero--plain`, only as tall as its text); the ranges and rooms as link tiles (section 7.6); the 3D steps alone; and the showroom's navy card at the full width (`.showroom--plain`).
+The premium redesign, approved 30 December 2026: a near-black navy ground, large pictures, light wide headings, thin amber lines and few words. It replaced the first banner slider (now a dark one, section 8.0), the category panels and the offer block; the held 3D section came back in the night colours (section 8.1.1). The header and footer are the same as on every page, and no other page changed: the home page has its own versions of the shared sections.
 
-1. **Banner** (`templates/home/banner.html`, `static/js/slider.js`), from the approved slider design (19 December 2026). The slides are in `core/home_sample.py` (`SLIDES`): heading, text, button and link, theme (`navy`: white text and amber button; `amber` or `light`: navy text and navy button), short name, wide and tall picture, and alt text. The first slide's title is the page's `h1`; later slides use `h2`.
-   - **The text sits on the picture at the top left on every screen size.** The picture fills the slide. All slides share one grid cell, so they have the same height and the page never moves. Heights: 560–760 px (half the screen width), and below 600 px `clamp(600px, 100svh - 92px, 780px)`.
-   - **Pictures by width.** Below 600 px the tall pictures (`slide-N-tall`, clear wall at the top for the text). From 600 px the wide ones. From 600 to 900 px the text is kept to 24em of the 17 px text (408 px), so it does not touch the furniture.
-   - **Picture positions** (`object-position`) are chosen so the text meets WCAG AA on the real picture pixels; `core/tests/test_banner_contrast.py` checks every line against the worst pixel behind it with Pillow, on phones and from 600 to 2560 px. Tall pictures `50% 80%`; wide pictures `25% 100%` up to 1023 px and `50% 60%` from 1024 px. The design's bottom-aligned positions put slide text on light or busy parts of the pictures on some phones, just above 900 px and on wide screens. If a picture or a text changes, run that test.
-   - **With two or more slides** it is a slider. Controls sit over the bottom of the picture on a dark fade: at the left, numbered lines 01, 02, 03, each a button, with the short names from 901 px and the current line filling in amber; at the right, round outlined pause, previous and next buttons (42 px, 36 px up to 900 px, each with a tap area of at least 44 px).
-   - **The filling line is the clock**: after 6.5 seconds the next slide opens. It waits during a drag, while the mouse is over the banner, during keyboard focus, while the tab is hidden and while the banner is off screen. Changing a slide by hand starts the clock again; pause stops it.
-   - **A new slide opens like a door** (`clip-path`, 0.95 s) while its picture settles from 110% zoom, once the picture is decoded (at most 1.2 s), and its text rises in. Drag with the mouse or a finger: pulling left opens the next slide from the right, pulling right the previous one from the left, as far as you pull. Letting go after 18% of the width, or a quick flick, changes the slide; less closes it again. A drag never selects text, drags the picture or presses the link under the pointer; a normal click still works. Up and down scrolling on phones keeps working (`touch-action: pan-y`).
-   - **Access.** Carousel and slide roles with "N of M" labels; hidden slides are `inert`; Left and Right arrow keys work; screen readers hear a change only when the visitor makes it. With reduced motion there is no automatic change and no door. Without JavaScript slide 1 shows with no controls.
-   - Slide 1's picture loads first with high priority; the others are lazy and load once the page has loaded.
-   - **With one slide** it is a plain banner: no controls, no carousel roles, no dragging and no `slider.js`.
-2. **Shop by range:** category panels (7.6), with "Shop all".
-3. **Featured furniture:** eight product cards (7.5), with "View all".
-4. **Offer:** full width. The picture (1.25 parts) beside the amber panel (1 part) with the title, one line of text and a dark button. On phones the picture is on top.
-5. **Plan your space in 3D** (`templates/home/design_3d.html`, navy, id `design-3d`). **It always shows**, with the planner on or off (section 8.1). The heading, a lead line, three numbered steps with amber numbers between faint lines, and the button. Beside it, the planned room (`room-4.webp`, furnished) with a white "Sample estimate" box at its bottom right: four items, GST and the total with an amber line above it. Without picture data, the steps show alone. Straight after the offer it joins the amber panel with no gap. With motion, the room furnishes itself as the page scrolls (section 8.2). The estimate's GST and total, for the full estimate and for each stage, are worked out in Python with `core.tax.calculate_gst` (PRD rule 2) and passed to the page as JSON; JavaScript only shows them.
-6. **Interiors, room by room:** four tiles (wide, narrow, narrow, wide on desktop; one column on phones), with "Home interior". Each links to its room page (section 8.12).
-7. **Visit our showroom** (`templates/home/showroom.html`, section 8.3). Hidden when SiteSettings has no address.
-8. **What our customers say** (`templates/home/testimonials.html`, section 8.4). Hidden when there are no reviews to show.
-9. **Help:** "Not sure what fits?", with "Chat on WhatsApp" (dark, only when the number is filled in) and "Contact us" (secondary). It always shows.
+In order, each section disappearing when its data is empty:
+
+0. **Banner slider** (section 8.0). Hidden when no slide has a picture to show. The page's `h1`, "Furniture and home interiors", is a small line that stands still over the top of the slides, or above the two paths when there is no slider.
+1. **Choose your path.** Straight under the slider, two panels, "Home interiors" to `/home-interior/` and "Shop furniture" to `/shop/`. The whole panel is the button's tap area. From 700 px they stand side by side and nearly fill the screen under the header (448 to 832 px high); below that they are stacked, each about two thirds of the screen high, so the second shows under the first. With a mouse the panel being pointed at, or with keyboard focus, widens from 50% to 55%: only the edge between the pictures moves, never the layout (section 13).
+2. **Interiors, room by room.** Four tall tiles (2:3) to the room pages, two by two on phones. Then "Book a consultation", to the enquiry form at `/home-interior/#enquiry`. **It is the page's one solid amber button;** all the others are amber outlines that fill on hover (`.btn--night`).
+3. **Plan your space in 3D** (`templates/components/plan_scene.html`, id `design-3d`). The scroll-driven scene (section 8.1.1), or the plain band with the words, steps and button when its pictures may not show. It always shows, with the planner on or off (section 8.1).
+4. **Shop by range.** Five tall tiles in the menu's order; on phones two by two with Accessories wide below. Above them the current offer in one line, only while there is one. Then "Featured furniture": four product cards (7.5) in night colours. No filter or tint on a product photo.
+5. **What our customers say** (section 8.4), in night colours. Hidden when there are no reviews to show.
+6. **Visit our showroom** (`templates/home/showroom_band.html`): a full-width picture with the details at the lower left; on phones the picture is on top. The same SiteSettings data and rules as section 8.3. Hidden with no address.
+7. **Not sure what fits?** One line with WhatsApp (only when the number is filled in) and "Contact us". It always shows.
+
+**Without photos** (production until QNC's are in): the slider is left out, and the paths, tiles and bands are plain night or navy blocks with their words and a thin amber line, only as tall as they need to be. Never an empty box.
+
+### 8.0 The banner slider (`templates/home/banner.html`, `static/js/slider.js`)
+
+- **Slides** are in `core/home_sample.py` (`SLIDES`) until S2: heading, one line, button, link and picture slot. The tagline "Quality Never Compromise" is a small line over the first slide's heading. Headings are `h2`, in the night type.
+- **The picture fills the slide at every width,** with the words over it on the night shade. All slides share one place, as high as the highest, so nothing below moves.
+  - **Up to 599 px:** tall slides, `clamp(600px, 100svh − the header, 780px)`, with a tall picture anchored at its bottom. At the top, on a shade that fades downwards: the `h1` line, the tagline, the heading, one line and the button. The controls stand over the bottom of the picture, on a shade of their own.
+  - **600 to 900 px:** 560 px high, the wide picture, the words at the top left (at most 25.5rem wide) on a shade from the left, and the controls across the bottom.
+  - **From 901 px:** 78% of the screen high (520 to 820 px), the words at the lower left, and the controls under them on the same shade.
+- **Playing.** 6.5 seconds a slide, then a soft cross-fade (0.9 s). The current picture zooms slowly to 106%. **The current slide's line is the clock:** it fills in amber, and when it is full the next slide opens. It waits while the mouse is over the slider, during keyboard focus, during a drag, in a hidden tab and off screen. The pause button stops the clock and the zoom; it then says "Play slides".
+- **By hand:** the lines (each a button), previous and next, Left and Right arrow keys while the focus is in the slider, and dragging.
+- **Dragging,** with the mouse (grab and grabbing cursor), a finger or a pen, by pointer events. It starts after 8 px, only when the movement is mainly sideways; `touch-action: pan-y` leaves up and down to the page. The slide follows the pointer with the next or previous one beside it. Letting go after 15% of the width, or a quick flick, snaps that slide into place; otherwise the slide springs back. The clock waits during the drag and starts again after it. The click that ends a drag never opens a link; pictures and links cannot be dragged away and no text is selected.
+- **Screen readers:** a region named "Featured"; each slide is "Slide 1 of 3"; a change is announced only when the visitor makes it. Hidden slides are `inert` and not drawn. If the focus was on the old slide's button, it moves to the new slide's.
+- **Reduced motion:** nothing plays, fades or zooms, so there is no pause button; the other controls work, and a drag jumps into place when let go. **Without JavaScript:** the first slide shows, and the others are listed under it as words with their links.
+- **Pictures:** slots `slide-1`, `slide-2` and `slide-3` (section 8.2). The phone picture (9:16, at least 1080 × 1920) is used up to 599 px and needs a calm top area for the words. Only the first loads with the page. The others wait in a `<template>` until the page has loaded.
+- **Only slides with a picture to show are used.** On production that means QNC's own photos: with one, it is a plain banner with no controls; with none, there is no slider and the page starts with the two paths.
 
 ### 8.1 The planner on and off (`core/planner_cta.py`)
 
@@ -402,57 +422,75 @@ One function, `planner_cta()`, decides the 3D label, button and links from `PLAN
 
 | | Planner off (`PLANNER_ENABLED` False) | Planner on |
 |---|---|---|
-| Label above the section heading | "Opening soon": amber badge, navy text | None |
-| Section button (primary) | "Plan your room with us", to `/contact/` | "Start designing", to `/planner/` |
+| Label above the section heading | "Opening soon" | None |
+| Section button | "Plan your room with us", to `/contact/` | "Start designing", to `/planner/` |
 | Line under the button | "Until the planner opens, send us your room size and we will plan it with you." | None |
 | Header and phone menu link | `/#design-3d` | `/planner/` |
 
 With the planner off, no page links to `/planner/`, and `/planner/` and `/api/planner/` return 404. `/ui/` shows both states.
 
-### 8.2 Motion
+### 8.1.1 The shared 3D scene (`templates/components/plan_scene.html`, `core/plan_scene.py`)
 
-From the approved motion design (19 December 2026): the same effects, timings and order.
+One section, "Plan your space in 3D", on the home page, Home interior, its four room pages and About. A page has one at most. It has its own stylesheet and script, `plan-scene.css` and `plan-scene.js`, loaded only where it is used; the script comes after the page's own (`home.js` or `interiors.js`), and only when there is a scene.
 
-**Safety rules (every page):**
+| Parameter | Home page | Home interior, About | A room page |
+|---|---|---|---|
+| `title`, `text` | "Plan your space in 3D" (the defaults) | "Plan your room in 3D before you visit" | "Plan your room in 3D"; with its own pictures, "Plan your kitchen in 3D" and what goes in that room |
+| `scene`: `plan_scene(room)` | `"any"` | `"any"` | `"kitchen"`, `"bedroom"`, `"dining"` or `"living"` |
+| `theme` | `night` | `navy` | `navy` |
+| `cta`: `planner_cta(room, enquiry_url)`, planner on | `/planner/` | `/planner/`, "Start designing" | `/planner/?room=kitchen`, "Start a kitchen plan" |
+| Planner off | Contact | the enquiry form (`#enquiry`; About: `/home-interior/#enquiry`) | `#enquiry` |
+| `room_links` | None | The four rooms, with the planner on | None |
+| `section_id` | `design-3d` | `plan` | `plan` |
 
-- Only `transform`, `opacity` and `clip-path` animate. No animation library. **The one exception** is the header logo's width (0.25 s) when the fixed header changes size, as in the design: the header is fixed, so nothing on the page moves.
-- Nothing moves when the visitor has asked for reduced motion, and every motion rule sits inside `@media screen and (prefers-reduced-motion: no-preference)`.
-- Content is never hidden unless the motion script has started. The hidden starting states apply only under `.motion`, which `motion.js` adds to `<html>` once the page's script has marked what moves, and removes again if anything fails. Without JavaScript, everything shows and nothing holds. The banner text's rise needs only `.js`: it is a CSS animation, which always ends.
-- **The banner slider is the one part that moves on its own** (every 6.5 seconds, section 8). It never does with reduced motion, and it has a pause button.
-- Each reveal plays once.
-- Screen readers never hear changing numbers: the moving estimate is `aria-hidden`, and a still copy with the final numbers is read once instead.
+**Themes.** Night: the home page's colours, thin wide headings and outline button. Navy: the band and headings of the interiors pages, the estimate on `--color-deep`, and the solid amber button.
 
-**Effects:**
+**Sets of pictures.** The general set is `3d-step-1` to `3d-step-4`. Each room can have its own: `3d-kitchen-step-1` to `-4`, and the same for bedroom, dining and living. A room page uses its own set only when all four may show; until then it has the general pictures, wording and estimate, and only its planner link is the room's.
 
-| Effect | Where | What it does |
-|---|---|---|
-| Picture door | Range panels (0.12 s apart), interior tiles (two at a time; the second and fourth open from the right) | The picture opens sideways from one edge (`clip-path`, 0.9 s) while settling from 112% zoom (1.3 s). The link and its white tab are never clipped. The hover zoom starts once it has opened. Chrome does not load a lazy picture while it is fully clipped, so one screen before a door is reached its pictures switch to `loading="eager"`, and the door opens only once they are decoded (`img.decode()`), waiting at most 1.5 s. |
-| Picture fade | Product page, from 901 px | The chosen picture fades in over the last (`opacity`, `--motion-fast`, 0.16 s); instant with reduced motion. |
-| Picture viewer | Product page | Opens with a fade and a scale-in from 96% (0.2 s); swipes and zoom resets ease (`--motion-medium`). None with reduced motion. |
-| Hover zoom | Product page, from 901 px, mouse only | The lens follows the pointer and the zoom panel shows that area enlarged (section 8.6). Off with reduced motion, on touch screens and below 901 px. |
-| Card set-down | Product cards (0.09 s apart, four per row), the review cards (0.09 s apart, at most three), the help section's two halves (0.12 s apart) | Rises 36 px and fades in (0.5 s, 0.7 s). |
-| Banner | Home only | The slider (section 8): each new slide opens like a door (`clip-path`, 0.95 s) while its picture settles from 110% zoom (1.4 s), and its heading, text and button rise 28 px and fade in (0.8 s, 0.1 s and 0.2 s later); slide 1 rises in when the page opens. On desktop the picture moves at 18% of the scroll (`--slow`, set by `home.js`). |
-| Section link line | Home only | The amber line under "Shop all", "View all" and "Home interior" draws from the left (0.7 s, after 0.3 s). |
-| Visit our showroom | Home, Home interior and Contact | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |
-| Offer | Home only | The picture opens, then the amber panel slides out from behind it: right on desktop, down on phones (1 s). |
-| 3D section | Home only | Four stages: the empty room with its measurements, then the sofa, then the chair and table, then everything. The steps light up and an amber line runs under each; the estimate rows join and the total counts to each stage's total with GST (₹49,560, ₹68,440, ₹93,810). On screens at least 901 px wide and 680 px high the section holds in place (320% of the screen height) while this plays; phones and short screens never hold, and the room changes as it scrolls past. Without JavaScript only the furnished room loads; the other three load just before the section is reached. |
+**How it moves.**
 
-Reveals start when 15% of a part is on screen (6% above the bottom edge), and only if it is really on screen at that moment: the held 3D section makes the page taller above Interiors. **Later pages use only the picture door and the card set-down.** Those two live in shared files: `static/js/motion.js` (`window.QNCMotion`: `mark`, `start`, `fail`, and `ok`, false with reduced motion or no IntersectionObserver) and `static/css/motion.css`. A page loads both, marks its parts, then calls `start()`; the home page (`home.js`) and the shop listing (`shop.js`) do. The safety rules above hold for them. The showroom section keeps its own card motion wherever it is used. The held section and the other effects are for the home page only.
+A room fills up as the visitor scrolls. How far the page has scrolled through the scene, 0 to 1, sets one of four stages:
+
+| Stage | From | Room | Step in progress | Sample estimate |
+|---|---|---|---|---|
+| 1 | 0 | Empty, with its size in amber lines (4.4 m × 3.8 m) | Enter your room size | Hidden |
+| 2 | 0.24 | The sofa | Place furniture and choose finishes | 1 line |
+| 3 | 0.46 | The chair and the table | The same | 3 lines |
+| 4 | 0.68 | The finished room | Get a quotation with GST | All 4 lines |
+
+- **From 901 px wide and 680 px high** the section is 320vh tall and its content holds under the header: the words and steps at the left, the room at the right, the estimate in the room's clear lower right corner (under the room, a little over the floor's edge, below 1240 px).
+- **Up to 900 px, and on shorter screens,** nothing holds. The words and steps come first, then the room, then the estimate. The stages run while the room passes: from 80% down the screen, over 62% of its height.
+- **Steps.** Each has a thin amber line that the scroll fills (0 to 0.24, 0.24 to 0.68, 0.68 to 0.92). The words of the current step are at full strength, the others at 62%.
+- **Figures.** Python works out every stage's lines, GST and total (`core.plan_scene.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. Each set has its own sample lines (`ESTIMATES`): sofa, chair, table and shelf in the general one; cabinets, worktop and tall unit in the kitchen; bed, wardrobe and side tables in the bedroom; table, chairs and sideboard in dining. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
+- **Standing still.** Without JavaScript or with reduced motion: the finished room, every step done and the full estimate.
+- **Scrolling.** One passive listener and one `requestAnimationFrame`. Positions are measured on load, on resize and when the page's height changes, never while scrolling. Only `transform` and `opacity` move.
+- **Pictures.** Cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the planner team's pictures arrive (`docs/INTERNAL_TODO.md`); `launch_check` only warns about them. The amber size lines fit the general pictures' floor, so a room's own set has none.
+- **Production.** With `SHOW_SAMPLE_CONTENT` False the section is the plain band: words, steps and button, no scene and no prices. `plan_scene()` gives None then. Once all four pictures of a set are real (`--real`), the scene shows, still without the estimate, because that is always a sample.
+
+### 8.2 The home page's pictures
+
+**Picture slots.** Every picture on the page has a name in `core/home_pictures.py`: `slide-1`, `slide-2`, `slide-3`, `hero-interiors`, `hero-shop`, `tile-kitchen`, `tile-bedroom`, `tile-dining`, `tile-living`, `3d-step-1` to `3d-step-4`, `tile-steel`, `tile-wooden`, `tile-sofas`, `tile-kids`, `tile-accessories` and `band-showroom`. The room pages' own 3D scenes have 16 more, `3d-kitchen-step-1` to `3d-living-step-4` (section 8.1.1), which may be empty. The slides, the two paths, the bands and Accessories also have a phone picture. `static/images/home/manifest.json` says what is in each.
+
+- **To replace a picture,** save it in `home-pictures/` (not in Git) under the slot's name and run `scripts/home_pictures.py`. The script explains itself: `--list` shows the slots and sizes. No code changes.
+- **Samples and real photos.** `--real` marks QNC's own photo: no tag, and it shows on production. Without it a picture is a sample: tagged "Sample picture", and never on production. `launch_check` lists a slot until it holds a real photo.
+- **Credits.** `--source` (the photo's page) and `--by` (the photographer) record where a picture came from, for one slot at a time. The script writes `static/images/home/CREDITS.md` with the licence and the date. A sample with no source gets a warning, and `launch_check` lists every sample still in use with its source.
+- **Words on a picture** stand on a shade of at least 78% night that belongs to the box of words, so they pass WCAG AA over any picture, even a white one (`core/tests/test_home_night.py`). Never put words on a picture without it.
+- **Our own renders** are made darker and warmer in CSS (`.is-treated`). Pictures added with the script are shown as they are.
+- **Weight,** whole page: 700 KB of pictures on a phone, 900 KB on desktop, 120 KB for the first picture on a phone. The script and a test check it. AVIF first, then WebP. Only the first picture is preloaded; all others are lazy.
 
 ### 8.3 Visit our showroom (`templates/home/showroom.html`)
 
-From the approved showroom section design (21 December 2026). On the home page between "Interiors, room by room" and "What our customers say"; Home interior and the Contact page use the same template (`s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
+From the approved showroom section design (21 December 2026). On Home interior, Contact and About, from one template (the home page has its own version of it, section 8; `s` is the SiteSettings row, `image` the picture, `section_id` the id prefix).
 
 - **Layout.** From 901 px: a 12-column grid. The picture covers columns 1 to 9 (shape 2000 × 1150); the navy card covers columns 8 to 12, over the picture's right edge, its bottom hanging 32–56 px below the picture. Up to 900 px: the picture (shape 1.35, centred at 40% 50%), then the card pulled 44 px up over it, 14 px in from each side.
 - **Card.** Heading "Visit our showroom" (30–44 px), the lead "Sit on the sofas, open the almirahs and see the finishes before you order." in navy-link, then a definition list between navy lines: an amber icon, the label (`dt`, 14 px, navy-small) and the value (`dd`, white). Then "Get directions" (primary) and "Call the showroom" (secondary, white outline). Up to 900 px each button grows to fill the row, so it is full width when both do not fit side by side.
 - **Data: SiteSettings only, never sample data.** Address: `address_lines` (street on line 1; town, district if different, the seller's state and PIN on line 2). Opening hours: `opening_hours` (optional). Phone: `phone`, shown as text; "Call the showroom" uses `phone_url` (`tel:` with digits and a leading +). "Get directions" uses `directions_url`, in a new tab: the Google Maps link from site settings when it is set, otherwise a Google Maps search for the business name and full address, URL-encoded in Python. No map is embedded on any page.
 - **Blank details.** A blank line is hidden. No phone: no Phone line and no "Call the showroom". No address at all: the whole section is hidden.
 - **Picture.** `core.home_sample.showroom_image()` (`showroom.jpg`, a sample until the client sends a real showroom photo), lazy, with width, height and srcset (600, 1000, 1400, 2000). Its alt text is empty: the heading says what it is. It is also a mouse-only link to the directions, hidden from the keyboard and screen readers, because the button does the same.
-- **Motion** (section 8.2): the picture opens like a door; the card fades in and rises 40 px (0.6 s, 0.8 s), 0.25 s later.
 
 ### 8.4 What our customers say (`templates/home/testimonials.html`, `static/js/reviews.js`)
 
-The slider idea comes from the testimonials on the client's Karyasthar Property Care page (behaviour and layout only, not its text or code). On the home page between "Visit our showroom" and "Not sure what fits?".
+The slider idea comes from the testimonials on the client's Karyasthar Property Care page (behaviour and layout only, not its text or code). On the home page between "Featured furniture" and "Visit our showroom", in night colours (`home-night.css`); the colours below are the plain ones, shown on `/ui/`.
 
 - **Heading** "What our customers say". Under it, only while sample reviews are showing, a muted 15 px note with a navy info icon: "Reviews marked Sample are placeholders. Real customer reviews will appear here."
 - **Card.** The light panel (#EEF1F4) with a 1 px line border, square corners and 32 px padding, no shadow. Top row: a large amber quote mark (decorative, hidden from screen readers) at the left, and for sample reviews a "Sample" tag at the right (navy text on white, 1 px navy border, 14 px). Five 20 px stars: filled stars amber inside a 1.5 px navy outline, empty stars the navy outline only; screen readers hear "Rated N out of 5". The review in a `blockquote`, italic, 17 px, cut to 6 lines on screen (screen readers read it all). A line, then a 44 px navy circle with the first letter of the name in white, the name in bold, and under it what they bought and their town in muted 15 px text. All cards are as tall as the tallest one, so nothing shifts as the slider moves.
@@ -462,7 +500,6 @@ The slider idea comes from the testimonials on the client's Karyasthar Property 
 - **Access.** A focusable region labelled "Customer reviews"; each card a group labelled "N of M"; cards out of view are `inert`. A change made by the visitor is announced politely ("Reviews 2 to 4 of 6").
 - **Without JavaScript** the cards scroll sideways with scroll snapping, and the progress line, count and buttons stay hidden. `reviews.js` loads only when there are two or more reviews.
 - **Data and the sample rule.** Real reviews (the S2 Testimonial model, DATA_MODEL section 9: published only, added by staff with the customer's permission) come first. The six sample reviews in `core/home_sample.py` follow only while `SHOW_SAMPLE_CONTENT` is True: True in dev and staging, False in production, and production refuses to start if it is True. Every sample card carries the Sample tag. With no reviews to show, the whole section is hidden.
-- **Motion** (section 8.2): the cards are set down one after another (0.09 s apart) when the slider comes into view.
 
 ### 8.5 Shop listing (`templates/catalog/listing.html`, `static/css/shop.css`, `static/js/shop.js`)
 
@@ -488,7 +525,6 @@ PRD page 6: `/shop/`, `/shop/<category>/` and `/shop/<category>/<sub-category>/`
 - **Under the grid:** the Plan in 3D band (`includes/planner_band.html`, navy, words and links from `core/planner_cta.py`: "Opening soon" and a Contact button while the planner is off), then "Not sure what fits?" (`includes/help.html`, shared with the home page).
 - **SEO.** A title and meta description per category and sub-category. The canonical URL leaves out filters and sort; `?page=N` alone keeps a self canonical with the page. Any filter or sort adds `noindex, follow`. Breadcrumb JSON-LD.
 - **No invented claims:** no ratings, reviews, bestseller or "New" tags, EMI text or delivery promises. Sample MRPs (and so discounts) show only while `SHOW_SAMPLE_CONTENT` is True, never in production; a real MRP must be a price really charged before (DATA_MODEL.md).
-- **Motion** (section 8.2): the cards are set down, 0.09 s apart.
 - **GitHub Pages preview:** numbered pages are built as `page/N/`; filters and sort need the server, so a note above the filters says "Filters work on the full site." It never shows on Django.
 
 ### 8.6 Product page (`templates/catalog/product.html`, `static/css/product.css`, `static/js/product.js`)
@@ -522,11 +558,10 @@ PRD page 7: `/product/<slug>/`, outside the category path, so moving a product b
   - **Product details:** country of origin, and the importer of imported goods.
   - A blank value is hidden, and a section with nothing in it goes. Only while `SHOW_SAMPLE_CONTENT` is True, a box marked "For the client to fill in" lists the blank ones (`_info_blank.html`).
 - **You may also like** (`_related.html`): up to 8 other products from the same sub-category that can be bought (out-of-stock ones are left out, as in the cart's "Picked for your cart"), as product cards with the round icon button (section 7.5, "Card with an icon button"). Add is sent in the background like Add to cart above: the "Added to cart" panel shows, the header count updates and the visitor stays on the page; a refused add sends the form, so the page shows the reason; without JavaScript it goes to the cart page with the message and the line lit. Choose options opens the product's page. The heading (`h2`, 26 px from 901 px, 20 px on phones) at the left and "View all" at the right, to the sub-category page (section 7.7; screen readers hear "View all Two door almirahs"). The cards are a slider: 4 in view from 901 px, 3 from 701 to 900 px, 2 with a slice of the third from 400 to 700 px, and 1 and a half below 400 px (about 190 px a card at 320 px, room for the name beside the 44 px circle). Previous and Next (44 px, chevrons): from 901 px just outside the row at the left and right, level with the middle of the pictures (a thin line on hover); up to 900 px under the row at the right, as the home reviews. Disabled at the ends; each click moves one card. The row also moves with a swipe, a mouse drag and the Left and Right arrow keys. When every card fits in view the section shows without buttons and does not slide; with no related products the section is hidden. Without JavaScript the row scrolls sideways by itself. The slider is `static/css/rail.css` and `static/js/rail.js`, shared with the cart's "Picked for your cart". Then "Not sure what fits?" (`includes/help.html`).
-- **Phone buy bar** (up to 900 px): the price and "Add to cart", fixed at the bottom on white with a top line. It slides up once the main Add to cart button has scrolled up out of view, and goes when it comes back or while the footer is on screen, so it never covers the footer. While it shows, the floating WhatsApp button moves up above it. A future cookie notice must use the same rule. Not shown from 901 px or without JavaScript.
+- **Phone buy bar** (up to 900 px): the price and "Add to cart", fixed at the bottom on white with a top line. It shows once the main Add to cart button has scrolled up out of view, and goes when it comes back or while the footer is on screen, so it never covers the footer. While it shows, the floating WhatsApp button moves up above it. A future cookie notice must use the same rule. Not shown from 901 px or without JavaScript.
 - **Small screens.** At 320, 360, 375, 390, 412 and 768 px nothing scrolls sideways (the main picture, the thumbnails and the related products scroll inside themselves), every button and option is at least 44 px (the 32 px thumbnail buttons have a 44 px target), and the option buttons wrap. At 320 px the quantity stepper (132 px) and Add to cart (the remaining 144 px) still share one row.
 - **SEO.** A title and meta description per product; the canonical URL without `?variant`; `og:image` (the first picture). Product JSON-LD: name, image, description, sku, brand "QNC Interior", and one offer per variant (price, INR, availability: InStock, MadeToOrder or OutOfStock). No `aggregateRating` or `review`. Breadcrumb JSON-LD.
 - **No invented claims:** no ratings, reviews, bestseller tags, stock counts, delivery days, dispatch dates, EMI or warranty periods unless they come from the product's data. No wishlist hearts, "New" badges or share counts. Sample MRPs follow `SHOW_SAMPLE_CONTENT`, as on the shop listing.
-- **Motion** (section 8.2): the cards in "You may also like" are set down, 0.09 s apart. The picture fade and the hover zoom from 901 px. The buy bar slides (`--motion-medium`). All instant or off with reduced motion.
 
 ### 8.7 Cart (`templates/cart/`, `static/css/cart.css`, `static/js/cart.js`)
 
@@ -550,9 +585,9 @@ PRD page 11, `/cart/`, from `cart.views.cart`. The header's cart icon, the drawe
 - **Money.** Every line total, the subtotal, the total and the GST come from `core.tax.calculate_gst` (PRD section 3, rule 2), for the seller's state (`SELLER_STATE_CODE`) until checkout knows the delivery state. Prices include GST (D1). A coupon's discount and its split across the lines come only from `cart/coupons.py` (docs/DATA_MODEL.md, "Coupon allocation"): a percentage rounded down to whole rupees, split in paise in proportion to the line totals, the leftover paise to the largest line, no line below 0; then each discounted line goes to `calculate_gst` as one amount. With SAMPLE10 on the sample cart: subtotal ₹3,24,995, discount ₹32,499, total ₹2,92,496. **The HSN codes and GST rates are sample placeholders** (`catalog/sample.py`: seating 9401, lamps and lighting 9405, other furniture 9403, all at 18%), used only while `SHOW_SAMPLE_CONTENT` is True and never on production (`sample_tax` refuses to run otherwise). Real codes and rates come only from the client's CA (PRD D8), on each product in S2.
 - **Changes.** Each line carries `calculate_gst`'s line total and GST for every quantity from 1 to 10 (`data-cart-totals`, `data-cart-gst`, in paise). A quantity change updates the line at once; without a coupon the summary too (its numbers are the lines' sums). With a coupon the summary is dimmed until the server answers. Every change (quantity, Remove, Undo, Clear cart, Apply, Remove coupon) sends the page's own form in the background, and the server answers with the new summary (the same `_totals.html` and `_coupon.html` partials), which replaces the one shown. **Without JavaScript** they are small POST forms (with CSRF) to `/cart/` that reload the page (POST, redirect, GET); a typed quantity is sent with an "Update" button that shows only without JavaScript. On the GitHub Pages preview (no server) only the page changes.
 - **Picked for your cart**, at the bottom: up to 12 products from the cart's sub-categories first, then its categories, in Featured order, never one already in the cart and only ones that can be bought. Product cards in the product page's slider (`static/css/rail.css`, `static/js/rail.js`: 4 in view from 901 px, 3 from 701 px, 2 and a slice from 400 px, 1 and a half below 400 px; Previous and Next, swipe, mouse drag and the arrow keys). Each card has the round icon button (section 7.5): Add (the default variant, a form that reloads the cart) or, for a product with options, Choose options to its page. Hidden when nothing is related.
-- **After adding** (from "Picked for your cart", or Add to cart without JavaScript): the cart reloads with "<name> added to your cart." at the top of the items panel (`role="status"`, a green tick), and the new or increased line lit with the panel colour, fading out over 1.5 s (no highlight with reduced motion). A refused add shows its reason in the same place in red (`role="alert"`).
+- **After adding** (from "Picked for your cart", or Add to cart without JavaScript): the cart reloads with "<name> added to your cart." at the top of the items panel (`role="status"`, a green tick), and the new or increased line lit with the panel colour until the page changes. A refused add shows its reason in the same place in red (`role="alert"`).
 - **Empty cart**: "Your cart is empty", one short line and "Browse products" (navy) to `/shop/` in the items panel, then "Picked for your cart" filled with the home page's featured products.
-- **Phone cart bar** (up to 900 px): "Total before delivery" and the amount on the left, "Checkout" (or "Contact us" while checkout is closed) on the right, fixed at the bottom on white with a top line, like the product page's buy bar. It slides up once the summary's checkout button has scrolled up out of view, and goes when it comes back or while the footer is on screen; the WhatsApp button moves up above it.
+- **Phone cart bar** (up to 900 px): "Total before delivery" and the amount on the left, "Checkout" (or "Contact us" while checkout is closed) on the right, fixed at the bottom on white with a top line, like the product page's buy bar. It shows once the summary's checkout button has scrolled up out of view, and goes when it comes back or while the footer is on screen; the WhatsApp button moves up above it.
 - **Small screens.** At 320, 360, 375, 390, 412 and 768 px nothing scrolls sideways (the picks row scrolls inside itself) and every button is at least 44 px tall.
 - **No invented claims**: no delivery dates, stock counts, "free delivery" (unless SiteSettings ever says so), loyalty points, ratings, EMI or countdowns.
 
@@ -585,13 +620,12 @@ PRD page 12, CHK-01 to CHK-09: `/checkout/`, from `orders.views.checkout`, built
 
 **Parts shared by §8.9 to §8.11** (`checkout.css`; the order pages add `orders.css` and `orders.js`):
 
-- **The navy band** (`_band.html`) under the header: the breadcrumb, the title (32 to 56 px) and, on checkout and payment, the **step line** (`_line.html`, `orders.views._line`). From 901 px: five 44 px squares on a 2 px line that fills with amber (0.7 s); done squares are amber with a tick, the current one white with an amber ring, the rest outlined. Up to 900 px: a bar in five parts (amber, white, grey) with the step's name and "Step 2 of 5" under it. It follows the step the server has open; the names stay for screen readers.
+- **The navy band** (`_band.html`) under the header: the breadcrumb, the title (32 to 56 px) and, on checkout and payment, the **step line** (`_line.html`, `orders.views._line`). From 901 px: five 44 px squares on a 2 px line filled with amber as far as the current step; done squares are amber with a tick, the current one white with an amber ring, the rest outlined. Up to 900 px: a bar in five parts (amber, white, grey) with the step's name and "Step 2 of 5" under it. It follows the step the server has open; the names stay for screen readers.
 - **White panels** on the grey page (`.co-panel`, with `.co-panel__head` and `.co-panel__body`), 1 px line, square corners. Text sizes follow the design: small print, the count badges on pictures and the phone bar's label are 14 px, the smallest size.
 - **Fields**: the log in pop-up's floating labels (§8.8), 58 px high here, one under the other, 12 px apart (`.co-fields`).
 - **The order summary, item list and price rows** (`_summary_body.html`, `_items_panel.html`, `_totals.html`), **the help card** (`_help_card.html`: "WhatsApp us" only when SiteSettings has the number, and "Contact us") and **the copy button** (`_copy.html`: "Copied" for 1.8 s, or "Not copied" if the browser refuses; hidden without JavaScript).
 - **Buttons with an arrow** (`_arrow.html`): a white 34 px square at the right end that moves 4 px on hover.
 - **Sticky panels** stop 24 px below the fixed header (`--header-fixed-height`).
-- **Reduced motion**: no animation or transition on any of the four pages; everything shows at once and the page jumps instead of gliding.
 
 **Checkout:**
 
@@ -612,7 +646,7 @@ PRD page 12, CHK-01 to CHK-09: `/checkout/`, from `orders.views.checkout`, built
 
 `/order/<uuid>/?t=<signed token>`, from `orders.views.order`. Order numbers are never in URLs: each order has a UUID, and the token is that UUID signed with `django.core.signing` (`orders.links`), valid for 30 days. A missing, changed, expired or other order's token, or an unknown order, gets one 404 page: "This order link has expired or isn't right", with "Track your order".
 
-- **The hero**, navy, full width: an amber square whose tick draws itself; "Order placed"; "Thank you, <first name>. Your order is placed." (34 to 60 px); the order number in a white box with "Copy"; "We've sent the details to <email>." (sample: "Sample: no email was sent"); "Track your order" (amber) and "Continue shopping" (outlined). Beside it the living room picture opens like a door from the right (1.1 s) over an amber bar; on phones it comes first, 16:9.
+- **The hero**, navy, full width: an amber square with a tick; "Order placed"; "Thank you, <first name>. Your order is placed." (34 to 60 px); the order number in a white box with "Copy"; "We've sent the details to <email>." (sample: "Sample: no email was sent"); "Track your order" (amber) and "Continue shopping" (outlined). Beside it the living room picture, with an amber bar at its corner; on phones it comes first, 16:9.
 - **"What happens next"**: five steps across the page from 1101 px, three to a row down to 901 px, and down a line on phones (the timeline rule in section 12): Order placed (with its date and time, "23 Dec 2026, 5:37 pm"), Confirmed, In production (or "Being prepared"), Dispatched, Delivered. The words are short and factual: no times, calls or installation are promised.
 - **Panels**: the items; the payment ("Paid", the price rows with "Total paid"); "Delivering to" with the billing address and GSTIN under it (phones partly hidden: `+91 98•••••210`); and the help card.
 - **Sample orders** (S1, `orders.sample`): placed through the sample checkout, kept in the session (the newest 20), numbered like real ones with "SAMPLE-" in front, such as `SAMPLE-ORD/26-27/00001` (core.numbering's format and financial year), counted in Redis, never in `NumberSequence`, so they can never clash with real numbers. A sample order's link works only in the browser that placed it.
@@ -622,7 +656,7 @@ PRD page 12, CHK-01 to CHK-09: `/checkout/`, from `orders.views.checkout`, built
 `/track/`, from `orders.views.track`, linked from the footer's Shop column and the cart's help panel. Order status for customers comes from here (PRD pages 18 to 22 are not in scope for now).
 
 - **The hero** (`_track_hero.html`): the showroom picture behind a navy shade, settling slowly (1.6 s; plain navy without a picture), "Track your order" (38 to 72 px) and the form in a white bar: "Order number" (as the customer sees it; spaces and capitals don't matter), "Phone or email" and "Track" (amber); one under the other on phones. A wrong number, phone or email all get "We couldn't find an order with those details." in a red-edged panel under the hero. 5 failed tries per IP address in 15 minutes (`accounts.ratelimit`, X-Real-IP behind Nginx, never X-Forwarded-For), then "Too many tries. Please wait 15 minutes and try again." A match goes to the order's status page by its signed link (`view=status`), so the phone is never in the address bar. That page has the same hero, with the order number filled in but never the phone or email.
-- **The status panel**: the number and date, the status large (32 to 52 px), one sentence and an amber label (`orders.status.headline`), then the progress line: 46 px squares on a 4 px line that fills with amber once the page settles (across; down the page on phones). Done steps are amber with a tick; the current one is navy with an amber dot and a pulsing ring, no tick (`aria-current="step"`); Delivered, the last, is ticked. Steps (ORD-01): Order placed; Confirmed; Processing, shown as "In production" for an order with made-to-order items and "Being prepared" otherwise; Dispatched; Delivered, each with its date and time in India ("23 Dec 2026, 5:37 pm", the `short_time` filter). There is no "Out for delivery". A cancelled order shows "Cancelled" with a red label and only the steps it reached.
+- **The status panel**: the number and date, the status large (32 to 52 px), one sentence and an amber label (`orders.status.headline`), then the progress line: 46 px squares on a 4 px line filled with amber as far as the order is (across; down the page on phones). Done steps are amber with a tick; the current one is navy with an amber dot and an amber ring, no tick (`aria-current="step"`); Delivered, the last, is ticked. Steps (ORD-01): Order placed; Confirmed; Processing, shown as "In production" for an order with made-to-order items and "Being prepared" otherwise; Dispatched; Delivered, each with its date and time in India ("23 Dec 2026, 5:37 pm", the `short_time` filter). There is no "Out for delivery". A cancelled order shows "Cancelled" with a red label and only the steps it reached.
 - **Panels**: Shipment ("You'll see the courier and tracking number here once it's dispatched.", then the courier, the tracking number with "Copy" and the date); the items; "Delivering to" with the phone partly hidden; the order total; and the help card (`/contact/?order=<number>`).
 - **Sample orders for review** (sample mode only): `SAMPLE-ORD/26-27/09001` (in production, phone 98765 43210), `09002` (dispatched with "Sample Courier" and a sample tracking number, 98123 45678) and `09003` (delivered, 99001 12233), listed in `/ui/`; and orders placed through the sample checkout. Courier names appear only in sample data.
 
@@ -637,7 +671,7 @@ PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedr
 - **"Choose a room":** a wide picture (8 of 12 columns) with a white panel over its lower corner and an amber line on top, sides alternating. Phones: the picture edge to edge, the panel over it. "Plan a kitchen in 3D" goes to `/planner/?room=kitchen`, or to the 3D band while the planner is off.
 - **Banner, room:** a navy text column (5 parts) and the picture to the screen's right edge (7 parts), with links to the other rooms at the foot. Phones: the picture first.
 - **Photos:** one tall picture and three around it; one, two or three pictures fill the same height. Phones: a swipe row with a line for each picture. Tapping a photo opens the product page's picture viewer (section 8.6), from `product.js` and `product.css`.
-- **3D band** (`_plan.html`): full width, navy, id `plan`. Planner on: room buttons on Home interior; one button on a room page, with `?room=` (`living` for the living room). Planner off: "Opening soon", and the button goes to the enquiry on the same page. The room and the sample estimate (the home page's numbers, GST from `calculate_gst`) show only while `SHOW_SAMPLE_CONTENT` is True.
+- **3D band** (`_plan.html`, id `plan`): the shared 3D scene on navy (section 8.1.1), with the room's own link. Planner off: "Opening soon", and the button goes to the enquiry on the same page.
 - **"Other rooms":** three pictures with the name on a white corner, and a navy "Shop furniture" tile. Two by two on phones.
 - **Sample pictures:** the project's own renders, only while `SHOW_SAMPLE_CONTENT` is True. "Sample picture" labels on the banners, the room pictures and the showroom; a line beside the photos' heading covers the photos. Without them the banners and room panels are plain.
 - **Enquiry** (`_enquiry.html`, `_field.html`, `content/forms.py`, id `enquiry`): a navy side panel (WhatsApp, Call and Showroom, each only when site settings have the value; it stays in view beside the card from 1181 px) and a white card on the light panel.
@@ -647,7 +681,6 @@ PRD pages 4 and 5: `/home-interior/` and `/home-interior/<room>/` (kitchen, bedr
   - Spam: a honeypot field that people never see or reach, and limits of 5 accepted enquiries an hour per phone and 20 per IP address (`accounts/ratelimit.py`).
   - **Sample mode (until S2):** the form is checked, but nothing is saved or sent. A label by the button says so, and so does the thank-you with the tick ("Sample: this enquiry was not sent"). With `SHOW_SAMPLE_CONTENT` False there is no form: "Talk to us about your room" with the contact buttons.
 - **Phone bar** (`_bar.html`, up to 900 px): "Send an enquiry" and WhatsApp. It shows after the banner and hides while the form is on screen; the floating WhatsApp button is hidden while it shows. Not on a page without a form.
-- **Motion,** only with JavaScript and without reduced motion. Beyond section 8.2, for these pages only: the banner text rises and its picture settles or opens as the page loads; the panels beside the room pictures and the enquiry rise; the 3D room fills in stage by stage, then its estimate.
 
 ### 8.13 Contact (`templates/content/contact.html`, `_contact_options.html`)
 
@@ -705,10 +738,9 @@ PRD page 2: `/about/`, from `content.views.about`. The sections and their text a
 - **"Who we are":** the Home interior page's wide picture with a white panel over its corner. The panel holds the first paragraph; the rest goes under the picture.
 - **"What we make and sell":** the text, the category panels, then Home interior as a wide tile, and "Tell us about your room" to `/home-interior/#enquiry`. The page has no form of its own.
 - **"How we work" and "Our team and values":** side by side, or one across the row.
-- **3D band:** the Home interior page's. With the planner off, its button goes to `/home-interior/#enquiry`.
+- **3D band:** the Home interior page's (section 8.1.1). With the planner off, its button goes to `/home-interior/#enquiry`.
 - **Business details:** the legal name, GSTIN and head office address, only from site settings. A blank one is hidden, and so is the section with none.
 - **For search engines:** Organization data only on production, and only with the business name and legal name filled in; blank details are left out. The GSTIN is not in it.
-- **Motion:** the interiors pages' picture doors and rising panels, each once (`interiors.js`).
 
 ## 9. Content rules
 
@@ -767,7 +799,7 @@ Django messages show as an overlay at the top of `main`, so they never change it
 - All text pairs come from section 3, and every control is usable by keyboard with a visible outline.
 - It reuses the components in section 7 instead of copying their markup.
 - Every picture has `width`, `height`, `srcset` and `sizes`; only the first large one loads first.
-- Any motion keeps to section 8.2: only the picture door and card set-down, nothing hidden without the script, nothing moving with reduced motion.
+- Any motion keeps to section 13.
 - It has one `h1`, sentence case everywhere, and no invented claims.
 - Every id is unique on the page, including in repeated partials.
 - Run the tests and ruff before handing it over.
@@ -785,12 +817,58 @@ For every page, from 320 px, with normal text and with large text (root font siz
 - **Large text needs container queries.** Media queries don't see the page's text size; `@container` widths in `rem` do. Where large text leaves no room for a word, the row stacks (checkout steps, delivery option, room bar).
 - **No `100vw`** for widths. A negative margin is only `calc(-1 * var(--page-gutter))`, to take a picture or bar to the screen's edge.
 - **`position: absolute` never covers text or a control** at any width. Leave room for it (padding), or place it in the grid.
-- **Sizes:** text at least 14 px, field text at least 16 px (phones zoom in otherwise), and tap targets at least 44 × 44 px (`--tap-size`). A small link may keep its look and get the area from `::before` or `::after` (whichever the motion rules do not use) with `position: absolute; inset: …`. Links inside a sentence are the exception. So is the header from 1100 px, where seven menu links, their arrows and the icons share one row: each is at least 24 px wide (WCAG 2.2, 2.5.8) and 44 px high.
+- **Sizes:** text at least 14 px, field text at least 16 px (phones zoom in otherwise), and tap targets at least 44 × 44 px (`--tap-size`). A small link may keep its look and get the area from `::before` or `::after` with `position: absolute; inset: …`. Links inside a sentence are the exception. So is the header from 1100 px, where seven menu links, their arrows and the icons share one row: each is at least 24 px wide (WCAG 2.2, 2.5.8) and 44 px high.
 - **Between breakpoints:** a layout works at every width, not only the ones tested. Base styles are for phones; a `max-width` rule and the `min-width` rule that follows it leave no gap (`56.25em` and `56.3125em`).
 
-**The check.** `tools/layout_check.py` opens every page and state in a browser at 320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1280, 1440, 1680 and 1920 px, with both text sizes, and measures these rules, including any word cut in two (finding f). It takes about two minutes. It takes no pictures. **Run it before merging any UI change**, and merge only with 0 findings. Run it by hand after changing a template or CSS file, and add each new page to its `Pages`:
+**The slider's check.** `tools/slider_check.py` tries the banner slider in a real browser: dragging with the mouse and a finger, the clock, keys, reduced motion, and the phone and tablet layout with both text sizes. Run it by hand after any change to the slider; it must end with "0 failed".
+
+**The check.** `tools/layout_check.py` opens every page and state in a browser at 320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1240, 1280, 1440, 1680 and 1920 px, with both text sizes, and measures these rules, including any word cut in two (finding f). It takes about two minutes. It takes no pictures. **Run it before merging any UI change**, and merge only with 0 findings. Run it by hand after changing a template or CSS file, and add each new page to its `Pages`:
 
 ```powershell
 .venv\Scripts\python tools\layout_check.py               # every page
 .venv\Scripts\python tools\layout_check.py --page Track  # only pages with "Track" in their name
 ```
+
+## 13. Motion
+
+One set of rules for the whole site, in `static/css/motion.css` and `static/js/motion.js`, which `templates/base.html` loads on every page. No library. **Don't write motion for one page**: add the part's selector to a list in `motion.js`.
+
+| Effect | What it does |
+|---|---|
+| Fade-up | A section, or a card in a group, fades in and rises 20 px (0.8 s, ease-out) the first time it comes into view (8% above the bottom edge). Cards in one row follow each other by 0.07 s, six at most; any more come with the sixth. In a row that slides sideways every card comes with the first, so none is ever swiped in blank. |
+| Slow zoom | A large picture grows once from 100% to 106% (10 s) from the first time it is seen, cut off by its box. |
+| Hover zoom | A picture that is a link, or that opens full screen, grows to 104% (0.5 s) under a pointer that can hover. It uses the `scale` property, so it adds to the slow zoom. |
+
+**Nothing else:** nothing slides from the sides, turns, bounces, or follows the scroll, but for the four exceptions below. Two parts keep their own motion: the banner slider (section 8.0) and the 3D scene (section 8.1.1), whose words only fade.
+
+**Where:**
+
+| Pages | What moves |
+|---|---|
+| Home; Home interior and its rooms; About; Contact | Sections and cards fade up; large pictures zoom slowly. Not the enquiry form, only the panel beside it |
+| Shop listing and search | The product cards fade up when the page is opened, not when filters, sort or page change (any parameter but `q`, or coming from the same category or from `/shop/`) |
+| Product page | Only what is under the product: "You may also like" and "Not sure what fits?" |
+| Policy pages, order placed, tracking | The banner picture's slow zoom |
+| Cart, checkout, payment, log in, register, password reset, order link not valid, 404, coming soon | Nothing: they have no banner picture. The 500 page has no scripts at all |
+
+**Four exceptions.** These are controls and status signals, not page motion. They are in `motion.css` too, and nothing on the page waits for them:
+
+| Where | What it does |
+|---|---|
+| Home, the two opening panels | From 700 px, with a mouse or other pointer that hovers: the panel pointed at, or with keyboard focus, widens from 50% to 55% (0.7 s). Only `translate` moves: the box slides over while its picture slides back, so only the edge moves and the layout never does |
+| Phone bottom bars (cart, buy, enquiry) | Slide up when they appear (0.2 s), like the drawer. They go at once |
+| Order placed | The tick draws itself once (0.5 s, its line's `stroke-dashoffset`). The number, words and buttons show immediately |
+| Tracking and order status | The progress line fills once to the current step (1 s) when it is seen; the steps, names and dates show immediately. The current step's ring pulses gently (1.4 s each way) |
+
+**Rules:**
+
+- **What is on the screen when the page opens is never hidden**, not even for a moment. `motion.js` measures first and marks only parts below the screen. Until the visitor scrolls, taps or presses a key, a part that comes into view (a link to `#enquiry`, Back, a reload half way down) shows at once, and so does a part that a jump down the page has passed.
+- **Never a form, a price, a total, a button, an error or a message by itself.** The cart, checkout, order and account pages (`LIGHT` in `motion.js`) never fade anything, and their steps and labels change at once.
+- **Without JavaScript or with reduced motion** everything shows and nothing moves. Hiding and moving rules need `@media screen and (prefers-reduced-motion: no-preference)` and `.motion` on `<html>`, which only the script adds, and removes again if anything fails.
+- **Only `opacity` and `transform`** (and `scale` and `translate`, which are parts of it), so nothing on the page shifts. Besides the tick's line, the one exception is the header logo's width (0.25 s) when the fixed header changes size; the header is fixed, so nothing else moves.
+- **One IntersectionObserver** watches the page, and lets each part go once seen: nothing plays twice.
+- `/ui/` and the 3D editor page leave the script out (`{% block motion_script %}`).
+
+**Opening and closing** is not page motion and keeps its short transitions (`--motion-fast` 0.16 s, `--motion-medium` 0.22 s, 0 with reduced motion): the menu, drawer, search row, filter panel, the arrows of lists that open, and the product gallery, picture viewer and card sliders.
+
+**The motion check.** `tools/motion_check.py` tries these rules in a real browser. Run it by hand after changing `motion.js` or `motion.css`; it must end with "0 failed".

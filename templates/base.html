@@ -14,7 +14,9 @@
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
   <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/motion.css' %}">
   <script src="{% static 'js/site.js' %}" defer></script>
+  {% block motion_script %}<script src="{% static 'js/motion.js' %}" defer></script>{% endblock %}
   {% block auth_assets %}{% if not user.is_authenticated %}<link rel="stylesheet" href="{% static 'css/account.css' %}">
   <script src="{% static 'js/account.js' %}" defer></script>{% endif %}{% endblock %}
   {% block extra_head %}{% endblock %}

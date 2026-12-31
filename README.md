@@ -119,7 +119,7 @@ To run two test runs at once, give each its own database name, such as
 
 ### Layout check (by hand)
 
-**Run `tools/layout_check.py` before merging any UI change.** It must report 0 findings.
+**Run `tools/layout_check.py` before merging any UI change.** It must report 0 findings. After a change to the home page's slider, also run `tools/slider_check.py` (0 failed). Run the two one after the other.
 
 `tools/layout_check.py` opens every page in a browser from phone to wide desktop widths and measures it
 (docs/DESIGN.md, section 12). It takes no pictures, uses its own test database and takes about a
@@ -188,8 +188,15 @@ holds only the built site, never the project's code.
 
 - `scripts\build_pages.py ..\pages_site` only builds, into a folder outside the project. The
   sample shop's name, address and phone are in that script, not in your database.
+- `scripts\home_pictures.py` puts new pictures on the home page and in the 3D scenes, with no code changes: save them
+  in `home-pictures\` under their slot names, then run it (`--list` shows the names and sizes).
 - `scripts\export_static.py ..\pages_home` is an older, separate export of the home page only,
   with relative paths, so it works under any folder.
+
+## Internal notes
+
+Internal notes live in `docs/INTERNAL_TODO.md`, untracked: Git ignores the file, so a fresh clone
+does not have it.
 
 ## Start again with an empty database
 

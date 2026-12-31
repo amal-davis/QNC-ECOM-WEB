@@ -1,0 +1,461 @@
+{
+  "slide-1": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1867,
+        "height": 1050,
+        "widths": [
+          1280,
+          1867
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1600,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "slide-2": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1867,
+        "height": 1050,
+        "widths": [
+          1280,
+          1867
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1600,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "slide-3": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1867,
+        "height": 1050,
+        "widths": [
+          1280,
+          1867
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1600,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "hero-interiors": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1350,
+        "height": 1350,
+        "widths": [
+          720,
+          1080,
+          1350
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "hero-shop": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1350,
+        "height": 1350,
+        "widths": [
+          720,
+          1080,
+          1350
+        ]
+      },
+      "phone": {
+        "width": 900,
+        "height": 1125,
+        "widths": [
+          480,
+          800,
+          900
+        ]
+      }
+    }
+  },
+  "tile-kitchen": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 667,
+        "height": 1000,
+        "widths": [
+          360,
+          540,
+          667
+        ]
+      }
+    }
+  },
+  "tile-bedroom": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 667,
+        "height": 1000,
+        "widths": [
+          360,
+          540,
+          667
+        ]
+      }
+    }
+  },
+  "tile-dining": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 667,
+        "height": 1000,
+        "widths": [
+          360,
+          540,
+          667
+        ]
+      }
+    }
+  },
+  "tile-living": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 560,
+        "height": 840,
+        "widths": [
+          360,
+          540,
+          560
+        ]
+      }
+    }
+  },
+  "3d-step-1": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-step-2": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-step-3": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-step-4": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1400
+        ]
+      }
+    }
+  },
+  "tile-steel": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 600,
+        "height": 900,
+        "widths": [
+          360,
+          540,
+          600
+        ]
+      }
+    }
+  },
+  "tile-wooden": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 547,
+        "height": 820,
+        "widths": [
+          360,
+          540,
+          547
+        ]
+      }
+    }
+  },
+  "tile-sofas": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 733,
+        "height": 1100,
+        "widths": [
+          360,
+          540,
+          733
+        ]
+      }
+    }
+  },
+  "tile-kids": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 547,
+        "height": 820,
+        "widths": [
+          360,
+          540,
+          547
+        ]
+      }
+    }
+  },
+  "tile-accessories": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 547,
+        "height": 820,
+        "widths": [
+          360,
+          540,
+          547
+        ]
+      },
+      "phone": {
+        "width": 1093,
+        "height": 820,
+        "widths": [
+          480,
+          800,
+          1093
+        ]
+      }
+    }
+  },
+  "band-showroom": {
+    "source": "sample",
+    "treated": true,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-30"
+    },
+    "crops": {
+      "desktop": {
+        "width": 2000,
+        "height": 1125,
+        "widths": [
+          1280,
+          1920,
+          2000
+        ]
+      },
+      "phone": {
+        "width": 920,
+        "height": 1150,
+        "widths": [
+          480,
+          800,
+          920
+        ]
+      }
+    }
+  }
+}

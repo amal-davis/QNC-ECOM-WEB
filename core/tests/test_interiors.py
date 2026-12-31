@@ -223,7 +223,7 @@ def test_planner_off_goes_to_the_enquiry(client):
         html = get(client, path)
         plan = between(html, 'id="plan"')
         assert "Opening soon" in plan and 'href="#enquiry">Plan your room with us' in plan, path
-        assert "Start with a room" not in plan
+        assert "start with a room" not in plan
         # Nothing promises the planner while it is off.
         assert "/planner/" not in html and "estimate first" not in html, path
         assert "in 3D first" not in html, path
@@ -233,31 +233,14 @@ def test_planner_off_goes_to_the_enquiry(client):
 def test_planner_on_opens_the_right_room(client, settings):
     settings.PLANNER_ENABLED = True
     html = get(client, HUB)
-    chips = re.findall(r'<a href="([^"]+)">', between(html, 'class="in-chips"', "</ul>"))
-    assert chips == [f"/planner/?room={key}" for _, key in ROOMS.values()]
+    links = re.findall(r'<a href="([^"]+)">', between(html, 'class="plan3d__rooms"', "</ul>"))
+    assert links == [f"/planner/?room={key}" for _, key in ROOMS.values()]
     nouns = ["kitchen", "bedroom", "dining room", "living room"]
     for noun, (slug, (_, key)) in zip(nouns, ROOMS.items(), strict=True):
         assert f'href="/planner/?room={key}">Plan a {noun} in 3D</a>' in html
         page = get(client, f"{HUB}{slug}/")
         assert f'href="/planner/?room={key}">Start a {noun} plan' in page, slug
-        assert f"Plan your {noun} in 3D</h2>" in page
         assert "Opening soon" not in page
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize("enabled", [True, False])
-def test_the_3d_room_and_its_sample_estimate(client, settings, enabled):
-    settings.PLANNER_ENABLED = enabled
-    for path in PATHS:
-        stage = between(get(client, path), "data-stage>")
-        rooms = re.findall(r'src="[^"]*(room-\d)\.webp"', stage)
-        assert rooms == ["room-1", "room-2", "room-3", "room-4"], path
-        assert "<h3>Sample estimate</h3>" in stage
-        assert "₹14,310" in stage and "₹93,810" in stage
-    settings.SHOW_SAMPLE_CONTENT = False
-    for path in PATHS:
-        plan = between(get(client, path), 'id="plan"')
-        assert "₹" not in plan and "data-stage" not in plan and "<img" not in plan, path
 
 
 # ---------- Sample pictures ----------
@@ -537,7 +520,7 @@ def test_mistakes_do_not_count(client):
 def test_no_invented_claims(client, settings, samples):
     settings.SHOW_SAMPLE_CONTENT = samples
     for path in PATHS:
-        html = re.sub(r'<div class="in-estimate">.*?</dl>', "", get(client, path), flags=re.S)
+        html = re.sub(r'<div class="scene__estimate".*?</dl>', "", get(client, path), flags=re.S)
         text = re.sub(r"<[^>]+>", " ", html)
         for claim in (
             r"₹",
@@ -618,21 +601,11 @@ def test_banner_text_can_be_read_over_any_picture():
     assert (text + 0.05) / (luminance(behind) + 0.05) >= 4.5
 
 
-def test_motion_only_with_javascript_and_when_allowed():
-    moving = 0
-    for media, selector, body in css_rules(css()):
-        if re.search(r"opacity: 0;|animation: in-", body) and not re.search(
-            r"input|\.in-tile__tick", selector
-        ):
-            moving += 1
-            assert any("prefers-reduced-motion: no-preference" in m for m in media), selector
-            assert selector.startswith((".js ", ".motion ")), selector
-    assert moving >= 8
-
-
-def test_script_uses_the_shared_motion():
-    script = (STATIC / "js" / "interiors.js").read_text(encoding="utf-8")
-    assert "window.QNCMotion" in script and "motion.ok" in script and "motion.fail" in script
+def test_nothing_waits_hidden():
+    """Motion is the site's own (motion.css and motion.js, test_motion.py)."""
+    for _, selector, body in css_rules(css()):
+        if "opacity: 0;" in body:
+            assert re.search(r"input|\.in-tile__tick", selector), selector
 
 
 def test_script_checks_the_form_like_the_server():

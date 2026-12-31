@@ -9,21 +9,20 @@ The pictures are sample pictures from the approved home page design, in
 static/images/sample/ (see CREDITS.txt there): our own renders, not the client's products or
 projects. picture() below gives them only while SHOW_SAMPLE_CONTENT is True, so production never
 shows one, on any page; launch_check lists the places that still need a real photo
-(core/launch.py). Every picture path on the home page comes from this file.
+(core/launch.py). The home page's own pictures are named slots in core/home_pictures.py; the
+pictures here are for the other pages and the product cards.
 
-S2 replaces get_home_content() with queries for banners, categories, featured products, the
-current offer, the planner block and room pages, returning the same keys. core.views.home
+S2 replaces get_home_content() with queries for categories, featured products, the current
+offer and room pages, returning the same keys. core.views.home
 only calls this function, and each section of the page disappears when its value is empty.
 """
-
-from decimal import Decimal
 
 from django.conf import settings
 from django.templatetags.static import static
 from django.urls import reverse
 
-from core.tax import CodeType, calculate_gst
-from core.templatetags.money import inr
+from core import home_pictures
+from core.plan_scene import plan_scene
 
 SAMPLE_DIR = "images/sample/"
 
@@ -122,90 +121,108 @@ def picture(name: str, alt: str = "") -> dict | None:
 
 
 def get_home_content() -> dict:
+    rooms, shop, slides, paths = _rooms(), _shop_tiles(), _slides(), _paths()
+    # The page's first picture loads first; every other one is lazy.
+    paths[0]["priority"] = not slides
     return {
-        "slides": _slides(),
-        "ranges": ranges(),
+        "slides": slides,
+        "paths": paths,
+        "first_picture": (slides or paths)[0]["picture"],
+        "rooms": rooms,
+        "rooms_plain": not any(tile["picture"] for tile in rooms),
+        "plan_scene": plan_scene(),
+        "ranges": shop,
+        "ranges_plain": not any(tile["picture"] for tile in shop),
         "products": _products(),
         "offer": _offer(),
-        # The sample estimate and showroom picture, only with sample content.
-        "planner": planner_sample() if settings.SHOW_SAMPLE_CONTENT else None,
-        "rooms": _rooms(),
-        "showroom_image": showroom_image() if settings.SHOW_SAMPLE_CONTENT else None,
         "testimonials": testimonials(),
+        "showroom_picture": home_pictures.picture("band-showroom"),
     }
 
 
-# The banner slides, from the approved slider design. theme sets the colours: "navy" (white
-# text, amber button), "amber" or "light" (navy text, navy button). name is the short name
-# under the slide's line in the controls (shown from 901 px). wide is the picture from 600 px;
-# tall is the phone picture (below 600 px), with clear wall at the top for the text.
+TAGLINE = "Quality Never Compromise"
+
+# The banner slider: each slide's words, link and picture slot. S2: HomeSlide rows (DATA_MODEL),
+# which staff order and date.
 SLIDES = [
     {
+        "slot": "slide-1",
         "title": "Furniture and interiors for the whole home",
         "text": "Order sofas, steel and wooden furniture online, or plan a complete room with us.",
         "button": "Shop all furniture",
         "url_name": ("catalog:shop", []),
-        "theme": "navy",
-        "name": "Living",
-        "wide": "slide-1.jpg",
-        "tall": "slide-1-tall.jpg",
-        "alt": "Living room with a cream sofa, an amber armchair and a wooden sideboard",
     },
     {
+        "slot": "slide-2",
         "title": "Steel almirahs for every room",
         "text": "Two and three door almirahs, lockers and storage, in colours that suit your home.",
         "button": "See steel furniture",
         "url_name": ("catalog:category", ["steel"]),
-        "theme": "amber",
-        "name": "Steel",
-        "wide": "slide-2.jpg",
-        "tall": "slide-2-tall.jpg",
-        "alt": "Navy and white steel almirahs against an amber wall",
     },
     {
+        "slot": "slide-3",
         "title": "Kitchens planned to fit your home",
         "text": "Cabinets, worktops and finishes, measured for your room.",
         "button": "See home interior",
         "url_name": ("content:home_interior", []),
-        "theme": "light",
-        "name": "Kitchens",
-        "wide": "slide-3.jpg",
-        "tall": "slide-3-tall.jpg",
-        "alt": "Kitchen with navy base units, wooden wall units and an island",
     },
 ]
 
-# Below 600 px (37.4375em) the slides use the tall pictures.
-TALL_MEDIA = "(max-width: 37.4375em)"
-
 
 def _slides():
-    """The banner slides. With one slide the banner is plain: no controls, no dragging. Without
-    the sample pictures, only the first slide, on plain navy."""
-    if not settings.SHOW_SAMPLE_CONTENT:
-        return [_slide(SLIDES[0], None) | {"theme": "navy"}]
+    """The slides that have a picture to show. On production that is only QNC's own photos: with
+    none, the list is empty and the page has no slider at all."""
     slides = []
     for slide in SLIDES:
-        image = picture(slide["wide"], slide["alt"])
-        image["phone"] = {**picture(slide["tall"]), "media": TALL_MEDIA}
-        slides.append(_slide(slide, image))
+        image = home_pictures.picture(slide["slot"])
+        if image:
+            name, args = slide["url_name"]
+            slides.append(slide | {"url": reverse(name, args=args), "picture": image})
+    if slides:
+        slides[0]["tagline"] = TAGLINE
     return slides
 
 
-def _slide(slide, image):
-    return {
-        "title": slide["title"],
-        "text": slide["text"],
-        "button": slide["button"],
-        "url": reverse(slide["url_name"][0], args=slide["url_name"][1]),
-        "theme": slide["theme"],
-        "name": slide["name"],
-        "image": image,
-    }
+def _paths():
+    """Choose your path: two ways in. The words are QNC's to approve (docs/QNC_NEEDS.md)."""
+    return [
+        {
+            "title": "Home interiors",
+            "text": "Kitchens, wardrobes and full rooms.",
+            "button": "See home interiors",
+            "url": reverse("content:home_interior"),
+            "picture": home_pictures.picture("hero-interiors"),
+        },
+        {
+            "title": "Shop furniture",
+            "text": "Steel and wooden furniture, sofas, kids and accessories.",
+            "button": "Shop all furniture",
+            "url": reverse("catalog:shop"),
+            "picture": home_pictures.picture("hero-shop"),
+        },
+    ]
+
+
+def _shop_tiles():
+    """Shop by range on the home page, in the menu's order."""
+    return [
+        {
+            "name": name,
+            "url": reverse("catalog:category", args=[slug]),
+            "picture": home_pictures.picture(f"tile-{slug}"),
+        }
+        for name, slug in [
+            ("Steel furniture", "steel"),
+            ("Wooden furniture", "wooden"),
+            ("Sofas", "sofas"),
+            ("Kids", "kids"),
+            ("Accessories", "accessories"),
+        ]
+    ]
 
 
 def ranges():
-    """Shop by range, also on the About page. The first panel is the large one."""
+    """The shop's ranges as category panels, on the About page. The first is the large one."""
     shop = "catalog:category"
     return [
         {"name": "Sofas", "url": reverse(shop, args=["sofas"]), "image": picture("c_sofas.jpg")},
@@ -244,12 +261,16 @@ FEATURED = [
 ]
 
 
+# The home page shows the first four; the empty cart offers them all.
+FEATURED_ON_HOME = 4
+
+
 def _products():
     from catalog import sample
 
     cards = []
     products = sample.sample_products()
-    for slug in FEATURED if products else []:  # none without sample content
+    for slug in FEATURED[:FEATURED_ON_HOME] if products else []:  # none without sample content
         page = sample.product_page(slug, products)
         variant = page.default
         if not variant.available:
@@ -274,85 +295,16 @@ def _products():
 
 
 def _offer():
-    """The offer block: one offer, its picture beside the amber panel. A sample offer, so None
-    (the section is hidden) while SHOW_SAMPLE_CONTENT is False. S2: the live Offer."""
+    """The live offer, one thin line in the shop section. A sample offer, so None (the line is
+    hidden) while SHOW_SAMPLE_CONTENT is False. S2: the live Offer."""
     if not settings.SHOW_SAMPLE_CONTENT:
         return None
     return {
         "title": "15% off steel almirahs",
-        "text": "Every two and three door model, until 31 January 2027. The discount is "
-        "already in the price.",
+        "until": "until 31 January 2027",
         "button": "See the offer",
         "url": reverse("catalog:offer", args=["steel-almirahs"]),
-        "image": picture("c_steel.jpg", "Navy steel almirah against an amber wall"),
     }
-
-
-# The 3D section's stages, as the visitor scrolls: how many estimate lines are added at each
-# stage (empty room, sofa, sofa chair and table, everything). The room picture for stage N is
-# room-N.webp.
-PLANNER_STAGE_LINES = (0, 1, 3, 4)
-
-
-def planner_sample():
-    """The 3D section's room pictures and sample estimate. The section itself always shows;
-    its label, button and links come from core.planner_cta.
-
-    GST comes from core.tax.calculate_gst (PRD section 3, rule 2), for the full estimate and
-    for each stage. static/js/home.js only shows these numbers and never works out tax."""
-    lines = [
-        ("Curved sofa", Decimal("42000"), "9401"),
-        ("Lounge chair", Decimal("9500"), "9401"),
-        ("Coffee table", Decimal("6500"), "9403"),
-        ("Shelf, sideboard, lamp", Decimal("21500"), "9403"),
-    ]
-    gst_rate = Decimal("18")
-    stages = []
-    for count in PLANNER_STAGE_LINES:
-        result = _sample_gst(lines[:count], gst_rate)
-        stages.append(
-            {
-                "lines": count,
-                "gst": inr(result["gst"]),
-                "total": inr(result["total"]),
-                "total_value": int(result["total"]),
-            }
-        )
-    final = _sample_gst(lines, gst_rate)
-    alt = "3D view of a living room planned with a sofa, armchair, shelf and coffee table"
-    return {
-        "image": picture("room-4.webp", alt),
-        # The room as it fills up. Shown only with JavaScript, as the visitor scrolls.
-        "stages": [picture(f"room-{n}.webp") for n in (1, 2, 3)],
-        "estimate": {
-            "lines": [{"label": label, "amount": amount} for label, amount, _ in lines],
-            "gst_rate": gst_rate,
-            "gst": final["gst"],
-            "total": final["total"],
-            "stages": stages,
-        },
-    }
-
-
-def _sample_gst(lines, gst_rate):
-    """GST on sample estimate lines (prices before tax), in the seller's own state."""
-    if not lines:
-        return {"gst": Decimal("0"), "total": Decimal("0")}
-    result = calculate_gst(
-        [
-            {
-                "unit_price": amount,
-                "quantity": 1,
-                "hsn_code": hsn,
-                "code_type": CodeType.HSN,
-                "gst_rate": gst_rate,
-                "price_includes_tax": False,
-            }
-            for _, amount, hsn in lines
-        ],
-        settings.SELLER_STATE_CODE,
-    )
-    return {"gst": result.tax_total, "total": result.total}
 
 
 def _rooms():
@@ -361,21 +313,22 @@ def _rooms():
         {
             "name": name,
             "url": reverse("content:home_interior_room", args=[slug]),
-            "image": picture(image),
+            "picture": home_pictures.picture(slot),
         }
-        for name, slug, image in [
-            ("Kitchen", "kitchen", "kitchen.jpg"),
-            ("Bedroom", "bedroom", "bedroom.jpg"),
-            ("Dining", "dining", "dining.jpg"),
-            ("Living room", "living-room", "living.jpg"),
+        for name, slug, slot in [
+            ("Kitchen", "kitchen", "tile-kitchen"),
+            ("Bedroom", "bedroom", "tile-bedroom"),
+            ("Dining", "dining", "tile-dining"),
+            ("Living room", "living-room", "tile-living"),
         ]
     ]
 
 
 def showroom_image():
-    """The "Visit our showroom" picture: a sample until the client sends a photo of the real
-    showroom. Its alt text is empty, because the section heading already says what it is.
-    The address, hours and phone come from SiteSettings, not from here."""
+    """The "Visit our showroom" picture on Home interior, Contact and About: a sample until
+    the client sends a photo of the real showroom. Its alt text is empty,
+    because the section heading already says what it is. The address, hours and phone come
+    from SiteSettings, not from here."""
     return picture("showroom.jpg")
 
 

@@ -15,12 +15,16 @@ with 1 if there are any. The browser is always closed at the end. It never takes
 
 What it looks for:
   a  the page is wider than the screen (measured with the page's overflow-x: clip off)
-  b  an element whose content is wider than its box
+  b  an element whose content is wider than its box, or the held 3D scene not
+     fitting between the header and the bottom of the screen
   c  a text box under 80 px wide with more than 12 characters
   d  buttons, links or fields that overlap each other
   e  tap targets under 44 x 44 px, text under 14 px, and field text under 16 px
   f  a word cut in two: part of it on one line and the rest on the next, in a heading, button,
      menu link, room tile or card title (HEADINGS). Long codes (.code) may break
+
+On every page the header is measured twice more, full size and in one row, as a logged-in
+customer with 99 items in the cart sees it: that is the widest it gets.
 
 What it leaves out on purpose: rows meant to be swiped (SWIPE); pictures cropped by their
 frame; text for screen readers only; links inside a sentence, which are as tall as their
@@ -32,6 +36,7 @@ line (as in WCAG 2.5.8); and controls behind an open dialog or fixed bar. The he
 import argparse
 import dataclasses
 import os
+import re
 import sys
 import time
 import uuid
@@ -56,6 +61,7 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 from django.contrib.staticfiles.handlers import StaticFilesHandler  # noqa: E402
+from django.core.servers.basehttp import WSGIServer  # noqa: E402
 from django.db import connection, connections  # noqa: E402
 from django.template.loader import render_to_string  # noqa: E402
 from django.test import Client, override_settings  # noqa: E402
@@ -63,10 +69,15 @@ from django.test.testcases import LiveServerThread  # noqa: E402
 from django.test.utils import setup_test_environment, teardown_test_environment  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
-WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1280, 1440, 1680, 1920]
+from core import home_pictures  # noqa: E402
+
+WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1240, 1280, 1440, 1680, 1920]
 TEXT_SIZES = ["100%", "125%"]
 HEIGHT = 800
 CHECKS = "abcdef"
+# Several browsers ask for many files at once. Django's server lets ten wait and Windows refuses
+# the rest, so a page would miss a stylesheet or a script. The other browser checks use this too.
+WSGIServer.request_queue_size = 200
 BROWSERS = 8  # at the same time; about 200 MB each
 # Rows meant to be swiped sideways, and moving tracks. Their own width is not a finding; what
 # is inside them is still checked.
@@ -80,24 +91,23 @@ SWIPE = [
     ".in-gallery",
     ".in-bar-rooms ul",
     ".reviews__track",
-    ".hero",
 ]
 
 # Headings and display text: a word in these never breaks (docs/DESIGN.md "Responsive rules").
 HEADINGS = [
     "h1, h2, h3, h4, legend, summary, button, .btn, .text-link, nav a, .drawer a",
-    ".tile, .product-card__name, .cart-line__name, .co-item__name, .co-status__name",
+    ".tile, .night-tile, .product-card__name, .cart-line__name, .co-item__name, .co-status__name",
     ".in-bar-rooms a, .in-tile__name, .in-more__grid a",
 ]
 
 MEASURE = r"""
-({width, swipe, headings}) => {
+({width, swipe, headings, within}) => {
   const found = [];
-  // The banner moves on its own: measure it settled, never part way through a movement.
+  // Measure everything settled, never part way through a movement.
+  // Finishing the slider's clock would open the next slide.
   for (const a of document.getAnimations()) {
-    if (a instanceof CSSTransition || a.animationName !== "hero-fill") {
-      try { a.finish(); } catch { /* one that never ends */ }
-    }
+    if (a.animationName === "slide-fill") continue;
+    try { a.finish(); } catch { /* one that never ends */ }
   }
   const round = (n) => Math.round(n * 10) / 10;
   const name = (el) => {
@@ -114,8 +124,9 @@ MEASURE = r"""
   };
   const say = (check, el, text) => found.push({check, el: name(el), text});
   const swipeRows = swipe.join(",");
-  const modal = document.querySelector("dialog[open]");
-  const root = modal || document.body;
+  // within: measure only this part (the header).
+  const modal = within ? null : document.querySelector("dialog[open]");
+  const root = within ? document.querySelector(within) : modal || document.body;
 
   // The page's overflow-x: clip would hide a page that is too wide.
   const style = document.createElement("style");
@@ -317,6 +328,30 @@ MEASURE = r"""
 }
 """
 
+# Puts the server's own cart and account links, of a logged-in customer with 99 items, in the
+# page's header, in its full or its one-row size. False on a page without that header.
+HEADER_CART = """({cart, account, small}) => {
+  const header = document.querySelector(".site-header--fixed");
+  if (!header) return false;
+  const links = [".site-header__cart", ".site-header__account"];
+  window.qncHeader ||= {
+    links: links.map((link) => header.querySelector(link)),
+    small: header.classList.contains("is-small"),
+  };
+  [cart, account].forEach((html, n) => { header.querySelector(links[n]).outerHTML = html; });
+  header.classList.toggle("is-small", small);
+  return true;
+}"""
+# Puts the page's own links and size back.
+HEADER_BACK = """() => {
+  const header = document.querySelector(".site-header--fixed");
+  for (const link of window.qncHeader.links) {
+    header.querySelector("." + link.classList[0]).replaceWith(link);
+  }
+  header.classList.toggle("is-small", window.qncHeader.small);
+  window.qncHeader = null;
+}"""
+
 SCROLL_THROUGH = """async () => {
   for (let y = 0; y < document.body.scrollHeight; y += 500) {
     window.scrollTo(0, y);
@@ -324,6 +359,42 @@ SCROLL_THROUGH = """async () => {
   }
   window.scrollTo(0, 0);
   await new Promise((done) => setTimeout(done, 1200));
+}"""
+
+# Scrolls to the middle of one stage of the page's 3D scene, as plan-scene.js works it out, and
+# waits until the scene shows it. Run again at every width, because the scene's length changes.
+# The thresholds are 0.24, 0.46 and 0.68.
+SCENE_STAGE = """async (number) => {
+  const scene = document.querySelector("[data-scene]");
+  const inner = scene.querySelector(".scene__inner");
+  const stage = scene.querySelector(".scene__stage");
+  const held = matchMedia("(min-width: 56.3125em) and (min-height: 42.5em)").matches;
+  const middle = [0.12, 0.35, 0.57, 0.84][number - 1];
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  for (let turn = 0; turn < 40; turn++) {
+    const top = parseFloat(getComputedStyle(inner).top) || 0;
+    const box = scene.getBoundingClientRect();
+    const start = held ? box.top + scrollY - top
+      : stage.getBoundingClientRect().top + scrollY - innerHeight * 0.8;
+    const length = held ? box.height - innerHeight + top : innerHeight * 0.62;
+    scrollTo({top: start + length * middle, behavior: "instant"});
+    await wait(60);
+    const total = scene.querySelector(".scene__estimate [data-scene-total]");
+    if (turn > 1 && scene.dataset.step === String(number) &&
+        total.textContent === total.getAttribute("data-stage-" + number)) {
+      if (!held) return "";
+      // All of the held part is on the screen, under the header.
+      const parts = [...inner.children].map((el) => el.getBoundingClientRect());
+      const card = scene.querySelector(".scene__estimate").getBoundingClientRect();
+      // At stage 1 the estimate has not come in yet.
+      const low = Math.max(number > 1 ? card.bottom : 0, ...parts.map((b) => b.bottom));
+      const high = Math.min(...parts.map((b) => b.top));
+      return low > innerHeight + 1 || high < top - 1
+        ? "held scene from " + Math.round(high) + " to " + Math.round(low) + " px, screen from " +
+          top + " to " + innerHeight : "";
+    }
+  }
+  throw new Error("3D scene: stage " + number + " did not show, but " + scene.dataset.step);
 }"""
 
 ADDRESS = {
@@ -346,7 +417,7 @@ class Pages:
         self.list = []
         self.build()
 
-    def add(self, name, url, client=None, press=None, html=None, motion=False):
+    def add(self, name, url, client=None, press=None, html=None, motion=False, stage=None):
         cookie = client.cookies.get(settings.SESSION_COOKIE_NAME) if client else None
         self.list.append(
             {
@@ -356,6 +427,7 @@ class Pages:
                 "press": press,
                 "html": html,
                 "motion": motion,
+                "stage": stage,  # of the page's 3D scene, 1 to 4
             }
         )
 
@@ -367,6 +439,36 @@ class Pages:
         for step, data in steps:
             client.post("/checkout/", {"step": step, **data})
         return client
+
+    def scenes(self):
+        """The 3D scene of the Home interior pages and About: every stage, with a room's own
+        pictures too (the general ones under its slots' names), and the planner on."""
+        hub, dining = "/home-interior/", "/home-interior/dining/"
+        with override_settings(PLANNER_ENABLED=True):
+            # A new visitor, like the pages opened by address: guest() has the sample cart.
+            visitor = Client(HTTP_HOST="127.0.0.1")
+            hub_on = visitor.get(hub).content.decode()
+            rows = dict(home_pictures.manifest())
+            for own, general in zip(
+                home_pictures.scene_slots("dining"), home_pictures.scene_slots("any"), strict=True
+            ):
+                rows[own] = rows[general]
+            with mock.patch.object(home_pictures, "manifest", return_value=rows):
+                own_on = visitor.get(dining).content.decode()
+        if "Plan your dining room in 3D" not in own_on:
+            raise AssertionError("the dining page did not use its own 3D pictures")
+        own_on = own_on.replace("/3d-dining-step-", "/3d-step-")  # the files that exist
+        self.add("Interiors, planner on", hub, html=hub_on)
+        for number in (1, 2, 3, 4):
+            for name, url, html in (
+                ("Interiors", hub, None),
+                ("Dining", dining, None),
+                ("Dining, own set", dining, own_on),
+                ("About", "/about/", None),
+            ):
+                label = f"{name}, 3D scene, stage {number}"
+                self.add(label, url, html=html, motion=True, stage=number)
+        self.add("Interiors, planner on, 3D, stage 4", hub, html=hub_on, motion=True, stage=4)
 
     def build(self):
         from django.contrib.auth import get_user_model
@@ -413,12 +515,60 @@ class Pages:
             EMAIL, uuid.uuid4().hex, first_name=ADDRESS["name"], phone="+919876543210"
         )
 
+        # The header of a logged-in customer with 99 items, measured on every page (HEADER_CART)
+        client = Client(HTTP_HOST="127.0.0.1")
+        client.force_login(self.user)
+        with mock.patch("cart.session_cart.count", return_value=99):
+            html = client.get("/careers/").content.decode()
+        self.header = {
+            part: re.search(rf'<a class="site-header__{part}".*?</a>', html, re.S).group()
+            for part in ("cart", "account")
+        }
+
         # The shop
         self.add("Home", "/")
         self.add("Home, with motion", "/", motion=True)
+        for number in (1, 2, 3, 4):
+            self.add(f"Home, 3D scene, stage {number}", "/", motion=True, stage=number)
+        for number in (2, 3):
+            self.add(f"Home, slide {number}", "/", press=f"slide-{number}")
+            self.add(
+                f"Home, slide {number}, with motion", "/", press=f"slide-{number}", motion=True
+            )
+        self.add("Home, slider paused", "/", press="slide-pause", motion=True)
+        html = self.guest().get("/").content.decode()
+        # The page's own part: the shared header without JavaScript is not measured here.
+        html = re.sub(r"<script.*?</script>|<header.*?</header>", "", html, flags=re.S)
+        self.add("Home, without JavaScript", "/", html=html)
+        self.add("Home, first path focused", "/", press="path-1", motion=True)
+        self.add("Home, second path focused", "/", press="path-2", motion=True)
+        self.guest()  # loads the URLs before the setting changes, as conftest.py does
+        with override_settings(PLANNER_ENABLED=True):
+            html = self.guest().get("/").content.decode()
+        self.add("Home, planner on", "/", html=html)
+        blank = SiteSettings(pk=1)
+        long = deepcopy(site)
+        long.address_line1 = "Second Floor, Ananthapadmanabha Commercial Complex, Building 12/406"
+        long.address_line2 = "Opposite the Municipal Bus Stand, Chalakkamballikavala Junction Road"
+        long.opening_hours = (
+            "Monday to Saturday, 9:30 am to 8 pm; Sunday and holidays, 11 am to 5 pm"
+        )
+        for name, row, samples in (
+            ("no address", blank, True),
+            ("long address", long, True),
+            ("long address, no samples", long, False),
+            ("no address, no samples", blank, False),
+        ):
+            with (
+                mock.patch.object(SiteSettings, "load", return_value=row),
+                override_settings(SHOW_SAMPLE_CONTENT=samples),
+            ):
+                html = self.guest().get("/").content.decode()
+            self.add(f"Home, {name}", "/", html=html)
         self.add("Home, menu drawer", "/", press="drawer")
         self.add("Home, log in dialog", "/", press="login")
         self.add("Shop", "/shop/")
+        self.add("Shop, with motion", "/shop/", motion=True)
         self.add("Shop, filters open", "/shop/", press="filters")
         self.add("Shop, filters open and chosen", "/shop/steel/?discount=10", press="filters")
         self.add("Shop, sort open", "/shop/", press="sort")
@@ -452,6 +602,7 @@ class Pages:
                     break
         for slug in sorted(chosen):
             self.add(f"Product, {slug[:28]}", f"/product/{slug}/", press="details")
+        self.add("Product, with motion", f"/product/{sorted(chosen)[0]}/", motion=True)
         self.add("Product, photo viewer", f"/product/{sorted(chosen)[0]}/", press="viewer")
 
         # The cart
@@ -540,6 +691,8 @@ class Pages:
             label = f"{status}{', made to order' if made and status == 'processing' else ''}"
             self.add(f"Tracking, {label}", order_url(copy["uuid"], status=True), paid)
         session.save()
+        self.add("Order placed, with motion", placed, paid, motion=True)
+        self.add("Track, with motion", "/track/", motion=True)
         self.add("Track", "/track/")
         self.add("Track, not found", "/track/", press="track")
         self.add("Order link, expired", f"/order/{uuid.uuid4()}/?t=x")
@@ -548,6 +701,7 @@ class Pages:
         self.add("Interiors", "/home-interior/")
         for room in ("kitchen", "bedroom", "dining", "living-room"):
             self.add(f"Interiors, {room}", f"/home-interior/{room}/")
+        self.scenes()
         self.add("Interiors, with motion", "/home-interior/", motion=True)
         self.add("Interiors, form errors", "/home-interior/", press="enquiry")
         self.add("Interiors, form sent", "/home-interior/", press="enquiry-sent")
@@ -604,6 +758,7 @@ class Pages:
             ):
                 self.add(name, url, html=self.guest().get(url).content.decode())
         # About: sample text, then production with each amount of QNC's text and no photos
+        self.add("About, with motion", "/about/", motion=True)
         self.add("About", "/about/")
         words = deepcopy(site)
         words.legal_name = "Quality Furniture and Interior Contracting Partnership Company " * 2
@@ -647,6 +802,17 @@ def press(page, action):
             "document.querySelectorAll('dialog[open] [aria-expanded=false]')"
             ".forEach((b) => b.click())"
         )
+    elif action == "slide-pause":
+        page.click("[data-slider-pause]")
+        page.wait_for_selector(".slider.is-paused")
+    elif action.startswith("slide-"):
+        number = action[-1]
+        page.click(f"[data-slider-mark]:nth-child({number}) button")
+        page.wait_for_selector(f"[data-slide]:nth-child({number}).is-on")
+        page.wait_for_function("!document.querySelector('.was-on')")
+        # Keep this slide: the mouse stays over the slider, and the clock waits.
+    elif action.startswith("path-"):
+        page.focus(f".{action.replace('-', '--')} .btn")
     elif action == "login":
         page.evaluate("document.querySelector('[data-auth-open]').click()")
         page.wait_for_selector("dialog[open] [data-auth-form]")
@@ -693,7 +859,7 @@ def press(page, action):
         page.wait_for_timeout(700)
 
 
-def check_part(pages, base, widths):
+def check_part(pages, base, widths, header):
     """One browser's share of the pages. See check()."""
     from playwright.sync_api import Error, sync_playwright
 
@@ -766,10 +932,30 @@ def check_part(pages, base, widths):
                                 }""",
                                 size,
                             )
-                            results[item["name"], width, size] = page.evaluate(
+                            cut = item["stage"] and page.evaluate(SCENE_STAGE, item["stage"])
+                            found = page.evaluate(
                                 MEASURE,
                                 {"width": width, "swipe": SWIPE, "headings": ", ".join(HEADINGS)},
                             )
+                            if cut:
+                                found.append({"check": "b", "el": ".scene__inner", "text": cut})
+                            for small in (False, True):
+                                if not page.evaluate(HEADER_CART, {**header, "small": small}):
+                                    break
+                                extra = page.evaluate(
+                                    MEASURE,
+                                    {
+                                        "width": width,
+                                        "swipe": SWIPE,
+                                        "headings": ", ".join(HEADINGS),
+                                        "within": ".site-header--fixed",
+                                    },
+                                )
+                                for one in extra:
+                                    one["text"] += " (header with items in the cart)"
+                                found += extra
+                                page.evaluate(HEADER_BACK)
+                            results[item["name"], width, size] = found
                     if missing:
                         failures.append(f"{item['name']}: did not load {missing[0]}")
                 except Error as error:
@@ -781,11 +967,14 @@ def check_part(pages, base, widths):
     return results, failures
 
 
-def check(pages, base, widths):
+def check(pages, base, widths, header):
     """{(page name, width, text size): [finding, ...]}, and the pages that did not open."""
     results, failures = {}, []
     with ThreadPoolExecutor(BROWSERS) as pool:
-        parts = [pool.submit(check_part, pages[n::BROWSERS], base, widths) for n in range(BROWSERS)]
+        parts = [
+            pool.submit(check_part, pages[n::BROWSERS], base, widths, header)
+            for n in range(BROWSERS)
+        ]
         for part in parts:
             found, failed = part.result()
             results.update(found)
@@ -846,7 +1035,8 @@ def main() -> int:
         connection.creation.create_test_db(verbosity=0, autoclobber=True, serialize=False)
         server = None
         try:
-            pages = [p for p in Pages().list if options.page.lower() in p["name"].lower()]
+            built = Pages()
+            pages = [p for p in built.list if options.page.lower() in p["name"].lower()]
             server = LiveServerThread("127.0.0.1", StaticFilesHandler)
             server.daemon = True
             # Room for every browser's connections at once (the default queue is 10).
@@ -857,7 +1047,9 @@ def main() -> int:
                 raise server.error
             # The error states post wrong details on purpose; the limits must not stop them.
             with mock.patch("accounts.ratelimit.blocked", return_value=False):
-                results, failures = check(pages, f"http://127.0.0.1:{server.port}", widths)
+                results, failures = check(
+                    pages, f"http://127.0.0.1:{server.port}", widths, built.header
+                )
             status = report(pages, widths, results, failures)
         finally:
             if server:

@@ -333,6 +333,8 @@ thumbnails at `planner/thumbs/<sha256>.webp`, with
 `Cache-Control: public, max-age=31536000, immutable`: a changed file gets a new name, so
 browsers may keep each one for a year.
 
+**AVIF pictures.** The home page uses `.avif` pictures, with WebP for older browsers. Check that Nginx knows the type: `grep avif /etc/nginx/mime.types` must show `image/avif`. If it shows nothing, add `image/avif avif;` beside `image/webp` in that file, then `sudo nginx -t` and reload.
+
 **3D model content types.** The site uploads `.glb` files as `model/gltf-binary` and `.usdz`
 files as `model/vnd.usdz+zip` (`MODEL_CONTENT_TYPES` in `config/settings/base.py`), whatever
 type the browser sends. The type is stored with the file at upload, so a model uploaded before

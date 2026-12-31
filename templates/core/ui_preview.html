@@ -5,9 +5,10 @@
 {% endcomment %}
 {% block title %}Component preview{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/preview.css' %}"><link rel="stylesheet" href="{% static 'css/home.css' %}"><link rel="stylesheet" href="{% static 'css/home-night.css' %}"><link rel="stylesheet" href="{% static 'css/plan-scene.css' %}"><link rel="stylesheet" href="{% static 'css/shop.css' %}"><link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}"><link rel="stylesheet" href="{% static 'css/cart.css' %}"><link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
 {% block auth_assets %}<link rel="stylesheet" href="{% static 'css/account.css' %}"><script src="{% static 'js/account.js' %}" defer></script>{% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/slider.js' %}" defer></script><script src="{% static 'js/reviews.js' %}" defer></script><script src="{% static 'js/price-slider.js' %}" defer></script><script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script><script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
+{% block motion_script %}{% endblock %}
 {% block content %}
 <div class="container page">
   <h1>Component preview</h1>
@@ -31,6 +32,7 @@
       <li><a href="#ui-images">Images and picture tiles</a></li>
       <li><a href="#ui-design-3d">Plan your space in 3D</a></li>
       <li><a href="#ui-motion">Motion</a></li>
+      <li><a href="#ui-banner">Banner slider</a></li>
       <li><a href="#ui-mega">Mega menu and drawer</a></li>
       <li><a href="#ui-showroom">Visit our showroom</a></li>
       <li><a href="#ui-reviews">What our customers say</a></li>
@@ -229,33 +231,33 @@
 
   <section class="ui-section" aria-labelledby="ui-design-3d">
     <h2 id="ui-design-3d">Plan your space in 3D</h2>
-    <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
-    <p>Here the section stands still, as it does without JavaScript or with reduced motion: the furnished room and the full estimate. On the home page it moves with the scroll (see Motion below).</p>
+    <p>One section for the home page, Home interior, its room pages and About (templates/components/plan_scene.html), in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
+    <p>The steps, the room (core/plan_scene.py) and the sample estimate, on night for the home page and on navy for the others. Both states and the navy theme are shown under Motion. Here they stand still, as without JavaScript or with reduced motion; on the site the room fills up as the visitor scrolls.</p>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-motion">
     <h2 id="ui-motion">Motion</h2>
-    <p>Scroll motion runs on the home page only (static/js/home.js), once per part, and never with reduced motion or without JavaScript. The rules are in docs/DESIGN.md, "Motion".</p>
+    <p>One set of rules for the whole site (static/js/motion.js, static/css/motion.css; docs/DESIGN.md section 13), never with reduced motion or without JavaScript. On this page everything stands still.</p>
     <ul>
-      <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Later pages may use this.</li>
-      <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Later pages may use this.</li>
-      <li>Home page only: the banner slider (below), the banner picture moving slower than the page, the "Shop all" line drawing itself, the offer panel sliding out, and the 3D section holding in place while the room furnishes itself.</li>
+      <li>Fade-up: a section, or a card, fades in and rises 20 px (0.8 s) the first time it is seen. Cards in a row follow each other by 0.07 s, six at most. What is on the screen when the page opens never waits.</li>
+      <li>Slow zoom: a large picture grows once from 100% to 106% (10 s). A picture that is a link grows by 4% under the pointer (0.5 s).</li>
+      <li>Cart, checkout, payment, order, tracking and log in pages: the banner picture's slow zoom only. Never a form, a price, a button or a message.</li>
+      <li>Four controls and status signals: the home page's two panels widen under the pointer, the phone's bottom bars slide up, the order's tick draws itself once, and the tracking line fills to the current step, which pulses gently.</li>
+      <li>Two parts have their own motion: the home page's banner slider and the 3D scene, which follows the scroll.</li>
     </ul>
-  </section>
-  <section class="ui-section" aria-labelledby="ui-banner">
-    <h2 id="ui-banner">Home banner</h2>
-    <p>The text sits on the picture at the top left on every screen size; below 600 px the slides use tall pictures. With two or more slides the banner is a slider: the current numbered line fills in 6.5 seconds and the next slide opens like a door. It waits while the mouse is over it, during keyboard focus or a drag, and when it is off screen; the pause button stops it. Drag with the mouse or a finger, use the numbered lines, the arrows or the Left and Right keys. With one slide it is a plain banner with no controls. Headings here are h2, because this page has its own h1.</p>
   </section>
 </div>
 <div class="ui-wide">
-  <p class="container ui-caption">Three slides (the sample content): navy, amber and light.</p>
-  {% include "home/banner.html" with slides=banner_slides preview=True %}
-  <p class="container ui-caption">One slide: a plain banner, with no controls and no dragging.</p>
-  {% include "home/banner.html" with slides=banner_slides|slice:":1" preview=True %}
+  <p class="container ui-caption" id="ui-banner">Banner slider (templates/home/banner.html, static/js/slider.js): three slides, then one, with no controls. docs/DESIGN.md section 8.0.</p>
+  {% include "home/banner.html" with slides=banner_slides %}
+  <p class="container ui-caption">One slide.</p>
+  {% include "home/banner.html" with slides=banner_slides|slice:":1" %}
   <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
-  {% include "home/design_3d.html" with cta=planner_off planner=planner_sample section_id="ui-plan-off" %}
+  {% include "components/plan_scene.html" with cta=planner_off scene=plan_scene section_id="ui-plan-off" %}
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>
-  {% include "home/design_3d.html" with cta=planner_on planner=planner_sample section_id="ui-plan-on" %}
+  {% include "components/plan_scene.html" with cta=planner_on scene=plan_scene section_id="ui-plan-on" %}
+  <p class="container ui-caption">On navy, with the room links of Home interior.</p>
+  {% include "components/plan_scene.html" with cta=planner_on scene=plan_scene theme="navy" room_links=plan_rooms section_id="ui-plan-navy" %}
 </div>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-mega">
@@ -274,7 +276,7 @@
   <div class="ui-drawer">{% include "includes/drawer_body.html" with hid="ui-drawer" count=0 open_key="steel" site_settings=filled_settings %}</div>
   <section class="ui-section" aria-labelledby="ui-showroom">
     <h2 id="ui-showroom">Visit our showroom</h2>
-    <p>The home page section (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
+    <p>The section on Home interior, Contact and About (templates/home/showroom.html), filled from SiteSettings: address, opening hours and phone. Blank lines are hidden, "Call the showroom" needs the phone, and with no address the whole section is hidden. "Get directions" opens a Google Maps search in a new tab. Here it stands still, as it does without JavaScript or with reduced motion.</p>
   </section>
 </div>
 <div class="ui-wide">

@@ -542,9 +542,17 @@ Offline payments recorded by staff go through the same service as step 4.
 
 ## 9. content
 
-### Banner
+### HomePicture
 
-`title`, `subtitle`, `image_desktop`, `image_mobile`, `link_url`, `button_text`, `starts_at`, `ends_at`, `sort_order`, `is_active`.
+`slot` (unique, one of the names in `core/home_pictures.py`), `image_desktop`, `image_mobile` (blank: cut from the desktop picture), `focus_x`, `focus_y` (percent: the part to keep when it is cut), `is_sample`, `updated_at`, `updated_by`.
+
+One row for each fixed place on the home page. Staff upload, crop and replace the picture; the places, their order and their words do not change here. Until S2 the pictures are files in `static/images/home/` with a manifest, and `core.home_pictures.picture()` stays the only way a page gets one. A row with `is_sample` never shows on production.
+
+### HomeSlide
+
+`picture` (one-to-one with HomePicture, protect), `title`, `text`, `button_text`, `link_url`, `sort_order`, `starts_at`, `ends_at` (both may be blank), `is_active`.
+
+The home page's banner slider (PRD CON-01). It shows the active slides whose dates include now and whose picture may show, by `sort_order`; with none, the page has no slider. Its pictures use the slots `slide-1`, `slide-2` and so on. Until S2 the slides are in `core/home_sample.py` (`SLIDES`), and `get_home_content()["slides"]` keeps the same keys. It replaces the `Banner` model of the first plan.
 
 ### Page
 
@@ -636,6 +644,6 @@ Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review o
 | Phase | Tables |
 |---|---|
 | S0 | accounts.User, core.SiteSettings, core.NumberSequence |
-| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, Banner, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
+| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, HomePicture, HomeSlide, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
 | S3 | Address, Cart, CartItem, Order, OrderLine, OrderStatusEvent, Document, DeliveryRule, GatewayOrder, Payment, Refund, WebhookEvent |
 | S4 | PushDevice, PushCampaign |
