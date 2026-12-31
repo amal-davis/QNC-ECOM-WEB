@@ -57,6 +57,7 @@ class Slot:
     desktop: Crop
     phone: Crop | None = None
     media: tuple[str, str] = (PHONE_MEDIA, DESKTOP_MEDIA)  # when each of the two is used
+    clear: bool = False  # a cut-out: its clear background is kept
 
 
 def _hero(what):
@@ -89,6 +90,13 @@ def _slide(what):
     )
 
 
+def _room(what):
+    """One layer of the 3D scene. The four are shown over each other, so all have the same
+    framing. With --real they come from the real planner."""
+    sizes = "(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px"
+    return Slot(what, Crop((1400, 1200), (600, 1000, 1400), 45, sizes), clear=True)
+
+
 SLOTS = {
     "slide-1": _slide("banner slide 1, the whole home"),
     "slide-2": _slide("banner slide 2, steel almirahs"),
@@ -99,11 +107,10 @@ SLOTS = {
     "tile-bedroom": _tile("interiors, Bedroom", 4),
     "tile-dining": _tile("interiors, Dining", 4),
     "tile-living": _tile("interiors, Living room", 4),
-    "band-3d": Slot(
-        "a room planned in 3D",
-        Crop((2520, 1080), (1280, 1920, 2520), 240, "100vw"),
-        Crop((1200, 1500), (480, 800, 1200), 70, "100vw"),
-    ),
+    "3d-step-1": _room("3D scene, step 1, the empty room"),
+    "3d-step-2": _room("3D scene, step 2, the first furniture"),
+    "3d-step-3": _room("3D scene, step 3, more furniture"),
+    "3d-step-4": _room("3D scene, step 4, the finished room"),
     "tile-steel": _tile("shop by range, Steel furniture", 5),
     "tile-wooden": _tile("shop by range, Wooden furniture", 5),
     "tile-sofas": _tile("shop by range, Sofas", 5),

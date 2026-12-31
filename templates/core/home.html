@@ -8,8 +8,8 @@
   The words and lists come from core.home_sample until S2; every picture is a named slot in
   core.home_pictures. A slot without a picture (on production, until QNC's own photos are in)
   is a plain night block, never an empty box. Shared sections have their own versions here, so
-  no other page changes. home.js adds the soft fades and slow zoom; without it, or with reduced
-  motion, everything simply shows.
+  no other page changes. home.js adds the soft fades, the slow zoom and the scroll-driven 3D
+  scene; without it, or with reduced motion, everything simply shows.
 {% endcomment %}
 {% block title %}{% firstof site_settings.business_name "QNC Interior" %} | Furniture and home interiors{% endblock %}
 {% block meta %}<meta name="description" content="Steel furniture, wooden furniture, sofas and home interiors. Shop online or plan your room.">{% endblock %}
@@ -47,7 +47,7 @@
     </section>
   {% endif %}
 
-  {% include "home/plan_band.html" with cta=planner_cta picture=plan_picture %}
+  {% include "home/plan_band.html" with cta=planner_cta scene=plan_scene %}
 
   {% if ranges %}
     <section class="container night-section" aria-labelledby="home-ranges">

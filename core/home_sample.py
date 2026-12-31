@@ -133,7 +133,7 @@ def get_home_content() -> dict:
         "first_picture": (slides or paths)[0]["picture"],
         "rooms": rooms,
         "rooms_plain": not any(tile["picture"] for tile in rooms),
-        "plan_picture": home_pictures.picture("band-3d"),
+        "plan_scene": plan_scene(),
         "ranges": shop,
         "ranges_plain": not any(tile["picture"] for tile in shop),
         "products": _products(),
@@ -310,16 +310,42 @@ def _offer():
     }
 
 
-# The Home interior pages' 3D band: how many estimate lines are added at each stage (empty
-# room, sofa, sofa chair and table, everything). The room picture for stage N is room-N.webp.
+# The 3D scene's four stages: how many estimate lines each one has (empty room, sofa, sofa chair
+# and table, everything). The room picture for stage N is the slot 3d-step-N on the home page,
+# and room-N.webp on the Home interior pages.
 PLANNER_STAGE_LINES = (0, 1, 3, 4)
 
 
-def planner_sample():
-    """The room pictures and sample estimate of the Home interior pages' 3D band.
+def plan_scene() -> dict | None:
+    """The home page's 3D scene (templates/home/plan_band.html), or None for the plain band:
+    until all four room pictures may be shown. The estimate is always a sample, so it is None
+    while SHOW_SAMPLE_CONTENT is False, also with real pictures."""
+    rooms = [home_pictures.picture(f"3d-step-{n}") for n in (1, 2, 3, 4)]
+    if not all(rooms):
+        return None
+    return {
+        "earlier": rooms[:3],  # shown only with JavaScript, as the visitor scrolls
+        "finished": rooms[3],
+        "sample": any(room["sample"] for room in rooms),
+        "estimate": sample_estimate() if settings.SHOW_SAMPLE_CONTENT else None,
+    }
 
-    GST comes from core.tax.calculate_gst (PRD section 3, rule 2), for the full estimate and
-    for each stage."""
+
+def planner_sample():
+    """The room pictures and sample estimate of the Home interior pages' 3D band."""
+    alt = "3D view of a living room planned with a sofa, armchair, shelf and coffee table"
+    return {
+        "image": picture("room-4.webp", alt),
+        # The room as it fills up. Shown only with JavaScript, as the visitor scrolls.
+        "stages": [picture(f"room-{n}.webp") for n in (1, 2, 3)],
+        "estimate": sample_estimate(),
+    }
+
+
+def sample_estimate() -> dict:
+    """The sample estimate, whole and at each stage. GST comes from core.tax.calculate_gst (PRD
+    section 3, rule 2); the scripts only show these figures. A line's "stage" is the first one
+    that has it."""
     lines = [
         ("Curved sofa", Decimal("42000"), "9401"),
         ("Lounge chair", Decimal("9500"), "9401"),
@@ -339,18 +365,19 @@ def planner_sample():
             }
         )
     final = _sample_gst(lines, gst_rate)
-    alt = "3D view of a living room planned with a sofa, armchair, shelf and coffee table"
     return {
-        "image": picture("room-4.webp", alt),
-        # The room as it fills up. Shown only with JavaScript, as the visitor scrolls.
-        "stages": [picture(f"room-{n}.webp") for n in (1, 2, 3)],
-        "estimate": {
-            "lines": [{"label": label, "amount": amount} for label, amount, _ in lines],
-            "gst_rate": gst_rate,
-            "gst": final["gst"],
-            "total": final["total"],
-            "stages": stages,
-        },
+        "lines": [
+            {
+                "label": label,
+                "amount": amount,
+                "stage": next(n for n, c in enumerate(PLANNER_STAGE_LINES, 1) if c > index),
+            }
+            for index, (label, amount, _) in enumerate(lines)
+        ],
+        "gst_rate": gst_rate,
+        "gst": final["gst"],
+        "total": final["total"],
+        "stages": stages,
     }
 
 

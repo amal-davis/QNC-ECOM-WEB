@@ -9,7 +9,7 @@ from django.contrib.messages.storage.base import Message
 from django.core.paginator import Paginator
 from django.urls import reverse
 
-from core import home_pictures, home_sample
+from core import home_sample
 from core.models import SiteSettings
 
 LONG_NAME = (
@@ -475,7 +475,7 @@ def preview_context(request):
         "planner_on": planner_states()[0],
         "planner_off": planner_states()[1],
         "banner_slides": home_sample.get_home_content()["slides"],
-        "plan_picture": home_pictures.picture("band-3d"),
+        "plan_scene": home_sample.plan_scene(),
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
         # The product page: the almirah with its 183 cm height chosen, and a colour family.
         "product_preview": product_context(

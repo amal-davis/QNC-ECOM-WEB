@@ -106,7 +106,7 @@ def test_no_effect_on_other_pages():
     """Every rule is under a name that only the home page (and /ui/'s 3D band) uses."""
     ours = re.compile(
         r"^(\.motion |\.js |\.no-js )?(body\.night-page|\.slide|\.night|\.btn--night"
-        r"|\.path|\.opening|\.band|\.visit|\.is-treated)"
+        r"|\.path|\.opening|\.band|\.scene|\.visit|\.is-treated)"
     )
     for _media, selector, _body in css_rules(css()):
         for part in re.split(r",(?![^()]*\))", selector):

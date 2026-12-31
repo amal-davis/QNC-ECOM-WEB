@@ -402,7 +402,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 
 **Real photos missing** (a launch condition; the command lists every place, by page)
 
-- [ ] Home page: the three slider pictures (without them there is no slider), the two path pictures, each room, a room planned in 3D, each range, the showroom (`scripts/home_pictures.py --real`)
+- [ ] Home page: the three slider pictures (without them there is no slider), the two path pictures, each room, the four layered 3D room pictures from the real planner, each range, the showroom (`scripts/home_pictures.py --real`)
 - [ ] Menu: one for each of the six menus
 - [ ] Home interior and each room's page: the banner or main photo, and photos of finished work
 - [ ] Contact, the policy pages and About us

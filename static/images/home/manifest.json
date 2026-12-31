@@ -230,32 +230,86 @@
       }
     }
   },
-  "band-3d": {
+  "3d-step-1": {
     "source": "sample",
     "treated": false,
     "credit": {
       "source": "Our own render",
       "by": "Made for this website",
       "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
-      "added": "2026-12-30"
+      "added": "2026-12-31"
     },
     "crops": {
       "desktop": {
-        "width": 2520,
-        "height": 1080,
+        "width": 1400,
+        "height": 1200,
         "widths": [
-          1280,
-          1920,
-          2520
+          600,
+          1000,
+          1400
         ]
-      },
-      "phone": {
-        "width": 1200,
-        "height": 1500,
+      }
+    }
+  },
+  "3d-step-2": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
         "widths": [
-          480,
-          800,
-          1200
+          600,
+          1000,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-step-3": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-step-4": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Our own render",
+      "by": "Made for this website",
+      "licence": "Own work, with 3D models under CC BY 4.0 (see below)",
+      "added": "2026-12-31"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1400
         ]
       }
     }

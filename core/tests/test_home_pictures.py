@@ -134,7 +134,7 @@ def test_inbox_file_names(folders):
         "Hero-Interiors-Phone.PNG",
         "tile-kids-phone.jpg",
         "sofa.jpg",
-        "band-3d.pdf",
+        "3d-step-1.pdf",
         "tile-sofas.jpg",
         "tile-sofas.png",
     ):
@@ -147,7 +147,11 @@ def test_inbox_file_names(folders):
     }
     text = "\n".join(problems)
     assert len(problems) == 4
-    for part in ("sofa.jpg: no slot", "band-3d.pdf: not a picture", "one picture for all screens"):
+    for part in (
+        "sofa.jpg: no slot",
+        "3d-step-1.pdf: not a picture",
+        "one picture for all screens",
+    ):
         assert part in text
     assert "tile-sofas.png: tile-sofas.jpg is for the same place" in text
 
@@ -172,6 +176,23 @@ def test_a_new_picture_goes_in_as_a_sample_unless_it_is_real(folders, capsys, ar
     )
     with Image.open(out / "tile-kids-desktop-360.webp") as image:
         assert not image.getexif()
+
+
+def test_a_room_layer_keeps_its_clear_background(folders, capsys):
+    inbox, out = folders
+    room = Image.new("RGBA", (1400, 1200))
+    room.paste("#806040", (300, 300, 1100, 900))
+    room.save(inbox / "3d-step-1.webp", lossless=True)
+    Image.new("RGB", (1400, 1200), "#806040").save(inbox / "3d-step-2.png")
+    assert script.main(["--real"]) == 0
+    rows = rows_in(out)
+    assert (rows["3d-step-1"]["source"], rows["3d-step-1"]["treated"]) == ("qnc", False)
+    for extension in ("avif", "webp"):
+        with Image.open(out / f"3d-step-1-desktop-1400.{extension}") as image:
+            pixels = image.convert("RGBA")
+            assert pixels.getpixel((5, 5))[3] == 0 and pixels.getpixel((700, 600))[3] == 255
+    said = capsys.readouterr().out.splitlines()
+    assert [("NO CLEAR" in line) for line in said if "3d-step-" in line][:2] == [False, True]
 
 
 def test_replacing_removes_only_that_slots_old_files(folders):

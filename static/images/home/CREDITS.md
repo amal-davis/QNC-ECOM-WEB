@@ -14,7 +14,10 @@ Written by scripts/home_pictures.py from manifest.json. Don't edit it: run the s
 | tile-bedroom | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | tile-dining | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | tile-living | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
-| band-3d | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
+| 3d-step-1 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-31 |
+| 3d-step-2 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-31 |
+| 3d-step-3 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-31 |
+| 3d-step-4 | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-31 |
 | tile-steel | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | tile-wooden | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |
 | tile-sofas | Sample | Our own render | Made for this website | Own work, with 3D models under CC BY 4.0 (see below) | 2026-12-30 |

@@ -231,7 +231,7 @@
   <section class="ui-section" aria-labelledby="ui-design-3d">
     <h2 id="ui-design-3d">Plan your space in 3D</h2>
     <p>The home page section in both states. core/planner_cta.py decides the label, button and links from PLANNER_ENABLED. Here the "planner on" links point inside this page; on the site they go to /planner/.</p>
-    <p>A full-width band on the night palette, with the furnished planned room (the band-3d slot, core/home_pictures.py). Both states are shown under Motion.</p>
+    <p>The scene on the night palette: the steps, the room (the slots 3d-step-1 to 3d-step-4, core/home_pictures.py) and the sample estimate. Both states are shown under Motion. Here they stand still, as without JavaScript or with reduced motion; on the home page the room fills up as the visitor scrolls.</p>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-motion">
@@ -240,7 +240,7 @@
     <ul>
       <li>Picture door: range and interior pictures open sideways from one edge (0.9 s), slightly zoomed in. Every page but the home page may use this.</li>
       <li>Card set-down: product cards rise 36 px and fade in, 0.09 s apart. Every page but the home page may use this.</li>
-      <li>Home page only (static/js/home.js, static/css/home-night.css): soft fades (0.8 s), one slow zoom of each picture (10 s), and the opening panel that widens under the pointer.</li>
+      <li>Home page only (static/js/home.js, static/css/home-night.css): soft fades (0.8 s), one slow zoom of each picture (10 s), the 3D scene that follows the scroll, and the opening panel that widens under the pointer.</li>
     </ul>
   </section>
 </div>
@@ -250,9 +250,9 @@
   <p class="container ui-caption">One slide.</p>
   {% include "home/banner.html" with slides=banner_slides|slice:":1" %}
   <p class="container ui-caption">Planner off (PLANNER_ENABLED is False): "Opening soon", the button goes to the Contact page.</p>
-  {% include "home/plan_band.html" with cta=planner_off picture=plan_picture section_id="ui-plan-off" %}
+  {% include "home/plan_band.html" with cta=planner_off scene=plan_scene section_id="ui-plan-off" %}
   <p class="container ui-caption">Planner on (PLANNER_ENABLED is True): "Start designing".</p>
-  {% include "home/plan_band.html" with cta=planner_on picture=plan_picture section_id="ui-plan-on" %}
+  {% include "home/plan_band.html" with cta=planner_on scene=plan_scene section_id="ui-plan-on" %}
 </div>
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-mega">

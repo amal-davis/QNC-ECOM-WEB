@@ -304,7 +304,7 @@ body.night-page { background: var(--color-night); }
   .night-actions .btn { flex: 1 1 11rem; width: auto; }
 }
 
-/* ---------- 3. Plan in 3D, and 6. the showroom: full-width bands ---------- */
+/* ---------- 3. Plan in 3D (plain), and 6. the showroom: full-width bands ---------- */
 
 /* Up to 900 px: the picture, then the words under it. */
 .band { position: relative; isolation: isolate; overflow: hidden; background: var(--color-night-raised); }
@@ -343,6 +343,59 @@ body.night-page { background: var(--color-night); }
     width: calc(max(var(--page-gutter), 50% - var(--page-max-width) / 2 + var(--page-gutter)) + 41rem);
     background: linear-gradient(to right, rgb(11 21 32 / 0.92), rgb(11 21 32 / 0.78) calc(100% - 9rem), transparent);
   }
+}
+
+/* ---------- 3. Plan in 3D: the steps, and the scene ----------
+   Stacked up to 900 px and on short screens (under 680 px): the words, the room, the estimate.
+   Side by side from 901 px. home.js drives the stages (see Motion below); this is the finished
+   scene, standing still: the whole room, every step done and the full estimate. */
+
+.night-steps { margin: 0 0 1.5rem; padding: 0; border-top: 1px solid var(--color-night-edge); list-style: none; counter-reset: step; }
+.night-steps li { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr); align-items: baseline; padding: 0.5rem 0; border-bottom: 1px solid var(--color-night-edge); counter-increment: step; }
+.night-steps li::before { content: counter(step); color: var(--color-amber); font-weight: 560; }
+/* The amber line over the edge under a step: full when the step is done. */
+.scene .night-steps li::after { content: ""; position: absolute; inset: auto 0 -1px; height: 2px; background: var(--color-amber); transform-origin: 0 0; }
+
+/* Not clipped: overflow would stop the scene from holding. */
+.scene { overflow: visible; background: var(--color-night); }
+.scene .scene__inner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding-block: 1rem clamp(1.5rem, 4vw, 3rem); }
+.scene .band__lead { margin-bottom: 1.25rem; }
+.scene__stage { position: relative; justify-self: center; width: min(100%, 40rem, max(20rem, 110vh)); }
+
+/* Every layer has the same framing (1400 x 1200), so they lie exactly over each other. */
+.scene__room { position: relative; aspect-ratio: 1400 / 1200; }
+.scene__layer, .scene__layer .pic, .scene__size { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene__room .night-sample { position: absolute; top: 0; left: 0; margin: 0; }
+.scene__size { overflow: visible; }
+.scene__size path { fill: none; stroke: var(--color-amber); stroke-width: 4; }
+.scene__size text { fill: var(--color-white); font: 560 48px var(--font-sans); }
+@media (max-width: 43.7em) { .scene__size text { font-size: 72px; } } /* 14 px or more on every phone */
+
+/* Under the room, clear of the furniture. */
+.scene__estimate { position: relative; z-index: 1; margin-top: 0.5rem; padding: 0.875rem 1rem; border: 1px solid var(--color-night-edge); background: var(--color-night-raised); font-size: var(--text-sm); font-variant-numeric: tabular-nums; line-height: 1.4; }
+.scene__estimate h3 { margin: 0 0 0.25rem; font-size: var(--text-sm); font-stretch: 100%; font-weight: 560; letter-spacing: 0; line-height: 1.4; }
+.scene__estimate dl, .scene__estimate dd { margin: 0; }
+.scene__estimate dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; padding: 0.125rem 0; }
+.scene__estimate dt { color: var(--color-night-soft); }
+.scene__estimate dl > .scene__total { margin-top: 0.375rem; padding-top: 0.375rem; border-top: 1.5px solid var(--color-amber); font-size: var(--text-lg); font-weight: 560; }
+.scene__total dt { color: var(--color-white); }
+
+@media (min-width: 37.5em) { /* 600 px: a card at the right, a little over the floor's edge */
+  .scene__estimate { width: 17rem; margin: -8% 0 0 auto; }
+}
+
+@media (min-width: 56.3125em) and (min-height: 42.5em) { /* the same screens as in home.js */
+  .scene .scene__inner { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1.5rem, 3vw, 3.5rem); }
+  .scene .band__text { width: auto; max-width: 30rem; }
+  .scene h2 { font-size: clamp(1.75rem, 1rem + 4cqi, 2.75rem); }
+  /* The room and the card under it both fit in the screen below the header. */
+  .scene__stage { justify-self: end; width: min(100%, calc((100vh - 20rem) * 1.28)); }
+  .scene__estimate { width: 15rem; padding: 0.625rem 0.875rem; }
+  .scene__estimate dl > div { padding: 0.0625rem 0; }
+}
+@media (min-width: 77.5em) and (min-height: 42.5em) { /* 1240 px: room for the card in the clear corner */
+  .scene__stage { width: min(100%, calc((100vh - 7.5rem) * 1.1667)); }
+  .scene__estimate { position: absolute; right: 0; bottom: -1.5rem; margin: 0; }
 }
 
 /* ---------- Shared parts, in night colours ---------- */
@@ -416,4 +469,33 @@ body.night-page { background: var(--color-night); }
   .js .slider.is-holding .slider__mark.is-now i::before { animation-play-state: paused; }
 
   .motion .paths__media { transition: clip-path 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); }
+
+  /* The 3D scene: home.js sets data-step (1 to 4), the figures and each step's --p. Each stage
+     shows its own room over the earlier ones. */
+  .motion .scene[data-step] :is(.scene__layer, .scene__size) { opacity: 0; transition: opacity 0.6s; }
+  .motion .scene[data-step] .scene__layer[data-room="1"],
+  .motion .scene[data-step="1"] .scene__size,
+  .motion .scene[data-step="2"] .scene__layer[data-room="2"],
+  .motion .scene[data-step="3"] .scene__layer:is([data-room="2"], [data-room="3"]),
+  .motion .scene[data-step="4"] .scene__layer { opacity: 1; }
+
+  .motion .scene[data-step] .night-steps li::after { transform: scaleX(var(--p, 0)); }
+  .motion .scene[data-step] .night-steps li > span { opacity: 0.62; transition: opacity 0.4s; }
+  .motion .scene[data-step] .night-steps li.is-now > span { opacity: 1; }
+
+  .motion .scene[data-step] .scene__estimate { transition: opacity 0.5s, transform 0.6s cubic-bezier(0.2, 0.75, 0.2, 1); }
+  .motion .scene[data-step="1"] .scene__estimate { opacity: 0; transform: translateY(1.5rem); }
+  .motion .scene[data-step] [data-from-stage] { transition: opacity 0.4s ease var(--d, 0s); }
+  .motion .scene[data-step] [data-from-stage].is-waiting { opacity: 0; transition-delay: 0s; }
+}
+
+/* Large screens: the scene holds under the header while the page scrolls through it. */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 56.3125em) and (min-height: 42.5em) {
+  .motion .scene[data-scene] { height: 320vh; }
+  .motion .scene[data-scene] .scene__inner {
+    position: sticky;
+    top: var(--header-small-height);
+    height: calc(100vh - var(--header-small-height));
+    padding-block: 1rem;
+  }
 }

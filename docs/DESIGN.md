@@ -384,14 +384,14 @@ In views, call `messages.success()`, `messages.error()` or `messages.info()`. `b
 
 ## 8. The home page (`templates/core/home.html`, `static/css/home-night.css`, `static/js/home.js`)
 
-The premium redesign, approved 30 December 2026: a near-black navy ground, large pictures, light wide headings, thin amber lines and few words. It replaced the first banner slider (now a dark one, section 8.0), the category panels, the offer block and the held 3D section. The header and footer are the same as on every page, and no other page changed: the home page has its own versions of the shared sections.
+The premium redesign, approved 30 December 2026: a near-black navy ground, large pictures, light wide headings, thin amber lines and few words. It replaced the first banner slider (now a dark one, section 8.0), the category panels and the offer block; the held 3D section came back in the night colours (section 8.1.1). The header and footer are the same as on every page, and no other page changed: the home page has its own versions of the shared sections.
 
 In order, each section disappearing when its data is empty:
 
 0. **Banner slider** (section 8.0). Hidden when no slide has a picture to show. The page's `h1`, "Furniture and home interiors", is a small line that stands still over the top of the slides, or above the two paths when there is no slider.
 1. **Choose your path.** Straight under the slider, two panels, "Home interiors" to `/home-interior/` and "Shop furniture" to `/shop/`. The whole panel is the button's tap area. From 700 px they stand side by side and nearly fill the screen under the header (448 to 832 px high); below that they are stacked, each about two thirds of the screen high, so the second shows under the first. The panel being pointed at, or with keyboard focus, widens from 50% to 55%: only the picture's edge moves (`clip-path`), never the layout.
 2. **Interiors, room by room.** Four tall tiles (2:3) to the room pages, two by two on phones. Then "Book a consultation", to the enquiry form at `/home-interior/#enquiry`. **It is the page's one solid amber button;** all the others are amber outlines that fill on hover (`.btn--night`).
-3. **Plan your space in 3D** (`templates/home/plan_band.html`, id `design-3d`). A full-width band with the furnished planned room: words at the left, room at the right; on phones the room is on top. It always shows, with the planner on or off (section 8.1).
+3. **Plan your space in 3D** (`templates/home/plan_band.html`, id `design-3d`). The scroll-driven scene (section 8.1.1), or the plain band with the words, steps and button when its pictures may not show. It always shows, with the planner on or off (section 8.1).
 4. **Shop by range.** Five tall tiles in the menu's order; on phones two by two with Accessories wide below. Above them the current offer in one line, only while there is one. Then "Featured furniture": four product cards (7.5) in night colours. No filter or tint on a product photo.
 5. **What our customers say** (section 8.4), in night colours. Hidden when there are no reviews to show.
 6. **Visit our showroom** (`templates/home/showroom_band.html`): a full-width picture with the details at the lower left; on phones the picture is on top. The same SiteSettings data and rules as section 8.3. Hidden with no address.
@@ -427,9 +427,29 @@ One function, `planner_cta()`, decides the 3D label, button and links from `PLAN
 
 With the planner off, no page links to `/planner/`, and `/planner/` and `/api/planner/` return 404. `/ui/` shows both states.
 
+### 8.1.1 The 3D scene (`templates/home/plan_band.html`, `static/js/home.js`)
+
+A room fills up as the visitor scrolls. How far the page has scrolled through the scene, 0 to 1, sets one of four stages:
+
+| Stage | From | Room | Step in progress | Sample estimate |
+|---|---|---|---|---|
+| 1 | 0 | Empty, with its size in amber lines (4.4 m × 3.8 m) | Enter your room size | Hidden |
+| 2 | 0.24 | The sofa | Place furniture and choose finishes | 1 line |
+| 3 | 0.46 | The chair and the table | The same | 3 lines |
+| 4 | 0.68 | The finished room | Get a quotation with GST | All 4 lines |
+
+- **From 901 px wide and 680 px high** the section is 320vh tall and its content holds under the header: the words and steps at the left, the room at the right, the estimate in the room's clear lower right corner (under the room, a little over the floor's edge, below 1240 px).
+- **Up to 900 px, and on shorter screens,** nothing holds. The words and steps come first, then the room, then the estimate. The stages run while the room passes: from 80% down the screen, over 62% of its height.
+- **Steps.** Each has a thin amber line that the scroll fills (0 to 0.24, 0.24 to 0.68, 0.68 to 0.92). The words of the current step are at full strength, the others at 62%.
+- **Figures.** Python works out every stage's lines, GST and total (`core.home_sample.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
+- **Standing still.** Without JavaScript or with reduced motion: the finished room, every step done and the full estimate.
+- **Scrolling.** One passive listener and one `requestAnimationFrame`. Positions are measured on load, on resize and when the page's height changes, never while scrolling. Only `transform` and `opacity` move.
+- **Pictures.** Slots `3d-step-1` to `3d-step-4`: cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the real planner's pictures arrive.
+- **Production.** With `SHOW_SAMPLE_CONTENT` False the section is the plain band: words, steps and button, no scene and no prices. Once all four pictures are real (`--real`), the scene shows, still without the estimate, because that is always a sample.
+
 ### 8.2 The home page's pictures, and Motion
 
-**Picture slots.** Every picture on the page has a name in `core/home_pictures.py`: `slide-1`, `slide-2`, `slide-3`, `hero-interiors`, `hero-shop`, `tile-kitchen`, `tile-bedroom`, `tile-dining`, `tile-living`, `band-3d`, `tile-steel`, `tile-wooden`, `tile-sofas`, `tile-kids`, `tile-accessories` and `band-showroom`. The slides, the two paths, the bands and Accessories also have a phone picture. `static/images/home/manifest.json` says what is in each.
+**Picture slots.** Every picture on the page has a name in `core/home_pictures.py`: `slide-1`, `slide-2`, `slide-3`, `hero-interiors`, `hero-shop`, `tile-kitchen`, `tile-bedroom`, `tile-dining`, `tile-living`, `3d-step-1` to `3d-step-4`, `tile-steel`, `tile-wooden`, `tile-sofas`, `tile-kids`, `tile-accessories` and `band-showroom`. The slides, the two paths, the bands and Accessories also have a phone picture. `static/images/home/manifest.json` says what is in each.
 
 - **To replace a picture,** save it in `home-pictures/` (not in Git) under the slot's name and run `scripts/home_pictures.py`. The script explains itself: `--list` shows the slots and sizes. No code changes.
 - **Samples and real photos.** `--real` marks QNC's own photo: no tag, and it shows on production. Without it a picture is a sample: tagged "Sample picture", and never on production. `launch_check` lists a slot until it holds a real photo.
@@ -461,6 +481,7 @@ With the planner off, no page links to `/planner/`, and `/planner/` and `/api/pl
 | Banner slider | Home only | A cross-fade between slides (0.9 s), a slow zoom of the current picture (100% to 106%, 8 s) and the line that fills (6.5 s). |
 | Soft fade | Home only | A section's words, tiles and cards fade in (`opacity`, 0.8 s; tiles 0.1 s apart). The first slide and the two paths are never hidden. |
 | Slow zoom | Home only | Each picture grows once from 100% to 106% over 10 s when it is first seen; a tile grows to 104% under the pointer. |
+| 3D scene | Home only | The room, steps and estimate follow the scroll (section 8.1.1). |
 | Path panel | Home only, from 700 px | The panel being pointed at widens from 50% to 55% (`clip-path`, 0.7 s; at once without motion). |
 | Section link line | Home interior, Contact and About | The amber line under a section's link draws from the left (0.7 s, after 0.3 s). |
 | Visit our showroom | Home interior, Contact and About | The picture door, then the navy card fades in and rises 40 px (0.6 s, 0.8 s), starting 0.25 s later. |

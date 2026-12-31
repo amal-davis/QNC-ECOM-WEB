@@ -154,7 +154,7 @@ def test_sample_content_fills_every_section(client):
     assert re.findall(r'<a class="night-tile" href="([^"]+)">', shop) == [
         f"/shop/{slug}/" for slug in ("steel", "wooden", "sofas", "kids", "accessories")
     ]
-    # Every sample picture is marked, in its own box: 3 slides, 2 paths, 9 tiles, the 3D band.
+    # Every sample picture is marked, in its own box: 3 slides, 2 paths, 9 tiles, the 3D scene.
     assert html.count("night-sample") == 3 + 2 + 9 + 1
 
 
@@ -224,8 +224,8 @@ def test_every_picture_has_a_size_a_srcset_and_an_empty_alt(
         fill_settings(**SHOWROOM)
     html = main_of(get_home(client))
     tags = [t for t in re.findall(r"<(?:img|source) [^>]*>", html) if "/static/images/" in t]
-    # 16 slots and 4 products.
-    assert sum(tag.startswith("<img") for tag in tags) == 16 + 4
+    # 19 slots and 4 products.
+    assert sum(tag.startswith("<img") for tag in tags) == 19 + 4
     for tag in tags:
         assert re.search(r' width="\d+" height="\d+"', tag), tag
         assert re.search(r'srcset="[^"]+ \d+w', tag) and 'sizes="' in tag, tag
@@ -322,7 +322,7 @@ def test_3d_band_with_the_planner_on_and_off(client, settings, enabled):
     band = section(html, 'id="design-3d"')
     assert '<h2 id="design-3d-title">Plan your space in 3D</h2>' in band
     assert "know the cost before you order." in band
-    assert "band-3d-desktop-" in band and "band-3d-phone-" in band
+    assert "3d-step-4-desktop-" in band
     if enabled:
         assert '<a class="btn btn--night" href="/planner/">Start designing</a>' in band
         assert "Opening soon" not in band and NOTE not in band

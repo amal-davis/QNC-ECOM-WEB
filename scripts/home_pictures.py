@@ -34,6 +34,10 @@ The banner slider's pictures (slide-1, slide-2, slide-3) have the words over the
 picture is tall (9:16, at least 1080 x 1920) and needs a calm top half, such as plain wall, with
 the furniture in the lower half. The desktop picture needs a calm left side.
 
+The 3D scene's four pictures (3d-step-1 to 3d-step-4) are layers: the same room from the same
+place, empty at step 1 and finished at step 4. Save them as transparent WebP or PNG, 1400 x 1200,
+all four with the same framing. For pictures from the real planner, add --real.
+
 Say where each picture came from, for one slot at a time:
 
        .venv\Scripts\python scripts\home_pictures.py hero-shop --source "https://..." --by "Name"
@@ -79,7 +83,6 @@ INBOX = BASE_DIR / "home-pictures"
 SAMPLE = BASE_DIR / "static" / "images" / "sample"
 EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".tif", ".tiff")
 NIGHT = "#0B1520"
-NIGHT_RAISED = "#121F2D"
 
 # Our renders, and the part of each to use: (picture, left, top, right, bottom).
 RENDERS = {
@@ -123,21 +126,6 @@ RENDERS = {
 }
 
 
-def band_3d(crop: str) -> Image.Image:
-    """The furnished 3D room (room-4.webp has a clear background) on the night colour."""
-    size = SLOTS["band-3d"].desktop.size if crop == "desktop" else SLOTS["band-3d"].phone.size
-    ground = Image.new("RGBA", size, NIGHT_RAISED)
-    with Image.open(SAMPLE / "room-4.webp") as room:
-        room = room.convert("RGBA")
-        room = room.crop(room.getchannel("A").getbbox())
-        box = (1300, 1000) if crop == "desktop" else (1120, 1420)
-        room = ImageOps.contain(room, box, Image.Resampling.LANCZOS)
-    middle = 0.7 if crop == "desktop" else 0.5  # the words are at the left on desktop
-    at = (round(size[0] * middle - room.width / 2), (size[1] - room.height) // 2)
-    ground.alpha_composite(room, at)
-    return ground.convert("RGB")
-
-
 def with_floor(picture: Image.Image, shape: tuple[int, int]) -> Image.Image:
     """The words of the two paths stand on the lowest part, where our renders have the
     furniture. This carries the floor on below the render, fading to night, up to the shape."""
@@ -154,8 +142,9 @@ def with_floor(picture: Image.Image, shape: tuple[int, int]) -> Image.Image:
 
 
 def render(slot: str, crop: str) -> Image.Image:
-    if slot == "band-3d":
-        return band_3d(crop)
+    if SLOTS[slot].clear:  # 3d-step-N: the same room at each step, already cut out
+        with Image.open(SAMPLE / f"room-{slot[-1]}.webp") as room:
+            return room.convert("RGBA")
     name, *box = RENDERS[slot][crop]
     with Image.open(SAMPLE / name) as picture:
         part = picture.convert("RGB").crop(box)
@@ -164,9 +153,10 @@ def render(slot: str, crop: str) -> Image.Image:
     return part
 
 
-def open_picture(path: Path) -> Image.Image:
-    """Upright, in sRGB, on the night colour if it has clear parts, and without its hidden
-    details (a phone writes the place and time into a photo)."""
+def open_picture(path: Path, clear=False) -> Image.Image:
+    """Upright, in sRGB, and without its hidden details (a phone writes the place and time into
+    a photo). Clear parts are kept for a slot that needs them, and are otherwise filled with the
+    night colour."""
     with Image.open(path) as source:
         picture = ImageOps.exif_transpose(source)
         profile = picture.info.get("icc_profile")
@@ -177,6 +167,10 @@ def open_picture(path: Path) -> Image.Image:
                 )
             except ImageCms.PyCMSError:
                 print(f"  {path.name}: its colour profile can't be read; colours may differ")
+        if clear:
+            cut_out = Image.new("RGBA", picture.size)
+            cut_out.paste(picture.convert("RGBA"))
+            return cut_out
         if picture.mode in ("RGBA", "LA", "P"):
             picture = picture.convert("RGBA")
             ground = Image.new("RGBA", picture.size, NIGHT)
@@ -393,13 +387,16 @@ def replace(slot: str, files: dict[str, Path], focus) -> dict:
     made = {}
     for name in crops_of(slot):
         path = files.get(name) or files.get("both") or next(iter(files.values()))
-        picture = cut(open_picture(path), getattr(SLOTS[slot], name).size, focus)
+        clear = SLOTS[slot].clear
+        picture = cut(open_picture(path, clear), getattr(SLOTS[slot], name).size, focus)
         wanted = getattr(SLOTS[slot], name).size
         note = ""
         if picture.width < wanted[0]:
             note = f"  SMALL: {wanted[0]} x {wanted[1]} or more is sharper"
         if name not in files and "both" not in files:
             note += f"  (no {name} picture, so cut from {path.name})"
+        if clear and picture.getchannel("A").getextrema()[0] == 255:
+            note += "  NO CLEAR BACKGROUND: it hides the night colour behind the room"
         print(f"  {slot} {name}: {path.name}, {picture.width} x {picture.height}{note}")
         made[name] = make(slot, name, picture)
     return made
@@ -411,7 +408,13 @@ def pick(widths: list[int], needed: float) -> int:
 
 
 # How wide each picture is drawn, as a share of the screen: (phone 390 px, desktop 1440 px).
-SHOWN = {"slide": (1.13, 1), "hero": (1.2, 0.55), "band": (1, 1), "tile": (0.5, 0.25)}
+SHOWN = {
+    "slide": (1.13, 1),
+    "hero": (1.2, 0.55),
+    "band": (1, 1),
+    "tile": (0.5, 0.25),
+    "3d": (1, 0.52),
+}
 LIMIT_KB = {"phone": 700, "desktop": 900, "first": 120}
 PRODUCTS_KB = {"phone": 60, "desktop": 60}  # the four product cards, at most
 
@@ -455,6 +458,7 @@ def report_weight() -> bool:
 def show_list() -> None:
     rows = read_manifest()
     print("Slide pictures need a calm area for the words: the top on phones, the left on desktop.")
+    print("The four 3d-step pictures need a clear background and the same framing.")
     print(f"{'Slot':<18}{'Desktop, at least':<20}{'Phone, at least':<18}Now")
     for name, slot in SLOTS.items():
         desktop = "{} x {}".format(*slot.desktop.size)
@@ -512,9 +516,9 @@ def main(arguments=None) -> int:
 
         with ThreadPoolExecutor(4) as pool:
             for slot, made in zip(chosen, pool.map(build, chosen), strict=True):
-                # The 3D room already stands on the night colour.
+                # The 3D room's clear background must stay clear, so it is never treated.
                 today = {"added": date.today().isoformat()}
-                save(slot, "sample", slot != "band-3d", made, OUR_RENDER | today)
+                save(slot, "sample", not SLOTS[slot].clear, made, OUR_RENDER | today)
         print(f"Our renders are in: {', '.join(chosen)}")
         return 0 if report_weight() else 1
 

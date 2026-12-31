@@ -15,7 +15,8 @@ with 1 if there are any. The browser is always closed at the end. It never takes
 
 What it looks for:
   a  the page is wider than the screen (measured with the page's overflow-x: clip off)
-  b  an element whose content is wider than its box
+  b  an element whose content is wider than its box, or the home page's held 3D scene not
+     fitting between the header and the bottom of the screen
   c  a text box under 80 px wide with more than 12 characters
   d  buttons, links or fields that overlap each other
   e  tap targets under 44 x 44 px, text under 14 px, and field text under 16 px
@@ -326,6 +327,42 @@ SCROLL_THROUGH = """async () => {
   await new Promise((done) => setTimeout(done, 1200));
 }"""
 
+# Scrolls to the middle of one stage of the home page's 3D scene, as home.js works it out, and
+# waits until the scene shows it. Run again at every width, because the scene's length changes.
+# The thresholds are 0.24, 0.46 and 0.68.
+SCENE_STAGE = """async (number) => {
+  const scene = document.querySelector("[data-scene]");
+  const inner = scene.querySelector(".scene__inner");
+  const stage = scene.querySelector(".scene__stage");
+  const held = matchMedia("(min-width: 56.3125em) and (min-height: 42.5em)").matches;
+  const middle = [0.12, 0.35, 0.57, 0.84][number - 1];
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  for (let turn = 0; turn < 40; turn++) {
+    const top = parseFloat(getComputedStyle(inner).top) || 0;
+    const box = scene.getBoundingClientRect();
+    const start = held ? box.top + scrollY - top
+      : stage.getBoundingClientRect().top + scrollY - innerHeight * 0.8;
+    const length = held ? box.height - innerHeight + top : innerHeight * 0.62;
+    scrollTo({top: start + length * middle, behavior: "instant"});
+    await wait(60);
+    const total = scene.querySelector(".scene__estimate [data-scene-total]");
+    if (turn > 1 && scene.dataset.step === String(number) &&
+        total.textContent === total.getAttribute("data-stage-" + number)) {
+      if (!held) return "";
+      // All of the held part is on the screen, under the header.
+      const parts = [...inner.children].map((el) => el.getBoundingClientRect());
+      const card = scene.querySelector(".scene__estimate").getBoundingClientRect();
+      // At stage 1 the estimate has not come in yet.
+      const low = Math.max(number > 1 ? card.bottom : 0, ...parts.map((b) => b.bottom));
+      const high = Math.min(...parts.map((b) => b.top));
+      return low > innerHeight + 1 || high < top - 1
+        ? "held scene from " + Math.round(high) + " to " + Math.round(low) + " px, screen from " +
+          top + " to " + innerHeight : "";
+    }
+  }
+  throw new Error("3D scene: stage " + number + " did not show, but " + scene.dataset.step);
+}"""
+
 ADDRESS = {
     "name": "Anantha Padmanabhan Venkateswaran",
     "phone": "98765 43210",
@@ -346,7 +383,7 @@ class Pages:
         self.list = []
         self.build()
 
-    def add(self, name, url, client=None, press=None, html=None, motion=False):
+    def add(self, name, url, client=None, press=None, html=None, motion=False, stage=None):
         cookie = client.cookies.get(settings.SESSION_COOKIE_NAME) if client else None
         self.list.append(
             {
@@ -356,6 +393,7 @@ class Pages:
                 "press": press,
                 "html": html,
                 "motion": motion,
+                "stage": stage,  # of the home page's 3D scene, 1 to 4
             }
         )
 
@@ -416,6 +454,8 @@ class Pages:
         # The shop
         self.add("Home", "/")
         self.add("Home, with motion", "/", motion=True)
+        for number in (1, 2, 3, 4):
+            self.add(f"Home, 3D scene, stage {number}", "/", motion=True, stage=number)
         for number in (2, 3):
             self.add(f"Home, slide {number}", "/", press=f"slide-{number}")
             self.add(
@@ -812,10 +852,14 @@ def check_part(pages, base, widths):
                                 }""",
                                 size,
                             )
-                            results[item["name"], width, size] = page.evaluate(
+                            cut = item["stage"] and page.evaluate(SCENE_STAGE, item["stage"])
+                            found = page.evaluate(
                                 MEASURE,
                                 {"width": width, "swipe": SWIPE, "headings": ", ".join(HEADINGS)},
                             )
+                            if cut:
+                                found.append({"check": "b", "el": ".scene__inner", "text": cut})
+                            results[item["name"], width, size] = found
                     if missing:
                         failures.append(f"{item['name']}: did not load {missing[0]}")
                 except Error as error:
