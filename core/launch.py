@@ -122,7 +122,8 @@ def sample_problems() -> list[str]:
 
 
 def picture_slots() -> list[tuple[str, str]]:
-    """(page, picture) for every place that needs a real photo from QNC. The home page's slots
+    """(page, picture) for every place that needs a real photo from QNC (the 3D scene's come from
+    the planner team and are warnings: scene_pictures). The home page's slots
     leave the list once they hold QNC's own photo (core.home_pictures). The rest are all empty:
     until S2 those pages can hold only samples, which never show on production
     (core.home_sample.picture). S2 reads the Category, RoomPage, RoomPhoto and
@@ -133,7 +134,7 @@ def picture_slots() -> list[tuple[str, str]]:
     slots = [
         (home, f"{slot.what} ({name})")
         for name, slot in home_pictures.SLOTS.items()
-        if not home_pictures.is_real(name)
+        if slot.needed and not home_pictures.is_real(name)
     ]
     slots += [("Menu", name) for name in menu]
     slots += [(hub, "banner, a wide and a phone photo")]
@@ -158,13 +159,23 @@ DECORATIVE_SLOTS = [
 ]
 
 
+def scene_pictures() -> list[str]:
+    """The 3D scene's pictures still to come from the planner team (docs/INTERNAL_TODO.md).
+    Warnings: production has the plain band until all four are real."""
+    return [
+        f"{slot.what} ({name})"
+        for name, slot in home_pictures.SLOTS.items()
+        if not slot.needed and not home_pictures.is_real(name)
+    ]
+
+
 def samples_in_use() -> list[str]:
-    """Every sample picture in the home page's slots, with where it came from. Each must be
+    """Every needed sample picture in the home page's slots, with where it came from. Each must be
     replaced by QNC's own photo; until then its credit must be known (CREDITS.md)."""
     found = []
     for name, slot in home_pictures.SLOTS.items():
         source = home_pictures.sample_source(name)
-        if source:
+        if source and slot.needed:
             found.append(f"{slot.what} ({name}): {source}")
     return found
 
@@ -175,7 +186,11 @@ def _slot_lines(slots) -> list[str]:
 
 def warnings() -> list[tuple[str, list[str]]]:
     """(heading, items), like report(), for what can come after the launch."""
-    return [("Decorative photos (plain navy until then)", _slot_lines(DECORATIVE_SLOTS))]
+    groups = [
+        ("Decorative photos (plain navy until then)", _slot_lines(DECORATIVE_SLOTS)),
+        ("3D pictures from the planner team (a plain band until then)", scene_pictures()),
+    ]
+    return [(title, items) for title, items in groups if items]
 
 
 def report() -> list[tuple[str, list[str]]]:

@@ -28,3 +28,6 @@ Thumbs.db
 
 # New home page pictures, before scripts/home_pictures.py cuts them
 /home-pictures/
+
+# Internal notes: they stay on our own PCs
+/docs/INTERNAL_TODO.md

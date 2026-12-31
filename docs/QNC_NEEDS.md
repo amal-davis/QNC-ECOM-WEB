@@ -76,7 +76,6 @@ Please send your own photos. The pictures on the preview website are computer-ma
 | Contact page | One wide and one tall photo for the banner. It is also used on the policy pages | Needed for launch |
 | About us page | One wide and one tall photo for the banner, and one or two for your story, such as the showroom, your team or your work | Needed for launch |
 | Checkout, payment and order pages | Decorative photos only, such as one for the page that tracks an order and one for the page that confirms it. Plain navy works there until then | Can come later |
-| Home page, "Plan your space in 3D" | Four layered pictures from the real planner: the same room, empty and then filling up with furniture. **We ask Akhil, who builds the 3D planner, for these.** You don't need to send anything. Until we have them, this part shows its words and button only | Needed for launch |
 | Offers | One photo for each offer, when you run one | Can come later |
 | Videos | YouTube or Vimeo links for the interior rooms | Can come later |
 

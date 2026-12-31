@@ -444,7 +444,7 @@ A room fills up as the visitor scrolls. How far the page has scrolled through th
 - **Figures.** Python works out every stage's lines, GST and total (`core.home_sample.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
 - **Standing still.** Without JavaScript or with reduced motion: the finished room, every step done and the full estimate.
 - **Scrolling.** One passive listener and one `requestAnimationFrame`. Positions are measured on load, on resize and when the page's height changes, never while scrolling. Only `transform` and `opacity` move.
-- **Pictures.** Slots `3d-step-1` to `3d-step-4`: cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the real planner's pictures arrive.
+- **Pictures.** Slots `3d-step-1` to `3d-step-4`: cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the planner team's pictures arrive (`docs/INTERNAL_TODO.md`); `launch_check` only warns about them.
 - **Production.** With `SHOW_SAMPLE_CONTENT` False the section is the plain band: words, steps and button, no scene and no prices. Once all four pictures are real (`--real`), the scene shows, still without the estimate, because that is always a sample.
 
 ### 8.2 The home page's pictures, and Motion

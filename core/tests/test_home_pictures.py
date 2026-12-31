@@ -102,7 +102,7 @@ def test_a_real_photo_shows_on_production_with_no_tag(client, settings, monkeypa
 
 def test_launch_check_lists_each_slot_until_it_has_a_real_photo(monkeypatch):
     listed = [what for page, what in launch.picture_slots() if page == "Home page"]
-    waiting = [name for name in SLOTS if not home_pictures.is_real(name)]
+    waiting = [n for n, s in SLOTS.items() if s.needed and not home_pictures.is_real(n)]
     assert [re.search(r"\(([\w-]+)\)$", what).group(1) for what in listed] == waiting
     set_rows(monkeypatch, band_showroom="qnc")
     after = [what for page, what in launch.picture_slots() if page == "Home page"]
@@ -297,7 +297,32 @@ def test_launch_check_lists_the_samples_in_use_with_their_source(monkeypatch):
     assert f"shop by range, Kids (tile-kids): {PAGE}, Someone" in lines
     assert "shop by range, Sofas (tile-sofas): NO SOURCE RECORDED" in lines
     assert not any("(hero-shop)" in line for line in lines)
-    assert len(lines) == sum(row["source"] == "sample" for row in rows.values())
+    needed = [row for slot, row in rows.items() if SLOTS[slot].needed]
+    assert len(lines) == sum(row["source"] == "sample" for row in needed)
+
+
+def test_the_3d_pictures_are_a_launch_warning_only(monkeypatch):
+    """Production shows the plain band without them (test_plan_scene.py)."""
+    layers = [f"3d-step-{n}" for n in (1, 2, 3, 4)]
+    assert [name for name, slot in SLOTS.items() if not slot.needed] == layers
+    set_rows(monkeypatch, **{name.replace("-", "_"): "sample" for name in layers})
+    blocking = [what for _, what in launch.picture_slots()] + launch.samples_in_use()
+    assert not any("3d-step" in what for what in blocking)
+    warned = [items for title, items in launch.warnings() if "planner team" in title]
+    assert [re.search(r"\(([\w-]+)\)$", what).group(1) for what in warned[0]] == layers
+    # Each leaves the list once it is real; with all four, the group goes too.
+    set_rows(monkeypatch, **{"3d_step_1": "qnc"})
+    assert len(launch.scene_pictures()) == 3
+    set_rows(monkeypatch, **{name.replace("-", "_"): "qnc" for name in layers})
+    assert not any("planner team" in title for title, _ in launch.warnings())
+
+
+def test_the_3d_pictures_are_not_on_the_clients_list():
+    """The planner team's list is docs/INTERNAL_TODO.md, which Git ignores."""
+    needs = (ROOT / "docs" / "QNC_NEEDS.md").read_text(encoding="utf-8")
+    assert "layered" not in needs and "Akhil" not in needs
+    ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "/docs/INTERNAL_TODO.md" in ignored
 
 
 def test_an_empty_inbox_says_what_to_do(folders, capsys):

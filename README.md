@@ -193,6 +193,11 @@ holds only the built site, never the project's code.
 - `scripts\export_static.py ..\pages_home` is an older, separate export of the home page only,
   with relative paths, so it works under any folder.
 
+## Internal notes
+
+Internal notes live in `docs/INTERNAL_TODO.md`, untracked: Git ignores the file, so a fresh clone
+does not have it.
+
 ## Start again with an empty database
 
 This deletes all local data in MySQL and Redis:

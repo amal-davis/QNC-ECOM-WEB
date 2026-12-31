@@ -58,6 +58,7 @@ class Slot:
     phone: Crop | None = None
     media: tuple[str, str] = (PHONE_MEDIA, DESKTOP_MEDIA)  # when each of the two is used
     clear: bool = False  # a cut-out: its clear background is kept
+    needed: bool = True  # False: launch_check only warns, because the page is complete without it
 
 
 def _hero(what):
@@ -94,7 +95,7 @@ def _room(what):
     """One layer of the 3D scene. The four are shown over each other, so all have the same
     framing. With --real they come from the real planner."""
     sizes = "(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px"
-    return Slot(what, Crop((1400, 1200), (600, 1000, 1400), 45, sizes), clear=True)
+    return Slot(what, Crop((1400, 1200), (600, 1000, 1400), 45, sizes), clear=True, needed=False)
 
 
 SLOTS = {
