@@ -169,7 +169,8 @@ def test_motion_needs_javascript_and_no_reduced_motion():
     for media, selector, _ in rules:
         assert media[0].startswith(GUARD), selector
         for part in re.split(r",(?![^()]*\))", selector):
-            assert part.strip().startswith(".motion "), part
+            # The order's tick starts with the page, before motion.js.
+            assert part.strip().startswith((".motion ", ".js .co-done__tick ")), part
 
 
 def test_one_set_of_rules():
@@ -181,7 +182,7 @@ def test_one_set_of_rules():
     assert "opacity 0.8s ease-out var(--d, 0s), transform 0.8s ease-out var(--d, 0s)" in shown
     zoom = rules[".motion .motion-zoom.is-in .pic"]
     assert "transform: scale(1.06); transition: transform 10s" in zoom
-    assert [b for s, b in rules.items() if ":hover" in s] == ["scale: 1.04;"]
+    assert [b for s, b in rules.items() if ":hover" in s and ".paths" not in s] == ["scale: 1.04;"]
     js = read("js/motion.js")
     assert "var STEP = 0.07;" in js and "var MOST = 6;" in js  # 60-80 ms apart, at most 6
     for name in SHEETS:
@@ -292,7 +293,7 @@ LOGO_EXCEPTION = ".site-header--fixed .site-header__logo"
 
 
 def test_animations_use_only_transform_and_opacity():
-    allowed = {"transform", "opacity", "scale", "visibility"}
+    allowed = {"transform", "opacity", "scale", "translate", "visibility", "z-index"}
     for name in SHEETS:
         css = read(f"css/{name}")
         for _media, selector, body in css_rules(css):
@@ -306,7 +307,38 @@ def test_animations_use_only_transform_and_opacity():
         plain = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
         for body in re.findall(r"@keyframes [\w-]+ \{(.*?)\}\s*\}", plain, re.S):
             for prop in re.findall(r"([\w-]+)\s*:", body):
+                if name == "motion.css" and body.strip() == "from { stroke-dashoffset: 40;":
+                    continue  # The order's tick draws itself (DESIGN.md section 13).
                 assert prop in allowed, (name, body)
+
+
+def test_the_four_controls_and_status_signals():
+    """DESIGN.md section 13, "Four exceptions". tools/motion_check.py tries them."""
+    rules = {}
+    for media, selector, body in css_rules(read("css/motion.css")):
+        rules[" ".join(selector.split())] = (media, " ".join(body.split()))
+    # 1. The panels: pointers that hover only, with translate alone.
+    panel = next(rules[s] for s in rules if "paths__media--1, .motion" in s)
+    assert panel[0] == [f"{GUARD} and (min-width: 43.75em) and (hover: hover) and (pointer: fine)"]
+    assert "translate: none;" in panel[1]
+    assert all(":focus-within" in s for s in rules if ".path--1:hover" in s)
+    # 2 to 4. Each plays once; only the current step's ring goes on.
+    once = {
+        ".motion :is(.cart-bar, .buy-bar, .in-bar).is-shown": "bar-up 0.2s ease-out",
+        ".js .co-done__tick svg": "tick-draw 0.5s ease-out",
+        ".motion .co-progress.is-in::after": "line-across 1s ease-out",
+        ".motion .co-progress.is-in .co-progress__step.is-done::after": "line-down 0.25s linear",
+    }
+    for selector, animation in once.items():
+        assert rules[selector][0] == [GUARD]
+        assert f"animation: {animation}" in rules[selector][1]
+    endless = [s for s, (_, body) in rules.items() if "infinite" in body]
+    assert endless == [".motion .co-progress__step.is-current .co-progress__mark::after"]
+    assert rules[endless[0]][0] == [GUARD]
+    # No words, numbers or buttons are hidden for them.
+    for selector, (_, body) in rules.items():
+        assert "opacity: 0;" not in body or selector == ".motion .motion-rise", selector
+    assert 'var STATUS = ".co-progress";' in read("js/motion.js")
 
 
 def test_logo_width_eases_only_in_the_fixed_header():

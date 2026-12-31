@@ -40,10 +40,12 @@ PAGES = {
     "Payment": False,
     "Order placed": False,
     "Track": False,
+    "Tracking, dispatched": False,
     "Log in": False,
     "Error 404": False,
 }
 SIZES = {"phone": (390, 844), "desktop": (1280, 800)}
+SHORT = {"width": 375, "height": 600}  # The cart's bar has little room before the footer.
 
 # Before anything else runs: records every part that is hidden while it is on the first screen,
 # and every layout shift, but not the header's own change of size after 150 px, nor the policy
@@ -96,6 +98,8 @@ def visit(browser, base, item, size, **options):
         name = layout_check.settings.SESSION_COOKIE_NAME
         context.add_cookies([{"name": name, "value": item["session"], "url": base}])
     context.add_init_script(f"({WATCH})()")
+    if item.get("before"):
+        context.add_init_script(item["before"])
     page = context.new_page()
     page.goto(base + item["url"], wait_until="load")
     return context, page
@@ -220,6 +224,129 @@ def extras(base, items):
     return lines
 
 
+# The two halves of the home page's opening: where the first picture ends and the second starts.
+EDGES = """() => ['.paths__media--1', '.paths__media--2'].map((s, n) => {
+  const b = document.querySelector(s).getBoundingClientRect();
+  return Math.round((n ? b.left : b.right) / document.documentElement.clientWidth * 100);
+})"""
+# How far each picture has moved from where it stands without the panel widening.
+PICTURES = """() => [...document.querySelectorAll('.paths__media .pic')].map((pic) => {
+  const b = pic.getBoundingClientRect();
+  return b.left + b.width / 2;
+})"""
+RUNNING = """(selector) => document.getAnimations().filter((a) =>
+  a.effect.target && a.effect.target.closest(selector) && a.animationName)
+  .map((a) => [a.animationName, a.effect.getTiming().iterations === Infinity])"""
+
+
+def signals(base, items):
+    """The four controls and status signals of DESIGN.md section 13."""
+    lines = []
+
+    def say(name, ok, detail=""):
+        lines.append((name, [] if ok else [detail or "wrong"], ""))
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        # 1. The opening panels
+        for calm in (False, True):
+            options = {"reduced_motion": "reduce"} if calm else {}
+            context, page = visit(browser, base, items["Home"], "desktop", **options)
+            words = "with reduced motion they stay still" if calm else "widen"
+            wide = ([50, 50], [50, 50]) if calm else ([55, 50], [50, 45])
+            rest, before = page.evaluate(EDGES), page.evaluate(PICTURES)
+            for n in (1, 2):
+                for how in ("hover", "focus"):
+                    target = f".path--{n} .btn"
+                    page.locator(target).scroll_into_view_if_needed()
+                    page.hover(target) if how == "hover" else page.focus(target)
+                    page.wait_for_timeout(350)
+                    middle = page.evaluate(PICTURES)
+                    page.wait_for_timeout(500)
+                    edges = page.evaluate(EDGES)
+                    say(f"Panels {words}, {n}, {how}", edges == wide[n - 1], f"{edges}")
+                    moved = max(abs(a - b) for a, b in zip(middle, before, strict=True))
+                    say(f"  its picture stands still, {n}, {how}", moved < 1.5, f"{moved:.1f} px")
+                    page.mouse.move(2, 2)
+                    page.evaluate("document.activeElement.blur()")
+                    page.wait_for_timeout(900)
+            say("Panels go back to half each", rest == page.evaluate(EDGES) == [50, 50], f"{rest}")
+            context.close()
+        context, page = visit(
+            browser, base, items["Home"], "desktop", has_touch=True, is_mobile=True
+        )
+        page.focus(".path--1 .btn")
+        page.wait_for_timeout(900)
+        say("Panels stay still without a mouse", page.evaluate(EDGES) == [50, 50])
+        context.close()
+
+        # 2. The phone's bars
+        for name, bar in (
+            ("Cart", ".cart-bar"),
+            ("Product in stock", ".buy-bar"),
+            ("Interiors", ".in-bar"),
+        ):
+            for calm in (False, True):
+                options = {"reduced_motion": "reduce"} if calm else {}
+                context, page = visit(browser, base, items[name], "phone", **options)
+                page.set_viewport_size(SHORT)
+                page.evaluate(
+                    "([bar]) => { window.bars = []; document.addEventListener('animationstart',"
+                    " (e) => e.target.matches(bar) && window.bars.push(e.animationName)); }",
+                    [bar],
+                )
+                for _ in range(120):
+                    page.evaluate("scrollBy(0, 100)")
+                    page.wait_for_timeout(60)
+                    if page.locator(f"{bar}.is-shown").count():
+                        break
+                page.wait_for_timeout(350)
+                played = page.evaluate("window.bars")
+                if not page.locator(bar).count():
+                    say(f"Bar {bar}", False, f"not on {page.url}")
+                    context.close()
+                    continue
+                place = page.evaluate(
+                    "(bar) => innerHeight - document.querySelector(bar)"
+                    ".getBoundingClientRect().bottom",
+                    bar,
+                )
+                ok = played == ([] if calm else ["bar-up"]) and abs(place) < 1
+                say(f"Bar {bar}{', reduced motion' if calm else ''}", ok, f"{played}, {place}")
+                context.close()
+
+        # 3. The tick, 4. the progress line and the pulse
+        for calm in (False, True):
+            options = {"reduced_motion": "reduce"} if calm else {}
+            words = ", reduced motion" if calm else ""
+            record = """window.played = []; document.addEventListener('animationstart', (e) =>
+              window.played.push(e.animationName + (e.pseudoElement || '')), true);"""
+            for name, size, wanted in (
+                ("Order placed", "phone", {"tick-draw"}),
+                ("Order placed", "desktop", {"tick-draw"}),
+                ("Tracking, dispatched", "phone", {"line-down::after", "step-pulse::after"}),
+                ("Tracking, dispatched", "desktop", {"line-across::after", "step-pulse::after"}),
+            ):
+                item = {**items[name], "before": record}
+                context, page = visit(browser, base, item, size, **options)
+                page.locator(".co-done__tick, .co-progress").first.scroll_into_view_if_needed()
+                page.wait_for_timeout(300)
+                shown = page.evaluate(
+                    "() => [...document.querySelectorAll('.co-done *, .co-status *')]"
+                    ".every((el) => getComputedStyle(el).opacity === '1')"
+                )
+                page.wait_for_timeout(1500)
+                played = page.evaluate("window.played")
+                ok = set(played) == (set() if calm else wanted) and shown
+                say(f"{name}, {size}{words}", ok, f"{played}, all shown: {shown}")
+                going = page.evaluate(RUNNING, ".co-done, .co-status")
+                endless = [["step-pulse", True]] if "Tracking" in name and not calm else []
+                say(f"  what still moves after it{words}", going == endless, f"{going}")
+                context.close()
+        browser.close()
+    return lines
+
+
 def main() -> int:
     setup_test_environment(debug=False)
     connection.creation.create_test_db(verbosity=0, autoclobber=True, serialize=False)
@@ -228,6 +355,14 @@ def main() -> int:
         with override_settings(ALLOWED_HOSTS=["127.0.0.1"], SHOW_SAMPLE_CONTENT=True):
             built = layout_check.Pages().list
             items = {name: find(built, name) for name in PAGES}
+            from catalog import sample as catalog
+
+            in_stock = next(
+                product.slug
+                for product in catalog.sample_products()
+                if all(v.available for v in catalog.product_page(product.slug).variants)
+            )
+            items["Product in stock"] = {**items["Product"], "url": f"/product/{in_stock}/"}
             server = LiveServerThread("127.0.0.1", StaticFilesHandler)
             server.daemon = True
             server.start()
@@ -235,9 +370,10 @@ def main() -> int:
             try:
                 base = f"http://127.0.0.1:{server.port}"
                 todo = [(items[name], moves) for name, moves in PAGES.items()]
-                with ThreadPoolExecutor(4) as pool:
+                with ThreadPoolExecutor(5) as pool:
                     jobs = [pool.submit(part, todo[n::3], base) for n in range(3)]
                     jobs.append(pool.submit(extras, base, items))
+                    jobs.append(pool.submit(signals, base, items))
                     lines = [line for job in jobs for line in job.result()]
             finally:
                 server.terminate()

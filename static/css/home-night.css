@@ -210,7 +210,15 @@ body.night-page { background: var(--color-night); }
   .paths__media, .path { grid-row: 1; }
   .paths__media--2, .path--2 { grid-column: 2; }
 
-  /* The words keep clear of the line between the two (10% of the panel). */
+  /* Each picture's box is 10% wider than its half and stands that far outside it, with the
+     picture moved back by as much. motion.css widens the panel being pointed at. */
+  .paths__media { width: 110%; }
+  .paths__media--1 { translate: -9.0909%; }
+  .paths__media--1 .pic { translate: 9.0909%; }
+  .paths__media--2 { justify-self: end; translate: 9.0909%; }
+  .paths__media--2 .pic { translate: -9.0909%; }
+
+  /* The words keep clear of the edge that moves (10% of the panel). */
   .path--1 .path__text { padding-right: calc(10% + 1rem); }
   .path--2 .path__text { padding-left: calc(10% + 1rem); }
   .path--2 .night-sample { margin-left: calc(10% + 1rem); }

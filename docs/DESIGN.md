@@ -391,7 +391,7 @@ The premium redesign, approved 30 December 2026: a near-black navy ground, large
 In order, each section disappearing when its data is empty:
 
 0. **Banner slider** (section 8.0). Hidden when no slide has a picture to show. The page's `h1`, "Furniture and home interiors", is a small line that stands still over the top of the slides, or above the two paths when there is no slider.
-1. **Choose your path.** Straight under the slider, two panels, "Home interiors" to `/home-interior/` and "Shop furniture" to `/shop/`. The whole panel is the button's tap area. From 700 px they stand side by side and nearly fill the screen under the header (448 to 832 px high); below that they are stacked, each about two thirds of the screen high, so the second shows under the first. The picture of the panel being pointed at zooms (section 13).
+1. **Choose your path.** Straight under the slider, two panels, "Home interiors" to `/home-interior/` and "Shop furniture" to `/shop/`. The whole panel is the button's tap area. From 700 px they stand side by side and nearly fill the screen under the header (448 to 832 px high); below that they are stacked, each about two thirds of the screen high, so the second shows under the first. With a mouse the panel being pointed at, or with keyboard focus, widens from 50% to 55%: only the edge between the pictures moves, never the layout (section 13).
 2. **Interiors, room by room.** Four tall tiles (2:3) to the room pages, two by two on phones. Then "Book a consultation", to the enquiry form at `/home-interior/#enquiry`. **It is the page's one solid amber button;** all the others are amber outlines that fill on hover (`.btn--night`).
 3. **Plan your space in 3D** (`templates/components/plan_scene.html`, id `design-3d`). The scroll-driven scene (section 8.1.1), or the plain band with the words, steps and button when its pictures may not show. It always shows, with the planner on or off (section 8.1).
 4. **Shop by range.** Five tall tiles in the menu's order; on phones two by two with Accessories wide below. Above them the current offer in one line, only while there is one. Then "Featured furniture": four product cards (7.5) in night colours. No filter or tint on a product photo.
@@ -839,7 +839,7 @@ One set of rules for the whole site, in `static/css/motion.css` and `static/js/m
 | Slow zoom | A large picture grows once from 100% to 106% (10 s) from the first time it is seen, cut off by its box. |
 | Hover zoom | A picture that is a link, or that opens full screen, grows to 104% (0.5 s) under a pointer that can hover. It uses the `scale` property, so it adds to the slow zoom. |
 
-**Nothing else:** nothing slides from the sides, turns, bounces, draws itself or follows the scroll. Two parts keep their own motion: the banner slider (section 8.0) and the 3D scene (section 8.1.1), whose words only fade.
+**Nothing else:** nothing slides from the sides, turns, bounces, or follows the scroll, but for the four exceptions below. Two parts keep their own motion: the banner slider (section 8.0) and the 3D scene (section 8.1.1), whose words only fade.
 
 **Where:**
 
@@ -848,15 +848,24 @@ One set of rules for the whole site, in `static/css/motion.css` and `static/js/m
 | Home; Home interior and its rooms; About; Contact | Sections and cards fade up; large pictures zoom slowly. Not the enquiry form, only the panel beside it |
 | Shop listing and search | The product cards fade up when the page is opened, not when filters, sort or page change (any parameter but `q`, or coming from the same category or from `/shop/`) |
 | Product page | Only what is under the product: "You may also like" and "Not sure what fits?" |
-| Policy pages, order placed, order link, tracking | The banner picture's slow zoom |
-| Cart, checkout, payment, log in, register, password reset, 404, coming soon | Nothing: they have no banner picture. The 500 page has no scripts at all |
+| Policy pages, order placed, tracking | The banner picture's slow zoom |
+| Cart, checkout, payment, log in, register, password reset, order link not valid, 404, coming soon | Nothing: they have no banner picture. The 500 page has no scripts at all |
+
+**Four exceptions.** These are controls and status signals, not page motion. They are in `motion.css` too, and nothing on the page waits for them:
+
+| Where | What it does |
+|---|---|
+| Home, the two opening panels | From 700 px, with a mouse or other pointer that hovers: the panel pointed at, or with keyboard focus, widens from 50% to 55% (0.7 s). Only `translate` moves: the box slides over while its picture slides back, so only the edge moves and the layout never does |
+| Phone bottom bars (cart, buy, enquiry) | Slide up when they appear (0.2 s), like the drawer. They go at once |
+| Order placed | The tick draws itself once (0.5 s, its line's `stroke-dashoffset`). The number, words and buttons show immediately |
+| Tracking and order status | The progress line fills once to the current step (1 s) when it is seen; the steps, names and dates show immediately. The current step's ring pulses gently (1.4 s each way) |
 
 **Rules:**
 
 - **What is on the screen when the page opens is never hidden**, not even for a moment. `motion.js` measures first and marks only parts below the screen. Until the visitor scrolls, taps or presses a key, a part that comes into view (a link to `#enquiry`, Back, a reload half way down) shows at once, and so does a part that a jump down the page has passed.
-- **Never a form, a price, a total, a button, an error or a message by itself.** The cart, checkout, order and account pages (`LIGHT` in `motion.js`) never fade anything, and their steps, bars and labels change at once.
+- **Never a form, a price, a total, a button, an error or a message by itself.** The cart, checkout, order and account pages (`LIGHT` in `motion.js`) never fade anything, and their steps and labels change at once.
 - **Without JavaScript or with reduced motion** everything shows and nothing moves. Hiding and moving rules need `@media screen and (prefers-reduced-motion: no-preference)` and `.motion` on `<html>`, which only the script adds, and removes again if anything fails.
-- **Only `opacity` and `transform`** (and `scale`, which is part of it), so nothing on the page shifts. The one exception is the header logo's width (0.25 s) when the fixed header changes size; the header is fixed, so nothing else moves.
+- **Only `opacity` and `transform`** (and `scale` and `translate`, which are parts of it), so nothing on the page shifts. Besides the tick's line, the one exception is the header logo's width (0.25 s) when the fixed header changes size; the header is fixed, so nothing else moves.
 - **One IntersectionObserver** watches the page, and lets each part go once seen: nothing plays twice.
 - `/ui/` and the 3D editor page leave the script out (`{% block motion_script %}`).
 

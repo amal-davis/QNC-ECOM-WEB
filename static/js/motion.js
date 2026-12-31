@@ -4,7 +4,8 @@
    - The parts in REVEAL fade up the first time they come into view. Cards in one row follow
      each other. Whatever is on the screen when the page opens is never hidden.
    - The pictures in ZOOM grow slowly, once, from the first time they are seen.
-   - LIGHT pages (cart, checkout, payment, orders, log in) have the banner's zoom only.
+   - The order's progress line (STATUS) fills once, when it is seen.
+   - LIGHT pages (cart, checkout, payment, orders, log in) have only the banner's zoom and STATUS.
 
    It does nothing with reduced motion or without IntersectionObserver. If anything fails,
    .motion goes from <html> and every part shows. One observer watches everything; a part is
@@ -37,6 +38,7 @@
     ".paths__media, .night-tile__media, .band__media, .in-hero, .in-room__media, .in-spread__media, " +
     ".in-photo, .in-more__room, .category-panels .tile, .about-interior, .showroom__media, " +
     ".co-track, .co-done__picture";
+  var STATUS = ".co-progress";
   var LIGHT = ".cart-body, .checkout-body, .account-body";
   var STEP = 0.07; // seconds between two cards in a row
   var MOST = 6; // cards that follow each other; any more come with the sixth
@@ -162,7 +164,7 @@
       box.classList.add("motion-zoom");
     });
     root.classList.add("motion");
-    waiting.concat(pictures).forEach(function (part) {
+    waiting.concat(pictures, all(STATUS)).forEach(function (part) {
       observer.observe(part);
     });
   }
