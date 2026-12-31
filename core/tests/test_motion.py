@@ -128,6 +128,18 @@ def test_home_js_loads_on_the_home_page_only(client, settings):
         assert "/static/js/home.js" not in client.get(path).content.decode(), path
 
 
+def test_larger_text_leaves_the_one_row_header_room_for_the_cart_count():
+    """Each cap is the normal size, so nothing changes at 100% text (tools/layout_check.py
+    measures the header with a full cart on every page)."""
+    query = "@media (min-width: 68.75em) and (max-width: 95.9375em)"
+    caps = {s: b for m, s, b in css_rules(read("css/base.css")) if m == [query]}
+    assert "min(7.5rem, 120px)" in caps[".site-header.is-small .site-header__logo"]
+    assert "min(1.5rem, 24px)" in caps[".site-header.is-small .mega-toggle"]
+    account = caps[".site-header.is-small .site-header__account"]
+    assert "min(var(--text-md), 1.3vw)" in account
+    assert sum("min(1.375rem, 22px)" in body for body in caps.values()) == 1
+
+
 # ---------- Safety ----------
 
 
