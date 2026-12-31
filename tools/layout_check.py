@@ -61,6 +61,7 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 from django.contrib.staticfiles.handlers import StaticFilesHandler  # noqa: E402
+from django.core.servers.basehttp import WSGIServer  # noqa: E402
 from django.db import connection, connections  # noqa: E402
 from django.template.loader import render_to_string  # noqa: E402
 from django.test import Client, override_settings  # noqa: E402
@@ -74,6 +75,9 @@ WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1240, 1280, 1440, 1680,
 TEXT_SIZES = ["100%", "125%"]
 HEIGHT = 800
 CHECKS = "abcdef"
+# Several browsers ask for many files at once. Django's server lets ten wait and Windows refuses
+# the rest, so a page would miss a stylesheet or a script. The other browser checks use this too.
+WSGIServer.request_queue_size = 200
 BROWSERS = 8  # at the same time; about 200 MB each
 # Rows meant to be swiped sideways, and moving tracks. Their own width is not a finding; what
 # is inside them is still checked.

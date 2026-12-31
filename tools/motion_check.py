@@ -48,16 +48,17 @@ SIZES = {"phone": (390, 844), "desktop": (1280, 800)}
 SHORT = {"width": 375, "height": 600}  # The cart's bar has little room before the footer.
 
 # Before anything else runs: records every part that is hidden while it is on the first screen,
-# and every layout shift, but not the header's own change of size after 150 px, nor the policy
-# pages' contents list, which policy.js closes on phones.
+# and every layout shift, but not the header's own change of size after 150 px, the policy pages'
+# contents list, which policy.js closes on phones, nor text set again when the font arrives.
 WATCH = """() => {
-  window.early = new Set(); window.shift = 0; window.rose = new Map();
+  window.early = new Set(); window.shifts = []; window.fonts = []; window.rose = new Map();
   const ours = (node) => {
     const el = node && (node.nodeType === 1 ? node : node.parentElement);
     return el && el.closest('main') && !el.closest('.policy');
   };
+  document.fonts.addEventListener('loadingdone', () => window.fonts.push(performance.now()));
   new PerformanceObserver((list) => list.getEntries().forEach((e) => {
-    if (!e.hadRecentInput && e.sources.some((s) => ours(s.node))) window.shift += e.value;
+    if (!e.hadRecentInput && e.sources.some((s) => ours(s.node))) window.shifts.push(e);
   })).observe({type: 'layout-shift', buffered: true});
   new MutationObserver((changes) => changes.forEach((c) => {
     const el = c.target, now = el.classList.contains('motion-rise');
@@ -82,7 +83,10 @@ STATE = """() => {
     motion: document.documentElement.classList.contains('motion'),
     left: document.querySelectorAll('.motion-rise').length,
     rose: rose.length, twice: [...window.rose.values()].some((n) => n > 1),
-    shift: window.shift, zooms: document.querySelectorAll('.motion-zoom').length,
+    shift: window.shifts
+      .filter((e) => !window.fonts.some((at) => Math.abs(e.startTime - at) < 150))
+      .reduce((sum, e) => sum + e.value, 0),
+    zooms: document.querySelectorAll('.motion-zoom').length,
     end: Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 2,
     banned: names(rose.filter((el) => el.matches(never) || el.querySelector(inside))),
     faint: names(rose.filter((el) => now(el).opacity !== '1' || now(el).transform !== 'none')),
@@ -101,6 +105,9 @@ def visit(browser, base, item, size, **options):
     if item.get("before"):
         context.add_init_script(item["before"])
     page = context.new_page()
+    # Files that never arrived: a busy PC, not the page, if a check fails with one of these.
+    page.missing = []
+    page.on("requestfailed", lambda r: page.missing.append(f"{r.url} ({r.failure})"))
     page.goto(base + item["url"], wait_until="load")
     return context, page
 
@@ -138,6 +145,8 @@ def try_page(browser, base, item, moves, size):
         problems.append(f"layout shift {state['shift']:.3f}")
     if bool(state["rose"]) != moves:
         problems.append(f"{state['rose']} parts faded up")
+    if problems and page.missing:
+        problems.append(f"did not load: {page.missing}")
     context.close()
     return problems, f"{state['rose']} fade up, {state['zooms']} zoom"
 
@@ -370,7 +379,7 @@ def main() -> int:
             try:
                 base = f"http://127.0.0.1:{server.port}"
                 todo = [(items[name], moves) for name, moves in PAGES.items()]
-                with ThreadPoolExecutor(5) as pool:
+                with ThreadPoolExecutor(3) as pool:  # browsers at a time
                     jobs = [pool.submit(part, todo[n::3], base) for n in range(3)]
                     jobs.append(pool.submit(extras, base, items))
                     jobs.append(pool.submit(signals, base, items))
