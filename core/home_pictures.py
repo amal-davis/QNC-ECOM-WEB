@@ -110,7 +110,8 @@ def _scene(room=ANY_ROOM):
     four of its pictures are in (core/plan_scene.py)."""
     name = f"{SCENE_ROOMS[room]} 3D scene" if room != ANY_ROOM else "3D scene"
     sizes = "(max-width: 56.25em) min(100vw, 640px), (max-width: 90em) 52vw, 750px"
-    crop = Crop((1400, 1200), (600, 1000, 1400), 45, sizes)
+    # 1200: a 390 px phone at 3x needs 1170, and would otherwise take the largest file.
+    crop = Crop((1400, 1200), (600, 1000, 1200, 1400), 45, sizes)
     own = "" if room == ANY_ROOM else room
     return {
         slot: Slot(f"{name}, step {n}, {step}", crop, clear=True, needed=False, room=own)

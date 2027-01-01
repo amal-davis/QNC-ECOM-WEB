@@ -475,6 +475,7 @@
         "widths": [
           600,
           1000,
+          1200,
           1400
         ]
       }
@@ -497,6 +498,7 @@
         "widths": [
           600,
           1000,
+          1200,
           1400
         ]
       }
@@ -519,6 +521,7 @@
         "widths": [
           600,
           1000,
+          1200,
           1400
         ]
       }
@@ -541,6 +544,99 @@
         "widths": [
           600,
           1000,
+          1200,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-bedroom-step-1": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Own render",
+      "by": "Softverses",
+      "licence": "Own work",
+      "added": "2027-01-01",
+      "original": "c7f93ef412d5a92b"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1200,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-bedroom-step-2": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Own render",
+      "by": "Softverses",
+      "licence": "Own work",
+      "added": "2027-01-01",
+      "original": "7de18ebe603cebc3"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1200,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-bedroom-step-3": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Own render",
+      "by": "Softverses",
+      "licence": "Own work",
+      "added": "2027-01-01",
+      "original": "579873837262cea3"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1200,
+          1400
+        ]
+      }
+    }
+  },
+  "3d-bedroom-step-4": {
+    "source": "sample",
+    "treated": false,
+    "credit": {
+      "source": "Own render",
+      "by": "Softverses",
+      "licence": "Own work, with the plant model \"DiffuseTransmissionPlant\", \u00a9 2024 Darmstadt Graphics Group GmbH, CC BY 4.0",
+      "added": "2027-01-01",
+      "original": "795a44c9d44ec6ba"
+    },
+    "crops": {
+      "desktop": {
+        "width": 1400,
+        "height": 1200,
+        "widths": [
+          600,
+          1000,
+          1200,
           1400
         ]
       }

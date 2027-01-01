@@ -212,12 +212,13 @@ def widths_for(crop, width: int) -> list[int]:
     return fits if fits and fits[-1] == crop.widths[-1] else [*fits, width]
 
 
-def encode(picture: Image.Image, extension: str, limit: float) -> bytes:
-    """As good as fits in limit bytes; the last try is kept whatever its size."""
+def encode(picture: Image.Image, extension: str, limit: float, speed: int = 6) -> bytes:
+    """As good as fits in limit bytes; the last try is kept whatever its size. speed: AVIF's;
+    3 is much slower than 6, but keeps fine detail, such as floor boards, in a smaller file."""
     qualities = (60, 54, 48, 42, 36, 30) if extension == "avif" else (78, 72, 64, 56, 48, 40)
     for quality in qualities:
         out = io.BytesIO()
-        options = {"speed": 6} if extension == "avif" else {"method": 5}
+        options = {"speed": speed} if extension == "avif" else {"method": 5}
         picture.save(out, extension.upper(), quality=quality, **options)
         if out.tell() <= limit:
             break
@@ -229,16 +230,20 @@ def make(slot: str, name: str, picture: Image.Image) -> tuple[dict, dict[str, by
     crop = getattr(SLOTS[slot], name)
     entry = {"width": picture.width, "height": picture.height}
     entry["widths"] = widths_for(crop, picture.width)
-    files = {}
+    speed = 3 if SLOTS[slot].clear else 6  # the 3D scene: four pictures on one page
+    jobs = {}
     for width in entry["widths"]:
         small = picture.resize(
             (width, round(width * picture.height / picture.width)), Image.Resampling.LANCZOS
         )
         # A smaller file may use a little more of its share than the largest one.
         limit = crop.limit_kb * 1000 * min(1, width / crop.widths[-1]) ** 1.6
-        files[file_name(slot, name, width, "avif")] = encode(small, "avif", limit)
-        files[file_name(slot, name, width, "webp")] = encode(small, "webp", limit * 1.3)
-    return entry, files
+        jobs[file_name(slot, name, width, "avif")] = (small, "avif", limit, speed)
+        # A copy: Pillow keeps the save options on the picture, and these run at the same time.
+        jobs[file_name(slot, name, width, "webp")] = (small.copy(), "webp", limit * 1.3)
+    with ThreadPoolExecutor(4) as pool:
+        made = pool.map(lambda job: encode(*job), jobs.values())
+        return entry, dict(zip(jobs, made, strict=True))
 
 
 def read_manifest() -> dict:

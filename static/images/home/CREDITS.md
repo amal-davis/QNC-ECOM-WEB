@@ -28,6 +28,10 @@ Written by scripts/home_pictures.py from manifest.json. Don't edit it: run the s
 | 3d-kitchen-step-2 | Sample | Own render | Softverses | Own work | 2027-01-01 |
 | 3d-kitchen-step-3 | Sample | Own render | Softverses | Own work | 2027-01-01 |
 | 3d-kitchen-step-4 | Sample | Own render | Softverses | Own work, with the plant model "DiffuseTransmissionPlant", © 2024 Darmstadt Graphics Group GmbH, CC BY 4.0 | 2027-01-01 |
+| 3d-bedroom-step-1 | Sample | Own render | Softverses | Own work | 2027-01-01 |
+| 3d-bedroom-step-2 | Sample | Own render | Softverses | Own work | 2027-01-01 |
+| 3d-bedroom-step-3 | Sample | Own render | Softverses | Own work | 2027-01-01 |
+| 3d-bedroom-step-4 | Sample | Own render | Softverses | Own work, with the plant model "DiffuseTransmissionPlant", © 2024 Darmstadt Graphics Group GmbH, CC BY 4.0 | 2027-01-01 |
 
 "Our own render" is a crop of a picture in ../sample/, and ../sample/CREDITS.txt applies to it.
 Those renders include 3D models by Wayfair, LLC and Darmstadt Graphics Group GmbH under

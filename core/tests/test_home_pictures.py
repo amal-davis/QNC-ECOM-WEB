@@ -2,6 +2,7 @@
 (scripts/home_pictures.py): the files match the manifest, samples never reach production, the
 page stays light, and the pictures the user adds land where they should."""
 
+import io
 import json
 import re
 from pathlib import Path
@@ -54,10 +55,11 @@ def test_credits_are_kept_with_the_renders():
     assert "CC BY 4.0" in credits and "Wayfair, LLC and Darmstadt Graphics Group GmbH" in credits
 
 
-def test_the_kitchen_renders_have_their_credits():
+@pytest.mark.parametrize("room", ["kitchen", "bedroom"])
+def test_own_renders_have_their_credits(room):
     rows = home_pictures.manifest()
     for n in (1, 2, 3, 4):
-        slot = f"3d-kitchen-step-{n}"
+        slot = f"3d-{room}-step-{n}"
         credit = rows[slot]["credit"]
         assert home_pictures.sample_source(slot) == "Own render, Softverses"
         assert credit["licence"].startswith("Own work")
@@ -382,6 +384,15 @@ def test_room_pictures_do_not_count_as_the_home_pages(folders, capsys):
     assert script.weight()["phone"] == script.PRODUCTS_KB["phone"]
     with pytest.raises(SystemExit):  # there is no render of ours for it
         script.main(["3d-kitchen-step-1", "--samples"])
+
+
+def test_files_made_at_the_same_time_keep_their_own_quality():
+    picture = Image.linear_gradient("L").resize((280, 240)).convert("RGBA")
+    _, files = script.make("3d-kitchen-step-1", "desktop", picture)
+    name = home_pictures.file_name("3d-kitchen-step-1", "desktop", 280, "webp")
+    alone = io.BytesIO()
+    picture.copy().save(alone, "WEBP", quality=78, method=5)
+    assert files[name] == alone.getvalue()
 
 
 def test_the_3d_pictures_are_not_on_the_clients_list():

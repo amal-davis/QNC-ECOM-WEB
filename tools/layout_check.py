@@ -442,8 +442,8 @@ class Pages:
 
     def scenes(self):
         """The 3D scene of the Home interior pages and About: every stage, with a room's own
-        pictures too (the kitchen's, and the general ones under dining's slots), and the
-        planner on."""
+        pictures too (the kitchen's and bedroom's, and the general ones under dining's slots),
+        and the planner on."""
         hub, dining = "/home-interior/", "/home-interior/dining/"
         with override_settings(PLANNER_ENABLED=True):
             # A new visitor, like the pages opened by address: guest() has the sample cart.
@@ -464,6 +464,7 @@ class Pages:
             for name, url, html in (
                 ("Interiors", hub, None),
                 ("Kitchen", "/home-interior/kitchen/", None),
+                ("Bedroom", "/home-interior/bedroom/", None),
                 ("Dining", dining, None),
                 ("Dining, own set", dining, own_on),
                 ("About", "/about/", None),

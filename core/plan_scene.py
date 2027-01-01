@@ -31,7 +31,7 @@ STAGES = (1, 2, 3, 4)
 GST_RATE = Decimal("18")
 # The sets whose room has the floor and framing that the amber size lines (4.4 m x 3.8 m) are
 # drawn for. Take a set out if its pictures are replaced by ones of another room or camera.
-SIZED = (ANY_ROOM, "kitchen")
+SIZED = (ANY_ROOM, "kitchen", "bedroom")
 
 
 @dataclass(frozen=True)
@@ -61,9 +61,12 @@ ESTIMATES = {
         Line("Island with three stools", Decimal("45000"), "9403", 4),
     ),
     "bedroom": (
-        Line("Bed", Decimal("32000"), "9403", 2),
-        Line("Wardrobe", Decimal("38500"), "9403", 3),
-        Line("Side tables", Decimal("9000"), "9403", 4),
+        Line("Queen bed with headboard", Decimal("38500"), "9403", 2),
+        Line("Bedside tables (pair)", Decimal("12000"), "9403", 2),
+        Line("Three-door wardrobe", Decimal("42000"), "9403", 3),
+        Line("Rug", Decimal("8500"), "5703", 4),
+        Line("Bedside lamps (pair)", Decimal("4800"), "9405", 4),
+        Line("Bench", Decimal("9200"), "9401", 4),
     ),
     "dining": (
         Line("Dining table", Decimal("24500"), "9403", 2),
