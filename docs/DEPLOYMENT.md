@@ -785,9 +785,8 @@ model processing (C14)" below. Not needed for planner v0.6.0 and earlier.
 that has 3D model uploads. Nothing here is in `deploy/` yet. The server needs at least 4 GB of
 memory.
 
-**1. Requirements.** Celery needs the package `packaging` to reach Redis, and `requirements.txt`
-doesn't install it. Put `celery[redis]==5.7.0` in place of `celery==5.7.0` first, and add the exact
-pins for `openpyxl` and `et-xmlfile` that Akhil's release asks for.
+**1. Requirements.** `requirements.txt` has `celery[redis]`, which installs what Celery needs to
+reach Redis. Add the exact pins for `openpyxl` and `et-xmlfile` that Akhil's release asks for.
 
 **2. Node.js 24 LTS**, from NodeSource. Ubuntu's own package is older:
 
@@ -873,13 +872,12 @@ WantedBy=multi-user.target
   (`config/settings/server.py`).
 
 **6. The Nginx upload limit.** Zips of models may have 100 MB. Raise the limit for the planner's
-upload pages only, never for the whole admin. In `deploy/nginx/store-staging.conf`, above
+zip upload URL only, never for the whole admin. In `deploy/nginx/store-staging.conf`, above
 `location /`:
 
 ```nginx
-    # The planner's 3D model uploads (INTEGRATION.md C14), and nothing else in the admin.
-    # ADMIN_URL is the value in store.env. PLANNER-UPLOAD-PATH: Akhil confirms the exact paths,
-    # one location for each.
+    # The planner's zips of 3D models (INTEGRATION.md C14), and nothing else in the admin.
+    # ADMIN_URL is the value in store.env. PLANNER-UPLOAD-PATH: Akhil confirms the exact URL.
     location = /ADMIN_URL/PLANNER-UPLOAD-PATH/ {
         client_max_body_size 110m;
         include /etc/nginx/snippets/store-proxy.conf;
@@ -890,8 +888,8 @@ Don't add `proxy_request_buffering off`. Nginx's default (`on`) receives the who
 it passes it to Gunicorn, so a slow connection doesn't hold a worker. Until then the upload is on
 the disk, in `/var/lib/nginx/body`, so keep a few GB free.
 
-**To settle with Akhil first:** the zip is unpacked, and each original is saved to the private
-bucket, inside one web request. Gunicorn (`--timeout 60`) and Nginx (`proxy_read_timeout 60s`)
+**To settle with Akhil first (C14, open point 4):** the zip is unpacked, and each original is
+saved to the private bucket, inside one web request. Gunicorn (`--timeout 60`) and Nginx (`proxy_read_timeout 60s`)
 both stop a request after 60 seconds, which a zip near 100 MB may need more than.
 
 **7. CORS on the public bucket.** The editor fetches models and finish pictures from the bucket or

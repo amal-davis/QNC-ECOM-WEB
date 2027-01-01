@@ -114,7 +114,7 @@ C1 to C9 use the same numbers as `DATA_MODEL.md` section 12.
 | C11 | Login next parameter | Login pages | **Agreed** (Akhil's request) | 2026-12-22 |
 | C12 | Planner prices from the store | Planner: v0.4.0, by 2026-12-31. Store: S2, date to be confirmed | **Agreed** | 2026-12-23 |
 | C13 | 3D model details for the product page | The product 3D viewer (S4) | **Agreed** | 2026-12-23 |
-| C14 | 3D model upload processing | The first planner release with 3D model uploads | **Agreed with amendments, pending Akhil's OK** | |
+| C14 | Background processing of 3D model uploads | The first planner release with 3D model uploads | **Agreed with amendments, pending Akhil's OK** | |
 | C3 | One order per quote | S3 | Proposed | |
 | C4 | Address format, billing address, GSTIN | S3 | Proposed | |
 | C5 | Balance payments | S3 | Proposed | |
@@ -249,35 +249,23 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - `get_model_url(sku)` stays until the store has moved to `get_model_info`.
 - **Needed before:** the product 3D viewer, phase S4 (`docs/VIEWER_PLAN.md` in the store repository).
 
-### C14. 3D model upload processing
+### C14. Background processing of 3D model uploads
 
-**Status: Agreed with amendments, pending Akhil's OK.** The text below is the store's draft. It follows the planner repository at `a3432f8` (`docs/ARCHITECTURE.md` sections 8 and 9), because the store repository has no copy of Akhil's own C14 text. Akhil: please check it against yours.
+**Status: Agreed with amendments, pending Akhil's OK.** The text is Akhil's. Lines marked **[Amended]** have the store's changes, and **[Added]** marks a new line.
 
-**Uploads**
+- Admin-only (needs "Can change catalogue item"). Uploads are stored in private storage first. Only a file that passes the glTF validator and every FAIL-level check in `ASSET_SPEC.md` is written to public storage, as `planner/models/<sha256>.glb` (content type `model/gltf-binary`, `Cache-Control: public, max-age=31536000, immutable`), and its thumbnail as `planner/thumbs/<sha256>.webp`. The 5 MB limit from C13 applies after compression.
+- Uploads: 20 MB per `.glb` file. Zips: at most 100 `.glb` files, 100 MB per zip and 100 MB unpacked in total, checked while reading (no zip bombs). Absolute paths, "..", links or nested archives refuse the whole zip. Hidden system entries (`__MACOSX`, `.DS_Store`) are ignored silently; other non-`.glb` files are ignored and listed. Nothing is extracted outside a private temporary folder, which is always removed.
+- **[Amended]** Processing runs as the Celery task `planner.tasks.process_model_asset` on its own queue "planner", with a dedicated worker at concurrency 1: `celery -A config worker -Q planner --concurrency=1 --max-memory-per-child=300000 -n planner@%h` (not `--pool=solo`). The worker has its own systemd unit with a memory limit of 1.5 GB for Python and Node together (`MemoryMax=1500M`), for a 4 GB server. Soft time limit 120 s, hard limit 180 s per model (the Node tool stops itself at 110 s), `acks_late`, safe to retry (the same upload never creates two active models).
+- Every accepted upload and every zip has its result saved on the planner's `ModelAsset` / `ModelZipUpload` records (the check table, reasons, sizes, triangle count, refusals, timeouts). A single file refused at upload (not `.glb`, or over 20 MB) only gets a message. The Celery result backend isn't relied on.
+- **[Amended]** Server: Node 24 LTS; after each planner install, `npm ci --omit=dev --ignore-scripts` in the installed `planner/asset_tool` folder (no package needs install scripts). Celery as `celery[redis]==5.7.0`, since the Redis transport needs the `packaging` module. nginx `client_max_body_size` about 110M only on the planner's zip upload URL, not on the rest of the admin, and with request buffering on. The public bucket/CDN needs the CORS rule in `ARCHITECTURE.md` section 8.
+- **[Amended]** Without a configured Celery broker, the task runs inline only when `DEBUG` is True. On staging and production, the store refuses to start when `PLANNER_ENABLED` is True and no Celery broker is configured.
 
-- Staff upload models in the admin: one `.glb` on a product's page, or a zip of several. Both need the permission "Can change catalogue item".
-- One `.glb` may have 20 MB, by itself or in a zip. A zip may have 100 files and 100 MB, also when unpacked, counted while unpacking. Larger sets go in several zips.
-- Only `.glb` files named after a product's SKU are used. A full path, `..`, a link or another archive anywhere in a zip refuses the whole zip. `__MACOSX/` folders, hidden files, `Thumbs.db` and `desktop.ini` are ignored.
-- Originals stay in the store's `private` storage, under `planner/model-originals/`. Only a model that passes every check goes to public storage, at the addresses in C13.
+**Open points**
 
-**Processing**
-
-- The Celery task `planner.tasks.process_model_asset` runs the planner's Node tool (`planner/asset_tool`) on the queue `planner`. It checks the file, then compresses it with Meshopt and WebP textures (C13).
-- The check stops after 120 seconds and the file fails, with the reason. Celery ends the task after 180 seconds. Running the task twice is safe.
-- The store runs a second worker for that queue, beside its usual one: `celery -A config worker -Q planner --concurrency=1 --loglevel=INFO -n planner@%h`. It needs Celery's normal pool, because `--pool=solo` has no time limits. Without this worker, uploads stay "Waiting".
-- That worker's server needs Node.js 24 LTS, and `npm ci --omit=dev --ignore-scripts` in the installed `planner/asset_tool` folder after every install of the planner.
-
-**Thumbnails**
-
-- The server has no GPU, so a staff member's browser makes the 512 × 512 `.webp` thumbnail: on the product's page, or for all products at once under "Missing thumbnails".
-
-**Amendments by the store**
-
-1. **Without a broker.** "Without a configured Celery broker, the task runs inline" applies only when `DEBUG` is True. With the staging and production settings, the store refuses to start if `PLANNER_ENABLED` is True and no Celery broker is configured.
-2. **Upload limit.** Nginx's `client_max_body_size` is about 110M only on the planner's admin upload URLs, never on all of the admin. The rest of the site stays at 25M. The exact paths are to be confirmed by Akhil: `<ADMIN_URL>/PLANNER-UPLOAD-PATH/` stands for them until then. Nginx's request buffering stays on, so a slow upload doesn't hold a Gunicorn worker.
-3. **Memory.** The planner worker has its own systemd unit and runs with `--max-memory-per-child`. Suggested for a 4 GB server: `300000` (KiB, about 300 MB). That option counts only the Python process, and only after a task ends, so the unit also limits Python and Node together with `MemoryMax=1500M`.
-
-**Needed before:** the first planner release with 3D model uploads.
+1. **[Added]** The exact zip upload URL, for the nginx limit. In the planner's code it looks like `<ADMIN_URL>/planner/modelzipupload/add/`. Akhil to confirm.
+2. **[Added]** The planner's code runs the task inline whenever there is no broker. It must do that only when `DEBUG` is True.
+3. **[Added]** The memory values (300000 KiB and 1.5 GB) are starting values, to be checked on staging with the largest real model.
+4. **[Added]** Zip unpacking and storing should happen in the background task, not in the web request (the server stops requests after 60 seconds).
 
 ---
 
