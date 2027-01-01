@@ -242,7 +242,6 @@ body.night-page { background: var(--color-night); }
 
 .night-offer { margin-bottom: 1.5rem; padding-left: 1rem; border-left: 2px solid var(--color-amber); color: var(--color-night-soft); }
 .night .night-offer { margin-bottom: 1.5rem; }
-.night-offer .night-link { margin-left: 0.5rem; }
 
 .night-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .night-tiles > li { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; }

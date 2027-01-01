@@ -22,9 +22,8 @@ TOP_LABELS = [
     "Kids",
     "Accessories",
     "Home interior",
-    "Offers",
 ]
-SHORT_VISIBLE = ["Steel", "Wooden", "Sofas", "Kids", "Accessories", "Interiors", "Offers"]
+SHORT_VISIBLE = ["Steel", "Wooden", "Sofas", "Kids", "Accessories", "Interiors"]
 PANELS = ["steel", "wooden", "sofas", "kids", "accessories", "interior"]
 
 
@@ -57,7 +56,6 @@ def test_top_links_in_order_with_their_groups():
         "kids": [""],
         "accessories": ["Lighting", "Decor", "Soft furnishings"],
         "interior": ["Rooms", "Plan your room"],
-        "offers": [],
     }
     steel = menu[0]["groups"][0]["links"]
     assert [link["label"] for link in steel] == [
@@ -79,7 +77,7 @@ def test_top_links_in_order_with_their_groups():
     }
     assert menu[0]["all_label"] == "Shop all steel furniture"
     assert menu[0]["all_url"] == "/shop/steel/"
-    assert "image" not in menu[6]  # Offers: a plain link.
+    assert len(menu) == 6
 
 
 def test_interior_panel_follows_the_planner_rule():
@@ -117,10 +115,10 @@ def test_every_menu_link_works(client):
     header = header_of(client)
     links = re.findall(r'<a [^>]*href="(/[^"#]*)', header)
     hrefs = sorted(set(links))
-    # 56: the Steel, Wooden and Sofas links go to the same /shop/<category>/ pages as the
+    # 55: the Steel, Wooden and Sofas links go to the same /shop/<category>/ pages as the
     # menus' "All ..." links, and "Book a consultation" to the Home interior page, so each is
     # counted once.
-    assert len(hrefs) >= 56
+    assert len(hrefs) >= 55
     for href in hrefs:
         assert client.get(href).status_code == 200, href
 
@@ -178,9 +176,8 @@ def test_chevrons_start_closed_and_point_at_hidden_panels(client):
         assert f'<div class="mega" id="{controls}" hidden data-mega-panel>' in header
         # The panel follows its chevron, so Tab moves into it.
         assert header.index(f'aria-controls="{controls}"') < header.index(f'id="{controls}"')
-    # Offers has no chevron or panel.
-    offers = header[header.index('href="/offers/"') :][:200]
-    assert "mega-toggle" not in offers
+    # There is no Offers page yet, so the menu, which includes the drawer, has no link to it.
+    assert "/offers/" not in header and "Offers" not in header
 
 
 @pytest.mark.django_db
@@ -192,7 +189,7 @@ def test_short_names_keep_the_full_name_for_screen_readers(client):
     spoken = [re.sub(r"<[^>]+>", "", s) for s in shorts]
     assert visible == [*SHORT_VISIBLE, "Plan in 3D"]
     assert spoken[0] == "Steel furniture" and spoken[5] == "Home Interiors"
-    assert spoken[7] == "Plan your space in 3D"
+    assert spoken[6] == "Plan your space in 3D"
     assert "title=" not in nav[: nav.index("</nav>")]
     rules = css()
     assert ".nav-short { display: none; }" in rules
@@ -313,10 +310,10 @@ def test_drawer_accordion_starts_closed(client):
     assert all(expanded == "false" for expanded, _, _ in buttons)
     for _, controls, _ in buttons:
         assert f'<div class="drawer-menu__panel" id="{controls}" hidden>' in drawer
-    # "Shop all …" comes first in each panel; Offers is a plain link.
+    # "Shop all …" comes first in each panel.
     steel = drawer[drawer.index('id="site-acc-steel"') :]
     assert steel.index("Shop all steel furniture") < steel.index("One door almirahs")
-    assert '<a class="drawer-menu__link" href="/offers/">Offers</a>' in drawer
+    assert "drawer-menu__link" not in drawer  # every top link has a panel
     assert "data-accordion-group" in drawer
 
 
@@ -324,7 +321,7 @@ def test_drawer_accordion_starts_closed(client):
 def test_drawer_tiles_and_contact_links(client, django_capture_on_commit_callbacks):
     drawer = drawer_of(client.get("/").content.decode())
     tiles = drawer[drawer.index('<ul class="drawer-tiles">') : drawer.index("</ul>")]
-    assert visible_tile_labels(tiles) == ["Offers", "3D plan", "Account"]
+    assert visible_tile_labels(tiles) == ["3D plan", "Account"]
     # No address: no Showroom tile. No phone or WhatsApp: no contact links.
     assert "Showroom" not in tiles
     assert "tel:" not in drawer and "wa.me" not in drawer
@@ -340,8 +337,8 @@ def test_drawer_tiles_and_contact_links(client, django_capture_on_commit_callbac
     html = client.get("/").content.decode()
     drawer = drawer_of(html)
     tiles = drawer[drawer.index('<ul class="drawer-tiles">') : drawer.index("</ul>")]
-    assert visible_tile_labels(tiles) == ["Offers", "3D plan", "Showroom", "Account"]
-    assert spoken_tile_names(tiles) == ["Offers", "Plan in 3D", "Visit Showroom", "My Account"]
+    assert visible_tile_labels(tiles) == ["3D plan", "Showroom", "Account"]
+    assert spoken_tile_names(tiles) == ["Plan in 3D", "Visit Showroom", "My Account"]
     assert '<a href="/contact/#visit">' in drawer
     assert 'id="visit"' in client.get("/contact/").content.decode()  # its target
     assert 'href="tel:+919000000000"' in drawer
@@ -377,11 +374,11 @@ def clamp(low, value, high):
 
 
 def full_row_room(width):
-    """Space left in the full header's menu row (seven full names, chevrons, the 3D link)."""
+    """Space left in the full header's menu row (six full names, chevrons, the 3D link)."""
     gutter = clamp(16, 0.044 * width, 64)
     row = min(width, 1440) - 2 * gutter
     gap = clamp(14, 0.015 * width, 40)
-    used = text_width([*TOP_LABELS, "Plan your space in 3D"], 16) + 6 * CHEVRON + 7 * gap
+    used = text_width([*TOP_LABELS, "Plan your space in 3D"], 16) + 6 * CHEVRON + 6 * gap
     return row - used
 
 
@@ -393,7 +390,7 @@ def one_row_room(width):
     account = 8 + text_width(["My account"], 16) if width >= 1240 else 0
     fixed = 120 + 4 * 16 + 3 * ICON + account + 32 + 2 * (clamp(16, 0.03 * width, 44) - 16)
     gap = clamp(8, 0.01 * width, 30)
-    used = text_width([*SHORT_VISIBLE, "Plan in 3D"], size) + 6 * CHEVRON + 7 * gap
+    used = text_width([*SHORT_VISIBLE, "Plan in 3D"], size) + 6 * CHEVRON + 6 * gap
     return min(width, 1440) - 2 * gutter - fixed - used
 
 
@@ -420,8 +417,8 @@ def test_every_tile_label_has_the_no_wrap_class(client, django_capture_on_commit
         fill_settings(address_line1="1 Main Road", city="Kochi", pincode="682001")
     drawer = drawer_of(client.get("/").content.decode())
     tiles = drawer[drawer.index('<ul class="drawer-tiles">') : drawer.index("</ul>")]
-    assert tiles.count("<li>") == 4
-    assert tiles.count('<span class="drawer-tiles__label">') == 4
+    assert tiles.count("<li>") == 3
+    assert tiles.count('<span class="drawer-tiles__label">') == 3
     # Each accessible name contains its visible word; no title attribute.
     for visible, spoken in zip(visible_tile_labels(tiles), spoken_tile_names(tiles), strict=True):
         assert visible.split()[0].lower() in spoken.lower(), (visible, spoken)
@@ -430,12 +427,12 @@ def test_every_tile_label_has_the_no_wrap_class(client, django_capture_on_commit
 
 def test_tile_style():
     rules = css()
-    assert "grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;" in rules
+    assert "grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;" in rules
     tile = re.search(r"\.drawer-tiles a \{([^}]*)\}", rules).group(1)
     for part in (
         "gap: 6px;",
         "min-height: 72px;",
-        "padding: 12px 4px;",
+        "padding: 12px 2px;",
         "background: var(--color-panel);",
     ):
         assert part in tile, part
@@ -445,30 +442,20 @@ def test_tile_style():
         "white-space: nowrap; }"
     ) in rules
     assert "width: min(24rem, 88vw);" in rules
-    assert (
-        "@media (max-width: 27.05em) { /* below 433 px */ "
-        ".drawer-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }"
-    ) in rules
 
 
 def tile_label_room(screen):
-    """Space for a label inside one of four tiles: drawer min(384, 88% of the screen), 16 px
-    list padding each side, three 8 px gaps, 4 px tile padding each side."""
+    """Space for a label inside one of three tiles: drawer min(384, 88% of the screen), 16 px
+    list padding each side, two 8 px gaps, 2 px tile padding each side."""
     drawer = min(384, 0.88 * screen)
-    return (drawer - 2 * 16 - 3 * 8) / 4 - 2 * 4
+    return (drawer - 2 * 16 - 2 * 8) / 3 - 2 * 2
 
 
-def test_four_tiles_fit_from_433_px_and_not_below():
+def test_three_tiles_fit_in_one_row_from_320_px():
     font = ImageFont.truetype(str(FONT), 1000)
     font.set_variation_by_axes([560, 100])
-    labels = ("Offers", "3D plan", "Showroom", "Account")
+    labels = ("3D plan", "Showroom", "Account")
     widest = max(font.getlength(label) for label in labels) * 14 / 1000
     assert round(widest) == 70  # "Showroom"
-    for screen in (433, 500, 1099):
+    for screen in (320, 360, 430, 1099):
         assert tile_label_room(screen) >= widest + 3, screen
-    # Below 433 px it would leave less than 3 px to spare, so the tiles go two by two.
-    assert tile_label_room(431) < widest + 3
-    assert tile_label_room(360) < widest
-    # Two by two at 360 px: icon, 8 px gap and label in half the row.
-    half = (0.88 * 360 - 2 * 16 - 8) / 2 - 2 * 12
-    assert half >= 22 + 8 + widest

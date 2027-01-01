@@ -55,7 +55,7 @@
         <h2 id="home-ranges">Shop by range</h2>
         <a class="night-link" href="{% url 'catalog:shop' %}">Shop all<span class="visually-hidden"> furniture</span></a>
       </div>
-      {% if offer %}<p class="night-offer"><span>{{ offer.title }}, {{ offer.until }}.</span> <a class="night-link" href="{{ offer.url }}">{{ offer.button }}</a></p>{% endif %}
+      {% if offer %}<p class="night-offer"><span>{{ offer.title }}, {{ offer.until }}.</span></p>{% endif %}
       {% include "home/_tiles.html" with tiles=ranges plain=ranges_plain %}
     </section>
   {% endif %}

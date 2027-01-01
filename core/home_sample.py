@@ -296,14 +296,13 @@ def _products():
 
 def _offer():
     """The live offer, one thin line in the shop section. A sample offer, so None (the line is
-    hidden) while SHOW_SAMPLE_CONTENT is False. S2: the live Offer."""
+    hidden) while SHOW_SAMPLE_CONTENT is False. No link until the offer pages are built (S2), when
+    this is the live Offer."""
     if not settings.SHOW_SAMPLE_CONTENT:
         return None
     return {
         "title": "15% off steel almirahs",
         "until": "until 31 January 2027",
-        "button": "See the offer",
-        "url": reverse("catalog:offer", args=["steel-almirahs"]),
     }
 
 

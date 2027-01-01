@@ -6,15 +6,14 @@
   count     Items in the cart.
   open_key  The category shown open from the start (/ui/ only).
 
-  Top: four shortcut tiles with short labels on one line (Offers, 3D plan, Showroom, Account;
-  screen readers hear Offers, "Plan in 3D", "Visit Showroom", "My Account"); Showroom
+  Top: three shortcut tiles with short labels on one line (3D plan, Showroom, Account;
+  screen readers hear "Plan in 3D", "Visit Showroom", "My Account"); Showroom
   goes to the Contact page's showroom section (/contact/#visit) and is hidden when SiteSettings has no
   address, because the section is hidden then too. Then the top links as an accordion: one
-  category open at a time ("Shop all …" first, then each group), Offers a plain link. Then
+  category open at a time ("Shop all …" first, then each group). Then
   Cart, and the phone and WhatsApp links from SiteSettings, each hidden when blank.
-{% endcomment %}{% url 'catalog:offers' as offers_url %}
+{% endcomment %}
 <ul class="drawer-tiles">
-  <li><a href="{{ offers_url }}">{% include "includes/icon.html" with name="tag" %}<span class="drawer-tiles__label">Offers</span></a></li>
   <li><a href="{{ planner_cta.nav_url }}" aria-label="Plan in 3D">{% include "includes/icon.html" with name="cube" %}<span class="drawer-tiles__label">3D plan</span></a></li>
   {% if site_settings.address_lines %}<li><a href="{% url 'content:contact' %}#visit">{% include "includes/icon.html" with name="pin" %}<span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>{% endif %}
   <li><a href="{% if user.is_authenticated %}{% url 'accounts:account' %}{% else %}{% url 'accounts:login' %}" aria-haspopup="dialog" data-auth-open{% endif %}>{% include "includes/icon.html" with name="user" %}<span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
