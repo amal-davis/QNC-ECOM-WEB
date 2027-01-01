@@ -3,7 +3,7 @@
      box's type switching between password and text. Hidden again when the form is sent.
    - On a full account page, the error summary takes focus on load.
    - The log in pop-up (templates/accounts/_dialog.html), on pages for logged-out visitors: the
-     header "Log in" and the drawer's account tile ([data-auth-open]) open a <dialog> and load
+     header's account menu and the drawer's "Sign in" tile ([data-auth-open]) open a <dialog> and load
      the form part into it from the server (X-Auth-Dialog: 1), with next set to this page's
      path and query. Forms are sent in the background (with their CSRF token); the server
      answers the form again (errors, or "Check your email") or {"ok": true, "redirect"}, and
@@ -157,6 +157,9 @@
       // From the phone menu: close it first; focus later returns to its menu button.
       var drawer = link.closest("dialog");
       opener = link;
+      // From the header's account menu, which site.js closes: focus later returns to its icon.
+      var accountMenu = link.closest("[data-account-menu]");
+      if (accountMenu) opener = accountMenu.querySelector("[data-account-toggle]");
       if (drawer && drawer !== dialog) {
         var menuButton = document.querySelector('[aria-controls="' + drawer.id + '"]');
         if (menuButton) opener = menuButton;

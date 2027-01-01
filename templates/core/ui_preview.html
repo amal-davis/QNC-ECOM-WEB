@@ -80,7 +80,7 @@
     <h3>Planner off: the 3D link goes to the home page section</h3>
     <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-no-planner" user=signed_out_user planner_cta=planner_off cart_count=1 %}</div>
     <h3>After scrolling down (desktop): one 64 px row</h3>
-    <p>Logo, the 3D link, the search button (it opens the search box as a row under the header), Log in and Cart. From 1100 px wide the menu links sit in the row too (15 px, then 16 px from 1240 px); from 901 to 1099 px the menu button opens them in the drawer. "Log in" shows its word from 1240 px.</p>
+    <p>Logo, the 3D link, the search button (it opens the search box as a row under the header), the account icon and Cart. From 1100 px wide the menu links sit in the row too (15 px, then 16 px from 1240 px); from 901 to 1099 px the menu button opens them in the drawer.</p>
     <div class="ui-frame">{% include "includes/header.html" with header_id="ui-header-small" user=signed_out_user planner_cta=planner_off cart_count=2 small=True %}</div>
     <h3>Slim header for base_fullscreen.html</h3>
     <div class="ui-frame">{% include "includes/header_slim.html" with user=signed_in_user cart_count=2 %}</div>
@@ -381,7 +381,7 @@
 <div class="container page">
   <section class="ui-section" aria-labelledby="ui-account">
     <h2 id="ui-account">Account pages</h2>
-    <p>The log in pop-up and the full pages /accounts/login/, /accounts/register/ and /accounts/password/reset/ (templates/accounts/, static/css/account.css, static/js/account.js; docs/DESIGN.md §8.8). The header's "Log in" opens the pop-up (a &lt;dialog&gt;, 500 px, 48 px inside, over the page dimmed with --color-deep at 60%; full screen below 600 px); without JavaScript it goes to the full page, the same forms in a 500 px panel on the panel colour. Fields 56 px with floating labels and 16 px text; the eye button in password boxes. Shown here in place, not as pop-ups; sending one of these forms goes to its full page.</p>
+    <p>The log in pop-up and the full pages /accounts/login/, /accounts/register/ and /accounts/password/reset/ (templates/accounts/, static/css/account.css, static/js/account.js; docs/DESIGN.md §8.8). "Sign in" in the header's account menu opens the pop-up (a &lt;dialog&gt;, 500 px, 48 px inside, over the page dimmed with --color-deep at 60%; full screen below 600 px); without JavaScript it goes to the full page, the same forms in a 500 px panel on the panel colour. Fields 56 px with floating labels and 16 px text; the eye button in password boxes. Shown here in place, not as pop-ups; sending one of these forms goes to its full page.</p>
     {% with a=account_preview %}
     <h3>Log in (the pop-up)</h3>
     <div class="ui-frame ui-auth"><div class="auth-dialog ui-auth__dialog"><div class="auth-dialog__panel">

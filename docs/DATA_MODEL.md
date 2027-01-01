@@ -378,6 +378,10 @@ Checks: `0 <= amount_due <= total`, `amount_paid >= 0`, and either IGST is 0 or 
 
 The balance is `total - amount_paid`. It is calculated, not stored.
 
+### Order history (S3)
+
+`/accounts/orders/` lists `Order.objects.filter(user=request.user)`, newest first by `placed_at` (the `(user, placed_at)` index), and nobody else's (ACC-07). Until the model exists, `orders.sample.history` supplies sample orders in sample mode only, and the page is empty on production.
+
 ### Status moves
 
 | From | To | Who |

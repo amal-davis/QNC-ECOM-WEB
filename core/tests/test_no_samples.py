@@ -43,6 +43,7 @@ PATHS = {
     "orders:checkout": ["/checkout/"],
     "orders:pay": ["/checkout/pay/"],
     "orders:track": ["/track/"],
+    "orders:history": ["/accounts/orders/"],
     "orders:order": ["/order/00000000-0000-0000-0000-000000000000/?t=x"],
     "accounts:login": ["/accounts/login/"],
     "accounts:register": ["/accounts/register/"],

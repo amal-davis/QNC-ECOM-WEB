@@ -1,4 +1,4 @@
-{% comment %}
+{% load ui %}{% comment %}
   The menu drawer's contents (docs/DESIGN.md, "Drawer"), for phones and tablets up to
   1099 px. Used inside the header's <dialog>, and open in the page on /ui/.
 
@@ -6,8 +6,9 @@
   count     Items in the cart.
   open_key  The category shown open from the start (/ui/ only).
 
-  Top: three shortcut tiles with short labels on one line (3D plan, Showroom, Account;
-  screen readers hear "Plan in 3D", "Visit Showroom", "My Account"); Showroom
+  Top: three shortcut tiles with short labels on one line (3D plan, Showroom, and
+  Sign in or Orders, as in the header's account menu;
+  screen readers hear "Plan in 3D", "Visit Showroom"); Showroom
   goes to the Contact page's showroom section (/contact/#visit) and is hidden when SiteSettings has no
   address, because the section is hidden then too. Then the top links as an accordion: one
   category open at a time ("Shop all …" first, then each group). Then
@@ -16,7 +17,7 @@
 <ul class="drawer-tiles">
   <li><a href="{{ planner_cta.nav_url }}" aria-label="Plan in 3D">{% include "includes/icon.html" with name="cube" %}<span class="drawer-tiles__label">3D plan</span></a></li>
   {% if site_settings.address_lines %}<li><a href="{% url 'content:contact' %}#visit">{% include "includes/icon.html" with name="pin" %}<span class="drawer-tiles__label"><span class="visually-hidden">Visit </span>Showroom</span></a></li>{% endif %}
-  <li><a href="{% if user.is_authenticated %}{% url 'accounts:account' %}{% else %}{% url 'accounts:login' %}" aria-haspopup="dialog" data-auth-open{% endif %}>{% include "includes/icon.html" with name="user" %}<span class="drawer-tiles__label"><span class="visually-hidden">My </span>Account</span></a></li>
+  {% if user.is_authenticated %}<li><a href="{% url 'orders:history' %}">{% include "includes/icon.html" with name="invoice" %}<span class="drawer-tiles__label">Orders</span></a></li>{% else %}<li><a href="{% url 'accounts:login' %}{% next_here %}" aria-haspopup="dialog" data-auth-open>{% include "includes/icon.html" with name="user" %}<span class="drawer-tiles__label">Sign in</span></a></li>{% endif %}
 </ul>
 <nav aria-label="Main">
   <ul class="drawer-menu" data-accordion-group>

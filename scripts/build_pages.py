@@ -28,8 +28,10 @@ is no server to keep the cart. The coupon row says "Coupons work on the full sit
 of its form.
 
 Account pages are left out (the user's decision, 23 December 2026): /accounts/ and /account/
-are not built, and the "Log in" and "My account" links, the log in pop-up and the /ui/ section
-"Account pages" are taken out.
+are not built, and the links to them, the log in pop-up and the /ui/ section "Account pages" are
+taken out. The header's account menu is always the signed-out one, whoever a page was made for:
+"Sign in" and "Create an account" are greyed out, with "Sign-in does not work in this preview."
+under them, and "Track an order" works.
 
 Home interior pages and Contact: the enquiry form is checked in the browser as on the full site
 (static/js/interiors.js), then the page shows "Sample: this enquiry was not sent"
@@ -79,6 +81,7 @@ import django  # noqa: E402
 django.setup()
 
 from django.conf import settings  # noqa: E402
+from django.contrib.auth.models import AnonymousUser  # noqa: E402
 from django.template.loader import render_to_string  # noqa: E402
 from django.test import Client  # noqa: E402
 
@@ -158,6 +161,18 @@ UI_ACCOUNT = re.compile(
     re.S,
 )
 AUTH_DIALOG = re.compile(r"<dialog [^>]*data-auth-dialog>.*?</dialog>", re.S)
+ACCOUNT_MENU = re.compile(
+    r'<div class="account-menu" data-account-menu>.*?aria-controls="([^"]*)-account".*?'
+    r"</ul>\s*</div>\s*</div>",
+    re.S,
+)
+MENU_ACCOUNT_LINK = re.compile(
+    r'<a class="account-menu__item" role="menuitem" href="/accounts/[^>]*>([^<]*)</a>'
+)
+MENU_NOTE = (
+    '</ul>\n    <p class="muted" style="margin:0;padding:8px 20px;font-size:14px">'
+    "Sign-in does not work in this preview.</p>"
+)
 ACCOUNT_LINK = re.compile(
     r'\s*(?:<li>)?<a [^>]*href="/accounts?/[^>]*>(?:(?!</a>).)*</a>(?:</li>)?', re.S
 )
@@ -234,6 +249,17 @@ def static_enquiry(match):
     )
 
 
+def signed_out_menu(match):
+    """The account menu of a visitor who is not signed in, without links to account pages."""
+    menu = render_to_string(
+        "includes/account_menu.html", {"hid": match.group(1), "user": AnonymousUser()}
+    )
+    menu = MENU_ACCOUNT_LINK.sub(
+        r'<span class="account-menu__item" role="menuitem" aria-disabled="true">\1</span>', menu
+    )
+    return menu.strip().replace("</ul>", MENU_NOTE)
+
+
 def finish(html, base, path="/"):
     if path.startswith("/shop/"):
         html = PAGE_LINK.sub(lambda m: f'href="{page_path(path, m.group(1))}"', html)
@@ -247,6 +273,7 @@ def finish(html, base, path="/"):
     html = UI_ORDERS.sub("", html)
     html = re.sub(r'\s*(?:<li>)?<a href="#ui-account">[^<]*</a>(?:</li>)?', "", html)
     html = AUTH_DIALOG.sub("", html)
+    html = ACCOUNT_MENU.sub(signed_out_menu, html)  # before the next line, which cuts links
     html = ACCOUNT_LINK.sub("", html)
     html = ORDER_FORM.sub(lambda m: f'{m[1]}method="dialog"{m[2]}{CSRF_INPUT.sub("", m[3])}', html)
     html = rewrite(html, base)

@@ -9,7 +9,8 @@ tools/layout_check.py and shares its test database, so don't run the two togethe
 On every kind of page, at a phone and a desktop size, it opens the page, scrolls to the end with
 the mouse wheel and back, and checks that nothing on the first screen is hidden, that every part
 shows once it has been scrolled to, that nothing shifts or hides again, and that forms, prices
-outside cards, errors and messages are left alone. It takes no screenshots. It prints one line
+outside cards, errors and messages are left alone. It also tries the header's account menu
+with a mouse, a keyboard and a phone. It takes no screenshots. It prints one line
 for each page and exits with 1 if any check fails.
 """
 
@@ -356,6 +357,160 @@ def signals(base, items):
     return lines
 
 
+# The account menu and what is open beside it.
+MENU = """() => {
+  const q = (s) => document.querySelector(s), panel = q("[data-account-panel]");
+  const box = panel.getBoundingClientRect(), root = document.documentElement;
+  return {
+    open: panel.checkVisibility() && q("[data-account-toggle]").ariaExpanded === "true",
+    mega: [...document.querySelectorAll("[data-mega-panel]")].some((p) => p.checkVisibility()),
+    focus: document.activeElement.textContent.trim(),
+    icon: document.activeElement === q("[data-account-toggle]"),
+    cart: document.activeElement === q(".site-header__cart"),
+    full: box.left === 0 && Math.round(box.width) === root.clientWidth,
+    wide: root.scrollWidth > root.clientWidth, y: Math.round(scrollY), path: location.pathname,
+    dialog: !!q("[data-auth-dialog][open]"), state: history.state,
+  };
+}"""
+
+
+def menus(base, items):
+    """The header's account menu (docs/DESIGN.md, "Account menu"): mouse, keyboard and phone."""
+    lines = []
+    icon, item = "[data-account-toggle]", ".account-menu__item"
+
+    def say(name, page, wait=60, **wanted):
+        page.wait_for_timeout(wait)
+        state = page.evaluate(MENU)
+        wrong = {k: state[k] for k, v in wanted.items() if state[k] != v}
+        lines.append((f"Account menu: {name}", [f"{wrong}"] if wrong else [], ""))
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        context, page = visit(browser, base, items["Home"], "desktop")
+        page.evaluate(
+            "() => { window.played = []; document.addEventListener('animationstart',"
+            " (e) => window.played.push(e.animationName)); }"
+        )
+        page.hover(icon)
+        say("hover waits", page, 40, open=False)
+        say("hover opens", page, 250, open=True)
+        played = page.evaluate("window.played")
+        lines.append(
+            ("Account menu: the mega menu's motion", [] if "mega-in" in played else [played], "")
+        )
+        box = page.locator(icon).bounding_box()
+        below = box["y"] + box["height"]
+        for step in range(1, 9):
+            page.mouse.move(box["x"] + 20, below + step * 2)
+            page.wait_for_timeout(90)
+        say("the way down keeps it open", page, 300, open=True)
+        page.mouse.move(300, 600)
+        say("leaving waits", page, 100, open=True)
+        say("leaving closes it", page, 350, open=False)
+        page.hover(icon)
+        page.wait_for_timeout(250)
+        page.click(icon)
+        say("a click keeps a hovered menu", page, open=True)
+        page.click(icon)
+        say("a second click closes it", page, open=False)
+        page.click(icon)
+        page.mouse.move(300, 110)
+        page.hover(".site-nav__link")
+        say("the mega menu takes over", page, 250, open=False, mega=True)
+        page.hover(icon)
+        say("and the other way round", page, 250, open=True, mega=False)
+        page.mouse.click(300, 700)
+        say("a click outside closes it", page, open=False)
+        page.mouse.move(300, 600)
+        page.focus(icon)
+        for key, words in (
+            ("Enter", "Sign in"),
+            ("ArrowDown", "Create an account"),
+            ("End", "Track an order"),
+            ("ArrowDown", "Sign in"),
+            ("ArrowUp", "Track an order"),
+            ("Home", "Sign in"),
+        ):
+            page.keyboard.press(key)
+            say(f"{key} goes to {words}", page, open=True, focus=words)
+        page.keyboard.press("Escape")
+        say("Escape goes back to the icon", page, open=False, icon=True)
+        for key in ("Space", "ArrowDown"):
+            page.keyboard.press(key)
+            say(f"{key} opens it", page, open=True, focus="Sign in")
+            page.keyboard.press("Tab")
+            say(f"Tab leaves it, after {key}", page, open=False, cart=True)
+            page.focus(icon)
+        page.keyboard.press("Enter")
+        page.keyboard.press("Enter")
+        page.wait_for_selector("[data-auth-dialog][open]")
+        say("Sign in opens the pop-up", page, open=False, dialog=True, path="/")
+        page.keyboard.press("Escape")
+        say("and focus comes back to the icon", page, dialog=False, icon=True)
+        context.close()
+
+        options = {"has_touch": True, "is_mobile": True}
+        context, page = visit(browser, base, items["Contact"], "phone", **options)
+        page.evaluate("scrollTo(0, 400)")
+        page.tap(icon)
+        say("phone, tap opens it full width", page, 300, open=True, full=True, wide=False)
+        page.tap(icon)
+        say("phone, a second tap closes it", page, 200, open=False, state=None, y=400)
+        page.tap(icon)
+        page.touchscreen.tap(200, 700)
+        say("phone, a tap outside closes it", page, 200, open=False, state=None, y=400)
+        page.tap(icon)
+        page.keyboard.press("Escape")
+        say("phone, Escape closes it", page, 200, open=False, state=None, icon=True)
+        page.tap(icon)
+        page.evaluate("scrollTo(0, 600)")
+        page.evaluate("history.back()")
+        say("phone, Back closes it and stays", page, 300, open=False, path="/contact/", y=600)
+        page.tap(icon)
+        page.tap(f"{item}:text('Track')")
+        page.wait_for_url("**/track/")
+        page.go_back(wait_until="load")
+        say("phone, Back from its link", page, 500, open=False, path="/contact/", state=None)
+        page.tap(icon)
+        page.tap(f"{item}:text('Sign in')")
+        page.wait_for_selector("[data-auth-dialog][open]")
+        say("phone, Sign in opens the pop-up", page, 200, open=False, dialog=True, state=None)
+        context.close()
+
+        context, page = visit(
+            browser, base, items["Contact"], "phone", reduced_motion="reduce", **options
+        )
+        page.tap(icon)
+        moving = page.evaluate(RUNNING, ".account-menu")
+        lines.append(("Account menu: still with reduced motion", [moving] if moving else [], ""))
+        context.close()
+        context, page = visit(browser, base, items["Contact"], "desktop", java_script_enabled=False)
+        page.focus(icon)
+        link = page.locator(f"{item}:text('Sign in')")
+        ok = (
+            link.is_visible()
+            and link.get_attribute("href") == "/accounts/login/?next=%2Fcontact%2F"
+        )
+        lines.append(("Account menu: without JavaScript", [] if ok else ["no links"], ""))
+        context.close()
+
+        # Signed in: the name, then Log out.
+        context, page = visit(browser, base, items["Payment"], "desktop")
+        page.goto(base + "/contact/")
+        page.click(icon)
+        say("signed in", page, open=True)
+        page.click(f"{item}:text('Log out')")
+        page.wait_for_url(base + "/")
+        words = page.locator("main").inner_text()
+        label = page.get_attribute(icon, "aria-label")
+        ok = "You've signed out" in words and label == "Account"
+        lines.append(("Account menu: Log out", [] if ok else [label], ""))
+        context.close()
+        browser.close()
+    return lines
+
+
 def main() -> int:
     setup_test_environment(debug=False)
     connection.creation.create_test_db(verbosity=0, autoclobber=True, serialize=False)
@@ -383,6 +538,7 @@ def main() -> int:
                     jobs = [pool.submit(part, todo[n::3], base) for n in range(3)]
                     jobs.append(pool.submit(extras, base, items))
                     jobs.append(pool.submit(signals, base, items))
+                    jobs.append(pool.submit(menus, base, items))
                     lines = [line for job in jobs for line in job.result()]
             finally:
                 server.terminate()

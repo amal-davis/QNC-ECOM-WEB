@@ -195,11 +195,12 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 }
 .site-header__account svg,
 .site-header__cart svg { width: 1.375rem; height: 1.375rem; }
-.site-header__account:hover .site-header__label,
 .site-header__cart:hover .site-header__label { text-decoration: underline; text-decoration-color: var(--color-amber); text-underline-offset: 0.3em; }
 
-/* On phones the account link lives in the drawer, and the cart shows its icon only. */
-.site-header__account { display: none; }
+/* The account icon's button (its menu is further down). */
+.site-header__account { position: relative; padding: 0; border: 0; background: none; color: inherit; }
+
+/* On phones the cart shows its icon only. */
 .site-header__label {
   position: absolute;
   width: 1px;
@@ -220,6 +221,18 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   font-weight: 700;
   line-height: 1.5rem;
   text-align: center;
+}
+
+/* Phones: the menu button, logo and three icons in one row from 320 px, also with larger text.
+   The buttons stay 44 px, the logo gives way, and the cart count sits on the cart's corner. */
+@media (max-width: 56.25em) { /* 900 px */
+  .site-header__bar { column-gap: 0; }
+  .site-header__bar :is(.icon-button, .site-header__account, .site-header__cart) { width: 44px; min-width: 0; }
+  .site-header__bar .site-header__menu-button { margin-right: 4px; margin-left: -10px; }
+  .site-header:not(.site-header--slim) .site-header__logo { width: min(7.375rem, 118px, 100vw - 2 * var(--page-gutter) - 4 * 44px + 2px); }
+  .site-header__cart { position: relative; }
+  .site-header__cart .count-badge { position: absolute; top: 1px; right: 0; min-width: 20px; padding: 0 3px; font-size: 14px; line-height: 20px; }
+  .no-js .site-header:not(.site-header--slim) .account-menu { margin-left: auto; }
 }
 
 /* Search: a white box with an amber button. On phones (and in the one-row header) it is a
@@ -370,9 +383,9 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   .js .site-search.is-open { animation: none; }
   .site-header__search-button { grid-area: find; }
 
-  /* Log in and Cart sit 26 px apart at the right. */
-  .site-header__account { grid-area: account; display: inline-flex; }
-  .site-header__cart { grid-area: cart; margin-left: calc(1.625rem - clamp(1rem, 3vw, 2.75rem)); }
+  /* The account icon and Cart sit together at the right. */
+  .account-menu { grid-area: account; }
+  .site-header__cart { grid-area: cart; margin-left: calc(1rem - clamp(1rem, 3vw, 2.75rem)); }
   .site-header__label {
     position: static;
     width: auto;
@@ -385,8 +398,8 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   .js .site-nav { grid-area: nav; display: flex; flex-wrap: nowrap; }
 
   /* Desktop, after scrolling down: one 64 px row, as in design/motion/motion.css. From
-     1100 px: logo, the six menu links, the 3D link, then the search button, Log in and Cart
-     16 px apart. From 901 to 1099 px the links do not fit, so the menu button opens them in
+     1100 px: logo, the six menu links, the 3D link, then the search button, account icon and
+     Cart 16 px apart. From 901 to 1099 px the links do not fit, so the menu button opens them in
      the drawer instead. The search button opens the search box as a row under the header.
      The gaps match the design's: columns 16 px apart, and the menu given the rest of the
      design's clamp(16px, 3vw, 44px) on each side; the icons take only their own 22 px
@@ -417,7 +430,6 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   .site-header.is-small .site-nav__link,
   .site-header.is-small .planner-link { min-height: var(--header-small-height); font-size: 15px; }
   .site-header.is-small .site-header__search-button,
-  .site-header.is-small .site-header__account,
   .site-header.is-small .site-header__cart { min-width: 0; margin-left: 0; }
   .site-header.is-small .site-header__label {
     position: absolute;
@@ -446,15 +458,16 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   .js .site-header:not(.is-small) .site-nav { display: none; }
   /* No menu in the one-row header here, so its icons have room for the full 44 px. */
   .site-header.is-small .site-header__search-button,
-  .site-header.is-small .site-header__account,
   .site-header.is-small .site-header__cart { min-width: var(--tap-size); }
 }
 
 @media (min-width: 68.75em) { /* 1100 px */
   .js .mega-toggle { display: inline-flex; }
-  /* The one-row header's icons are 16 px apart: each is tapped up to half way to the next. */
-  .site-header.is-small :is(.site-header__search-button, .site-header__account, .site-header__cart) { position: relative; }
-  .site-header.is-small :is(.site-header__search-button, .site-header__account, .site-header__cart)::before { position: absolute; inset: 0 -0.5rem; content: ""; }
+  /* The one-row header's icons are 16 px apart. The account button is 44 px wide and reaches
+     11 px into the space on each side; the search and cart icons are tapped up to there. */
+  .site-header.is-small .site-header__account { width: 44px; min-width: 0; margin-inline: -11px; }
+  .site-header.is-small :is(.site-header__search-button, .site-header__cart) { position: relative; }
+  .site-header.is-small :is(.site-header__search-button, .site-header__cart)::before { position: absolute; inset: 0 -0.3rem; content: ""; }
   .site-header.is-small .site-header__bar {
     grid-template-columns: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
@@ -468,27 +481,19 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
   .site-header.is-small .planner-link { margin-left: auto; }
 }
 
-@media (min-width: 77.5em) { /* 1240 px: 16 px links and the word "Log in" */
+@media (min-width: 77.5em) { /* 1240 px: 16 px links */
   /* 16 px; larger text grows only as far as the one row has room. */
   .site-header.is-small .site-nav__link,
   .site-header.is-small .planner-link { font-size: min(var(--text-md), 1.3vw); }
-  .site-header.is-small .site-header__account .site-header__label {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
-  }
 }
 
 /* 1100 to 1535 px: with larger text and items in the cart, the one row is full. The logo, the
-   icons, the arrows and "Log in" or "My account" then stop at their normal size, so the menu, the 3D link
-   and the icons never meet. Nothing changes at the normal text size. */
+   icons and the arrows then stop at their normal size, so the menu, the 3D link and the icons
+   never meet. Nothing changes at the normal text size. */
 @media (min-width: 68.75em) and (max-width: 95.9375em) {
   .site-header.is-small .site-header__logo { width: min(7.5rem, 120px); }
   .site-header.is-small .mega-toggle { width: min(1.5rem, 24px); }
   .site-header.is-small :is(.site-header__search-button, .site-header__account, .site-header__cart) svg { width: min(1.375rem, 22px); height: min(1.375rem, 22px); }
-  .site-header.is-small .site-header__account { font-size: min(var(--text-md), 1.3vw); }
 }
 
 /* ---------- Drawer (phones) ---------- */
@@ -496,7 +501,7 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 .drawer {
   position: fixed;
   inset: 0 auto 0 0;
-  width: min(24rem, 88vw); /* 384 px: room for four shortcut tiles in one row */
+  width: min(24rem, 88vw); /* 384 px: room for the shortcut tiles in one row */
   max-width: none;
   height: 100%;
   max-height: none;
@@ -599,7 +604,63 @@ html.js { scroll-padding-top: var(--header-fixed-height); }
 .mega-shade { position: fixed; inset: 0; z-index: 49; background: rgb(34 58 82 / 0.28); }
 .mega-shade[hidden] { display: none; }
 
+/* ---------- Account menu (docs/DESIGN.md, "Account menu") ----------
+   The mega menu's look and motion, and its shade, in a small panel under the icon. On phones it
+   is the full width of the screen, under the header. */
+
+.account-menu { position: relative; display: flex; flex: none; align-items: center; }
+/* Signed in: an amber dot on the icon, with a navy edge. */
+.account-menu__dot { position: absolute; top: calc(50% - 14px); left: calc(50% + 3px); box-sizing: content-box; width: 9px; height: 9px; border: 2px solid var(--color-navy); border-radius: 50%; background: var(--color-amber); }
+
+.account-menu__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  min-width: 15rem;
+  max-width: 20rem;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-white);
+  color: var(--color-ink);
+  box-shadow: 0 1.5rem 2.5rem -1.5rem rgb(22 40 58 / 0.35);
+  --focus-color: var(--color-ink);
+}
+/* The bridge: the pointer crosses the space between the icon and the panel without leaving. */
+.account-menu__panel::before { position: absolute; right: 0; bottom: 100%; left: 0; height: 0.625rem; content: ""; }
+.account-menu__panel[hidden] { display: none; }
+.no-js .account-menu:is(:hover, :focus-within) .account-menu__panel { display: block; }
+.account-menu ul { margin: 0; padding: 0; list-style: none; }
+.account-menu form { margin: 0; }
+.account-menu__hello { margin: 0 0 0.5rem; padding: 0.5rem 1.25rem 0.75rem; border-bottom: 1px solid var(--color-line); font-size: var(--text-md); font-weight: 660; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap-size);
+  padding: 0 1.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: 540;
+  text-align: left;
+}
+.account-menu__item:hover { text-decoration: underline; text-decoration-color: var(--color-amber); text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+.account-menu__item[aria-disabled] { color: var(--color-muted); text-decoration: none; } /* the Pages preview only */
+.account-menu__item:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 56.25em) { /* 900 px */
+  .account-menu { position: static; }
+  .account-menu__panel { inset: 100% 0 auto; width: auto; max-width: none; }
+  .account-menu__panel::before { display: none; }
+  .account-menu__hello { padding-inline: var(--page-gutter); }
+  .account-menu__item { min-height: max(3rem, 48px); padding-inline: var(--page-gutter); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .account-menu__panel.is-opening,
   .mega.is-opening { animation: mega-in 0.2s ease-out; }
   .mega-shade.is-opening { animation: fade-in 0.2s ease-out; }
 }
@@ -700,10 +761,7 @@ html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden
   margin-left: auto;
 }
 .site-header--slim .site-header__shop { display: none; font-size: var(--text-md); font-weight: 560; }
-.site-header--slim .site-header__account,
-.site-header--slim .site-header__cart,
-.site-header--slim .site-header__account + .site-header__cart { margin-left: 0; }
-.site-header--slim .site-header__account { display: inline-flex; }
+.site-header--slim .site-header__cart { margin-left: 0; }
 @media (min-width: 40em) {
   .site-header--slim .site-header__shop { display: inline-flex; align-items: center; min-height: var(--tap-size); }
 }

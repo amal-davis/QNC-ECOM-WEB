@@ -221,7 +221,7 @@ def test_panel_style():
     # Fade and 8 px slide over 0.2 s, never with reduced motion.
     assert (
         "@media (prefers-reduced-motion: no-preference) { "
-        ".mega.is-opening { animation: mega-in 0.2s ease-out; }"
+        ".account-menu__panel.is-opening, .mega.is-opening { animation: mega-in 0.2s ease-out; }"
     ) in rules
     assert "@keyframes mega-in { from { opacity: 0; transform: translateY(-0.5rem); } }" in rules
     assert ".mega-shade { position: fixed; inset: 0; z-index: 49;" in rules
@@ -321,7 +321,7 @@ def test_drawer_accordion_starts_closed(client):
 def test_drawer_tiles_and_contact_links(client, django_capture_on_commit_callbacks):
     drawer = drawer_of(client.get("/").content.decode())
     tiles = drawer[drawer.index('<ul class="drawer-tiles">') : drawer.index("</ul>")]
-    assert visible_tile_labels(tiles) == ["3D plan", "Account"]
+    assert visible_tile_labels(tiles) == ["3D plan", "Sign in"]
     # No address: no Showroom tile. No phone or WhatsApp: no contact links.
     assert "Showroom" not in tiles
     assert "tel:" not in drawer and "wa.me" not in drawer
@@ -337,8 +337,8 @@ def test_drawer_tiles_and_contact_links(client, django_capture_on_commit_callbac
     html = client.get("/").content.decode()
     drawer = drawer_of(html)
     tiles = drawer[drawer.index('<ul class="drawer-tiles">') : drawer.index("</ul>")]
-    assert visible_tile_labels(tiles) == ["3D plan", "Showroom", "Account"]
-    assert spoken_tile_names(tiles) == ["Plan in 3D", "Visit Showroom", "My Account"]
+    assert visible_tile_labels(tiles) == ["3D plan", "Showroom", "Sign in"]
+    assert spoken_tile_names(tiles) == ["Plan in 3D", "Visit Showroom", "Sign in"]
     assert '<a href="/contact/#visit">' in drawer
     assert 'id="visit"' in client.get("/contact/").content.decode()  # its target
     assert 'href="tel:+919000000000"' in drawer
@@ -383,12 +383,10 @@ def full_row_room(width):
 
 
 def one_row_room(width):
-    """Space left in the one-row header, with "My account" showing from 1240 px and room
-    kept for a cart count (24 px badge and 8 px gap)."""
+    """Space left in the one-row header, with room kept for a cart count (24 px and its gap)."""
     gutter = clamp(16, 0.044 * width, 64)
     size = 16 if width >= 1240 else 15
-    account = 8 + text_width(["My account"], 16) if width >= 1240 else 0
-    fixed = 120 + 4 * 16 + 3 * ICON + account + 32 + 2 * (clamp(16, 0.03 * width, 44) - 16)
+    fixed = 120 + 4 * 16 + 3 * ICON + 32 + 2 * (clamp(16, 0.03 * width, 44) - 16)
     gap = clamp(8, 0.01 * width, 30)
     used = text_width([*SHORT_VISIBLE, "Plan in 3D"], size) + 6 * CHEVRON + 6 * gap
     return min(width, 1440) - 2 * gutter - fixed - used
@@ -454,7 +452,7 @@ def tile_label_room(screen):
 def test_three_tiles_fit_in_one_row_from_320_px():
     font = ImageFont.truetype(str(FONT), 1000)
     font.set_variation_by_axes([560, 100])
-    labels = ("3D plan", "Showroom", "Account")
+    labels = ("3D plan", "Showroom", "Sign in", "Orders")
     widest = max(font.getlength(label) for label in labels) * 14 / 1000
     assert round(widest) == 70  # "Showroom"
     for screen in (320, 360, 430, 1099):

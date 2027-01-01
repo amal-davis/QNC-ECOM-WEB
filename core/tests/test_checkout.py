@@ -220,7 +220,8 @@ def test_every_form_needs_csrf(user):
     assert strict.post("/track/", {"number": "x", "contact": "y"}).status_code == 403
     html = html_of(strict.get("/checkout/"))
     assert html.count('name="csrfmiddlewaretoken"') >= 1
-    assert html_of(strict.get("/track/")).count('name="csrfmiddlewaretoken"') == 1
+    page = html_of(strict.get("/track/")).split("</header>")[1]  # after the header's Log out
+    assert page.count('name="csrfmiddlewaretoken"') == 1
 
 
 # ---------- The steps, without JavaScript ----------
@@ -1198,7 +1199,6 @@ def test_docs():
         "My account",
         "Profile",
         "Addresses",
-        "Order history",
         "Order detail and tracking",
     ):
         row = next(line for line in prd.splitlines() if f"| {page} |" in line)

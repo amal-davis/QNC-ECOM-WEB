@@ -1,9 +1,43 @@
 """Small helpers for the shared components in templates/components/ (docs/DESIGN.md)."""
 
+from urllib.parse import urlencode
+
 from django import template
 from django.utils.formats import date_format
 
+from accounts.redirects import safe_next
+
 register = template.Library()
+# Going back to one of these after logging in would be wrong, or go round in a circle.
+ACCOUNT_PAGES = (
+    "/accounts/login/",
+    "/accounts/register/",
+    "/accounts/password/",
+    "/accounts/logout/",
+)
+
+LONGEST_NEXT = 500  # characters
+
+
+@register.filter
+def first_word(value) -> str:
+    """The first name in a full name: "Asha Menon" is "Asha"."""
+    return next(iter(str(value or "").split()), "")
+
+
+@register.simple_tag(takes_context=True)
+def next_here(context) -> str:
+    """ "?next=<this page>" for a log in or register link (INTEGRATION.md C11). On the log in,
+    register and password pages it keeps the next they were opened with. "" without a request."""
+    request = context.get("request")
+    if request is None:
+        return ""
+    here = request.get_full_path()
+    if len(here) > LONGEST_NEXT:  # such as a very long search: back to the page without it
+        here = request.path if len(request.path) <= LONGEST_NEXT else ""
+    if here.startswith(ACCOUNT_PAGES):
+        here = safe_next(request)
+    return f"?{urlencode({'next': here})}" if here else ""
 
 
 @register.filter

@@ -147,20 +147,7 @@ def test_csrf_is_required(path, data):
     assert Client(enforce_csrf_checks=True).post(path, data).status_code == 403
 
 
-@pytest.mark.django_db
-def test_header_log_in_goes_to_the_login_page(client, user):
-    """A real link to the full page (without JavaScript it goes there); with JavaScript it
-    opens the pop-up instead."""
-    html = html_of(client.get("/"))
-    assert (
-        '<a class="site-header__account" href="/accounts/login/" aria-haspopup="dialog" '
-        "data-auth-open>" in html
-    )
-    assert '<a href="/accounts/login/" aria-haspopup="dialog" data-auth-open><svg' in html
-    client.force_login(user)
-    html = html_of(client.get("/"))
-    assert '<a class="site-header__account" href="/account/">' in html
-    assert "data-auth-open" not in html
+# The header's account menu: core/tests/test_account_menu.py.
 
 
 # ---------- Log in ----------
@@ -247,7 +234,7 @@ def test_logout(client, user):
     response = client.post("/accounts/logout/", follow=True)
     assert response.redirect_chain == [("/", 302)]
     assert not logged_in(client)
-    assert "You have logged out." in html_of(response)
+    assert "You&#x27;ve signed out." in html_of(response)
 
 
 @pytest.mark.django_db
@@ -1045,7 +1032,7 @@ def test_floating_label_rules():
 @pytest.mark.django_db
 def test_drawer_tile_opens_the_pop_up(client):
     html = html_of(client.get("/"))
-    tile = re.search(r'<li><a href="/accounts/login/"[^>]*>', html)[0]
+    tile = re.search(r'<li><a href="/accounts/login/\?next=%2F"[^>]*>', html)[0]
     assert 'aria-haspopup="dialog" data-auth-open' in tile
 
 
@@ -1058,4 +1045,4 @@ def test_editor_page_has_no_pop_up(rf):
     request.user = AnonymousUser()
     html = Template("{% extends 'base_fullscreen.html' %}").render(RequestContext(request))
     assert "<dialog" not in html
-    assert '<a class="site-header__account" href="/accounts/login/">' in html
+    assert 'href="/accounts/login/?next=%2F" data-auth-open>Sign in</a>' in html

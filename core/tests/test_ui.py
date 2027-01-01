@@ -169,23 +169,12 @@ def test_header_links(client):
         assert f'<span class="nav-full">{label}</span>' in nav, label
     # "Shop all" left the top row; it is inside the panels and on the home page.
     assert '<span class="nav-full">Shop all' not in nav
-    for label in ["Log in", "Cart"]:
-        assert f"{label}</span>" in html, label
+    assert "Cart</span>" in html
     assert 'action="/shop/search/"' in html
     assert 'name="q"' in html
-    # Signed out, the drawer's "My account" tile goes to the Log in page.
-    assert '<a href="/accounts/login/" aria-haspopup="dialog" data-auth-open><svg' in html
+    # Signed out, the drawer's "Sign in" tile goes to the Log in page.
+    assert '<a href="/accounts/login/?next=%2F" aria-haspopup="dialog" data-auth-open><svg' in html
     assert 'href="/account/"' not in html
-
-
-@pytest.mark.django_db
-def test_header_shows_my_account_when_signed_in(client, django_user_model):
-    user = django_user_model.objects.create_user(email="a@example.com", password="x-12345678")
-    client.force_login(user)
-    html = client.get("/").content.decode()
-    assert "My account" in html
-    assert 'href="/account/"' in html
-    assert ">Log in<" not in html
 
 
 @pytest.mark.django_db

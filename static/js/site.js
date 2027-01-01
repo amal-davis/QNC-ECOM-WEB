@@ -3,8 +3,9 @@
    A drawer link to a part of the current page closes the drawer before the page moves.
    Every header on a page has its own ids, so each button controls only the element named by
    its aria-controls. From 1100 px the top links open mega menu panels; up to 1099 px the
-   drawer has the menu as an accordion. See docs/DESIGN.md, "Header", "Mega menu" and
-   "Drawer". */
+   drawer has the menu as an accordion. The account icon opens its menu at every width, and only
+   one header menu is open at a time. See docs/DESIGN.md, "Header", "Mega menu", "Account
+   menu" and "Drawer". */
 (function () {
   "use strict";
 
@@ -121,6 +122,7 @@
      Only one panel is open at a time, across every header on the page. */
 
   var wide = window.matchMedia("(min-width: 68.75em)");
+  var desktop = window.matchMedia("(min-width: 56.3125em)");
   var OPEN_DELAY = 120;
   var CLOSE_DELAY = 250;
   var openMenu = null;
@@ -160,21 +162,24 @@
     cover.classList.toggle("is-opening", !switching);
     cover.hidden = false;
     openMenu = menu;
+    if (menu.opened) menu.opened();
   }
 
-  function hidePanel(menu) {
+  function hidePanel(menu, leaving) {
     menu.item.classList.remove("is-open");
     menu.toggle.setAttribute("aria-expanded", "false");
     menu.panel.hidden = true;
     menu.panel.classList.remove("is-opening");
+    if (menu.closed) menu.closed(leaving);
   }
 
-  function closeMenu(returnFocus) {
+  // leaving: the page is about to change, so the phone's history entry is left alone.
+  function closeMenu(returnFocus, leaving) {
     cancelTimers();
     if (!openMenu) return;
     var menu = openMenu;
     openMenu = null;
-    hidePanel(menu);
+    hidePanel(menu, leaving);
     if (shade) shade.hidden = true;
     if (returnFocus) menu.toggle.focus();
   }
@@ -244,12 +249,149 @@
 
   // A click anywhere outside the open item closes it.
   document.addEventListener("click", function (event) {
-    if (openMenu && !openMenu.item.contains(event.target)) closeMenu();
+    if (!openMenu || openMenu.item.contains(event.target)) return;
+    closeMenu(false, !event.defaultPrevented && !!event.target.closest("a[href]"));
   });
 
   // Below 1100 px the panels are not used: the drawer has the menu.
   wide.addEventListener("change", function () {
     if (!wide.matches) closeMenu();
+  });
+
+  /* ---------- Account menu (every width) ----------
+     One of the header's menus: openPanel and closeMenu above open and close it, with the same
+     shade, fade and timing as the mega menu, so opening either closes the other. From 901 px it
+     also opens on hover (not touch); a click while it is open from hovering keeps it open.
+     Enter, Space or Down opens it on the first item, Up on the last; the arrow keys, Home and
+     End move; Escape closes it and puts focus back on the icon; Tab closes it and moves on.
+     On phones opening it adds a history entry, so the Back button closes it. */
+
+  var phoneMenuOpen = false; // the history entry is there and its menu is open
+
+  function atMenuEntry() {
+    return !!(window.history.state && window.history.state.qncAccountMenu);
+  }
+
+  function setUpAccountMenu(item) {
+    var toggle = item.querySelector("[data-account-toggle]");
+    var panel = item.querySelector("[data-account-panel]");
+    if (!toggle || !panel) return;
+    var links = Array.prototype.slice.call(panel.querySelectorAll("[role=menuitem]"));
+    var fromHover = false;
+    var menu = {
+      item: item,
+      toggle: toggle,
+      panel: panel,
+      opened: function () {
+        if (desktop.matches) return;
+        try {
+          // Going back must not scroll the page: it may have been scrolled meanwhile.
+          window.history.scrollRestoration = "manual";
+          window.history.pushState({ qncAccountMenu: true }, "");
+          window.history.scrollRestoration = "auto";
+          phoneMenuOpen = true;
+        } catch (error) {
+          phoneMenuOpen = false;
+        }
+      },
+      closed: function (leaving) {
+        fromHover = false;
+        // Not closed by Back: take the entry away again.
+        if (phoneMenuOpen && !leaving) window.history.back();
+        phoneMenuOpen = false;
+      },
+    };
+
+    // The arrow keys move between the items, and Tab leaves the menu.
+    links.forEach(function (link) {
+      link.tabIndex = -1;
+    });
+
+    function openAt(index) {
+      openPanel(menu);
+      fromHover = false;
+      links[(index + links.length) % links.length].focus();
+    }
+
+    item.addEventListener("pointerenter", function (event) {
+      if (event.pointerType === "touch" || !desktop.matches) return;
+      window.clearTimeout(closeTimer);
+      if (openMenu === menu) return;
+      window.clearTimeout(openTimer);
+      var open = function () {
+        openPanel(menu);
+        fromHover = true;
+      };
+      if (openMenu) open();
+      else openTimer = window.setTimeout(open, OPEN_DELAY);
+    });
+
+    item.addEventListener("pointerleave", function (event) {
+      if (event.pointerType === "touch" || !desktop.matches) return;
+      window.clearTimeout(openTimer);
+      if (openMenu !== menu) return;
+      closeTimer = window.setTimeout(function () {
+        if (openMenu === menu) closeMenu(panel.contains(document.activeElement));
+      }, CLOSE_DELAY);
+    });
+
+    toggle.addEventListener("click", function (event) {
+      if (openMenu === menu && !fromHover) {
+        closeMenu();
+      } else if (event.detail === 0) {
+        openAt(0); // Enter or Space
+      } else {
+        openPanel(menu);
+        fromHover = false;
+      }
+    });
+
+    item.addEventListener("keydown", function (event) {
+      var at = links.indexOf(document.activeElement);
+      if (event.key === "Tab") {
+        // From the icon, Tab goes on to the cart and Shift+Tab to what is before it.
+        if (at >= 0) toggle.focus();
+        if (openMenu === menu) closeMenu();
+        return;
+      }
+      if (event.key === "ArrowDown") openAt(at + 1);
+      else if (event.key === "ArrowUp") openAt(at < 0 ? -1 : at - 1);
+      else if (event.key === "Home" && at >= 0) openAt(0);
+      else if (event.key === "End" && at >= 0) openAt(-1);
+      else if (event.key === " " && at >= 0 && links[at].tagName === "A") links[at].click();
+      else return;
+      event.preventDefault();
+    });
+
+    item.addEventListener("focusout", function (event) {
+      if (openMenu === menu && event.relatedTarget && !item.contains(event.relatedTarget)) {
+        closeMenu();
+      }
+    });
+
+    // "Sign in" and "Create an account" open the log in pop-up (account.js): close the menu
+    // first. Every other item leaves the page.
+    panel.addEventListener("click", function (event) {
+      if (event.defaultPrevented && event.target.closest("a")) closeMenu();
+    });
+  }
+
+  // The phone's Back button, and an entry left behind by a link: step over it.
+  window.addEventListener("popstate", function () {
+    if (phoneMenuOpen) {
+      phoneMenuOpen = false;
+      closeMenu(true);
+    }
+    if (atMenuEntry()) window.history.back();
+    else if (window.history.scrollRestoration === "manual") {
+      window.history.scrollRestoration = "auto";
+    }
+  });
+  window.addEventListener("pagehide", function () {
+    closeMenu(false, true);
+  });
+  window.addEventListener("pageshow", function () {
+    if (atMenuEntry() && !phoneMenuOpen) window.history.back();
   });
 
   /* ---------- Search row (phones, and the one-row header on desktop) ---------- */
@@ -280,7 +422,9 @@
 
   /* ---------- Fixed header: full size near the top, one 64 px row further down ---------- */
 
-  var desktop = window.matchMedia("(min-width: 56.3125em)");
+  desktop.addEventListener("change", function () {
+    closeMenu();
+  });
 
   function setUpFixedHeader(header) {
     var form = header.querySelector(".site-search");
@@ -406,6 +550,7 @@
   document.querySelectorAll("[data-drawer-open]").forEach(setUpDrawer);
   document.querySelectorAll("[data-accordion-group]").forEach(setUpAccordion);
   document.querySelectorAll("[data-mega]").forEach(setUpMegaItem);
+  document.querySelectorAll("[data-account-menu]").forEach(setUpAccountMenu);
   document.querySelectorAll("[data-search-toggle]").forEach(setUpSearch);
   document.querySelectorAll("[data-header-fixed]").forEach(setUpFixedHeader);
 })();
