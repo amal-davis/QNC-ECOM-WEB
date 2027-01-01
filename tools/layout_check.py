@@ -69,8 +69,6 @@ from django.test.testcases import LiveServerThread  # noqa: E402
 from django.test.utils import setup_test_environment, teardown_test_environment  # noqa: E402
 from django.utils import timezone  # noqa: E402
 
-from core import home_pictures  # noqa: E402
-
 WIDTHS = [320, 360, 375, 390, 412, 430, 768, 1100, 1181, 1240, 1280, 1440, 1680, 1920]
 TEXT_SIZES = ["100%", "125%"]
 HEIGHT = 800
@@ -441,29 +439,23 @@ class Pages:
         return client
 
     def scenes(self):
-        """The 3D scene of the Home interior pages and About: every stage, with a room's own
-        pictures too (the general ones under its slots' names), and the planner on."""
+        """The 3D scene of the Home interior pages and About: every stage, and with the planner
+        on."""
         hub, dining = "/home-interior/", "/home-interior/dining/"
         with override_settings(PLANNER_ENABLED=True):
             # A new visitor, like the pages opened by address: guest() has the sample cart.
             visitor = Client(HTTP_HOST="127.0.0.1")
             hub_on = visitor.get(hub).content.decode()
-            rows = dict(home_pictures.manifest())
-            for own, general in zip(
-                home_pictures.scene_slots("dining"), home_pictures.scene_slots("any"), strict=True
-            ):
-                rows[own] = rows[general]
-            with mock.patch.object(home_pictures, "manifest", return_value=rows):
-                own_on = visitor.get(dining).content.decode()
-        if "Plan your dining room in 3D" not in own_on:
-            raise AssertionError("the dining page did not use its own 3D pictures")
-        own_on = own_on.replace("/3d-dining-step-", "/3d-step-")  # the files that exist
+            dining_on = visitor.get(dining).content.decode()
         self.add("Interiors, planner on", hub, html=hub_on)
         for number in (1, 2, 3, 4):
             for name, url, html in (
                 ("Interiors", hub, None),
+                ("Kitchen", "/home-interior/kitchen/", None),
+                ("Bedroom", "/home-interior/bedroom/", None),
                 ("Dining", dining, None),
-                ("Dining, own set", dining, own_on),
+                ("Dining, planner on", dining, dining_on),
+                ("Living room", "/home-interior/living-room/", None),
                 ("About", "/about/", None),
             ):
                 label = f"{name}, 3D scene, stage {number}"

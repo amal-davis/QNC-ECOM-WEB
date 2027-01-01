@@ -40,7 +40,7 @@ all four with the same framing. For pictures from the real planner, add --real.
 
 The four room pages of Home interior can have a 3D scene of their own: 3d-kitchen-step-1 to
 3d-kitchen-step-4, and the same for bedroom, dining and living. A room's four are used once all
-four are in; until then its page shows the general ones. There are no renders of ours for them.
+four are in; until then its page shows the general ones. --samples does not work for them.
 
 Say where each picture came from, for one slot at a time:
 
@@ -48,6 +48,12 @@ Say where each picture came from, for one slot at a time:
 
    --source is the photo's page (not the picture file) and --by the photographer. The licence
    name is filled in for Unsplash, Pexels and Pixabay; for any other site add --licence "...".
+   For a render that Softverses made, give "Own render" in place of the page:
+
+       .venv\Scripts\python scripts\home_pictures.py SLOT --source "Own render" --by "Softverses"
+
+   Its licence is then "Own work"; with someone else's 3D model in it, name the model and its
+   licence too, with --licence.
    They are kept in manifest.json, and CREDITS.md is written from it: don't edit CREDITS.md. A
    later run with the same picture keeps its credit; a different picture starts with none. A
    sample with no source gets a warning here and in launch_check.
@@ -206,12 +212,13 @@ def widths_for(crop, width: int) -> list[int]:
     return fits if fits and fits[-1] == crop.widths[-1] else [*fits, width]
 
 
-def encode(picture: Image.Image, extension: str, limit: float) -> bytes:
-    """As good as fits in limit bytes; the last try is kept whatever its size."""
+def encode(picture: Image.Image, extension: str, limit: float, speed: int = 6) -> bytes:
+    """As good as fits in limit bytes; the last try is kept whatever its size. speed: AVIF's;
+    3 is much slower than 6, but keeps fine detail, such as floor boards, in a smaller file."""
     qualities = (60, 54, 48, 42, 36, 30) if extension == "avif" else (78, 72, 64, 56, 48, 40)
     for quality in qualities:
         out = io.BytesIO()
-        options = {"speed": 6} if extension == "avif" else {"method": 5}
+        options = {"speed": speed} if extension == "avif" else {"method": 5}
         picture.save(out, extension.upper(), quality=quality, **options)
         if out.tell() <= limit:
             break
@@ -223,16 +230,20 @@ def make(slot: str, name: str, picture: Image.Image) -> tuple[dict, dict[str, by
     crop = getattr(SLOTS[slot], name)
     entry = {"width": picture.width, "height": picture.height}
     entry["widths"] = widths_for(crop, picture.width)
-    files = {}
+    speed = 3 if SLOTS[slot].clear else 6  # the 3D scene: four pictures on one page
+    jobs = {}
     for width in entry["widths"]:
         small = picture.resize(
             (width, round(width * picture.height / picture.width)), Image.Resampling.LANCZOS
         )
         # A smaller file may use a little more of its share than the largest one.
         limit = crop.limit_kb * 1000 * min(1, width / crop.widths[-1]) ** 1.6
-        files[file_name(slot, name, width, "avif")] = encode(small, "avif", limit)
-        files[file_name(slot, name, width, "webp")] = encode(small, "webp", limit * 1.3)
-    return entry, files
+        jobs[file_name(slot, name, width, "avif")] = (small, "avif", limit, speed)
+        # A copy: Pillow keeps the save options on the picture, and these run at the same time.
+        jobs[file_name(slot, name, width, "webp")] = (small.copy(), "webp", limit * 1.3)
+    with ThreadPoolExecutor(4) as pool:
+        made = pool.map(lambda job: encode(*job), jobs.values())
+        return entry, dict(zip(jobs, made, strict=True))
 
 
 def read_manifest() -> dict:
@@ -245,6 +256,9 @@ LICENCES = {
     "pexels.com": "Pexels License",
     "pixabay.com": "Pixabay Content License",
 }
+
+# --source for a render that Softverses made and put in home-pictures/, which has no page.
+OWN_RENDER = "Own render"
 
 OUR_RENDER = {
     "source": "Our own render",
@@ -265,18 +279,28 @@ CREDITS_FOOT = """
 "Our own render" is a crop of a picture in ../sample/, and ../sample/CREDITS.txt applies to it.
 Those renders include 3D models by Wayfair, LLC and Darmstadt Graphics Group GmbH under
 CC BY 4.0, with colours changed.
+
+"Own render" is a picture that its maker rendered for this website.
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 """
 
 
 def photo_page(text: str) -> str:
     text = text.strip()
+    if text == OWN_RENDER:
+        return text
     parts = urlsplit(text)
     if parts.scheme not in ("http", "https") or not parts.hostname or " " in text:
-        raise argparse.ArgumentTypeError("give the photo page's full address, https://...")
+        raise argparse.ArgumentTypeError(
+            f'give the photo page\'s full address, https://..., or "{OWN_RENDER}"'
+        )
     return text
 
 
 def licence_for(source: str) -> str:
+    if source == OWN_RENDER:
+        return "Own work"
     host = urlsplit(source).hostname or ""
     for site, licence in LICENCES.items():
         if host == site or host.endswith("." + site):
@@ -494,7 +518,7 @@ def main(arguments=None) -> int:
     parser.add_argument("slots", nargs="*", help="only these slots (default: all in the folder)")
     parser.add_argument("--real", action="store_true", help="QNC's own photos")
     parser.add_argument("--focus", type=focus_point, help="the point to keep, such as 70,50")
-    parser.add_argument("--source", type=photo_page, help="the photo's page, https://...")
+    parser.add_argument("--source", type=photo_page, help=f'the photo\'s page, or "{OWN_RENDER}"')
     parser.add_argument("--by", default="", help="the photographer")
     parser.add_argument("--licence", default="", help="the licence, for a site not known here")
     parser.add_argument("--samples", action="store_true", help="put our own renders back")

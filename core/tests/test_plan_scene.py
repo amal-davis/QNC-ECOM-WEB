@@ -82,7 +82,7 @@ def test_lines_come_in_at_their_stage(client):
     band = band_of(client)
     lines = re.findall(r'<div data-from-stage="(\d)"><dt>([^<]+)</dt><dd>([^<]+)</dd>', band)
     assert lines == [
-        ("2", "Curved sofa", "₹42,000"),
+        ("2", "Sofa and rug", "₹42,000"),
         ("3", "Lounge chair", "₹9,500"),
         ("3", "Coffee table", "₹6,500"),
         ("4", "Shelf, sideboard, lamp", "₹21,500"),
@@ -299,6 +299,17 @@ def pictures_in(band):
 
 
 GENERAL = [f"3d-step-{n}" for n in (1, 2, 3, 4)]
+OWN_SETS = ("kitchen", "bedroom", "dining")  # the rooms with pictures of their own
+LIVING = "/home-interior/living-room/"  # its own set is the general one
+PATH = {key: path for path, (key, _) in ROOM_PAGES.items()}
+NOUN = dict(ROOM_PAGES.values())
+
+
+@pytest.fixture
+def no_room_sets(monkeypatch):
+    """No room has pictures of its own yet, whatever is in the manifest."""
+    rows = {k: v for k, v in home_pictures.manifest().items() if not home_pictures.SLOTS[k].room}
+    monkeypatch.setattr(home_pictures, "manifest", lambda: rows)
 
 
 @pytest.mark.django_db
@@ -340,7 +351,7 @@ def test_the_link_on_every_page(client, settings, enabled):
 
 
 @pytest.mark.django_db
-def test_general_pictures_words_and_estimate_until_a_room_has_its_own(client):
+def test_general_pictures_words_and_estimate_until_a_room_has_its_own(client, no_room_sets):
     home = band_of(client)
     figures = r"<dd data-scene-(?:gst|total)[^>]*>[^<]*</dd>"
     for path in NAVY_PAGES:
@@ -352,12 +363,15 @@ def test_general_pictures_words_and_estimate_until_a_room_has_its_own(client):
         assert re.findall(figures, band) == re.findall(figures, home) != []
         assert "4.4 m" in band
         if path in ROOM_PAGES:
-            assert 'id="plan-title">Plan your room in 3D</h2>' in band
+            noun = "living room" if path == LIVING else "room"
+            assert f'id="plan-title">Plan your {noun} in 3D</h2>' in band
 
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(("path", "room"), ROOM_PAGES.items())
-def test_a_rooms_own_pictures_only_when_all_four_are_there(client, monkeypatch, path, room):
+def test_a_rooms_own_pictures_only_when_all_four_are_there(
+    client, monkeypatch, no_room_sets, path, room
+):
     key, noun = room
     own = home_pictures.scene_slots(key)
     give_room_pictures(monkeypatch, key, ["sample", "sample", "sample", None])
@@ -366,7 +380,7 @@ def test_a_rooms_own_pictures_only_when_all_four_are_there(client, monkeypatch, 
     band, _ = plan_of(client, path)
     assert pictures_in(band) == own
     assert f'id="plan-title">Plan your {noun} in 3D</h2>' in band
-    assert "4.4 m" not in band  # the size lines fit the general pictures only
+    assert ("4.4 m" in band) is (key in OWN_SETS)  # the size lines fit their floor too
     # Its own lines, with every stage's figures.
     lines = re.findall(r'<div data-from-stage="(\d)"><dt>([^<]+)</dt>', band)
     assert lines == [(str(li.stage), li.label) for li in plan_scene.ESTIMATES[key]]
@@ -382,10 +396,189 @@ def test_a_rooms_own_pictures_only_when_all_four_are_there(client, monkeypatch, 
         assert own[0] not in html, other
 
 
+@pytest.mark.django_db
+@pytest.mark.parametrize("room", OWN_SETS)
+def test_a_rooms_page_has_its_own_scene(client, room):
+    band, _ = plan_of(client, PATH[room])
+    assert pictures_in(band) == home_pictures.scene_slots(room)
+    assert f'id="plan-title">Plan your {NOUN[room]} in 3D</h2>' in band
+    assert "Sample picture" in band and "<h3>Sample estimate</h3>" in band
+    # The general set's size lines, drawn for the same floor, wait with the empty room.
+    lines = re.search(r'<svg class="scene__size".*?</svg>', band, re.S).group()
+    assert lines == re.search(r'<svg class="scene__size".*?</svg>', band_of(client), re.S).group()
+    assert "4.4 m" in lines and "3.8 m" in lines
+
+
+@pytest.mark.django_db
+def test_the_living_room_page_uses_the_general_set_as_its_own(client):
+    band, _ = plan_of(client, LIVING)
+    assert pictures_in(band) == GENERAL
+    assert 'id="plan-title">Plan your living room in 3D</h2>' in band
+    assert "Place sofas, storage and tables in your own room size." in band
+    assert "4.4 m" in band and "Sample picture" in band
+    # The pages for any room keep the general wording and estimate.
+    for path in ANY_PAGES:
+        general, _ = plan_of(client, path)
+        assert pictures_in(general) == GENERAL
+        assert "living room in 3D" not in general and "<dt>Sofa and rug</dt>" in general
+        assert 'id="plan-title">Plan your room in 3D before you visit</h2>' in general
+    home = band_of(client)
+    assert "Plan your space in 3D</h2>" in home and "<dt>Sofa and rug</dt>" in home
+
+
+@pytest.mark.django_db
+def test_the_living_rooms_real_pictures_on_production(client, settings, monkeypatch):
+    settings.SHOW_SAMPLE_CONTENT = False
+    set_rows(monkeypatch, **REAL)
+    band, _ = plan_of(client, LIVING)
+    assert pictures_in(band) == GENERAL and "Plan your living room in 3D" in band
+    assert "₹" not in band and "Sample" not in band
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("room", "wanted", "gst", "totals"),
+    [
+        (
+            "kitchen",
+            [
+                ("2", "Base cabinets (L-shape)", "₹72,000"),
+                ("2", "Worktop", "₹28,500"),
+                ("2", "Tall unit", "₹24,000"),
+                ("3", "Wall cabinets and shelves", "₹34,000"),
+                ("3", "Chimney hood", "₹16,500"),
+                ("4", "Island with three stools", "₹45,000"),
+            ],
+            ["₹0", "₹22,410", "₹31,500", "₹39,600"],  # the empty room has no lines
+            ["0", "146910", "206500", "259600"],
+        ),
+        (
+            "bedroom",
+            [
+                ("2", "Queen bed with headboard", "₹38,500"),
+                ("2", "Bedside tables (pair)", "₹12,000"),
+                ("3", "Three-door wardrobe", "₹42,000"),
+                ("4", "Rug", "₹8,500"),
+                ("4", "Bedside lamps (pair)", "₹4,800"),
+                ("4", "Bench", "₹9,200"),
+            ],
+            ["₹0", "₹9,090", "₹16,650", "₹20,700"],
+            ["0", "59590", "109150", "135700"],
+        ),
+        (
+            "dining",
+            [
+                ("2", "Six-seater dining table", "₹36,000"),
+                ("2", "Dining chairs (set of 6)", "₹33,000"),
+                ("3", "Sideboard", "₹24,500"),
+                ("4", "Rug", "₹8,500"),
+                ("4", "Pendant lights (pair)", "₹6,500"),
+            ],
+            ["₹0", "₹12,420", "₹16,830", "₹19,530"],
+            ["0", "81420", "110330", "128030"],
+        ),
+        (
+            "living",
+            [
+                ("2", "Sofa and rug", "₹42,000"),
+                ("3", "Lounge chair", "₹9,500"),
+                ("3", "Coffee table", "₹6,500"),
+                ("4", "Shelf, sideboard, lamp", "₹21,500"),
+            ],
+            ["₹0", "₹7,560", "₹10,440", "₹14,310"],
+            ["0", "49560", "68440", "93810"],  # as on the home page
+        ),
+    ],
+)
+def test_a_rooms_estimate_follows_its_pictures(client, room, wanted, gst, totals):
+    band, _ = plan_of(client, PATH[room])
+    lines = re.findall(r'<div data-from-stage="(\d)"><dt>([^<]+)</dt><dd>([^<]+)</dd>', band)
+    assert lines == wanted
+    assert attributes(band, "data-scene-gst", "data-stage") == gst
+    assert attributes(band, "data-scene-total", "data-value") == totals
+    assert [expected(room, n) for n in (1, 2, 3, 4)] == [
+        (Decimal(g[1:].replace(",", "")), Decimal(t)) for g, t in zip(gst, totals, strict=True)
+    ]
+    # More than four lines: the wider, closer card.
+    assert ("scene__estimate--long" in band) is (len(wanted) > 4)
+    assert "scene__estimate--long" not in band_of(client)
+
+
+@pytest.mark.parametrize("room", OWN_SETS)
+def test_a_rooms_pictures_lie_over_the_general_room(room):
+    """Same size, clear background and outline, so the 4.4 m x 3.8 m lines fit (SIZED)."""
+    from PIL import Image
+
+    def outline(slot):
+        name = home_pictures.file_name(slot, "desktop", 1400, "webp")
+        with Image.open(home_pictures.DIRECTORY / name) as image:
+            assert image.size == (1400, 1200)
+            alpha = image.convert("RGBA").getchannel("A")
+        assert alpha.getpixel((2, 2)) == 0, name
+        return alpha.point(lambda value: 255 if value > 127 else 0).getbbox()
+
+    general = outline("3d-step-1")
+    assert plan_scene.SIZED == ("any", *OWN_SETS)
+    for slot in home_pictures.scene_slots(room):
+        assert home_pictures.manifest()[slot]["source"] == "sample"
+        assert all(abs(a - b) <= 2 for a, b in zip(outline(slot), general, strict=True)), slot
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("room", [*OWN_SETS, "living"])
+def test_a_rooms_page_stays_within_the_weight_limits(client, room):
+    """Every picture of the page after a full scroll, in the files a browser takes: AVIF where
+    there is one, on a phone (390 px, 3x) and a desktop (1440 px)."""
+    from scripts.home_pictures import DIRECTORY, LIMIT_KB
+
+    static = DIRECTORY.parent.parent
+    html = client.get(PATH[room]).content.decode()
+    html = re.sub(r'<img class="viewer__picture".*?>', "", html)  # only in the opened viewer
+    shares = {"phone": (390, 3), "desktop": (1440, 1)}
+    for screen, (width, density) in shares.items():
+        files = set()
+        for source, image in re.findall(
+            r'(?:<source type="image/avif" srcset="([^"]+)"[^>]*>\s*)?<img([^>]*)>', html
+        ):
+            srcset = source or "".join(re.findall(r'srcset="([^"]+)"', image))
+            if not srcset:
+                files.add(re.search(r'src="/static/([^"]+)"', image).group(1))
+                continue
+            sizes = re.search(r'sizes="([^"]+)"', image).group(1)
+            needed = shown(sizes, width) * density
+            made = [(int(w), f) for f, w in re.findall(r"/static/(\S+) (\d+)w", srcset)]
+            made.sort()
+            files.add(next((f for w, f in made if w >= needed), made[-1][1]))
+        prefix = f"3d-{room}-step-" if room in OWN_SETS else "3d-step-"
+        scene = [name for name in files if prefix in name]
+        assert len(scene) == 4
+        if screen == "phone" and room in OWN_SETS:  # not the largest file
+            assert all("-1200.avif" in name for name in scene)
+        weight = sum((static / name).stat().st_size for name in files) / 1000
+        print(f"{room}, {screen}: {weight:.0f} KB of {LIMIT_KB[screen]} KB")
+        assert weight <= LIMIT_KB[screen], screen
+
+
+def shown(sizes, width):
+    """The px that a sizes attribute gives at this screen width."""
+    for part in re.split(r",\s*(?![^(]*\))", sizes):
+        query = re.match(r"\(max-width: ([\d.]+)em\)\s*", part)
+        if query and width > float(query.group(1)) * 16:
+            continue
+        lengths = re.findall(r"([\d.]+)(vw|px)", part[query.end() :] if query else part)
+        return min(float(n) * (width / 100 if unit == "vw" else 1) for n, unit in lengths)
+
+
+def test_lines_of_one_stage_follow_one_another():
+    js = scene_js()
+    assert "turn = same ? turn + 1 : 0;" in js
+    assert 'if (turn) line.style.setProperty("--d", turn * 0.2 + "s");' in js
+
+
 def test_every_rooms_estimate_grows_at_each_stage():
     assert set(plan_scene.ESTIMATES) == {"any", *home_pictures.SCENE_ROOMS}
     assert set(home_pictures.SCENE_ROOMS) == {room["key"] for room in interiors.ROOMS}
-    assert plan_scene.ESTIMATES["living"] == plan_scene.ESTIMATES["any"]
+    assert plan_scene.ESTIMATES["living"] == plan_scene.ESTIMATES["any"]  # the same pictures
     for room, lines in plan_scene.ESTIMATES.items():
         assert {line.stage for line in lines} == {2, 3, 4}, room
 

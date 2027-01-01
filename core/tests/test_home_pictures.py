@@ -2,6 +2,7 @@
 (scripts/home_pictures.py): the files match the manifest, samples never reach production, the
 page stays light, and the pictures the user adds land where they should."""
 
+import io
 import json
 import re
 from pathlib import Path
@@ -52,6 +53,21 @@ def test_the_page_stays_within_its_weight_limits():
 def test_credits_are_kept_with_the_renders():
     credits = (home_pictures.DIRECTORY / "CREDITS.md").read_text(encoding="utf-8")
     assert "CC BY 4.0" in credits and "Wayfair, LLC and Darmstadt Graphics Group GmbH" in credits
+
+
+@pytest.mark.parametrize("room", ["kitchen", "bedroom", "dining"])
+def test_own_renders_have_their_credits(room):
+    rows = home_pictures.manifest()
+    for n in (1, 2, 3, 4):
+        slot = f"3d-{room}-step-{n}"
+        credit = rows[slot]["credit"]
+        assert home_pictures.sample_source(slot) == "Own render, Softverses"
+        assert credit["licence"].startswith("Own work")
+        plant = (
+            'the plant model "DiffuseTransmissionPlant", '
+            "© 2024 Darmstadt Graphics Group GmbH, CC BY 4.0"
+        )
+        assert (plant in credit["licence"]) is (n == 4)
 
 
 def test_credits_file_matches_the_manifest(tmp_path, monkeypatch):
@@ -255,6 +271,17 @@ def test_the_same_picture_keeps_its_credit_and_another_does_not(folders, capsys)
     assert "| Not given | Not given |" in (out / "CREDITS.md").read_text(encoding="utf-8")
 
 
+def test_an_own_render_needs_no_page(folders, capsys):
+    inbox, out = folders
+    add(inbox)
+    script.main(["tile-kids", "--source", "Own render", "--by", "Softverses"])
+    credit = rows_in(out)["tile-kids"]["credit"]
+    assert (credit["source"], credit["by"]) == ("Own render", "Softverses")
+    assert credit["licence"] == "Own work"
+    assert rows_in(out)["tile-kids"]["source"] == "sample"
+    assert "WARNING" not in capsys.readouterr().out
+
+
 def test_a_new_photo_page_drops_the_old_name_and_licence(folders):
     inbox, out = folders
     add(inbox)
@@ -341,10 +368,11 @@ def test_launch_check_has_one_warning_line_for_each_room(monkeypatch):
 
     monkeypatch.setattr(home_pictures, "manifest", lambda: {})
     assert lines()[0] == "Kitchen: 0 of 4 (3d-kitchen-step-1 to 3d-kitchen-step-4)"
-    assert len(lines()) == 4
-    rows = {slot: {"source": "qnc"} for slot in ROOM_SLOTS if slot != "3d-living-step-4"}
+    # The living room page uses the general set, which has its own list.
+    assert [line.split(":")[0] for line in lines()] == ["Kitchen", "Bedroom", "Dining"]
+    rows = {slot: {"source": "qnc"} for slot in ROOM_SLOTS if slot != "3d-dining-step-4"}
     monkeypatch.setattr(home_pictures, "manifest", lambda: rows)
-    assert lines() == ["Living: 3 of 4 (3d-living-step-1 to 3d-living-step-4)"]
+    assert lines() == ["Dining: 3 of 4 (3d-dining-step-1 to 3d-dining-step-4)"]
     blocking = [what for _, what in launch.picture_slots()] + launch.samples_in_use()
     assert not any("3d-" in what for what in blocking)
 
@@ -357,6 +385,15 @@ def test_room_pictures_do_not_count_as_the_home_pages(folders, capsys):
     assert script.weight()["phone"] == script.PRODUCTS_KB["phone"]
     with pytest.raises(SystemExit):  # there is no render of ours for it
         script.main(["3d-kitchen-step-1", "--samples"])
+
+
+def test_files_made_at_the_same_time_keep_their_own_quality():
+    picture = Image.linear_gradient("L").resize((280, 240)).convert("RGBA")
+    _, files = script.make("3d-kitchen-step-1", "desktop", picture)
+    name = home_pictures.file_name("3d-kitchen-step-1", "desktop", 280, "webp")
+    alone = io.BytesIO()
+    picture.copy().save(alone, "WEBP", quality=78, method=5)
+    assert files[name] == alone.getvalue()
 
 
 def test_the_3d_pictures_are_not_on_the_clients_list():
