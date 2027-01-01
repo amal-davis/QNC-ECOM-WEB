@@ -18,7 +18,7 @@ from core.home_sample import picture
 # Each top link: key, full name, short name for the one-row header (as parts: the text and
 # whether it is hidden from sight, so screen readers still hear the full name), the link,
 # and its panel: groups of (heading, [names]), the feature picture and its "Shop all" link.
-# Offers has no panel.
+# A link with no groups has no panel. Offers comes back here when its page is built (S2).
 TOP_LINKS = [
     {
         "key": "steel",
@@ -116,15 +116,6 @@ TOP_LINKS = [
         "all_label": "See all home interior",
         "all_url_name": ("content:home_interior", []),
     },
-    {
-        "key": "offers",
-        "label": "Offers",
-        "short": [("Offers", False)],
-        "url_name": ("catalog:offers", []),
-        "category": None,
-        "groups": [],
-        "image": None,
-    },
 ]
 
 # Interior rooms: the name and the slug of /home-interior/<room>/ (PRD page 5).
@@ -205,7 +196,7 @@ def _interior_groups(planner_url):
 def get_menu(planner_url: str) -> list[dict]:
     """The top links in order, each with: key, label, short (parts), url, and for a panel
     groups [{heading, links [{label, url}]}], image (a picture dict) and all_label, all_url.
-    Offers has no panel (groups is empty)."""
+    A link with no groups has no panel."""
     menu = []
     for top in TOP_LINKS:
         item = {

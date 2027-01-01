@@ -614,12 +614,13 @@ html.has-drawer { overflow: hidden; }
    site.js (window.QNCScrollLock) puts it back at the same place. */
 html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden; }
 
-/* Four shortcut tiles in one row, all the same size: icon on top, a short label under it
-   on one line. Below 433 px "Showroom" (70 px at 14 px, measured with Archivo) no longer
-   fits a quarter of the drawer, so the tiles become two rows of two, icon at the left. */
+/* The shortcut tiles in one row, all the same size: icon on top, a short label under it on one
+   line. Three, or two when there is no address to visit, so the row divides itself. "Showroom"
+   (70 px at 14 px, measured with Archivo) fits a third of the drawer from 320 px. */
 .drawer-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0;
   padding: var(--space-4);
@@ -634,7 +635,7 @@ html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden
   gap: 6px;
   height: 100%;
   min-height: 72px;
-  padding: 12px 4px;
+  padding: 12px 2px;
   background: var(--color-panel);
   color: var(--color-navy);
   text-align: center;
@@ -643,11 +644,6 @@ html.has-scroll-lock body { position: fixed; right: 0; left: 0; overflow: hidden
 .drawer-tiles a:hover { background: var(--color-line); }
 .drawer-tiles svg { flex: none; width: 22px; height: 22px; }
 .drawer-tiles__label { font-size: 14px; font-weight: 560; line-height: 1.2; white-space: nowrap; }
-
-@media (max-width: 27.05em) { /* below 433 px */
-  .drawer-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .drawer-tiles a { flex-direction: row; justify-content: flex-start; gap: 8px; min-height: 48px; padding: 12px; text-align: left; }
-}
 
 /* The top links as an accordion: one category open at a time. Rows at least 48 px. */
 .drawer-menu { margin: 0; padding: var(--space-2) 0; list-style: none; border-bottom: 1px solid var(--color-line); }

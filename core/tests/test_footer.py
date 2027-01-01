@@ -251,7 +251,6 @@ def test_footer_links(client):
         ("Sofas", "/shop/sofas/"),
         ("Kids", "/shop/kids/"),
         ("Accessories", "/shop/accessories/"),
-        ("Offers", "/offers/"),
         ("About", "/about/"),
         ("Home interior", "/home-interior/"),
         ("Careers", "/careers/"),

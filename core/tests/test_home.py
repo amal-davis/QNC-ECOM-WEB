@@ -299,7 +299,7 @@ def test_offer_is_one_thin_line(client):
     shop = section(get_home(client), 'id="home-ranges"')
     offer = shop[shop.index('<p class="night-offer">') :].split("</p>")[0]
     assert "15% off steel almirahs, until 31 January 2027." in offer
-    assert '<a class="night-link" href="/offers/steel-almirahs/">See the offer</a>' in offer
+    assert "<a " not in offer  # the offer pages are not built yet (S2)
 
 
 @pytest.mark.django_db

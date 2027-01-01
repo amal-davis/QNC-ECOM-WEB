@@ -165,7 +165,6 @@ def test_header_links(client):
         "Kids",
         "Accessories",
         "Home interior",
-        "Offers",
     ]:
         assert f'<span class="nav-full">{label}</span>' in nav, label
     # "Shop all" left the top row; it is inside the panels and on the home page.
@@ -303,8 +302,9 @@ def test_footer_links_and_blank_details_hidden(client):
         assert f'href="{path}"' in footer
     assert "qnc-logo-full" in footer
     # The design's footer wording.
-    for label in ["Kids", "Offers", "About", "Contact", "Shipping", "Refunds", "Privacy", "Terms"]:
+    for label in ["Kids", "About", "Contact", "Shipping", "Refunds", "Privacy", "Terms"]:
         assert f">{label}</a>" in footer, label
+    assert "Offers" not in footer  # its page is not built yet (S2)
     for hidden in [
         'id="footer-contact"',
         "tel:",
