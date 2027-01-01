@@ -82,7 +82,7 @@ def test_lines_come_in_at_their_stage(client):
     band = band_of(client)
     lines = re.findall(r'<div data-from-stage="(\d)"><dt>([^<]+)</dt><dd>([^<]+)</dd>', band)
     assert lines == [
-        ("2", "Curved sofa", "₹42,000"),
+        ("2", "Sofa and rug", "₹42,000"),
         ("3", "Lounge chair", "₹9,500"),
         ("3", "Coffee table", "₹6,500"),
         ("4", "Shelf, sideboard, lamp", "₹21,500"),
@@ -420,10 +420,10 @@ def test_the_living_room_page_uses_the_general_set_as_its_own(client):
     for path in ANY_PAGES:
         general, _ = plan_of(client, path)
         assert pictures_in(general) == GENERAL
-        assert "living room in 3D" not in general and "<dt>Curved sofa</dt>" in general
+        assert "living room in 3D" not in general and "<dt>Sofa and rug</dt>" in general
         assert 'id="plan-title">Plan your room in 3D before you visit</h2>' in general
     home = band_of(client)
-    assert "Plan your space in 3D</h2>" in home and "<dt>Curved sofa</dt>" in home
+    assert "Plan your space in 3D</h2>" in home and "<dt>Sofa and rug</dt>" in home
 
 
 @pytest.mark.django_db
@@ -578,10 +578,7 @@ def test_lines_of_one_stage_follow_one_another():
 def test_every_rooms_estimate_grows_at_each_stage():
     assert set(plan_scene.ESTIMATES) == {"any", *home_pictures.SCENE_ROOMS}
     assert set(home_pictures.SCENE_ROOMS) == {room["key"] for room in interiors.ROOMS}
-    figures = [
-        [(line.amount, line.stage) for line in plan_scene.ESTIMATES[k]] for k in ("living", "any")
-    ]
-    assert figures[0] == figures[1]  # the same pictures
+    assert plan_scene.ESTIMATES["living"] == plan_scene.ESTIMATES["any"]  # the same pictures
     for room, lines in plan_scene.ESTIMATES.items():
         assert {line.stage for line in lines} == {2, 3, 4}, room
 

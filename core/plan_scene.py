@@ -47,7 +47,7 @@ class Line:
 
 
 GENERAL = (
-    Line("Curved sofa", Decimal("42000"), "9401", 2),
+    Line("Sofa and rug", Decimal("42000"), "9401", 2),
     Line("Lounge chair", Decimal("9500"), "9401", 3),
     Line("Coffee table", Decimal("6500"), "9403", 3),
     Line("Shelf, sideboard, lamp", Decimal("21500"), "9403", 4),
@@ -77,8 +77,7 @@ ESTIMATES = {
         Line("Rug", Decimal("8500"), "5703", 4),
         Line("Pendant lights (pair)", Decimal("6500"), "9405", 4),
     ),
-    # The same pictures, so the same figures.
-    "living": (Line("Sofa and rug", Decimal("42000"), "9401", 2), *GENERAL[1:]),
+    "living": GENERAL,  # the same pictures
 }
 
 
