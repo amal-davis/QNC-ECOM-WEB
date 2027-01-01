@@ -3,7 +3,7 @@ djangorestframework==3.18.3
 django-unfold==0.110.1
 django-environ==0.14.0
 mysqlclient==2.3.2
-celery==5.7.0
+celery[redis]==5.7.0
 redis==8.2.1
 django-redis==7.0.0
 django-celery-beat==2.9.0
