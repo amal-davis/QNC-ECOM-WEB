@@ -18,7 +18,7 @@ The first "View in 3D" button is on `feature/view-in-3d`. It links straight to t
 ## Library
 
 - **model-viewer 4.4.0** (9 October 2026, Apache 2.0), pinned, in `static/vendor/model-viewer-4.4.0/` with its licence and a checksum. No CDN.
-- **Decoders.** The planner's pipeline compresses models with Meshopt and KTX2. By default model-viewer loads the KTX2 decoder from a Google CDN and leaves Meshopt off. We host both decoders and set `ktx2TranscoderLocation` and `meshoptDecoderLocation` to our copies.
+- **Decoder.** The planner's pipeline compresses geometry with Meshopt, and textures are WebP (`EXT_texture_webp`, C13), which browsers read without a decoder. By default model-viewer leaves Meshopt off, so we host the Meshopt decoder and set `meshoptDecoderLocation` to our copy. There is no KTX2 decoder to host. model-viewer would load one from a Google CDN if a model had KTX2 textures, so models must not have them.
 - The file ends with a source-map comment. `collectstatic` stops on the server when the map is missing, so remove that line and record the change beside the licence, or add the 4.7 MB map.
 
 ## Loading
@@ -55,12 +55,12 @@ The dialog opens the chosen variant's model, or else the product's. With the pro
 | Added before the tap | A few KB |
 | model-viewer, after the tap | 289 KB compressed (1,069 KB uncompressed) |
 | Model, after the tap | Targets: 1.5 MB for cabinets, 3 MB for large furniture. Limit: 5 MB |
-| KTX2 decoder, after the tap | To be measured |
+| Meshopt decoder, after the tap | To be measured |
 
 ## AR, later
 
-- **Android (Scene Viewer):** needs an ARCore phone and an HTTPS `.glb`; Google recommends 10 MB or less. Its list of supported extensions doesn't include Meshopt or KTX2, so we shouldn't rely on them.
-- **iPhone (Quick Look):** needs a `.usdz`. In model-viewer 4.4.0's code, the automatic conversion from `.glb` stops with an error on KTX2 textures.
+- **Android (Scene Viewer):** needs an ARCore phone and an HTTPS `.glb`; Google recommends 10 MB or less. Its list of supported extensions doesn't include Meshopt, so we shouldn't rely on it. Check WebP textures when AR starts.
+- **iPhone (Quick Look):** needs a `.usdz`. model-viewer can convert a `.glb` by itself; check that with WebP textures when AR starts.
 - So AR needs an uncompressed `.glb` and a `.usdz` per product (the fields that are `None` in C13 until then), the scale fixed at 100%, and tests on real phones.
 
 ## From Akhil
@@ -76,7 +76,7 @@ The dialog opens the chosen variant's model, or else the product's. With the pro
 - Variant and product fallback, with the note.
 - The loading picture: `poster_url`, or else the product's first photo.
 - The dialog's labels, close button, loading and error text; the script's handling of the X, Esc, Back, focus and clean-up.
-- The vendored files match their checksums, the licence is there, and both decoder addresses are ours.
+- The vendored files match their checksums, the licence is there, and the decoder address is ours. The sample models have no KTX2 textures.
 - Content types, and `collectstatic` with server settings.
 - Both full suites, planner on and then off.
 

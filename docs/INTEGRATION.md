@@ -218,6 +218,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - The default place of supply comes from `settings.SELLER_STATE_CODE`, and its name from `core.tax.state_name`.
 - The planner's next migration turns a blank `store_sku` into NULL before making it unique. SKUs are sent exactly as stored: they are case-sensitive.
 - **Rounding:** `rft` is rounded up to the next 0.5 ft on the total length of identical items (600 mm = 2.0 ft); `sqft` is the exact area rounded up to 3 decimal places for each item, then multiplied by the number of items (600 × 2100 mm = 13.563 sq ft). Confirmed by Akhil; to be confirmed by QNC.
+- Items that don't fit the room (outside the walls or above the ceiling) are left out of the estimate total with a `doesnt_fit` warning, together with their fittings and any hob or sink in them; issuing a quotation with a `doesnt_fit` item is refused (P3). Overlap between items is a P3 check.
 - **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
 
 **Addition to C12: prices shown before the estimate. Status: Agreed on 2026-12-28.** Reviewed by Akhil.
@@ -242,6 +243,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - Models are 5 MB or less after compression. The planner refuses larger files instead of only warning.
 - Models are at `planner/models/<sha256>.glb` and thumbnails at `planner/thumbs/<sha256>.webp` in the store's public media storage.
 - The planner uploads them with the right content type (`.glb`: `model/gltf-binary`, `.usdz`: `model/vnd.usdz+zip`, `.webp`: `image/webp`) and `Cache-Control: public, max-age=31536000, immutable`.
+- Textures inside the models are WebP (`EXT_texture_webp`), not KTX2. The viewer needs only the Meshopt decoder.
 - The store's bucket needs a CORS rule that allows `GET` from the store's own domains (`docs/DEPLOYMENT.md` in the store repository).
 - `get_model_url(sku)` stays until the store has moved to `get_model_info`.
 - **Needed before:** the product 3D viewer, phase S4 (`docs/VIEWER_PLAN.md` in the store repository).
@@ -267,3 +269,6 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2026-12-28 | C12 addition proposed: catalogue list prices include GST | |
 | 2026-12-28 | C12 addition agreed: all prices before the estimate include GST | Akhil |
 | 2026-12-28 | v0.5.0 (ccbb9b0) installed and checked on store develop | |
+| 2027-01-01 | C12: items that don't fit the room are left out of the estimate (`doesnt_fit`) | Proposed by Akhil |
+| 2027-01-01 | C13: textures are WebP instead of KTX2; the viewer needs only the Meshopt decoder | |
+| 2027-01-01 | v0.6.0 (b469115) installed and checked on store develop | |
