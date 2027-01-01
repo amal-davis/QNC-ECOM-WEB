@@ -445,11 +445,13 @@ One section, "Plan your space in 3D", on the home page, Home interior, its four 
 
 **Themes.** Night: the home page's colours, thin wide headings and outline button. Navy: the band and headings of the interiors pages, the estimate on `--color-deep`, and the solid amber button.
 
-**Sets of pictures.** The general set is `3d-step-1` to `3d-step-4`. Each room can have its own: `3d-kitchen-step-1` to `-4`, and the same for bedroom, dining and living. A room page uses its own set only when all four may show; until then it has the general pictures, wording and estimate, and only its planner link is the room's.
+**Sets of pictures.** The general set is `3d-step-1` to `3d-step-4`. Each room can have its own: `3d-kitchen-step-1` to `-4`, and the same for bedroom, dining and living. A room page uses its own set only when all four may show; until then it has the general pictures, wording and estimate, and only its planner link is the room's. The kitchen has its own set (Softverses' renders, samples); the other three rooms have the general one.
 
 **How it moves.**
 
 A room fills up as the visitor scrolls. How far the page has scrolled through the scene, 0 to 1, sets one of four stages:
+
+The table is for the general set; each set has its own furniture and lines.
 
 | Stage | From | Room | Step in progress | Sample estimate |
 |---|---|---|---|---|
@@ -461,10 +463,10 @@ A room fills up as the visitor scrolls. How far the page has scrolled through th
 - **From 901 px wide and 680 px high** the section is 320vh tall and its content holds under the header: the words and steps at the left, the room at the right, the estimate in the room's clear lower right corner (under the room, a little over the floor's edge, below 1240 px).
 - **Up to 900 px, and on shorter screens,** nothing holds. The words and steps come first, then the room, then the estimate. The stages run while the room passes: from 80% down the screen, over 62% of its height.
 - **Steps.** Each has a thin amber line that the scroll fills (0 to 0.24, 0.24 to 0.68, 0.68 to 0.92). The words of the current step are at full strength, the others at 62%.
-- **Figures.** Python works out every stage's lines, GST and total (`core.plan_scene.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. Each set has its own sample lines (`ESTIMATES`): sofa, chair, table and shelf in the general one; cabinets, worktop and tall unit in the kitchen; bed, wardrobe and side tables in the bedroom; table, chairs and sideboard in dining. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
+- **Figures.** Python works out every stage's lines, GST and total (`core.plan_scene.sample_estimate`, with `calculate_gst`) and writes them in `data-` attributes. The script only swaps the text; the total counts between two of those figures for 0.5 s. Each set has its own sample lines (`ESTIMATES`): sofa, chair, table and shelf in the general one; base cabinets, worktop and tall unit, then wall cabinets with shelves and the chimney hood, then the island with three stools in the kitchen; bed, wardrobe and side tables in the bedroom; table, chairs and sideboard in dining. A set with more than four lines gets a card as wide as its longest line, with closer rows (`.scene__estimate--long`), so it stays clear of the furniture. The card says "Sample estimate". Screen readers get the full estimate once, from a still copy.
 - **Standing still.** Without JavaScript or with reduced motion: the finished room, every step done and the full estimate.
 - **Scrolling.** One passive listener and one `requestAnimationFrame`. Positions are measured on load, on resize and when the page's height changes, never while scrolling. Only `transform` and `opacity` move.
-- **Pictures.** Cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the planner team's pictures arrive (`docs/INTERNAL_TODO.md`); `launch_check` only warns about them. The amber size lines fit the general pictures' floor, so a room's own set has none.
+- **Pictures.** Cut-outs with a clear background, 1400 × 1200, all with the same framing, laid over each other. The first three wait in a `<template>` until the section is one screen away. They are our own renders until the planner team's pictures arrive (`docs/INTERNAL_TODO.md`); `launch_check` only warns about them. The amber size lines are drawn for the general pictures' floor. The kitchen set has the same room and camera, so it shows them too; another room's set has none unless it is added to `SIZED` in `core/plan_scene.py`.
 - **Production.** With `SHOW_SAMPLE_CONTENT` False the section is the plain band: words, steps and button, no scene and no prices. `plan_scene()` gives None then. Once all four pictures of a set are real (`--real`), the scene shows, still without the estimate, because that is always a sample.
 
 ### 8.2 The home page's pictures
@@ -473,10 +475,10 @@ A room fills up as the visitor scrolls. How far the page has scrolled through th
 
 - **To replace a picture,** save it in `home-pictures/` (not in Git) under the slot's name and run `scripts/home_pictures.py`. The script explains itself: `--list` shows the slots and sizes. No code changes.
 - **Samples and real photos.** `--real` marks QNC's own photo: no tag, and it shows on production. Without it a picture is a sample: tagged "Sample picture", and never on production. `launch_check` lists a slot until it holds a real photo.
-- **Credits.** `--source` (the photo's page) and `--by` (the photographer) record where a picture came from, for one slot at a time. The script writes `static/images/home/CREDITS.md` with the licence and the date. A sample with no source gets a warning, and `launch_check` lists every sample still in use with its source.
+- **Credits.** `--source` (the photo's page) and `--by` (the photographer) record where a picture came from, for one slot at a time. The script writes `static/images/home/CREDITS.md` with the licence and the date. For a render made for this website, give `--source "Own render"`, and name any 3D model by others with `--licence`. A sample with no source gets a warning, and `launch_check` lists every sample still in use with its source.
 - **Words on a picture** stand on a shade of at least 78% night that belongs to the box of words, so they pass WCAG AA over any picture, even a white one (`core/tests/test_home_night.py`). Never put words on a picture without it.
 - **Our own renders** are made darker and warmer in CSS (`.is-treated`). Pictures added with the script are shown as they are.
-- **Weight,** whole page: 700 KB of pictures on a phone, 900 KB on desktop, 120 KB for the first picture on a phone. The script and a test check it. AVIF first, then WebP. Only the first picture is preloaded; all others are lazy.
+- **Weight,** whole page: 700 KB of pictures on a phone, 900 KB on desktop, 120 KB for the first picture on a phone. The script and a test check it. A test holds the kitchen page to the same 700 and 900 KB. AVIF first, then WebP. Only the first picture is preloaded; all others are lazy.
 
 ### 8.3 Visit our showroom (`templates/home/showroom.html`)
 

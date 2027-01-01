@@ -520,7 +520,9 @@ def test_mistakes_do_not_count(client):
 def test_no_invented_claims(client, settings, samples):
     settings.SHOW_SAMPLE_CONTENT = samples
     for path in PATHS:
-        html = re.sub(r'<div class="scene__estimate".*?</dl>', "", get(client, path), flags=re.S)
+        html = re.sub(
+            r'<div class="scene__estimate[^"]*".*?</dl>', "", get(client, path), flags=re.S
+        )
         text = re.sub(r"<[^>]+>", " ", html)
         for claim in (
             r"₹",

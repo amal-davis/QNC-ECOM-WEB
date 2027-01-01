@@ -54,6 +54,20 @@ def test_credits_are_kept_with_the_renders():
     assert "CC BY 4.0" in credits and "Wayfair, LLC and Darmstadt Graphics Group GmbH" in credits
 
 
+def test_the_kitchen_renders_have_their_credits():
+    rows = home_pictures.manifest()
+    for n in (1, 2, 3, 4):
+        slot = f"3d-kitchen-step-{n}"
+        credit = rows[slot]["credit"]
+        assert home_pictures.sample_source(slot) == "Own render, Softverses"
+        assert credit["licence"].startswith("Own work")
+        plant = (
+            'the plant model "DiffuseTransmissionPlant", '
+            "© 2024 Darmstadt Graphics Group GmbH, CC BY 4.0"
+        )
+        assert (plant in credit["licence"]) is (n == 4)
+
+
 def test_credits_file_matches_the_manifest(tmp_path, monkeypatch):
     kept = (home_pictures.DIRECTORY / "CREDITS.md").read_text(encoding="utf-8")
     monkeypatch.setattr(script, "DIRECTORY", tmp_path)
@@ -253,6 +267,17 @@ def test_the_same_picture_keeps_its_credit_and_another_does_not(folders, capsys)
     assert rows_in(out)["tile-kids"]["credit"]["source"] == ""
     assert "WARNING  tile-kids: a sample picture with no source" in capsys.readouterr().out
     assert "| Not given | Not given |" in (out / "CREDITS.md").read_text(encoding="utf-8")
+
+
+def test_an_own_render_needs_no_page(folders, capsys):
+    inbox, out = folders
+    add(inbox)
+    script.main(["tile-kids", "--source", "Own render", "--by", "Softverses"])
+    credit = rows_in(out)["tile-kids"]["credit"]
+    assert (credit["source"], credit["by"]) == ("Own render", "Softverses")
+    assert credit["licence"] == "Own work"
+    assert rows_in(out)["tile-kids"]["source"] == "sample"
+    assert "WARNING" not in capsys.readouterr().out
 
 
 def test_a_new_photo_page_drops_the_old_name_and_licence(folders):

@@ -29,6 +29,9 @@ from core.templatetags.money import inr
 
 STAGES = (1, 2, 3, 4)
 GST_RATE = Decimal("18")
+# The sets whose room has the floor and framing that the amber size lines (4.4 m x 3.8 m) are
+# drawn for. Take a set out if its pictures are replaced by ones of another room or camera.
+SIZED = (ANY_ROOM, "kitchen")
 
 
 @dataclass(frozen=True)
@@ -50,9 +53,12 @@ LIVING = (
 ESTIMATES = {
     ANY_ROOM: LIVING,  # the general pictures are of a living room
     "kitchen": (
-        Line("Base and wall cabinets", Decimal("96000"), "9403", 2),
-        Line("Worktop", Decimal("28500"), "9403", 3),
-        Line("Tall unit", Decimal("24000"), "9403", 4),
+        Line("Base cabinets (L-shape)", Decimal("72000"), "9403", 2),
+        Line("Worktop", Decimal("28500"), "9403", 2),
+        Line("Tall unit", Decimal("24000"), "9403", 2),
+        Line("Wall cabinets and shelves", Decimal("34000"), "9403", 3),
+        Line("Chimney hood", Decimal("16500"), "8414", 3),
+        Line("Island with three stools", Decimal("45000"), "9403", 4),
     ),
     "bedroom": (
         Line("Bed", Decimal("32000"), "9403", 2),
@@ -78,8 +84,7 @@ def plan_scene(room: str = ANY_ROOM) -> dict | None:
                 "earlier": pictures[:3],  # shown only with JavaScript, as the visitor scrolls
                 "finished": pictures[3],
                 "sample": any(picture["sample"] for picture in pictures),
-                # The amber size lines fit the general pictures' floor only.
-                "size": name == ANY_ROOM,
+                "size": name in SIZED,
                 "estimate": sample_estimate(name) if settings.SHOW_SAMPLE_CONTENT else None,
             }
     return None

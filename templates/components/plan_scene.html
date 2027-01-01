@@ -44,7 +44,7 @@
           {% if scene.sample %}<p class="scene__sample">Sample picture</p>{% endif %}
         </div>
         {% with e=scene.estimate %}{% if e %}
-          <div class="scene__estimate" data-scene-estimate>
+          <div class="scene__estimate{% if e.lines|length > 4 %} scene__estimate--long{% endif %}" data-scene-estimate>
             <h3>Sample estimate</h3>
             <dl>
               {% for line in e.lines %}<div data-from-stage="{{ line.stage }}"><dt>{{ line.label }}</dt><dd>{{ line.amount|inr }}</dd></div>
