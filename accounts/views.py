@@ -145,7 +145,7 @@ def register(request):
 @csrf_protect
 def logout_view(request):
     logout(request)
-    messages.success(request, "You have logged out.")
+    messages.success(request, "You've signed out.")
     return redirect("home")
 
 

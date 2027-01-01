@@ -293,6 +293,14 @@ def _all(session) -> list[dict]:
     return own + fixed_orders()
 
 
+def history(session) -> list[dict]:
+    """The order history page's orders, newest first: this session's and the fixed samples.
+    Always empty with samples off."""
+    return sorted(
+        _all(session), key=lambda order: datetime.fromisoformat(order["placed_at"]), reverse=True
+    )
+
+
 def find(session, order_uuid) -> dict | None:
     """An order by UUID: one placed in this session, or a fixed sample."""
     return next((order for order in _all(session) if order["uuid"] == str(order_uuid)), None)

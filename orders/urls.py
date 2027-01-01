@@ -9,5 +9,6 @@ urlpatterns = [
     path("checkout/", views.checkout, name="checkout"),
     path("checkout/pay/", views.pay, name="pay"),  # sample payment, S1 only
     path("order/<uuid:order_id>/", views.order, name="order"),
+    path("accounts/orders/", views.history, name="history"),
     path("track/", views.track, name="track"),
 ]

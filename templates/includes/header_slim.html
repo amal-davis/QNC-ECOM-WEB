@@ -1,6 +1,6 @@
 {% load static %}{% comment %}
   The slim header for base_fullscreen.html (the 3D editor). One row, exactly
-  var(--header-slim-height) high, with no search, menu or drawer, so it has no ids.
+  var(--header-slim-height) high, with no search, menu or drawer. Its one id is the account menu's ("slim-account").
 {% endcomment %}{% with count=cart_count|default:0 %}
 <header class="site-header site-header--slim">
   <div class="site-header__bar container">
@@ -9,11 +9,7 @@
     </a>
     <div class="site-header__links">
       <a class="site-header__shop" href="{% url 'catalog:shop' %}">Shop all</a>
-      {% if user.is_authenticated %}
-        <a class="site-header__account" href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">My account</span></a>
-      {% else %}
-        <a class="site-header__account" href="{% url 'accounts:login' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">Log in</span></a>
-      {% endif %}
+      {% include "includes/account_menu.html" with hid="slim" %}
       <a class="site-header__cart" href="{% url 'cart:cart' %}">
         {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>
         {% if count %}<span class="count-badge">{{ count }}</span>{% endif %}<span class="visually-hidden">, {{ count }} item{{ count|pluralize }}</span>

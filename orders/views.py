@@ -15,6 +15,7 @@ from functools import wraps
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -51,6 +52,7 @@ PAYMENT_FAILED_HELP = (
     "No money was taken. Your cart is saved, so you can try again or choose another way to pay."
 )
 PAYMENT_NOT_READY = "Online payment is being set up."
+HISTORY = "Order history"
 TRACK_IP = ratelimit.Limit("track-ip", 5, 15 * 60)  # failed tracking tries from one address
 
 
@@ -449,6 +451,34 @@ def _pay_context(state) -> dict:
         "failed": PAYMENT_FAILED if state.saved.get("failed") else "",
         "failed_help": PAYMENT_FAILED_HELP,
     }
+
+
+# ---------- Order history ----------
+
+
+@private_page
+@login_required
+@require_http_methods(["GET", "HEAD"])
+def history(request):
+    """/accounts/orders/ (docs/DESIGN.md §8.17). Sample mode: the sample orders. Otherwise
+    nobody has orders yet, so the page says so. S3: the signed-in customer's own orders
+    (Order.user), and nobody else's (PRD ACC-07)."""
+    orders = [
+        {
+            "number": order["number"],
+            "sample": order["sample"],
+            "placed_at": status.india_time(order["placed_at"]),
+            "status_label": status.current_label(order),
+            "cancelled": order["status"] == "cancelled",
+            "item_count": order["item_count"],
+            "total": sample.amounts(order)["total"],
+            "url": order_url(order["uuid"], status=True),
+        }
+        for order in sample.history(request.session)
+    ]
+    return render(
+        request, "orders/history.html", {"orders": orders, "crumbs": _crumbs("Home", HISTORY)}
+    )
 
 
 # ---------- The order page: confirmation and tracking result ----------

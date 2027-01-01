@@ -157,8 +157,6 @@ def test_larger_text_leaves_the_one_row_header_room_for_the_cart_count():
     caps = {s: b for m, s, b in css_rules(read("css/base.css")) if m == [query]}
     assert "min(7.5rem, 120px)" in caps[".site-header.is-small .site-header__logo"]
     assert "min(1.5rem, 24px)" in caps[".site-header.is-small .mega-toggle"]
-    account = caps[".site-header.is-small .site-header__account"]
-    assert "min(var(--text-md), 1.3vw)" in account
     assert sum("min(1.375rem, 22px)" in body for body in caps.values()) == 1
 
 
@@ -388,15 +386,11 @@ def test_one_row_header_shows_the_links_from_1100_px():
         in rules[(links, ".site-header.is-small .site-nav__list")]
     )
     assert "display: none" in rules[(links, ".js .site-header.is-small .site-header__menu-button")]
-    # 15 px links below 1240 px, 16 px and "Log in" from 1240 px.
+    # 15 px links below 1240 px, 16 px from 1240 px.
     # Large text grows only as far as the row has room.
     small_links = ".site-header.is-small .site-nav__link,\n  .site-header.is-small .planner-link"
     assert "font-size: 15px" in rules[(desktop, small_links)]
     assert "font-size: min(var(--text-md), 1.3vw)" in rules[(wide, small_links)]
-    assert (
-        "position: static"
-        in rules[(wide, ".site-header.is-small .site-header__account .site-header__label")]
-    )
     for old in ["84em", "90em"]:
         assert old not in read("css/base.css")
 
@@ -413,11 +407,13 @@ def test_one_row_header_takes_no_more_room_than_the_design():
         (
             desktop,
             ".site-header.is-small .site-header__search-button,\n"
-            "  .site-header.is-small .site-header__account,\n"
             "  .site-header.is-small .site-header__cart",
         )
     ]
     assert "min-width: 0; margin-left: 0" in icons
+    # The account button is 44 px wide, but takes only its icon's 22 px of the row.
+    account = rules[("@media (min-width: 68.75em)", ".site-header.is-small .site-header__account")]
+    assert "width: 44px" in account and "margin-inline: -11px" in account
 
 
 def test_no_animation_library():

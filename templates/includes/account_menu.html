@@ -1,0 +1,28 @@
+{% load ui %}{% comment %}
+  The header's account icon and its menu (docs/DESIGN.md, "Account menu"), in header.html and
+  header_slim.html.
+
+  hid   The header's id prefix: the menu's id is <hid>-account.
+
+  static/js/site.js opens it: on hover from 901 px, and on click, tap or from the keyboard. It is
+  one of the header's menus, like the mega menu's panels, so only one is open at a time. Without
+  JavaScript, CSS shows it on hover or focus, and "Sign in" and "Create an account" go to their
+  full pages, with next set to this page. With JavaScript they open the log in pop-up.
+  first_word: first_name holds the whole name (docs/DESIGN.md section 8.8).
+{% endcomment %}{% with first=user.first_name|first_word %}<div class="account-menu" data-account-menu>
+  <button class="site-header__account" type="button" aria-label="Account{% if user.is_authenticated %}, signed in{% if first %} as {{ first }}{% endif %}{% endif %}" aria-haspopup="menu" aria-expanded="false" aria-controls="{{ hid }}-account" data-account-toggle>{% include "includes/icon.html" with name="user" %}{% if user.is_authenticated %}<span class="account-menu__dot"></span>{% endif %}</button>
+  <div class="account-menu__panel" id="{{ hid }}-account" hidden data-account-panel>
+    {% if user.is_authenticated %}<p class="account-menu__hello">Hi{% if first %}, {{ first }}{% endif %}</p>{% endif %}
+    <ul role="menu" aria-label="Account">
+      {% if user.is_authenticated %}
+      <li role="none"><a class="account-menu__item" role="menuitem" href="{% url 'orders:history' %}">Order history</a></li>
+      <li role="none"><a class="account-menu__item" role="menuitem" href="{% url 'orders:track' %}">Track an order</a></li>
+      <li role="none"><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="account-menu__item" role="menuitem" type="submit">Log out</button></form></li>
+      {% else %}
+      <li role="none"><a class="account-menu__item" role="menuitem" href="{% url 'accounts:login' %}{% next_here %}" data-auth-open>Sign in</a></li>
+      <li role="none"><a class="account-menu__item" role="menuitem" href="{% url 'accounts:register' %}{% next_here %}" data-auth-open>Create an account</a></li>
+      <li role="none"><a class="account-menu__item" role="menuitem" href="{% url 'orders:track' %}">Track an order</a></li>
+      {% endif %}
+    </ul>
+  </div>
+</div>{% endwith %}

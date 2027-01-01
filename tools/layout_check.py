@@ -147,6 +147,7 @@ MEASURE = r"""
   };
   const fixedBox = (el) => {
     for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+      if (p.matches(".account-menu__panel")) return p; // an open menu covers what is under it
       const position = css(p).position;
       if (position === "fixed" || position === "sticky") return p;
     }
@@ -278,7 +279,8 @@ MEASURE = r"""
         w = Math.max(w, right - left); h = Math.max(h, bottom - top);
       }
     }
-    const narrow = width >= 1100 && !modal && el.closest(".site-header__bar"); // 24 px: above
+    const narrow = width >= 1100 && !modal && el.closest(".site-header__bar") &&
+      !el.closest(".account-menu"); // 24 px: above
     const least = narrow ? 23.9 : 43.9;
     if (w < least || h < 43.9) say("e", el, "tap area " + round(w) + " x " + round(h) + " px");
   }
@@ -326,12 +328,12 @@ MEASURE = r"""
 }
 """
 
-# Puts the server's own cart and account links, of a logged-in customer with 99 items, in the
+# Puts the server's own cart link and account menu, of a logged-in customer with 99 items, in the
 # page's header, in its full or its one-row size. False on a page without that header.
 HEADER_CART = """({cart, account, small}) => {
   const header = document.querySelector(".site-header--fixed");
   if (!header) return false;
-  const links = [".site-header__cart", ".site-header__account"];
+  const links = [".site-header__cart", ".account-menu"];
   window.qncHeader ||= {
     links: links.map((link) => header.querySelector(link)),
     small: header.classList.contains("is-small"),
@@ -339,6 +341,15 @@ HEADER_CART = """({cart, account, small}) => {
   [cart, account].forEach((html, n) => { header.querySelector(links[n]).outerHTML = html; });
   header.classList.toggle("is-small", small);
   return true;
+}"""
+# Opens the account menu if it is closed (it closes when the screen passes 900 px), in the full or
+# the one-row header. False if it did not open.
+OPEN_MENU = """(small) => {
+  const header = document.querySelector(".site-header--fixed");
+  if (header) header.classList.toggle("is-small", small);
+  const button = document.querySelector("[data-account-toggle]");
+  if (button.getAttribute("aria-expanded") !== "true") button.click();
+  return document.querySelector("[data-account-panel]").checkVisibility();
 }"""
 # Puts the page's own links and size back.
 HEADER_BACK = """() => {
@@ -464,6 +475,7 @@ class Pages:
 
     def build(self):
         from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import AnonymousUser
 
         from catalog import sample as catalog
         from content import about
@@ -513,9 +525,27 @@ class Pages:
         with mock.patch("cart.session_cart.count", return_value=99):
             html = client.get("/careers/").content.decode()
         self.header = {
-            part: re.search(rf'<a class="site-header__{part}".*?</a>', html, re.S).group()
-            for part in ("cart", "account")
+            "cart": re.search(r'<a class="site-header__cart".*?</a>', html, re.S).group(),
+            "account": re.search(
+                r'<div class="account-menu".*?</ul>\s*</div>\s*</div>', html, re.S
+            ).group(),
         }
+
+        # The account menu, open (OPEN_MENU), with 99 items in the cart, and in the editor's header
+        long_name = get_user_model()(email=EMAIL, first_name="Ananthapadmanabhaswamy Nair")
+        for who, visitor, person in (
+            ("signed out", self.guest(), AnonymousUser()),
+            ("signed in", client, long_name),
+        ):
+            with mock.patch("cart.session_cart.count", return_value=99):
+                html = visitor.get("/careers/").content.decode()
+            self.add(f"Account menu, {who}", "/careers/", html=html, press="account")
+            html = render_to_string("base_fullscreen.html", {"user": person, "cart_count": 99})
+            self.add(f"Account menu, {who}, editor", "/careers/", html=html, press="account")
+        self.add("Order history", "/accounts/orders/", self.shopper())
+        with override_settings(SHOW_SAMPLE_CONTENT=False):
+            html = self.shopper().get("/accounts/orders/").content.decode()
+        self.add("Order history, empty", "/accounts/orders/", html=html)
 
         # The shop
         self.add("Home", "/")
@@ -806,7 +836,7 @@ def press(page, action):
     elif action.startswith("path-"):
         page.focus(f".{action.replace('-', '--')} .btn")
     elif action == "login":
-        page.evaluate("document.querySelector('[data-auth-open]').click()")
+        page.evaluate("document.querySelector('.account-menu [data-auth-open]').click()")
         page.wait_for_selector("dialog[open] [data-auth-form]")
     elif action == "filters":
         page.click("[data-filters-open]")
@@ -924,6 +954,9 @@ def check_part(pages, base, widths, header):
                                 }""",
                                 size,
                             )
+                            menu = item["press"] == "account"
+                            if menu and not page.evaluate(OPEN_MENU, False):
+                                raise Error("the account menu did not open")
                             cut = item["stage"] and page.evaluate(SCENE_STAGE, item["stage"])
                             found = page.evaluate(
                                 MEASURE,
@@ -931,7 +964,17 @@ def check_part(pages, base, widths, header):
                             )
                             if cut:
                                 found.append({"check": "b", "el": ".scene__inner", "text": cut})
-                            for small in (False, True):
+                            if menu and page.evaluate(OPEN_MENU, True):
+                                found += page.evaluate(
+                                    MEASURE,
+                                    {
+                                        "width": width,
+                                        "swipe": SWIPE,
+                                        "headings": ", ".join(HEADINGS),
+                                        "within": ".site-header",
+                                    },
+                                )
+                            for small in () if menu else (False, True):
                                 if not page.evaluate(HEADER_CART, {**header, "small": small}):
                                     break
                                 extra = page.evaluate(

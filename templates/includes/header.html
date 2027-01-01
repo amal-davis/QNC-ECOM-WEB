@@ -19,7 +19,8 @@
 
   The menu: includes/nav_links.html (the links, short names in the one-row header, and the
   mega menu panels, from 1100 px) and includes/drawer_body.html (the drawer, up to 1099 px).
-  Both read main_menu (core.nav_sample until S2).
+  Both read main_menu (core.nav_sample until S2). The account icon and its menu:
+  includes/account_menu.html, at every width.
 {% endcomment %}{% with hid=header_id|default:"site" count=cart_count|default:0 %}
 {% if fixed %}<div class="site-header-space"></div>{% endif %}
 <header class="site-header{% if fixed %} site-header--fixed{% endif %}{% if small %} is-small{% endif %}"{% if fixed %} data-header-fixed{% endif %}>
@@ -38,11 +39,7 @@
     <button class="icon-button site-header__search-button" type="button" aria-controls="{{ hid }}-search" aria-expanded="false" data-search-toggle>
       {% include "includes/icon.html" with name="search" %}<span class="visually-hidden">Search</span>
     </button>
-    {% if user.is_authenticated %}
-      <a class="site-header__account" href="{% url 'accounts:account' %}">{% include "includes/icon.html" with name="user" %}<span class="site-header__label">My account</span></a>
-    {% else %}
-      <a class="site-header__account" href="{% url 'accounts:login' %}" aria-haspopup="dialog" data-auth-open>{% include "includes/icon.html" with name="user" %}<span class="site-header__label">Log in</span></a>
-    {% endif %}
+    {% include "includes/account_menu.html" with hid=hid %}
     <a class="site-header__cart" href="{% url 'cart:cart' %}">
       {% include "includes/icon.html" with name="cart" %}<span class="site-header__label">Cart</span>
       {% if count %}<span class="count-badge">{{ count }}</span>{% endif %}<span class="visually-hidden">, {{ count }} item{{ count|pluralize }}</span>

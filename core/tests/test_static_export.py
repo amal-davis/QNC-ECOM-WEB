@@ -263,6 +263,25 @@ def test_build_pages_has_no_account_links(preview, settings):
 
 
 @pytest.mark.django_db
+def test_build_pages_shows_the_signed_out_account_menu_only(preview, client, settings):
+    settings.DEBUG = True
+    user = get_user_model().objects.create_user("a@example.com", "x-12345678", first_name="Asha M")
+    client.force_login(user)  # as the sample customer's order pages are made
+    for path, headers in (("/", 1), ("/ui/", 6)):
+        html = preview(path)
+        menus = re.findall(r'<div class="account-menu".*?</ul>.*?</div>\s*</div>', html, re.S)
+        assert len(menus) == headers, path
+        for menu in menus:
+            assert 'aria-label="Account"' in menu and "account-menu__dot" not in menu
+            assert "Hi, " not in menu and "Log out" not in menu and "Asha" not in menu
+            for name in ("Sign in", "Create an account"):
+                assert f'role="menuitem" aria-disabled="true">{name}</span>' in menu
+            assert f'href="{BASE}track/">Track an order</a>' in menu
+            assert "Sign-in does not work in this preview." in menu
+        assert len(set(re.findall(r'id="([^"]*-account)"', html))) == headers
+
+
+@pytest.mark.django_db
 def test_home_page_links_to_the_rooms_on_pages(preview):
     html = preview("/")
     for path in INTERIORS:

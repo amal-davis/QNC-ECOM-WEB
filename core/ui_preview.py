@@ -470,7 +470,7 @@ def preview_context(request):
             Message(messages.INFO, "Prices include GST."),
             Message(messages.WARNING, "Only 2 left. Warnings use the information style."),
         ],
-        "signed_in_user": SimpleNamespace(is_authenticated=True),
+        "signed_in_user": SimpleNamespace(is_authenticated=True, first_name="Asha Menon"),
         "signed_out_user": SimpleNamespace(is_authenticated=False),
         "filled_settings": sample_site_settings(),
         "planner_on": planner_states()[0],
