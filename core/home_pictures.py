@@ -94,6 +94,7 @@ def _slide(what):
 
 
 ANY_ROOM = "any"  # the general 3D scene
+GENERAL_ROOM = "living"  # the room that the general scene shows: its page uses it as its own
 SCENE_ROOMS = {"kitchen": "Kitchen", "bedroom": "Bedroom", "dining": "Dining", "living": "Living"}
 SCENE_STEPS = ("the empty room", "the first furniture", "more furniture", "the finished room")
 

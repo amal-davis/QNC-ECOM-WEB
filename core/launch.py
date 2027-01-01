@@ -171,9 +171,12 @@ def scene_pictures() -> list[str]:
 
 def room_scene_pictures() -> list[str]:
     """One line for each room page whose own 3D scene is not complete, also for the planner
-    team. The page has the general scene until then."""
+    team. The page has the general scene until then. The living room's own is the general one,
+    which scene_pictures() lists."""
     found = []
     for room, name in home_pictures.SCENE_ROOMS.items():
+        if room == home_pictures.GENERAL_ROOM:
+            continue
         slots = home_pictures.scene_slots(room)
         ready = sum(map(home_pictures.is_real, slots))
         if ready < len(slots):

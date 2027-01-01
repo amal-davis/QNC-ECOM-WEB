@@ -55,7 +55,7 @@ def test_credits_are_kept_with_the_renders():
     assert "CC BY 4.0" in credits and "Wayfair, LLC and Darmstadt Graphics Group GmbH" in credits
 
 
-@pytest.mark.parametrize("room", ["kitchen", "bedroom"])
+@pytest.mark.parametrize("room", ["kitchen", "bedroom", "dining"])
 def test_own_renders_have_their_credits(room):
     rows = home_pictures.manifest()
     for n in (1, 2, 3, 4):
@@ -368,10 +368,11 @@ def test_launch_check_has_one_warning_line_for_each_room(monkeypatch):
 
     monkeypatch.setattr(home_pictures, "manifest", lambda: {})
     assert lines()[0] == "Kitchen: 0 of 4 (3d-kitchen-step-1 to 3d-kitchen-step-4)"
-    assert len(lines()) == 4
-    rows = {slot: {"source": "qnc"} for slot in ROOM_SLOTS if slot != "3d-living-step-4"}
+    # The living room page uses the general set, which has its own list.
+    assert [line.split(":")[0] for line in lines()] == ["Kitchen", "Bedroom", "Dining"]
+    rows = {slot: {"source": "qnc"} for slot in ROOM_SLOTS if slot != "3d-dining-step-4"}
     monkeypatch.setattr(home_pictures, "manifest", lambda: rows)
-    assert lines() == ["Living: 3 of 4 (3d-living-step-1 to 3d-living-step-4)"]
+    assert lines() == ["Dining: 3 of 4 (3d-dining-step-1 to 3d-dining-step-4)"]
     blocking = [what for _, what in launch.picture_slots()] + launch.samples_in_use()
     assert not any("3d-" in what for what in blocking)
 
