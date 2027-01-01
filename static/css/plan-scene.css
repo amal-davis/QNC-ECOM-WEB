@@ -74,6 +74,8 @@
 
 @media (min-width: 37.5em) { /* 600 px: a card at the right, a little over the floor's edge */
   .scene__estimate { width: 17rem; margin: -8% 0 0 auto; }
+  /* More than four lines: as wide as its longest line, so that none takes two rows. */
+  .scene__estimate.scene__estimate--long { width: max-content; min-width: 15rem; max-width: 100%; }
 }
 
 @media (min-width: 56.3125em) and (min-height: 42.5em) { /* the same screens as in plan-scene.js */
@@ -84,6 +86,9 @@
   .scene__stage { justify-self: end; width: min(100%, calc((100vh - 20rem) * 1.28)); }
   .scene__estimate { width: 15rem; padding: 0.625rem 0.875rem; }
   .scene__estimate dl > div { padding: 0.0625rem 0; }
+  /* More than four lines: closer together, so that the card stays low and clear of the furniture. */
+  .scene__estimate--long { line-height: 1.3; }
+  .scene__estimate--long dl > div { padding: 0; }
 }
 @media (min-width: 77.5em) and (min-height: 42.5em) { /* 1240 px: room for the card in the clear corner */
   .scene__stage { width: min(100%, calc((100vh - 7.5rem) * 1.1667)); }

@@ -53,10 +53,12 @@
       estimate.setAttribute("aria-hidden", "true");
       value = Number(total.getAttribute("data-value-4"));
       // Lines that come in the same stage follow one another.
+      var turn = 0;
       lines.forEach(function (line, index) {
         var before = lines[index - 1];
         var same = before && before.getAttribute("data-from-stage") === line.getAttribute("data-from-stage");
-        if (same) line.style.setProperty("--d", "0.2s");
+        turn = same ? turn + 1 : 0;
+        if (turn) line.style.setProperty("--d", turn * 0.2 + "s");
       });
     }
 
