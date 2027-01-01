@@ -30,6 +30,12 @@ if ADMIN_URL == "admin/":
 REDIS_CACHE_URL = env("REDIS_CACHE_URL")
 CACHES["default"]["LOCATION"] = REDIS_CACHE_URL
 CELERY_BROKER_URL = env("CELERY_BROKER_URL")
+# The planner checks uploaded 3D models in a Celery task. Without a broker it would run that in
+# the web request, which is for local development only (INTEGRATION.md C14).
+if PLANNER_ENABLED and not CELERY_BROKER_URL.strip():
+    raise ImproperlyConfigured(
+        "Set CELERY_BROKER_URL: with PLANNER_ENABLED, a server needs a Celery broker."
+    )
 
 # Email through SMTP, such as smtp+tls://user:password@smtp.example.com:587 (django-environ).
 # Password reset links are sent this way.

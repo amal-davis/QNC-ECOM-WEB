@@ -82,6 +82,25 @@ def test_servers_refuse_the_default_admin_url(name):
     assert "non-default path" in result.stderr
 
 
+@pytest.mark.parametrize("name", ["staging", "prod"])
+@pytest.mark.parametrize("broker", ["", " "])
+def test_servers_with_the_planner_refuse_to_start_without_a_broker(name, broker):
+    """INTEGRATION.md C14: the planner's 3D model checks never run in a web request there."""
+    env = SERVER_ENV | {"CELERY_BROKER_URL": broker}
+    result = load_settings(name, **env, PLANNER_ENABLED="True")
+    assert result.returncode != 0
+    assert "a server needs a Celery broker" in result.stderr
+    # Only with the planner. Without the variable at all, a server never starts (above).
+    assert load_settings(name, **env, PLANNER_ENABLED="False").returncode == 0
+    with_broker = load_settings(name, **SERVER_ENV, PLANNER_ENABLED="True")
+    assert with_broker.returncode == 0, with_broker.stderr
+
+
+def test_dev_with_the_planner_starts_without_a_broker():
+    result = load_settings("dev", PLANNER_ENABLED="True", CELERY_BROKER_URL="")
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.parametrize("admin_url", ["/staff/", "staff"])
 def test_admin_url_must_be_a_relative_path_ending_in_slash(admin_url):
     assert "ADMIN_URL must end with /" in load_settings("dev", ADMIN_URL=admin_url).stderr

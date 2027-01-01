@@ -776,10 +776,131 @@ Codes that start with `PH-` or `SAMPLE-` are reserved for this sample data. Neve
 real product, finish or worktop material: `--remove` deletes everything in the planner's
 catalogue that has one.
 
-**Node.js 22 LTS (from week 4).** The planner's bulk 3D import runs Node tools (the glTF
-validator and compression) from a Celery task, so the server will need Node.js 22 LTS. Not
-needed before then: until week 4 Akhil processes the models on his own machine. Install it
-when Akhil's release needs it, and confirm the install method with him first.
+**Node.js 24 LTS and the planner worker.** Uploading 3D models in the admin needs both. See "3D
+model processing (C14)" below. Not needed for planner v0.6.0 and earlier.
+
+## 3D model processing (C14): draft
+
+**Draft. Use it only when C14 is agreed** (`docs/INTEGRATION.md`), with the first planner release
+that has 3D model uploads. Nothing here is in `deploy/` yet. The server needs at least 4 GB of
+memory.
+
+**1. Requirements.** Celery needs the package `packaging` to reach Redis, and `requirements.txt`
+doesn't install it. Put `celery[redis]==5.7.0` in place of `celery==5.7.0` first, and add the exact
+pins for `openpyxl` and `et-xmlfile` that Akhil's release asks for.
+
+**2. Node.js 24 LTS**, from NodeSource. Ubuntu's own package is older:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/nodesource_setup.sh
+less /tmp/nodesource_setup.sh             # read it: it runs as root
+sudo bash /tmp/nodesource_setup.sh
+sudo apt install -y nodejs
+node --version                            # must show v24.x
+```
+
+**3. The Node tool's packages, after every install or update of the planner.** pip replaces the
+planner's folder, so they have to be installed again each time:
+
+```bash
+ASSET_TOOL="$(sudo -u store /srv/store/venv/bin/python -c "import importlib.util; \
+  print(importlib.util.find_spec('planner').submodule_search_locations[0] + '/asset_tool')")"
+sudo -u store npm ci --omit=dev --ignore-scripts --prefix "$ASSET_TOOL"
+```
+
+`deploy/deploy.sh` must do the same, straight after it installs `requirements-planner.txt`, and
+stop if it fails. A rollback needs it too.
+
+**4. The task route.** The planner's task already names its queue. This setting in
+`config/settings/base.py` keeps every planner task off the store's usual worker, whatever the
+planner's own code says:
+
+```python
+CELERY_TASK_ROUTES = {"planner.tasks.*": {"queue": "planner"}}
+```
+
+The usual worker has no `-Q`, so it takes only the default queue, `celery`.
+
+**5. The planner worker.** One task at a time:
+
+```bash
+celery -A config worker -Q planner --concurrency=1 --max-memory-per-child=300000 --loglevel=INFO -n planner@%h
+```
+
+Its own unit, `deploy/systemd/store-celery-planner.service`. In a unit file, `%` is written `%%`:
+
+```ini
+# The planner's 3D model checks (INTEGRATION.md C14). Placeholders: store and /srv/store.
+[Unit]
+Description=Store: Celery worker for the planner's 3D models
+After=network.target mysql.service redis-server.service
+
+[Service]
+Type=simple
+User=store
+Group=store
+WorkingDirectory=/srv/store/app
+EnvironmentFile=/etc/store/store.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings.staging
+ExecStart=/srv/store/venv/bin/celery -A config worker -Q planner --concurrency=1 --max-memory-per-child=300000 --loglevel=INFO -n planner@%%h
+# For Python and Node together. Over it, Linux stops the largest process, normally Node, so that
+# file fails and the worker goes on.
+MemoryMax=1500M
+OOMPolicy=continue
+# The website comes first.
+Nice=10
+KillMode=mixed
+# Longer than the task's own limit of 180 seconds.
+TimeoutStopSec=200
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+- **Memory.** `--max-memory-per-child` is in KiB: 300000 is about 300 MB. Celery checks it only
+  after a task ends, and only for its Python process, not for Node. `MemoryMax` is what protects
+  the server. Both are starting values: check them on staging with the largest real model
+  (`systemctl status store-celery-planner` shows the memory in use).
+- Add `store-celery-planner.service` to `SERVICES` in `deploy/common.sh` and to
+  `deploy/sudoers/store-deploy`, in the same order, or the deploy script can't restart it.
+- With `PLANNER_ENABLED=True`, the site refuses to start without `CELERY_BROKER_URL`
+  (`config/settings/server.py`).
+
+**6. The Nginx upload limit.** Zips of models may have 100 MB. Raise the limit for the planner's
+upload pages only, never for the whole admin. In `deploy/nginx/store-staging.conf`, above
+`location /`:
+
+```nginx
+    # The planner's 3D model uploads (INTEGRATION.md C14), and nothing else in the admin.
+    # ADMIN_URL is the value in store.env. PLANNER-UPLOAD-PATH: Akhil confirms the exact paths,
+    # one location for each.
+    location = /ADMIN_URL/PLANNER-UPLOAD-PATH/ {
+        client_max_body_size 110m;
+        include /etc/nginx/snippets/store-proxy.conf;
+    }
+```
+
+Don't add `proxy_request_buffering off`. Nginx's default (`on`) receives the whole upload before
+it passes it to Gunicorn, so a slow connection doesn't hold a worker. Until then the upload is on
+the disk, in `/var/lib/nginx/body`, so keep a few GB free.
+
+**To settle with Akhil first:** the zip is unpacked, and each original is saved to the private
+bucket, inside one web request. Gunicorn (`--timeout 60`) and Nginx (`proxy_read_timeout 60s`)
+both stop a request after 60 seconds, which a zip near 100 MB may need more than.
+
+**7. CORS on the public bucket.** The editor fetches models and finish pictures from the bucket or
+its CDN, so the bucket must allow `GET` and `HEAD` from the site's own addresses, staging and
+production. That is the rule in section 8 above, "Public bucket CORS". Nothing more is needed.
+
+**8. Check it.** Upload one correct `.glb` on a product's page in the admin. It must go from
+"Waiting" to passed within about two minutes, and
+`journalctl -u store-celery-planner -n 50` must show the task. Then upload a zip larger than 25 MB.
 
 ## Logs
 
