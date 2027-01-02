@@ -50,7 +50,7 @@
 
 .co-recap { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr); gap: clamp(1rem, 2.6vw, 2.5rem); align-items: start; }
 .co-recap__main,
-.co-recap__side { display: grid; min-width: 0; gap: 1rem; }
+.co-recap__side { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 1rem; }
 
 /* ---------- Tracking: the hero with the form ---------- */
 

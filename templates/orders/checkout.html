@@ -16,6 +16,7 @@
 <div class="co-page" data-co>
   <div class="container">
     <p class="visually-hidden" aria-live="polite" data-co-announce></p>
+    {% for text in changes %}<p class="co-notice" role="alert">{% include "includes/icon.html" with name="error" %}<span>{{ text }}</span></p>{% endfor %}
     {% if dropped %}<p class="co-notice" role="status">{% include "includes/icon.html" with name="error" %}<span>{{ dropped }}</span></p>{% endif %}
     <div class="co-layout">
       <button class="co-mini" type="button" aria-expanded="false" aria-controls="co-summary" data-co-mini>{% include "orders/_mini_summary_head.html" %}</button>

@@ -903,9 +903,9 @@
           showAdded("");
         } else if (result.ok) {
           if (window.QNCCart) window.QNCCart.set(result.answer.count);
-          // A note only when the quantity was limited to 10.
+          // A note only when the quantity was limited: to 10, or to the stock.
           var note = result.answer.message || "";
-          showAdded(/the most for one item/.test(note) ? note : "");
+          showAdded(/the most for one item|all we have/.test(note) ? note : "");
         } else if (mainForm) {
           showRefused(result.answer.message);
           if (buyError) buyError.focus();

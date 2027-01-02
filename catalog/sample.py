@@ -19,6 +19,7 @@ Filters, sorting and pages are in catalog.listing, shared with the real catalogu
 from dataclasses import dataclass
 from decimal import Decimal
 from functools import cache
+from itertools import islice
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -44,7 +45,7 @@ from catalog.listing import (  # noqa: F401 - the search page and the tests use 
     price_value,
 )
 from catalog.product import ProductPage, Variant
-from core.home_sample import picture
+from core.home_sample import FEATURED, picture
 from core.nav_sample import TOP_LINKS, subcategories
 from core.templatetags.money import percent_off
 
@@ -1204,6 +1205,10 @@ class SampleProduct:
         """floor((mrp - price) / mrp x 100) when the MRP is above the price, else 0."""
         return percent_off(self.mrp, self.price) or 0
 
+    @property
+    def tax(self) -> tuple[str, str, Decimal]:
+        return sample_tax(self)
+
 
 def _sub_slug(category, name):
     for (cat, sub), sub_name in subcategories().items():
@@ -1338,6 +1343,26 @@ class SampleShop(Shop):
 
     def related(self, page):
         return related_products(page.product)
+
+    def variants(self, skus):
+        return variants_by_sku(skus)
+
+    def picks(self, products, limit):
+        listed = sample_products()
+        in_cart = {product.slug for product in products}
+        if products:
+            subs = {(p.category, p.sub) for p in products}
+            categories = {p.category for p in products}
+            first = [p for p in listed if (p.category, p.sub) in subs]
+            then = [
+                p for p in listed if p.category in categories and (p.category, p.sub) not in subs
+            ]
+            candidates = first + then
+        else:
+            by_slug = {p.slug: p for p in listed}
+            candidates = [by_slug[slug] for slug in FEATURED if slug in by_slug]
+        cards = (rail_card(p) for p in candidates if p.slug not in in_cart)
+        return list(islice(filter(None, cards), limit))
 
     def search_version(self):
         """The sample text never changes while the site runs, but without SHOW_SAMPLE_CONTENT

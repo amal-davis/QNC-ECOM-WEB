@@ -302,13 +302,15 @@ A Celery task makes them after the picture is saved, and tries three more times 
 
 ### Where the products come from
 
-`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. Since S2 milestone 5 the listings, the sub-categories, the menu and the footer's shop links follow it, and since milestone 6 the product page and search; the cart, checkout and home page follow in 7. Production refuses `database` until milestone 12.
+`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. Since S2 milestone 5 the listings, the sub-categories, the menu and the footer's shop links follow it, since milestone 6 the product page and search, and since milestone 7 the cart, the checkout, the home page's products and `get_variant_prices`. Production refuses `database` until milestone 12.
 
 ### Pricing
 
 `catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result down to whole rupees (S2 plan, agreed 2 January 2027). For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
 
-**S2 must keep `catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). S2 replaces only the inside: one query for the whole list instead of the sample catalogue, the live offer's price in `unit_price`, and SKUs still matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock. Inactive SKUs are still returned (C12). Unknown SKUs are left out, and so are inactive products with no tax code or rate yet, which have nothing to return.
+Until there are offers, both return the variant's own price.
+
+**`catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) must stay exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). Since S2 milestone 7, with `CATALOGUE_SOURCE=database`, it makes one query on the real products for the whole list, with SKUs matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock. Inactive SKUs are still returned (C12). Unknown SKUs are left out, and so are inactive products with no tax code or rate yet, which have nothing to return.
 
 ### Prior price and price history
 

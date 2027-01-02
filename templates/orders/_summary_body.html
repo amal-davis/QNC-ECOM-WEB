@@ -5,9 +5,9 @@
 {% endcomment %}<div class="co-sum__head surface-navy"><h2 class="co-panel__title">Your order <span>({{ item_count }} item{{ item_count|pluralize }})</span></h2><a class="co-sum__edit" href="{% url 'cart:cart' %}">Edit cart</a></div>
 <ul class="co-items">
   {% for line in lines %}
-  <li class="co-item">
+  {% with amount=line.line_total|inr %}<li class="co-item{% if amount|length > 11 %} co-item--long{% endif %}">{% endwith %}
     <span class="co-item__picture">{% include "components/image.html" with image=line.image sizes="64px" decorative=True %}<span class="co-item__qty"><span class="visually-hidden">Quantity </span>{{ line.quantity }}</span></span>
-    <span class="co-item__text"><span class="co-item__name">{{ line.name }}</span><span class="co-item__variant">{% if line.label %}{{ line.label }} · {% endif %}{{ line.material }}</span>{% if line.made_to_order %}<span class="co-tag">Made to order</span>{% endif %}</span>
+    <span class="co-item__text"><span class="co-item__name">{{ line.name }}</span><span class="co-item__variant">{{ line.label }}{% if line.label and line.material %} · {% endif %}{{ line.material }}</span>{% if line.made_to_order %}<span class="co-tag">Made to order</span>{% endif %}</span>
     <span class="co-item__total">{{ line.line_total|inr }}</span>
   </li>
   {% endfor %}

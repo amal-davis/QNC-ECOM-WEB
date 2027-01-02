@@ -167,6 +167,26 @@ def place(request, state, method="") -> dict:
     return order
 
 
+def products(skus) -> dict[str, tuple]:
+    """{sku: (page, variant, its address)} for the items of orders, in one go. Where the shop has
+    the real products, an order placed from the cart has real ones, and the fixed sample orders
+    still have samples: those have no product page to link to, so their address is blank."""
+    from catalog import sample
+    from catalog.listing import get_shop
+
+    def url(page):
+        return sample.product_url(page.product.slug)
+
+    found = {}
+    if settings.CATALOGUE_SOURCE == "database":
+        for sku, (page, variant) in get_shop().variants(skus).items():
+            found[sku] = (page, variant, url(page))
+    for sku, (page, variant) in sample.variants_by_sku(skus).items():
+        link = url(page) if settings.CATALOGUE_SOURCE == "sample" else ""
+        found.setdefault(sku, (page, variant, link))
+    return found
+
+
 # ---------- The three fixed sample orders ----------
 
 

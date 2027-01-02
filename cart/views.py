@@ -1,5 +1,5 @@
-"""The cart page (PRD page 11, docs/DESIGN.md §8.7 "Cart") and Add to cart, on the S1 session
-cart (cart.session_cart). No models until S3.
+"""The cart page (PRD page 11, docs/DESIGN.md §8.7 "Cart") and Add to cart, on the session cart
+(cart.session_cart). No cart models until S3.
 
 Money: every line total, the subtotal, the total and the GST come from core.tax.calculate_gst
 (PRD section 3, rule 2); a coupon's discount and its split across the lines come from
@@ -20,6 +20,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
 
 from cart import coupons, session_cart
+from catalog.listing import get_shop
 from core.tax import calculate_gst
 from core.templatetags.money import inr, saving
 
@@ -49,9 +50,6 @@ def _rupees(paise: int) -> Decimal:
 
 def line_views(lines) -> list[dict]:
     """Each line as the template shows it, with calculate_gst's numbers for quantities 1-10."""
-    from catalog import sample
-    from core.home_sample import picture
-
     state = settings.SELLER_STATE_CODE
     views = []
     for line in lines:
@@ -60,7 +58,8 @@ def line_views(lines) -> list[dict]:
             for q in range(1, session_cart.MAX_QUANTITY + 1)
         ]
         product, variant = line.page.product, line.variant
-        url = sample.product_url(product.slug)
+        url = reverse("catalog:product", args=[product.slug])
+        most = session_cart.limit(variant)
         if line.page.option_label:
             url += f"?variant={variant.sku}"
         views.append(
@@ -70,12 +69,14 @@ def line_views(lines) -> list[dict]:
                 "label": variant.label,
                 "material": product.material,
                 "url": url,
-                "image": picture(line.page.pictures[0], ""),
+                "image": session_cart.line_picture(line.page, variant),
                 "made_to_order": variant.made_to_order,
                 "price": variant.price,
                 "mrp": variant.mrp,
                 "has_saving": bool(saving(variant.mrp, variant.price)),
                 "quantity": line.quantity,
+                "max": most,
+                "by_stock": most < session_cart.MAX_QUANTITY,
                 "line_total": steps[line.quantity - 1].line_total,
                 "totals": ",".join(str(_paise(s.line_total)) for s in steps),
                 "gst": ",".join(str(_paise(s.cgst + s.sgst + s.igst)) for s in steps),
@@ -153,32 +154,8 @@ def cart_state(session) -> dict:
 def picks(lines, limit=PICKS_LIMIT) -> list[dict]:
     """'Picked for your cart': products from the cart's sub-categories first, then from its
     categories, in Featured order, never one already in the cart and only ones that can be
-    bought. An empty cart gets the home page's featured products."""
-    from catalog import sample
-    from core.home_sample import FEATURED
-
-    products = sample.sample_products()
-    in_cart = {line.page.product.slug for line in lines}
-    if lines:
-        subs = {(line.page.product.category, line.page.product.sub) for line in lines}
-        categories = {line.page.product.category for line in lines}
-        first = [p for p in products if (p.category, p.sub) in subs]
-        then = [p for p in products if p.category in categories and (p.category, p.sub) not in subs]
-        candidates = first + then
-    else:
-        by_slug = {p.slug: p for p in products}
-        candidates = [by_slug[slug] for slug in FEATURED if slug in by_slug]
-    cards = []
-    for product in candidates:
-        if product.slug in in_cart:
-            continue
-        card = sample.rail_card(product)
-        if card is None:
-            continue
-        cards.append(card)
-        if len(cards) == limit:
-            break
-    return cards
+    bought. An empty cart gets featured products."""
+    return get_shop().picks([line.page.product for line in lines], limit)
 
 
 def page_context(lines, numbers, *, coupon_message=None, removed=None) -> dict:
@@ -189,8 +166,7 @@ def page_context(lines, numbers, *, coupon_message=None, removed=None) -> dict:
     return {
         "lines": views,
         **numbers,
-        "max_quantity": session_cart.MAX_QUANTITY,
-        "coupons_on": session_cart.enabled(),
+        "coupons_on": coupons.enabled(),
         "coupon_message": coupon_message,
         "removed": removed,
         "picks": picks(lines),
@@ -227,8 +203,12 @@ def cart(request):
     lines, numbers = state["lines"], state["summary"]
     if request.GET.get("state") == "empty":
         lines, numbers, removed, message, notice = [], summary([]), None, None, None
+        changes = []
+    else:
+        changes = session_cart.take_changes(session)
     context = page_context(lines, numbers, coupon_message=message, removed=removed)
     context["notice"] = notice
+    context["changes"] = changes
     context["added_sku"] = notice["sku"] if notice and notice["kind"] == "success" else ""
     context["crumbs"] = [{"label": "Home", "url": reverse("home")}, {"label": "Cart"}]
     return render(request, "cart/cart.html", context)
@@ -236,7 +216,7 @@ def cart(request):
 
 def _coupon(session, code):
     """Applies a code. Returns (ok, message) for the coupon panel."""
-    if not session_cart.enabled():
+    if not coupons.enabled():
         return False, "Coupons are not open yet."
     if not coupons.normalise(code):
         return False, "Enter a coupon code."
@@ -318,6 +298,9 @@ def _change(request):
                 "ok": result.ok,
                 "message": result.message,
                 "count": session_cart.count(session),
+                # The cart's lines are not the ones on the page any more: load it again, which
+                # also says why.
+                "reload": session_cart.has_changes(session),
                 **_summary_reply(request, state, coupon_message),
             },
             status=200 if result.ok else 400,
@@ -372,7 +355,5 @@ def add(request):
         request.session[NOTICE] = {"kind": "error", "text": result.message, "sku": ""}
         return redirect("cart:cart")
     # A refusal on a product page goes back there, with the reason at the top.
-    from catalog import sample
-
     messages.error(request, result.message)
-    return redirect(sample.product_url(found[0].product.slug))
+    return redirect("catalog:product", found[0].product.slug)

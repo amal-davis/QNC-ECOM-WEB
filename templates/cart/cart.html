@@ -1,8 +1,8 @@
 {% extends "base.html" %}{% load static %}
 {% comment %}
   Cart page (PRD page 11, docs/DESIGN.md §8.7 "Cart"): /cart/, from cart.views.cart. Until S3
-  the cart is kept in the session (cart.session_cart) and the products come from
-  catalog.sample.
+  the cart is kept in the session (cart.session_cart). The products come from the shop's
+  source (CATALOGUE_SOURCE). "changes" is what the shop took out of the cart or lowered.
 
   On a light panel background: the items panel, and beside it (from 901 px; under it on
   phones) the order summary panel, sticky under the header, with a small panel of help links
@@ -31,6 +31,7 @@
     <div class="cart-layout{% if not lines %} is-empty{% endif %}" data-cart>
       <section class="cart-panel cart-items" aria-labelledby="cart-title">
         <h1 class="cart-items__title" id="cart-title">Your cart{% if lines %} <span class="cart-items__count" data-cart-count>({{ item_count }} item{{ item_count|pluralize }})</span>{% endif %}</h1>
+        {% for text in changes %}<p class="cart-notice cart-notice--error" role="alert">{% include "includes/icon.html" with name="error" %}<span>{{ text }}</span></p>{% endfor %}
         {% if notice %}{% include "cart/_notice.html" %}{% endif %}
         {% if lines or removed %}
         <ul class="cart-lines" aria-label="Items in your cart" data-cart-lines>

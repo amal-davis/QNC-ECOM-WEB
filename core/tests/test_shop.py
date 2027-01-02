@@ -1393,7 +1393,7 @@ def test_cards(client):
 
 
 @pytest.mark.django_db
-def test_home_cards_unchanged(client):
+def test_home_cards_unchanged(client, settings):
     html = get(client, "/")
     for part in (
         "product-card__detail", "product-card__alt", "product-card__tag",
@@ -1401,7 +1401,9 @@ def test_home_cards_unchanged(client):
     ):  # fmt: skip
         assert part not in html
     # A home card without an MRP is the price alone, as before.
-    dining = html[html.index(">Four seater wooden dining set</a>") :]
+    database = settings.CATALOGUE_SOURCE == "database"  # the first four to buy
+    name = "Three seater leatherette sofa, brown" if database else "Four seater wooden dining set"
+    dining = html[html.index(f">{name}</a>") :]
     dining = dining[: dining.index("</article>")]
     assert "price__mrp" not in dining and "% off" not in dining
 

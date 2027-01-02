@@ -23,6 +23,21 @@ class Variant:
     dimensions: list  # [(label, mm)]: the other sizes that apply to this variant
     is_default: bool = False  # the one staff chose to show first
     picture: int | None = None  # the place in the gallery of its first own photo, from 0
+    stock: int | None = None  # how many there are. None: no limit (made to order, samples)
+
+
+def shown_first(variants) -> Variant:
+    """The chosen default, or the first other one when it can't be bought now."""
+    return min(variants, key=lambda v: (not v.available, not v.is_default))
+
+
+@dataclass
+class LinePage:
+    """The part of a ProductPage that a line in the cart or in an order needs."""
+
+    product: object
+    pictures: list
+    option_label: str
 
 
 @dataclass
@@ -50,9 +65,8 @@ class ProductPage:
 
     @property
     def default(self) -> Variant:
-        """The variant shown first, here and on the cards: the chosen default, or the first other
-        one when it can't be bought now."""
-        return min(self.variants, key=lambda v: (not v.available, not v.is_default))
+        """The variant shown first, here and on the cards."""
+        return shown_first(self.variants)
 
     def variant(self, sku) -> Variant:
         """The variant with this SKU if it can be bought, otherwise the default. An unknown

@@ -266,6 +266,10 @@ FEATURED_ON_HOME = 4
 
 
 def _products():
+    if settings.CATALOGUE_SOURCE == "database":
+        from catalog.database import DatabaseShop
+
+        return DatabaseShop().home_cards(FEATURED_ON_HOME)
     from catalog import sample
 
     cards = []

@@ -19,7 +19,8 @@ The rule:
 from dataclasses import dataclass
 from decimal import Decimal
 
-from cart import session_cart
+from django.conf import settings
+
 from cart.sample import SAMPLE_COUPONS
 from core.templatetags.money import inr
 
@@ -35,9 +36,14 @@ def normalise(code) -> str:
     return str(code or "").strip().upper()
 
 
+def enabled() -> bool:
+    """There are only sample codes until S3."""
+    return settings.SHOW_SAMPLE_CONTENT
+
+
 def find(code):
     """The sample coupon for a code (any case, spaces trimmed), or None."""
-    if not session_cart.enabled():
+    if not enabled():
         return None
     return SAMPLE_COUPONS.get(normalise(code))
 

@@ -13,10 +13,12 @@
    behind the page (the GitHub Pages preview, where there are no coupons) only the page
    changes.
 
-   - Quantity (1 to 10; a typed 0 removes the line), Remove, Undo and Clear cart, announced
+   - Quantity (1 to 10, or to the stock: data-cart-max; a typed 0 removes the line), Remove, Undo and Clear cart, announced
      politely, and the header count (window.QNCCart in site.js).
    - Remove puts "<name> removed. Undo" in place of the line. Removing the last line shows the
      empty cart.
+   - When the server took out or lowered a line (sold out, no longer sold), the page loads
+     again and says so.
    - The coupon: Apply and Remove without reloading; the server's message shows under the box.
    - Phones: the bar with the total and Checkout shows once the summary's checkout button has
      scrolled up out of view, and hides when it comes back or while the footer is on screen. */
@@ -58,11 +60,15 @@
     });
   }
 
+  function limitOf(line) {
+    return Number(line.getAttribute("data-cart-max")) || MAX;
+  }
+
   function quantityOf(line) {
     var input = line.querySelector("[data-cart-qty-input]");
     var value = parseInt(input.value, 10);
     if (isNaN(value)) value = 1;
-    return Math.min(MAX, Math.max(0, value));
+    return Math.min(limitOf(line), Math.max(0, value));
   }
 
   function hasCoupon() {
@@ -101,8 +107,10 @@
       if (unit) unit.hidden = quantity <= 1 && !line.hasAttribute("data-cart-saving");
       line.querySelectorAll("[data-cart-step]").forEach(function (button) {
         var step = Number(button.getAttribute("data-cart-step"));
-        button.disabled = step < 0 ? quantity <= 1 : quantity >= MAX;
+        button.disabled = step < 0 ? quantity <= 1 : quantity >= limitOf(line);
       });
+      var stock = line.querySelector("[data-cart-stock]");
+      if (stock) stock.hidden = quantity < limitOf(line);
     });
     setAll("[data-cart-count]", "(" + count + " item" + (count === 1 ? "" : "s") + ")");
     document.querySelectorAll("[data-cart-count]").forEach(function (heading) {
@@ -164,6 +172,7 @@
         return response.json();
       })
       .then(function (answer) {
+        if (answer && answer.reload) window.location.reload();
         // The server's count wins: it is the cart a reload would show.
         if (answer && typeof answer.count === "number" && window.QNCCart) {
           window.QNCCart.set(answer.count);
@@ -181,7 +190,7 @@
   /* ---------- Quantity ---------- */
 
   function changeQuantity(line, quantity) {
-    quantity = Math.min(MAX, quantity);
+    quantity = Math.min(limitOf(line), quantity);
     if (quantity <= 0) {
       removeLine(line);
       return;
@@ -189,13 +198,15 @@
     line.querySelector("[data-cart-qty-input]").value = String(quantity);
     line.setAttribute("data-cart-last", String(quantity));
     refresh();
+    var stock = line.querySelector("[data-cart-stock]");
     say(
       line.getAttribute("data-cart-name") +
         ": " +
         quantity +
         ". " +
         line.querySelector("[data-cart-line-total]").textContent +
-        "."
+        "." +
+        (stock && !stock.hidden ? " " + stock.textContent : "")
     );
     send(line.querySelector("[data-cart-qty]"), { quantity: String(quantity), step: "0" });
   }

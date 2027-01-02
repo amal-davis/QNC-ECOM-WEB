@@ -215,9 +215,9 @@ the sample products until you switch it (below).
 3. Stop `runserver` with Ctrl+C and start it again. A change in `.env` needs a restart.
 4. Open http://127.0.0.1:8000/shop/.
 
-To go back, set `CATALOGUE_SOURCE=sample` and restart. Nothing is deleted. So far the
-listings, the menu, the product pages and search read the database. The cart, checkout and home
-page come in milestone 7 of `docs/S2_PLAN.md`; until then "Add to cart" refuses a real product.
+To go back, set `CATALOGUE_SOURCE=sample` and restart. Nothing is deleted. The
+listings, the menu, the product pages, search, the cart, checkout, the home page's products and the
+3D planner's prices all follow the setting. Payment stays a sample until S3.
 
 ## The planner
 

@@ -20,6 +20,8 @@ from django.test import Client
 
 from accounts.forms import PHONE_ERROR, TOO_MANY
 from cart import coupons, session_cart
+from catalog import database
+from catalog.tests.factory import copy_samples
 from core.models import gstin_check_character
 from core.tax import calculate_gst
 from core.templatetags.money import inr
@@ -69,6 +71,21 @@ FIXED_UUIDS = {
     key: str(uuid.uuid5(uuid.NAMESPACE_URL, f"qnc-sample-order-{key}"))
     for key in ("in-production", "dispatched", "delivered")
 }
+
+
+@pytest.fixture(params=["sample", "database"])
+def client(request, client, settings, monkeypatch):
+    """Every page test here runs twice: on the samples, and on the same products as rows in the
+    database, with the sample discounts as their prior prices, and the
+    sample cart."""
+    if request.param == "database":
+        request.getfixturevalue("db")
+        settings.CATALOGUE_SOURCE = "database"
+        prior = copy_samples(stock=50)
+        monkeypatch.setattr(database, "prior_prices", lambda: prior)
+        # Only a visitor to the samples starts with the sample cart. These tests begin with it.
+        monkeypatch.setattr(session_cart, "starts_filled", session_cart.enabled)
+    return client
 
 
 @pytest.fixture

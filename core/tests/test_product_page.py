@@ -115,10 +115,18 @@ def test_unknown_product_and_the_old_url_are_404(client, path):
 
 
 @pytest.mark.django_db
-def test_home_cards_link_to_product_pages(client):
+def test_home_cards_link_to_product_pages(client, settings):
     html = get(client, "/")
     links = re.findall(r'<a class="product-card__link" href="([^"]+)">', html)
     on_home = home_sample.FEATURED[: home_sample.FEATURED_ON_HOME]
+    if settings.CATALOGUE_SOURCE == "database":
+        # Not the samples' own list: the first products that can be bought. None of the copies is
+        # ticked as featured; catalog/tests/test_database_cart.py has those that are.
+        on_home = [
+            p.slug
+            for p in sample.sample_products()
+            if sample.product_page(p.slug).default.available
+        ][: home_sample.FEATURED_ON_HOME]
     assert links == [f"/product/{slug}/" for slug in on_home]
     for link in links:
         get(client, link)

@@ -543,6 +543,11 @@ class Pages:
         ):
             self.add(f"Shop, real products, {label}", url, html=page(url))
         self.real_product_pages(page, long, name)
+        with (
+            override_settings(CATALOGUE_SOURCE="database"),
+            mock.patch("catalog.product_pictures.url", return_value=photo),
+        ):
+            self.real_cart()
         tops = [row for row in database.categories() if row["parent_id"] is None]
         with mock.patch.object(database, "categories", return_value=tops):
             self.add("Shop, no sub-categories yet", "/shop/", html=page("/shop/"))
@@ -614,6 +619,55 @@ class Pages:
         ):
             url = f"/shop/search/?q={words}"
             self.add(f"Search, real products, {label}", url, html=page(url))
+
+    def real_cart(self):
+        """The cart, checkout, an order and the home page with the products of
+        real_product_pages(): the longest name, SKU and choice, a price with paise, all the stock,
+        no photo and no material, and what the pages say when the shop takes something out."""
+        from catalog.models import Product, ProductVariant
+
+        def html(url):
+            response = client.get(url, follow=True)
+            assert response.status_code == 200, url
+            return response.content.decode()
+
+        sku = "ALMIRAH-THREE-DOOR-MIRROR-POWDER-COATED-"
+        bare = ProductVariant.objects.get(product__slug="bare").sku
+        Product.objects.filter(slug="full").update(is_featured=True)
+        self.add("Home, real products", "/", html=self.guest().get("/").content.decode())
+        client = Client(HTTP_HOST="127.0.0.1")
+        client.force_login(self.user)
+        self.add("Cart, real products, empty", "/cart/", html=html("/cart/"))
+        for code, quantity in ((f"{sku}00", 2), (f"{sku}01", 10), (f"{sku}02", 2), (bare, 1)):
+            client.post("/cart/add/", {"variant": code, "quantity": quantity})
+        client.get("/cart/")
+        cart = html("/cart/")
+        assert cart.count("data-cart-line=") == 4 and "We have only 2 of this." in cart
+        self.add("Cart, real products", "/cart/", html=cart)
+        for step, data in (
+            ("contact", {"phone": "98765 43210"}),
+            ("address", ADDRESS),
+            ("delivery", {}),
+            ("billing", {"same_as_delivery": "on"}),
+        ):
+            client.post("/checkout/", {"step": step, **data})
+        page = html("/checkout/")
+        self.add("Checkout, real products", "/checkout/", html=page, press="summary")
+        for url in ("/cart/", "/checkout/"):
+            rows = ProductVariant.objects.filter(sku__in=[f"{sku}00", f"{sku}02"])
+            rows.update(stock_qty=2)
+            for code in (f"{sku}00", f"{sku}02"):
+                client.post("/cart/add/", {"variant": code, "quantity": 2})
+            ProductVariant.objects.filter(sku=f"{sku}00").update(stock_qty=0)
+            ProductVariant.objects.filter(sku=f"{sku}02").update(stock_qty=1)
+            page = html(url)
+            assert "We have only 1 of" in page and "is out of stock now" in page, url
+            self.add(f"Real products taken out, {url.strip('/')}", url, html=page)
+        for step, data in (("delivery", {}), ("review", {"agree": "on"})):
+            client.post("/checkout/", {"step": step, **data})
+        self.add("Payment, real products", "/checkout/pay/", html=html("/checkout/pay/"))
+        order = client.post("/checkout/pay/", {"outcome": "paid"}).url
+        self.add("Order, real products", order.split("?")[0], html=html(order))
 
     def build(self):
         from django.contrib.auth import get_user_model
