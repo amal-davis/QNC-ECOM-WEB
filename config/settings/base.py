@@ -177,6 +177,9 @@ STORAGES = {
 MODEL_CONTENT_TYPES = {".glb": "model/gltf-binary", ".usdz": "model/vnd.usdz+zip"}
 for _extension, _content_type in MODEL_CONTENT_TYPES.items():
     mimetypes.add_type(_content_type, _extension)
+# Product photo sizes (catalog.product_pictures): the server's own list may not have them.
+mimetypes.add_type("image/avif", ".avif")
+mimetypes.add_type("image/webp", ".webp")
 
 # Redis. The defaults match docker-compose.yml, for local development only. server.py requires
 # both URLs.
@@ -195,6 +198,8 @@ CACHES = {
 # Celery. Tasks are sent as JSON. No result backend: tasks record their own results.
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=f"redis://127.0.0.1:{REDIS_PORT}/1")
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# True runs each task at once, in the program that starts it. Only dev.py and test.py do that.
+CELERY_TASK_ALWAYS_EAGER = False
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"

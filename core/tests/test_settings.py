@@ -67,6 +67,25 @@ def test_servers_never_run_in_debug(name):
     assert result.stdout.strip() == "False False 32 ['shop.example.com']", result.stderr
 
 
+EAGER = (
+    "from config.celery import app; from django.conf import settings as s;"
+    "print(s.CELERY_TASK_ALWAYS_EAGER, app.conf.task_always_eager)"
+)
+
+
+@pytest.mark.parametrize(("variables", "eager"), [({}, True), ({"CELERY_EAGER": "False"}, False)])
+def test_development_runs_tasks_at_once_unless_told_to_use_the_worker(variables, eager):
+    result = load_settings("dev", code=EAGER, **variables)
+    assert result.stdout.strip() == f"{eager} {eager}", result.stderr
+
+
+@pytest.mark.parametrize("name", ["staging", "prod"])
+def test_servers_never_run_tasks_in_the_web_process(name):
+    switches = {"CELERY_EAGER": "True", "CELERY_TASK_ALWAYS_EAGER": "True"}
+    result = load_settings(name, code=EAGER, **SERVER_ENV, **switches)
+    assert result.stdout.strip() == "False False", result.stderr
+
+
 @pytest.mark.parametrize("name", ["staging", "prod"])
 @pytest.mark.parametrize("variable", sorted(SERVER_ENV))
 def test_servers_require_each_setting(name, variable):
