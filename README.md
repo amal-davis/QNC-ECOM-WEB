@@ -154,6 +154,10 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.dev"
 
 Stop it with Ctrl+C.
 
+The worker makes the sizes of product photos. With Redis running but no worker, a new photo waits.
+Start the worker, or run `.venv\Scripts\python manage.py make_picture_sizes`. With Redis stopped,
+the sizes are made straight away.
+
 The scheduler (Celery beat) reads its schedule from the database, where it is edited in the
 admin. Run it in a second window only when you need scheduled tasks:
 

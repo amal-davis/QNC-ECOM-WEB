@@ -299,7 +299,7 @@ Create three buckets. Names below are examples.
 | Bucket | Holds | Public access |
 |---|---|---|
 | `store-staging-public` | Product, banner and room images | Read-only, for everyone |
-| `store-staging-private` | CVs, invoices, receipt vouchers | **None. Blocked.** |
+| `store-staging-private` | CVs, invoices, receipt vouchers, original product photos | **None. Blocked.** |
 | `store-staging-backups` | Nightly database backups | **None. Blocked.** |
 
 **Public bucket.** Allow public reading of objects, and nothing else. On Amazon S3: turn off
@@ -327,6 +327,11 @@ Add the production address (`https://` and the production domain) to `AllowedOri
 production is set up. On other providers, set the same rule in their CORS settings. If a CDN
 sits in front, make it pass on the `Origin` request header and the CORS response headers, or
 it will cache a response without them.
+
+**Product photos.** The Celery worker makes the sizes that pages show and puts them in
+`products/` in the public bucket, with the same one-year `Cache-Control` as the 3D models. If a
+photo stays at "Being prepared", check the worker (`journalctl -u store-celery-worker`), then run
+`python manage.py make_picture_sizes`, which makes every missing one.
 
 **3D models and thumbnails (C13).** The planner puts models at `planner/models/<sha256>.glb` and
 thumbnails at `planner/thumbs/<sha256>.webp`, with

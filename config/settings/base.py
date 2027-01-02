@@ -177,6 +177,9 @@ STORAGES = {
 MODEL_CONTENT_TYPES = {".glb": "model/gltf-binary", ".usdz": "model/vnd.usdz+zip"}
 for _extension, _content_type in MODEL_CONTENT_TYPES.items():
     mimetypes.add_type(_content_type, _extension)
+# Product photo sizes (catalog.product_pictures): the server's own list may not have them.
+mimetypes.add_type("image/avif", ".avif")
+mimetypes.add_type("image/webp", ".webp")
 
 # Redis. The defaults match docker-compose.yml, for local development only. server.py requires
 # both URLs.

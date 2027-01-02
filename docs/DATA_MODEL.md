@@ -271,9 +271,9 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 
 ### ProductImage
 
-`product` (FK, cascade), `variant` (FK, null, cascade), `original` (private storage), `alt_text`, `sort_order`. The first image is the card image.
+`product` (FK, cascade), `variant` (FK, null, cascade), `original` (private storage), `alt_text`, `sort_order`. The first image is the card image. Filled in by the store: `width`, `height`, `sha256` of the original, `status` (`waiting`, `ready`, `failed`), `problem`, `sizes_key` and `widths` (the sizes that exist).
 
-**Pictures (S2 plan, agreed 2 January 2027; built in S2 milestone 2).** JPG, PNG or WebP, square (within 1%), up to 15 MB.
+**Pictures (S2 plan, agreed 2 January 2027; `core/pictures.py` and `catalog/product_pictures.py`).** JPG, PNG or WebP, square (within 1%, cut to an exact square), up to 15 MB and 8000 px a side. The type is checked from the content, not the name. HEIC is refused with a message that says how to save it as JPG.
 
 | Smallest side | Result |
 |---|---|
@@ -281,7 +281,9 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 | 1200 to 1999 px | Accepted with a warning: the zoom is smaller |
 | 2000 px and up | Accepted |
 
-Sizes made from each: 400, 800, 1200 and 2000 px (never larger than the original) in AVIF and WebP, and one 1200 px JPG for link previews. They go in the public bucket, with names that change with the picture. The original stays in the private bucket.
+Sizes made from each: 400, 800, 1200 and 2000 px (never larger than the original) in AVIF and WebP, and one 1200 px JPG for link previews. They go in the public bucket as `products/<image id>-<12 letters>/<width>.<type>`. The letters change with the picture, so each file is kept for a year by browsers. The original stays in the private bucket. The sizes carry no location or other hidden details.
+
+A Celery task makes them after the picture is saved, and tries three more times if that fails. In development with no broker they are made straight away. A picture counts for publishing only when its sizes are ready (`ProductImage.objects.ready()`). When a picture is replaced, the old sizes stay on the website until the new ones are ready. `manage.py make_picture_sizes` makes any that are missing.
 
 ### Offer
 
@@ -644,7 +646,7 @@ Tokens that Firebase reports as invalid are set inactive.
 | Content | Storage | Access |
 |---|---|---|
 | Product, banner, offer and room images; planner 3D files | `default` (public bucket with CDN) | Public URL |
-| CVs, invoices, receipt vouchers | `private` (separate bucket, no CDN) | Signed link, 5 minutes, after a permission check |
+| CVs, invoices, receipt vouchers, original product photos | `private` (separate bucket, no CDN) | Signed link, 5 minutes, after a permission check |
 | CSS, JS, fonts | `staticfiles` | Public |
 
 Development uses local folders for all three.

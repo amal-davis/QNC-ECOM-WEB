@@ -8,6 +8,7 @@ Rules that hold however a row is saved, because they are in save():
 - every change of price or visibility is in PriceHistory (catalog.price_history).
 """
 
+import hashlib
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -15,9 +16,12 @@ from django.core.files.storage import storages
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import IntegrityError, models, transaction
 from django.db.models import F, Q
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
-from catalog import price_history
+from catalog import price_history, product_pictures
 from catalog.skus import MAX_LENGTH, sku_error
+from core import pictures
 from core.models import TimeStampedModel
 from core.tax import CodeType, code_error, gst_rate_error
 from core.units import DEFAULT_UNIT, Unit
@@ -503,19 +507,52 @@ def original_storage():
     return storages["private"]
 
 
+class ProductImageQuerySet(models.QuerySet):
+    def ready(self):
+        """Photos that pages can show. Only these count for publishing a product."""
+        return self.exclude(sizes_key="")
+
+
 class ProductImage(TimeStampedModel):
-    """A product photo. The first one is on the card. S2 milestone 2 adds the sizes that pages
-    show, made from this original, and the checks (square, at least 1200 px)."""
+    """A product photo. The first one is on the card.
+
+    save() checks a new original, and starts making the sizes that pages show once the row is
+    saved (catalog.product_pictures). When a photo is replaced, its old sizes stay on the website
+    until the new ones are ready.
+    """
+
+    class Status(models.TextChoices):
+        WAITING = "waiting", "Being prepared"
+        READY = "ready", "Ready"
+        FAILED = "failed", "Failed"
 
     product = models.ForeignKey(Product, models.CASCADE, related_name="images")
     variant = models.ForeignKey(
         ProductVariant, models.CASCADE, null=True, blank=True, related_name="images"
     )
-    original = models.ImageField(storage=original_storage, upload_to="products/originals/")
+    # Not an ImageField: its own check would answer first, with less helpful messages.
+    original = models.FileField(
+        "photo",
+        storage=original_storage,
+        upload_to="products/originals/",
+        help_text="JPG, PNG or WebP, square, at least 1200 x 1200 pixels (2000 x 2000 or more is "
+        "best), up to 15 MB.",
+    )
     alt_text = models.CharField(
         max_length=200, blank=True, help_text="What the photo shows. Blank: the product's name."
     )
     sort_order = models.IntegerField(default=0)
+
+    # Filled in by the store, never by hand.
+    width = models.PositiveIntegerField(default=0, editable=False)
+    height = models.PositiveIntegerField(default=0, editable=False)
+    sha256 = models.CharField(max_length=64, blank=True, editable=False)
+    status = models.CharField(max_length=10, choices=Status, default=Status.WAITING, editable=False)
+    problem = models.CharField(max_length=200, blank=True, editable=False)
+    sizes_key = models.CharField(max_length=40, blank=True, editable=False)
+    widths = models.JSONField(default=list, blank=True, editable=False)
+
+    objects = ProductImageQuerySet.as_manager()
 
     class Meta:
         ordering = ["sort_order", "pk"]
@@ -523,8 +560,92 @@ class ProductImage(TimeStampedModel):
     def __str__(self):
         return self.alt_text or self.original.name
 
+    @property
+    def is_ready(self) -> bool:
+        return bool(self.sizes_key)
+
+    @property
+    def warning(self) -> str:
+        """For staff: what could be better about this photo, or ""."""
+        return pictures.small_warning(min(self.width, self.height)) if self.width else ""
+
+    def picture(self, alt="") -> dict | None:
+        """What templates show: components/image.html's keys, with avif (a srcset) and preview
+        (the JPG for links) as well. None until the sizes are ready."""
+        if not self.is_ready:
+            return None
+
+        def srcset(kind):
+            return ", ".join(
+                f"{product_pictures.url(self.sizes_key, w, kind)} {w}w" for w in self.widths
+            )
+
+        largest = self.widths[-1]
+        return {
+            "url": product_pictures.url(self.sizes_key, largest, "webp"),
+            "srcset": srcset("webp"),
+            "avif": srcset("avif"),
+            "preview": product_pictures.url(self.sizes_key, product_pictures.PREVIEW_WIDTH, "jpg"),
+            "width": largest,
+            "height": largest,
+            "alt": self.alt_text or alt,
+        }
+
+    def _check_original(self) -> bool:
+        """Check a newly chosen file, once. True if there is one."""
+        file = self.original
+        if not file or file._committed:
+            return False
+        if getattr(self, "_checked_file", None) is not file.file:
+            file.seek(0)
+            # Never more than the limit in memory, whatever was sent.
+            data = file.read(pictures.MAX_BYTES + 1)
+            if len(data) <= pictures.MAX_BYTES:
+                checked, _picture = pictures.read(data)
+            else:
+                pictures.refuse_size(file.size)
+            file.seek(0)
+            self.width, self.height = checked.width, checked.height
+            self.sha256 = hashlib.sha256(data).hexdigest()
+            self._checked_file = file.file
+        return True
+
     def clean(self):
         _check_variant(self)
+        try:
+            self._check_original()
+        except ValidationError as error:
+            raise ValidationError({"original": error.messages}) from None
+
+    def save(self, *args, **kwargs):
+        fields = kwargs.get("update_fields")
+        new = (fields is None or "original" in fields) and self._check_original()
+        if not new:
+            super().save(*args, **kwargs)
+            return
+        if fields is not None:
+            kwargs["update_fields"] = {*fields, "width", "height", "sha256", "status", "problem"}
+        self.status, self.problem = self.Status.WAITING, ""
+        with transaction.atomic():
+            old = type(self).objects.filter(pk=self.pk).values_list("original", flat=True).first()
+            super().save(*args, **kwargs)
+            pk, name = self.pk, self.original.name
+            transaction.on_commit(lambda: product_pictures.start(pk), robust=True)
+            if old and old != name:
+                transaction.on_commit(lambda: _delete_original(old), robust=True)
+
+
+def _delete_original(name):
+    ProductImage._meta.get_field("original").storage.delete(name)
+
+
+@receiver(post_delete, sender=ProductImage)
+def delete_picture_files(instance, **kwargs):
+    """Also when the product is deleted, which skips ProductImage.delete()."""
+    key, widths, name = instance.sizes_key, instance.widths, instance.original.name
+    transaction.on_commit(lambda: product_pictures.delete_files(key, widths), robust=True)
+    if name:
+        transaction.on_commit(lambda: _delete_original(name), robust=True)
 
 
 def _check_variant(row):

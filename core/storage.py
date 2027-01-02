@@ -1,5 +1,6 @@
 """File storage (DATA_MODEL.md section 11): the public bucket for product, banner and room
-files and 3D models, and private storage for CVs, invoices and receipt vouchers.
+files and 3D models, and private storage for CVs, invoices, receipt vouchers and the original
+product photos.
 
 A private storage never gives a public URL: url() raises PublicUrlNotAllowed. On the servers,
 PrivateS3Storage.signed_url() gives a link that expires within 5 minutes. Call it only after
@@ -13,6 +14,8 @@ from django.core.files.storage import FileSystemStorage
 from storages.backends.s3 import S3Storage
 
 SIGNED_URL_SECONDS = 300
+# In the public bucket: files whose name changes with their content (catalog.product_pictures).
+KEEP_FOREVER = ("products/",)
 
 
 class PublicUrlNotAllowed(Exception):
@@ -23,9 +26,13 @@ class PublicS3Storage(S3Storage):
     """Staging and production: the public bucket."""
 
     def get_object_parameters(self, name):
-        """3D models always get their own content type. Without this, S3Storage uses the type
+        """Product photos may be kept for a year, because a new photo has a new name.
+
+        3D models always get their own content type. Without this, S3Storage uses the type
         the browser sent with the upload, which is often application/octet-stream."""
         params = super().get_object_parameters(name)
+        if name.startswith(KEEP_FOREVER):
+            params = {**params, "CacheControl": "public, max-age=31536000, immutable"}
         extension = PurePosixPath(name).suffix.lower()
         content_type = django_settings.MODEL_CONTENT_TYPES.get(extension)
         return {**params, "ContentType": content_type} if content_type else params
