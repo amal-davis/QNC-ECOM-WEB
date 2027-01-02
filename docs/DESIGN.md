@@ -31,7 +31,7 @@ The cabinet frame and the line drawings from the first S1 design are no longer u
 | `static/css/policy.css`, `static/js/policy.js` | The policy pages, and "Complaints and customer care" on the Contact page (sections 8.13 and 8.15) |
 | `core/policies.py` | The policy pages' sections and text, and the one place that decides whether each page opens, is linked, and whether checkout is open (section 8.15) |
 | `static/css/checkout.css`, `static/js/checkout.js` | Checkout and payment, and the parts the order pages share with them (section 8.9) |
-| `static/css/orders.css`, `static/js/orders.js` | Order confirmation and tracking (sections 8.10 and 8.11) |
+| `static/css/orders.css`, `static/js/orders.js` | Order confirmation, tracking and order history (sections 8.10, 8.11 and 8.17) |
 | `core/planner_cta.py` | The one place that decides the 3D label, button and links (section 8.1), and the product page's "Plan this in your room" link |
 | `templates/components/plan_scene.html`, `static/css/plan-scene.css`, `static/js/plan-scene.js`, `core/plan_scene.py` | The 3D band and its scene on the home page, Home interior, its room pages and About (section 8.1.1). Loaded only there |
 | `static/js/site.js` | The fixed header (shrinking it after scrolling down), the menu drawer, the search row, and the cart count kept for the visit until the cart is built (section 8.6) |
@@ -69,7 +69,7 @@ Always use the variables. Never write a hex value outside `tokens.css`.
 | `--color-navy-line` | #48607A | Divider lines in the 3D block and on the navy checkout parts (decorative) |
 | `--color-navy-soft` | #AAB8C6 | Checkout steps still to come (on navy only) |
 | `--color-sample-panel`, `-text`, `-line` | #FFF4DC, #7A4B00, #F0C56B | "Sample" labels and the sample payment strip |
-| `--color-note-panel`, `--color-note-icon` | #FFF8EA, #8A5600 | The made-to-order note at checkout |
+| `--color-note-panel`, `--color-note-icon` | #FFF8EA, #8A5600 | The made-to-order note at checkout; the "Pending payment" badge |
 | `--color-error-panel` | #FBECEB | Behind a failed payment and a step that cannot go on |
 | `--color-selected` | #F8FAFB | A selected delivery option or payment method |
 | `--color-night`, `--color-night-raised` | #0B1520, #121F2D | The home page's ground; its cards, bands and empty picture boxes |
@@ -344,7 +344,7 @@ Each component is a partial in `templates/components/`. The comment at the top o
 ```
 
 - **Breadcrumb:** the last item is the current page and has no URL.
-- **Badge** tones: `neutral`, `navy`, `amber`, `success` and `error`. 15 px, weight 640. A badge is never a link.
+- **Badge** tones: `neutral`, `navy`, `amber`, `success`, `error` and `note` (pale amber with a line). 15 px, weight 640. `icon` adds a line icon before the text: an order's status always has one (section 8.17). A badge is never a link.
 
 ### 7.9 Pagination (`pagination.html`)
 
@@ -375,6 +375,7 @@ In views, call `messages.success()`, `messages.error()` or `messages.info()`. `b
 - Also chevron-down, tag (offers) and cube (3D), drawn for the menu.
 - cart-plus (the round Add button on rail cards, section 7.5), and eye and eye-off (the password boxes' Show / Hide button, section 8.8).
 - For checkout and orders (sections 8.9 to 8.11), from the approved checkout design: check, plus, truck, lock, invoice, copy, not-found, upi, card, netbanking and wallet.
+- box, and one for each product type (type-sofas, type-steel, type-wooden, type-kids, type-accessories), drawn for the order history (section 8.17).
 - Brand shapes, filled in one colour: facebook, instagram, youtube and whatsapp, from Simple Icons 13.21.0 (CC0 1.0). Use them only to link to the business's own pages.
 - Do not copy icons or brand logos from other sites.
 
@@ -756,9 +757,18 @@ PRD page 2: `/about/`, from `content.views.about`. The sections and their text a
 
 ### 8.17 Order history (`templates/orders/history.html`)
 
-PRD page 21: `/accounts/orders/`, from `orders.views.history`, opened from the account menu. Log in required; noindex; never stored by a cache. The checkout band with "Order history", then one white panel for each order, newest first: number, status, date, number of items and total, and "View order" to its status page by the signed link (section 8.11). With no orders: "You have no orders yet" and "Start shopping".
+PRD page 21: `/accounts/orders/`, from `orders.views.history`, opened from the account menu. Log in required; noindex; never stored by a cache. It lists only the signed-in customer's own orders (ACC-07).
 
-S1 lists the three sample orders and this visitor's own sample orders, only while `SHOW_SAMPLE_CONTENT` is True. On production the page is always empty until S3.
+- **The band** (`_band.html` with `accent=True`): breadcrumb, "Order history" and the number of orders. An amber bar sits in its corner; from 901 px a picture fills the right 42% with the bar at its foot. Without a picture it is plain navy with the bar.
+- **The list**: newest first by order date, then order number; 10 a page with the shop's pagination (`?page=N`; `get_page`, so a page too high shows the last and one that is not a number the first). "Showing 11–20 of 34 orders" is above the list. The page number is not in the title.
+- **A card** (`_history_card.html`, an `<article>` named by the order number, which has the "Copy" button): up to three square pictures, then a "+N" tile; the status badge; "Ordered 23 Dec 2026", and "Dispatched on …" and "Delivered on …" only once they have happened (India's dates; never an expected date); the first two product names and "and N more"; the number of items and the total incl. GST. A product without a picture gets a navy tile with its type's icon (`type-sofas`, `type-steel`, `type-wooden`, `type-kids`, `type-accessories`), or `box` if the product is no longer in the shop.
+- **The badge** (`orders.status.BADGES`, section 7.8) always has a colour, an icon and the word: Pending payment (note), Confirmed (neutral), In production or Being prepared (amber), Dispatched (navy), Delivered (success), Cancelled (error).
+- **The progress line** (`.co-dots`), for orders that are not delivered or cancelled: the tracking page's line, small, across at every width and standing still, with "Step 3 of 5: In production" under it.
+- **Buttons**, the main one navy and first, the others outlined, 44 px: "Complete payment" and "View order" while the payment is pending; "Track order" and "View order" for Confirmed, Processing and Dispatched; "View order" alone when delivered or cancelled. "Track order" opens the status view (section 8.11). "View order" opens the order page (section 8.10), or the status view where "Thank you. Your order is placed." would be wrong (payment pending, delivered, cancelled). The card itself is not a link. S1: "Complete payment" opens the sample payment page, which works on the cart; S3 opens `/checkout/pay/<order-uuid>/`.
+- **Widths**: up to 599 px the buttons are full width, one under the other; from 600 px side by side; from 1024 px the pictures are at the left (two by two, a single one large), the details in the middle, the status and buttons at the right.
+- **No orders**: "You have no orders yet", "Start shopping" and "Track an order".
+
+S1 lists 24 sample orders of the signed-in customer's own (`orders.sample.HISTORY`, in every status, 1 to 6 lines) and the sample orders they placed in this visit, only while `SHOW_SAMPLE_CONTENT` is True. The three samples for tracking belong to invented customers and are not listed. On production the page is always empty until S3.
 
 ## 9. Content rules
 
@@ -866,6 +876,7 @@ One set of rules for the whole site, in `static/css/motion.css` and `static/js/m
 | Home; Home interior and its rooms; About; Contact | Sections and cards fade up; large pictures zoom slowly. Not the enquiry form, only the panel beside it |
 | Shop listing and search | The product cards fade up when the page is opened, not when filters, sort or page change (any parameter but `q`, or coming from the same category or from `/shop/`) |
 | Product page | Only what is under the product: "You may also like" and "Not sure what fits?" |
+| Order history | The cards fade up when the page is first opened, not when its page number changes (`?page`, or coming from another of its pages); the banner picture zooms slowly. Its small progress lines stand still |
 | Policy pages, order placed, tracking | The banner picture's slow zoom |
 | Cart, checkout, payment, log in, register, password reset, order link not valid, 404, coming soon | Nothing: they have no banner picture. The 500 page has no scripts at all |
 
@@ -881,7 +892,7 @@ One set of rules for the whole site, in `static/css/motion.css` and `static/js/m
 **Rules:**
 
 - **What is on the screen when the page opens is never hidden**, not even for a moment. `motion.js` measures first and marks only parts below the screen. Until the visitor scrolls, taps or presses a key, a part that comes into view (a link to `#enquiry`, Back, a reload half way down) shows at once, and so does a part that a jump down the page has passed.
-- **Never a form, a price, a total, a button, an error or a message by itself.** The cart, checkout, order and account pages (`LIGHT` in `motion.js`) never fade anything, and their steps and labels change at once.
+- **Never a form, a price, a total, a button, an error or a message by itself.** The cart, checkout, order and account pages (`LIGHT` in `motion.js`; not the order history) never fade anything, and their steps and labels change at once.
 - **Without JavaScript or with reduced motion** everything shows and nothing moves. Hiding and moving rules need `@media screen and (prefers-reduced-motion: no-preference)` and `.motion` on `<html>`, which only the script adds, and removes again if anything fails.
 - **Only `opacity` and `transform`** (and `scale` and `translate`, which are parts of it), so nothing on the page shifts. Besides the tick's line, the one exception is the header logo's width (0.25 s) when the fixed header changes size; the header is fixed, so nothing else moves.
 - **One IntersectionObserver** watches the page, and lets each part go once seen: nothing plays twice.

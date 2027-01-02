@@ -1,6 +1,6 @@
-"""The header's account icon and menu, the order history page, and the rule that no visitor's page
-is cached for another (docs/DESIGN.md "Account menu" and §8.17). tools/motion_check.py tries the
-menu in a real browser with a mouse, a keyboard and a phone."""
+"""The header's account icon and menu, and the rule that no visitor's page is cached for another
+(docs/DESIGN.md "Account menu"). tools/motion_check.py tries the menu in a real browser with a
+mouse, a keyboard and a phone. The order history page: test_order_history.py."""
 
 import re
 from pathlib import Path
@@ -11,7 +11,6 @@ from django.contrib.auth import get_user_model
 from django.test import Client, override_settings
 
 from core.templatetags.ui import first_word
-from orders import sample
 
 BASE_DIR = Path(django_settings.BASE_DIR)
 HISTORY = "/accounts/orders/"
@@ -202,49 +201,6 @@ def test_menu_styles():
     assert "inset: 100% 0 auto; width: auto;" in phone.split("@media (prefers")[0]
     assert "min-height: max(3rem, 48px);" in phone.split("@media (prefers")[0]
     assert ".no-js .account-menu:is(:hover, :focus-within) .account-menu__panel" in rules
-
-
-# ---------- Order history ----------
-
-
-@pytest.mark.django_db
-def test_history_needs_a_log_in(client):
-    response = client.get(HISTORY)
-    assert response.status_code == 302
-    assert response["Location"] == f"/accounts/login/?next={HISTORY}"
-
-
-@pytest.mark.django_db
-def test_history_lists_the_sample_orders_newest_first(client, user, settings):
-    settings.SHOW_SAMPLE_CONTENT = True
-    client.force_login(user)
-    response = client.get(HISTORY)
-    html = html_of(response)
-    assert "<title>Order history | " in html
-    assert '<meta name="robots" content="noindex">' in html
-    assert len(re.findall(r"<h1\b", html)) == 1
-    numbers = re.findall(r'<strong class="code">([^<]+)</strong>', html)
-    assert numbers == [f"SAMPLE-ORD/26-27/0900{n}" for n in (1, 2, 3)]
-    first = html[html.index('<li class="co-panel co-history__order">') :].split("</li>")[0]
-    assert ">In production</h2>" in first and "10 December 2026" in first and "₹" in first
-    assert '<span class="co-sample">Sample</span>' in first
-    link = re.search(r'href="(/order/[^"]+)">View order', first)[1].replace("&amp;", "&")
-    assert numbers[0] in html_of(client.get(link))
-    assert "You have no orders yet" not in html
-
-
-@pytest.mark.django_db
-def test_history_is_empty_without_samples(client, user, settings):
-    settings.SHOW_SAMPLE_CONTENT = True
-    client.force_login(user)
-    client.get("/cart/")
-    session = client.session
-    session[sample.SESSION_KEY] = {o["uuid"]: o for o in sample.fixed_orders()[:1]}
-    session.save()
-    settings.SHOW_SAMPLE_CONTENT = False  # production, even with sample orders in the session
-    html = html_of(client.get(HISTORY))
-    assert "You have no orders yet" in html and "SAMPLE-ORD" not in html
-    assert '<a class="btn btn--dark" href="/shop/">Start shopping</a>' in html
 
 
 # ---------- No page is cached for another visitor ----------

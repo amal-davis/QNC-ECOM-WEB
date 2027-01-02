@@ -1,0 +1,32 @@
+{% load money %}{% comment %}
+  One order on the order history page (docs/DESIGN.md §8.17).  card  orders.views._history_card.
+  The pictures are decorative: the names beside them say what was ordered.
+{% endcomment %}<article class="co-panel co-order" aria-labelledby="order-{{ card.uuid }}">
+  <div class="co-order__pictures" aria-hidden="true">
+    {% for tile in card.thumbnails %}<span class="co-order__tile{% if not tile.image %} co-order__tile--plain{% endif %}">{% if tile.image %}{% include "components/image.html" with image=tile.image sizes="(min-width: 64em) 168px, 25vw" decorative=True %}{% else %}{% include "includes/icon.html" with name=tile.icon %}{% endif %}</span>{% endfor %}
+    {% if card.more_thumbnails %}<span class="co-order__tile co-order__tile--more">+{{ card.more_thumbnails }}</span>{% endif %}
+  </div>
+  <div class="co-order__head">
+    <div class="co-order__number">
+      <h2 class="co-order__title" id="order-{{ card.uuid }}"><span class="visually-hidden">Order </span><span class="code" id="number-{{ card.uuid }}">{{ card.number }}</span></h2>
+      {% with "number-"|add:card.uuid as target %}{% include "orders/_copy.html" with small=True what="the order number" %}{% endwith %}
+    </div>
+    <p class="co-order__status"><span class="visually-hidden">Status: </span>{% include "components/badge.html" with text=card.badge.text tone=card.badge.tone icon=card.badge.icon %}</p>
+  </div>
+  <div class="co-order__facts">
+    <p class="co-order__dates"><span>Ordered <time datetime="{{ card.placed_at|date:'c' }}">{{ card.placed_at|date:"j M Y" }}</time></span>{% if card.dispatched_at %}<span>Dispatched on <time datetime="{{ card.dispatched_at|date:'c' }}">{{ card.dispatched_at|date:"j M Y" }}</time></span>{% endif %}{% if card.delivered_at %}<span>Delivered on <time datetime="{{ card.delivered_at|date:'c' }}">{{ card.delivered_at|date:"j M Y" }}</time></span>{% endif %}{% if card.sample %}<span class="co-sample">Sample</span>{% endif %}</p>
+    {% if card.names %}<ul class="co-order__names">{% for name in card.names %}<li>{{ name }}</li>{% endfor %}{% if card.more_names %}<li class="co-order__others">and {{ card.more_names }} more</li>{% endif %}</ul>{% endif %}
+    <p class="co-order__total"><span>{{ card.item_count }} item{{ card.item_count|pluralize }}</span> <strong>{{ card.total|inr }}</strong> <span>incl. GST</span></p>
+  </div>
+  {% if card.steps %}
+  <div class="co-order__progress">
+    <ol class="co-dots" style="--p: {{ card.share }}" aria-label="Order progress">
+      {% for step in card.steps %}<li class="co-dots__step is-{{ step.state }}"{% if step.state == "current" %} aria-current="step"{% endif %}><span class="visually-hidden">{{ step.label }}{% if step.state == "done" %} (done){% elif step.state == "current" %} (now){% else %} (to come){% endif %}</span></li>{% endfor %}
+    </ol>
+    <p class="co-order__step" aria-hidden="true">Step {{ card.step_now.number }} of {{ card.steps|length }}: {{ card.step_now.label }}</p>
+  </div>
+  {% endif %}
+  <div class="co-order__actions">
+    {% for action in card.actions %}<a class="btn btn--{% if forloop.first %}dark{% else %}secondary{% endif %}" href="{{ action.url }}">{{ action.label }}<span class="visually-hidden">, {{ card.number }}</span></a>{% endfor %}
+  </div>
+</article>

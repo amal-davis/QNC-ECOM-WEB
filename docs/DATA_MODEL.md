@@ -380,7 +380,7 @@ The balance is `total - amount_paid`. It is calculated, not stored.
 
 ### Order history (S3)
 
-`/accounts/orders/` lists `Order.objects.filter(user=request.user)`, newest first by `placed_at` (the `(user, placed_at)` index), and nobody else's (ACC-07). Until the model exists, `orders.sample.history` supplies sample orders in sample mode only, and the page is empty on production.
+`/accounts/orders/` lists `Order.objects.filter(user=request.user)`, newest first by `placed_at` (the `(user, placed_at)` index), then by `number`, 10 a page. **The orders are only ever the signed-in user's own** (ACC-07): the list, its count, its pages and every link on it start from that filter, never from an order number, an email or a phone. An order without a user is in nobody's history. Until the model exists, `orders.sample.history` keeps the same rule for sample orders, in sample mode only, and the page is empty on production.
 
 ### Status moves
 

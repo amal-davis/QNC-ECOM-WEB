@@ -41,6 +41,7 @@ PAGES = {
     "Payment": False,
     "Order placed": False,
     "Track": False,
+    "Order history": True,
     "Tracking, dispatched": False,
     "Log in": False,
     "Error 404": False,
@@ -206,6 +207,18 @@ def extras(base, items):
         again = page.evaluate(count)
         bad = [] if first and not again else [f"first {first}, filters cleared {again}"]
         lines.append(("Shop, opened, then filters cleared", bad, ""))
+        context.close()
+        orders = items["Order history"]
+        context, page = visit(browser, base, orders, "phone")
+        first = page.evaluate(count)
+        bad = [] if first else ["no card fades up"]
+        for step in ("Next", "Previous"):
+            page.click(f".pagination__step:has-text('{step}')")
+            page.wait_for_load_state("load")
+            page.wait_for_timeout(300)
+            if page.evaluate(count):
+                bad.append(f"cards fade after {step}")
+        lines.append(("Order history, opened, then its pages", bad, f"{first} fade up"))
         context.close()
         hub = items["Interiors"]
         context, page = visit(browser, base, {**hub, "url": hub["url"] + "#enquiry"}, "desktop")

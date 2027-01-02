@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -456,28 +457,82 @@ def _pay_context(state) -> dict:
 # ---------- Order history ----------
 
 
+PER_PAGE = 10
+THUMBNAILS = 3  # then a "+N" tile
+NAMES = 2  # then "and N more"
+
+
+def _history_actions(order) -> list[dict]:
+    """A card's buttons, the main one first. "View order" opens the order page; where that
+    page's "Thank you, your order is placed" would be wrong (not paid, delivered, cancelled) it
+    opens the status view."""
+    view = {"label": "View order", "url": order_url(order["uuid"], status=True)}
+    if order["status"] == "pending_payment":
+        # S3: /checkout/pay/<order-uuid>/. Until then the sample payment page, for the cart.
+        return [{"label": "Complete payment", "url": reverse("orders:pay")}, view]
+    if order["status"] in status.FINISHED:
+        return [view]
+    return [{**view, "label": "Track order"}, {**view, "url": order_url(order["uuid"])}]
+
+
+def _history_card(order, products) -> dict:
+    """One order for orders/_history_card.html. products: {sku: (page, variant)}; a product no
+    longer in the shop keeps its tile, without a picture or a name."""
+    found = [products.get(item["sku"]) for item in order["items"]]
+    names = [session_cart.describe(*product) for product in found if product][:NAMES]
+    steps = [] if order["status"] in status.FINISHED else status.timeline(order)["steps"]
+    now = next((n for n, step in enumerate(steps) if step["state"] == "current"), 0)
+    return {
+        "uuid": order["uuid"],
+        "number": order["number"],
+        "sample": order["sample"],
+        "placed_at": status.india_time(order["placed_at"]),
+        "thumbnails": [
+            {
+                "image": picture(product[0].pictures[0]) if product[0].pictures else None,
+                "icon": f"type-{product[0].product.category}",
+            }
+            if product
+            else {"image": None, "icon": "box"}
+            for product in found[:THUMBNAILS]
+        ],
+        "more_thumbnails": max(0, len(found) - THUMBNAILS),
+        "names": names,
+        "more_names": len(found) - len(names) if names else 0,
+        "item_count": order["item_count"],
+        "total": sample.amounts(order)["total"],
+        "badge": status.badge(order),
+        "steps": steps,
+        "share": f"{now / (len(steps) - 1):g}" if steps else "",
+        "step_now": {"number": now + 1, "label": steps[now]["label"]} if steps else None,
+        "dispatched_at": status.happened_at("dispatched", order),
+        "delivered_at": status.happened_at("delivered", order),
+        "actions": _history_actions(order),
+    }
+
+
 @private_page
 @login_required
 @require_http_methods(["GET", "HEAD"])
 def history(request):
-    """/accounts/orders/ (docs/DESIGN.md §8.17). Sample mode: the sample orders. Otherwise
-    nobody has orders yet, so the page says so. S3: the signed-in customer's own orders
-    (Order.user), and nobody else's (PRD ACC-07)."""
-    orders = [
-        {
-            "number": order["number"],
-            "sample": order["sample"],
-            "placed_at": status.india_time(order["placed_at"]),
-            "status_label": status.current_label(order),
-            "cancelled": order["status"] == "cancelled",
-            "item_count": order["item_count"],
-            "total": sample.amounts(order)["total"],
-            "url": order_url(order["uuid"], status=True),
-        }
-        for order in sample.history(request.session)
-    ]
+    """/accounts/orders/ (docs/DESIGN.md §8.17): the signed-in customer's own orders and nobody
+    else's (PRD ACC-07), newest first, 10 a page. Sample mode: their sample orders. Otherwise
+    nobody has orders yet, so the page says so. S3: Order.objects.filter(user=request.user)."""
+    from catalog.sample import variants_by_sku
+
+    page = Paginator(sample.history(request.session, request.user), PER_PAGE).get_page(
+        request.GET.get("page")
+    )
+    products = variants_by_sku({item["sku"] for order in page for item in order["items"]})
     return render(
-        request, "orders/history.html", {"orders": orders, "crumbs": _crumbs("Home", HISTORY)}
+        request,
+        "orders/history.html",
+        {
+            "page": page,
+            "cards": [_history_card(order, products) for order in page],
+            "crumbs": _crumbs("Home", HISTORY),
+            "band_image": picture("dining.jpg"),
+        },
     )
 
 
@@ -539,7 +594,9 @@ def order(request, order_id):
     view=status the tracking result. A missing, changed or expired token, or an unknown order,
     gets the same 404 page with a link to tracking."""
     found = (
-        sample.find(request.session, order_id) if token_ok(order_id, request.GET.get("t")) else None
+        sample.find(request.session, order_id, request.user)
+        if token_ok(order_id, request.GET.get("t"))
+        else None
     )
     if found is None:
         return render(request, "orders/link_problem.html", status=404)
@@ -574,7 +631,10 @@ def track(request):
             message = TOO_MANY
         elif form.is_valid():
             found = sample.lookup(
-                request.session, form.cleaned_data["number"], form.cleaned_data["contact"]
+                request.session,
+                form.cleaned_data["number"],
+                form.cleaned_data["contact"],
+                request.user,
             )
             if found:
                 return redirect(order_url(found["uuid"], status=True))

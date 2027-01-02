@@ -2,5 +2,6 @@
   Badge (docs/DESIGN.md, "Badge"). Short status text, never a link or button.
 
   text  Required, sentence case, such as "New" or "20% off".
-  tone  "neutral" (default), "navy", "amber", "success" or "error".
-{% endcomment %}<span class="badge{% if tone and tone != 'neutral' %} badge--{{ tone }}{% endif %}">{{ text }}</span>
+  tone  "neutral" (default), "navy", "amber", "success", "error" or "note" (pale amber).
+  icon  Optional: a name from includes/icon.html, before the text (order statuses).
+{% endcomment %}<span class="badge{% if tone and tone != 'neutral' %} badge--{{ tone }}{% endif %}{% if icon %} badge--icon{% endif %}">{% if icon %}{% include "includes/icon.html" with name=icon %}{% endif %}{{ text }}</span>

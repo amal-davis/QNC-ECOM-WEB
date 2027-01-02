@@ -156,6 +156,7 @@ def picture_slots() -> list[tuple[str, str]]:
 DECORATIVE_SLOTS = [
     ("Track your order", "banner"),
     ("Order confirmation", "one photo beside the thank-you"),
+    ("Order history", "banner"),
 ]
 
 

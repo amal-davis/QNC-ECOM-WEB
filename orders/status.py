@@ -11,6 +11,17 @@ from datetime import datetime
 from core.numbering import INDIA
 
 STEPS = ["placed", "confirmed", "processing", "dispatched", "delivered"]
+# Order history: each status's badge (components/badge.html), as (tone, icon). The word is
+# current_label, so the colour is never the only sign.
+BADGES = {
+    "pending_payment": ("note", "clock"),
+    "confirmed": ("neutral", "check"),
+    "processing": ("amber", "box"),
+    "dispatched": ("navy", "truck"),
+    "delivered": ("success", "success"),
+    "cancelled": ("error", "close"),
+}
+FINISHED = ("delivered", "cancelled")  # no progress line and nothing left to track
 
 
 def processing_label(made_to_order: bool) -> str:
@@ -25,7 +36,7 @@ def _label(key, order) -> str:
         "dispatched": "Dispatched",
         "delivered": "Delivered",
         "cancelled": "Cancelled",
-        "pending_payment": "Waiting for payment",
+        "pending_payment": "Pending payment",
     }[key]
 
 
@@ -46,6 +57,11 @@ def _detail(key, order) -> str:
 
 def current_label(order) -> str:
     return _label(order["status"], order)
+
+
+def badge(order) -> dict:
+    tone, icon = BADGES[order["status"]]
+    return {"text": current_label(order), "tone": tone, "icon": icon}
 
 
 def india_time(value: str) -> datetime:

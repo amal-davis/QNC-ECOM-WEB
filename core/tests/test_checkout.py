@@ -1231,7 +1231,7 @@ def test_dates_just_after_midnight_in_india(client, monkeypatch, key):
     order["events"] = [{"status": s, "at": late} for s in ("confirmed", "dispatched", key)]
     assert " on 10 December 2026." in status.headline(order)["say"]
     assert status.happened_at("dispatched", order).isoformat() == "2026-12-10T00:05:00+05:30"
-    monkeypatch.setattr(sample, "find", lambda session, order_uuid: order)
+    monkeypatch.setattr(sample, "find", lambda session, order_uuid, user=None: order)
     for page in (True, False):
         html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=page)))
         assert "10 Dec 2026, 12:05 am" in html
