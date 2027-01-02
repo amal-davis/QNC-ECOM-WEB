@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 FOLDER = "products/"  # in the public storage
 # Width -> the most an AVIF may weigh, in kB, when quality allows. WebP gets 30% more.
 SIZES = {400: 40, 800: 100, 1200: 180, 2000: 350}
+ZOOM_WIDTH = 2000  # only the product page's zoom loads this one
 PREVIEW_WIDTH = 1200  # the JPG, for link previews in WhatsApp and search engines
 PREVIEW_KB = 280
 # Change this when the sizes or the quality change, then run "make_picture_sizes --all".

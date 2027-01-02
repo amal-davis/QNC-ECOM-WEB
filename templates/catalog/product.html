@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load static %}
 {% comment %}
   Product page (PRD page 7, docs/DESIGN.md "Product page"): /product/<slug>/, from
-  catalog.views.product. Until S2 the product comes from catalog.sample. ?variant=<sku>
+  catalog.views.product (the sample catalogue or the database). ?variant=<sku>
   picks a variant; the canonical URL never has it.
 
   Without JavaScript everything shows and works: the variant choice is a GET form with a
@@ -13,14 +13,14 @@
   "Added to cart" panel and the phone's sticky buy bar. static/js/rail.js: the related
   products slider and the thumbnails' row helpers.
 {% endcomment %}
-{% block title %}{{ item.name }} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
+{% block title %}{{ page_title }} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="description" content="{{ meta_description }}">
   <link rel="canonical" href="{{ canonical }}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{{ item.name }}">
   <meta property="og:description" content="{{ meta_description }}">
   <meta property="og:url" content="{{ canonical }}">
-  <meta property="og:image" content="{{ og_image }}">
+  {% if og_image %}<meta property="og:image" content="{{ og_image }}">{% endif %}
   <script type="application/ld+json">{{ product_json|safe }}</script>
   <script type="application/ld+json">{{ breadcrumb_json|safe }}</script>{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/product.css' %}"><link rel="stylesheet" href="{% static 'css/rail.css' %}">{% endblock %}
@@ -38,7 +38,7 @@
 {% include "includes/help.html" with heading_id="product-help" %}
 
 {% if chosen.available %}{% include "catalog/_buy_bar.html" %}{% endif %}
-{% include "catalog/_viewer.html" %}
+{% if pictures %}{% include "catalog/_viewer.html" %}{% endif %}
 {{ variant_data|json_script:"product-variants" }}
 {% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/rail.js' %}" defer></script><script src="{% static 'js/product.js' %}" defer></script>{% endblock %}

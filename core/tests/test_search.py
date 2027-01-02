@@ -1,5 +1,5 @@
 """The search results page (S1, PRD page 8, docs/DESIGN.md section 8.14): /shop/search/?q=.
-Products come from catalog.sample until S2."""
+Every test runs on both sources of products."""
 
 import re
 from html import escape
@@ -9,11 +9,22 @@ from urllib.parse import quote_plus
 import pytest
 from django.conf import settings as django_settings
 
-from catalog import sample, search
+from catalog import database, sample, search
+from catalog.tests.factory import copy_samples
 from core.models import SiteSettings
 
 URL = "/shop/search/"
 BASE_DIR = Path(django_settings.BASE_DIR)
+
+
+@pytest.fixture(autouse=True, params=["sample", "database"])
+def source(request, db, settings, monkeypatch):
+    """Every test here runs twice: on the samples, and on the same products in the database, with
+    the sample discounts as their prior prices."""
+    settings.CATALOGUE_SOURCE = request.param
+    if request.param == "database":
+        prior = copy_samples()
+        monkeypatch.setattr(database, "prior_prices", lambda: prior)
 
 
 @pytest.fixture

@@ -7,7 +7,15 @@ from decimal import Decimal
 from django.db.models import QuerySet
 
 from catalog import sample
-from catalog.models import Category, Material, Product, ProductImage, ProductVariant
+from catalog.models import (
+    Category,
+    Colour,
+    Material,
+    Product,
+    ProductDimension,
+    ProductImage,
+    ProductVariant,
+)
 from core.nav_sample import TOP_LINKS, subcategory_slug
 
 
@@ -37,54 +45,112 @@ def copy_menu() -> dict[str, Category]:
 
 
 def add_products(rows, pictures=0) -> list[Product]:
-    """rows: dicts of Product fields, with price, and optionally mrp, track_stock, stock_qty."""
+    """rows: dicts of Product fields, with price, and optionally mrp, track_stock, stock_qty. Or
+    variants: a list of dicts of ProductVariant fields, the first one the default. "pictures" in
+    a row is its own number of photos."""
     first = Product.objects.count() + 1
-    products, prices = [], {}
+    products, variants, photos = [], {}, {}
     for number, row in enumerate(rows, start=first):
-        row = {"track_stock": True, "stock_qty": 5, "mrp": None, **row}
-        sku = f"DB-{number:05}"
-        prices[sku] = {key: row.pop(key) for key in ("price", "mrp", "track_stock", "stock_qty")}
+        row = {"sku": f"DB-{number:05}", **row}
+        sku = row["sku"]
+        photos[sku] = row.pop("pictures", pictures)
+        own = ("price", "mrp", "track_stock", "stock_qty")
+        one = {key: row.pop(key) for key in own if key in row}
+        variants[sku] = row.pop("variants", [{"sku": f"{sku}-STD", **one}])
         defaults = {
             "slug": f"product-{number}", "is_active": True, "hsn_code": "9403",
             "code_type": "hsn", "gst_rate": 18,
         }  # fmt: skip
-        products.append(Product(sku=sku, **{**defaults, **row}))
+        products.append(Product(**{**defaults, **row}))
     bulk(Product, products)
-    saved = list(Product.objects.filter(sku__in=prices).order_by("pk"))
+    saved = list(Product.objects.filter(sku__in=variants).order_by("pk"))
     bulk(
         ProductVariant,
         [
-            ProductVariant(product=p, sku=f"{p.sku}-STD", is_default=True, **prices[p.sku])
+            ProductVariant(
+                product=p, **{"stock_qty": 5, "is_default": n == 0, "sort_order": n, **variant}
+            )
             for p in saved
+            for n, variant in enumerate(variants[p.sku])
         ],
     )
     images = [
         ProductImage(
-            product=p, original="x.jpg", alt_text=f"Photo {n}", sort_order=n, width=2000,
+            product=p, original="x.jpg", sort_order=n, width=2000,
             height=2000, status="ready", sizes_key=f"{p.pk}-{n}", widths=[400, 800, 1200, 2000],
         )
         for p in saved
-        for n in range(pictures)
+        for n in range(photos[p.sku])
     ]  # fmt: skip
     bulk(ProductImage, images)
     return saved
 
 
 def copy_samples() -> dict[int, Decimal]:
-    """Every sample product, in the same order. Returns {product id: its sample MRP}, for
-    catalog.database.prior_prices: in the database an MRP is never a discount."""
+    """Every sample product, in the same order, with everything on its page. Returns {product id:
+    its sample MRP}, for catalog.database.prior_prices: in the database an MRP is never a
+    discount."""
     places = copy_menu()
     samples = sample.sample_products()
-    names = sorted({p.material for p in samples})
-    bulk(Material, [Material(name=name, slug=f"m-{n}") for n, name in enumerate(names)])
+    for model, names, more in (
+        (Material, {p.material for p in samples}, lambda name: {}),
+        (Colour, {p.colour for p in samples}, lambda name: {"hex": hex_of(name)}),
+    ):
+        bulk(model, [model(name=n, slug=f"s-{i}", **more(n)) for i, n in enumerate(sorted(names))])
     materials = {material.name: material for material in Material.objects.all()}
+    colours = {colour.name: colour for colour in Colour.objects.all()}
+    families = {slug: name for name, slugs in sample.FAMILIES.items() for slug in slugs}
+    pages = [sample.product_page(p.slug, samples) for p in samples]
     saved = add_products(
-        ({
-            "name": p.name, "slug": p.slug, "category": places[f"{p.category}/{p.sub}"],
-            "material": materials[p.material], "size_text": p.size, "price": p.price,
-            "mrp": p.price * 2, "track_stock": not p.made_to_order,
+        {
+            "sku": page.sku,
+            "name": p.name,
+            "slug": p.slug,
+            "category": places[f"{p.category}/{p.sub}"],
+            "material": materials[p.material],
+            "colour": colours[p.colour],
+            "family": families.get(p.slug, ""),
+            "size_text": p.size,
+            "finish": page.finish,
+            "short_description": page.short_description,
+            "description": "\n\n".join(page.description),
+            "key_features": "\n".join(page.key_features),
+            "care_instructions": "\n".join(page.care),
+            "in_the_box": "\n".join(page.in_the_box),
+            "option_label": page.option_label,
+            "pictures": len(page.pictures),
+            "variants": [
+                {
+                    "sku": v.sku,
+                    "size_label": v.label,
+                    "price": v.price,
+                    "mrp": v.price * 2,
+                    "track_stock": not v.made_to_order,
+                    "stock_qty": 5 if v.available else 0,
+                    "width_mm": v.width_mm,
+                    "depth_mm": v.depth_mm,
+                    "height_mm": v.height_mm,
+                }
+                for v in page.variants
+            ],
         }
-        for p in samples),
-        pictures=2,
+        for p, page in zip(samples, pages, strict=True)
+    )
+    variants = {v.sku: v for v in ProductVariant.objects.all()}
+    bulk(
+        ProductDimension,
+        [
+            ProductDimension(
+                product_id=variants[v.sku].product_id, variant=variants[v.sku], label=label,
+                value_mm=mm, sort_order=n,
+            )
+            for page in pages
+            for v in page.variants
+            for n, (label, mm) in enumerate(v.dimensions)
+        ],
     )  # fmt: skip
     return {row.pk: p.mrp for row, p in zip(saved, samples, strict=True) if p.mrp}
+
+
+def hex_of(name) -> str:
+    return sample.COLOUR_HEX.get(name, "#EEF1F4")

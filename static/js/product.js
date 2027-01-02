@@ -338,6 +338,18 @@
       view.y = clamp(view.y, -roomY, roomY);
     };
 
+    // The largest file takes the place of the shown one once it has loaded, so nothing blinks.
+    var sharpen = function (img) {
+      var full = img.getAttribute("data-viewer-full");
+      if (!full) return;
+      img.removeAttribute("data-viewer-full");
+      var file = new Image();
+      file.onload = function () {
+        img.src = full;
+      };
+      file.src = full;
+    };
+
     // Zooms to `scale` (1x to 4x), keeping the point under (clientX, clientY) where it is.
     var zoomAt = function (scale, clientX, clientY) {
       var rect = stage.getBoundingClientRect();
@@ -350,6 +362,7 @@
         view.x = 0;
         view.y = 0;
       } else {
+        sharpen(picture());
         view.x = cx - px * view.scale;
         view.y = cy - py * view.scale;
         keepInside();
@@ -738,6 +751,9 @@
       price.appendChild(priceBlock(data));
     }
     setText("[data-size-line]", data.sizeLine);
+    document.querySelectorAll("[data-size-line]").forEach(function (line) {
+      line.hidden = !data.sizeLine;
+    });
     setText("[data-option-chosen]", data.label);
     setText("[data-bar-price]", data.price);
     var status = document.querySelector("[data-status]");
@@ -746,9 +762,14 @@
     if (skuField) skuField.value = data.sku;
     var whatsapp = document.querySelector("[data-whatsapp]");
     if (whatsapp && data.whatsapp) whatsapp.href = data.whatsapp;
+    var hasSizes = false;
     document.querySelectorAll("[data-dims]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-dims") !== data.sku;
+      if (!panel.hidden) hasSizes = true;
     });
+    // A variant with no sizes of its own or from the product has no Dimensions section.
+    var dimensions = document.querySelector("[data-dims-section]");
+    if (dimensions) dimensions.hidden = !hasSizes;
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, "", data.url);
     }

@@ -436,6 +436,7 @@ def _checkout_sample(request):
 
 
 def preview_context(request):
+    from catalog.sample import SampleShop
     from catalog.views import product_context
 
     # Its own auto_id, so its field ids differ from the empty form's on the same page.
@@ -481,9 +482,11 @@ def preview_context(request):
         "sample_picture": _picture("p_sofa3.jpg", "Grey three seater fabric sofa"),
         # The product page: the almirah with its 183 cm height chosen, and a colour family.
         "product_preview": product_context(
-            request, "two-door-steel-almirah-with-locker", "STL-0017-183"
+            request, "two-door-steel-almirah-with-locker", "STL-0017-183", SampleShop()
         ),
-        "colour_family": product_context(request, "three-seater-fabric-sofa-cream")["family"],
+        "colour_family": product_context(
+            request, "three-seater-fabric-sofa-cream", shop=SampleShop()
+        )["family"],
         "cart_preview": _cart_sample(),
         "account_preview": _account_sample(),
         "checkout_preview": _checkout_sample(request),

@@ -10,8 +10,8 @@
 {% endcomment %}<div class="product__buy">
   <div class="product__head">
     {% if heading == 2 %}<h2 class="product__name">{{ item.name }}</h2>{% else %}<h1 class="product__name">{{ item.name }}</h1>{% endif %}
-    <p class="product__summary">{{ page.short_description }}</p>
-    <p class="product__size" data-size-line>{{ current.size_line }}</p>
+    {% if page.short_description %}<p class="product__summary">{{ page.short_description }}</p>{% endif %}
+    <p class="product__size" data-size-line{% if not current.size_line %} hidden{% endif %}>{{ current.size_line }}</p>
   </div>
 
   <div class="product__block">

@@ -5,20 +5,20 @@ from django.conf import settings
 from django.http import Http404, HttpResponseRedirect, QueryDict
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.text import Truncator
 from django.views.decorators.http import require_safe
 
-from catalog import sample
 from catalog import search as product_search
 from catalog.listing import (
     ALL_DESCRIPTION,
     ALL_INTRO,
     ALL_NAME,
     LISTING_KEYS,
+    SEARCH_SORTS,
     SORTS,
     PageTexts,
     get_shop,
 )
-from core.home_sample import picture
 from core.templatetags.money import inr, percent_off
 
 
@@ -139,15 +139,16 @@ def listing(request, slug=None, sub=None):
 @require_safe
 def search(request):
     """Search results (PRD page 8, docs/DESIGN.md section 8.14): /shop/search/?q=<words>, with
-    the shop's filters, sort and pages. Until S2 it searches catalog.sample.
+    the shop's filters, sort and pages.
 
     Never indexed, and the customer's words are never saved, nor in the page's title or meta
     tags. Every state is a normal page (200): results, an empty search, and nothing found."""
+    shop = get_shop()
     query = product_search.clean(request.GET.get("q"))
     params, price_form = _price_from_form(request.GET)
     if price_form:
-        types = sample.chosen_values(params)["type"]
-        return HttpResponseRedirect(sample.search_url(query, types, params))
+        types = shop.chosen_values(params)["type"]
+        return HttpResponseRedirect(shop.search_url(query, types, params))
     # The page links repeat the query string, so they carry the cleaned search too.
     request.GET = params = params.copy()
     params["q"] = query
@@ -159,35 +160,35 @@ def search(request):
         "search_max": product_search.MAX_LENGTH,
         "categories": [
             {"label": label, "url": reverse("catalog:category", args=[slug])}
-            for slug, label in sample.top_links()
+            for slug, label in shop.top_links()
         ],
     }
-    found = product_search.search(query) if query else None
-    if found and found.slugs:
-        result = sample.list_products(params=params, search=found)
-        types = sample.chosen_values(params)["type"]
+    found = product_search.search(query, shop) if query else None
+    result = shop.list_products(params=params, search=found) if found and found.slugs else None
+    if result and result.data:
+        types = shop.chosen_values(params)["type"]
         context |= {
             "listing": result,
             "path": reverse("catalog:search"),
-            "sorts": sample.SEARCH_SORTS,
-            "sort_label": dict(sample.SEARCH_SORTS)[result.sort],
+            "sorts": SEARCH_SORTS,
+            "sort_label": dict(SEARCH_SORTS)[result.sort],
             "sort_links": [
                 {
                     "label": label,
-                    "url": sample.search_url(
+                    "url": shop.search_url(
                         query, types, params, sort=None if value == "featured" else value
                     ),
                     "current": value == result.sort,
                 }
-                for value, label in sample.SEARCH_SORTS
+                for value, label in SEARCH_SORTS
             ],
             "keep_filters": result.keep,
             "filter_data": result.data,
         }
     elif query:
         context["single_words"] = [
-            {"label": word, "count": count, "url": sample.search_url(word, [], QueryDict())}
-            for word, count in product_search.single_words(query)
+            {"label": word, "count": count, "url": shop.search_url(word, [], QueryDict())}
+            for word, count in product_search.single_words(query, shop)
         ]
     return render(request, "catalog/search.html", context)
 
@@ -247,8 +248,10 @@ def _status(variant):
 def _drawing(variant):
     """A simple line drawing of the product's box for the Dimensions section: the front
     face, the top and the right side in an oblique view, in a 320 x 230 SVG, with W, D and H
-    measuring lines. Proportions follow the real sizes."""
+    measuring lines. Proportions follow the real sizes. None unless all three are known."""
     w, d, h = variant.width_mm, variant.depth_mm, variant.height_mm
+    if not (w and d and h):
+        return None
     # Room for the 16 px labels at the sides: "H 180 cm" and "D 45 cm", about 9 px a character.
     h_room = 9 * len(f"H {_cm(h)} cm") + 24
     d_room = 9 * len(f"D {_cm(d)} cm") + 16
@@ -289,10 +292,9 @@ def _drawing(variant):
 def _variant_view(page, variant, url, whatsapp):
     """What the page shows for one variant, for the template and for product.js."""
     off = percent_off(variant.mrp, variant.price)
-    size_line = (
-        f"{page.product.material} · {_cm(variant.width_mm)} × {_cm(variant.depth_mm)} × "
-        f"{_cm(variant.height_mm)} cm"
-    )
+    sizes = [variant.width_mm, variant.depth_mm, variant.height_mm]
+    size = " × ".join(_cm(mm) for mm in sizes) + " cm" if all(sizes) else ""
+    size_line = " · ".join(filter(None, [page.product.material, size]))
     name = page.product.name + (f", {variant.label}" if variant.label else "")
     # Absolute, for JSON-LD and the WhatsApp message.
     link = f"{url}?variant={variant.sku}" if len(page.variants) > 1 else url
@@ -304,10 +306,12 @@ def _variant_view(page, variant, url, whatsapp):
         "url": link,
         "size_line": size_line,
         "rows": [
-            ("Width", _cm(variant.width_mm)),
-            ("Depth", _cm(variant.depth_mm)),
-            ("Height", _cm(variant.height_mm)),
-            *((label, _cm(mm)) for label, mm in variant.dimensions),
+            (label, _cm(mm))
+            for label, mm in [
+                *zip(("Width", "Depth", "Height"), sizes, strict=True),
+                *variant.dimensions,
+            ]
+            if mm
         ],
         "drawing": _drawing(variant),
         "js": {
@@ -328,10 +332,10 @@ def _variant_view(page, variant, url, whatsapp):
     }
 
 
-def _shop_info(page, site) -> dict:
+def _shop_info(page, site, preview) -> dict:
     """What the Delivery, Returns and warranty and Product details sections show, from site
-    settings and the product. Blank values are hidden. With sample content, "blank" lists them
-    for each section, as a box marked for the client."""
+    settings and the product. Blank values are hidden. For a sample product (preview), "blank"
+    lists them for each section, as a box marked for the client."""
     values = {
         "delivery": [
             ("Delivery and installation", site.delivery_info),
@@ -348,7 +352,9 @@ def _shop_info(page, site) -> dict:
         ],
     }
     blank = {
-        key: [label for label, value in rows if not value] if settings.SHOW_SAMPLE_CONTENT else []
+        key: [label for label, value in rows if not value]
+        if preview and settings.SHOW_SAMPLE_CONTENT
+        else []
         for key, rows in values.items()
     }
     return {
@@ -363,7 +369,7 @@ def _shop_info(page, site) -> dict:
 @require_safe
 def product(request, slug):
     """The product page (PRD page 7, docs/DESIGN.md "Product page"): /product/<slug>/.
-    Until S2 the product comes from catalog.sample; an unknown slug is a 404. ?variant=<sku>
+    A product that the shop doesn't list, or an unknown slug, is a 404. ?variant=<sku>
     picks a variant; an unknown or unavailable one shows the default (never an error). The
     canonical URL never has ?variant."""
     context = product_context(request, slug, request.GET.get("variant"))
@@ -372,15 +378,16 @@ def product(request, slug):
     return render(request, "catalog/product.html", context)
 
 
-def product_context(request, slug, variant_sku=None):
+def product_context(request, slug, variant_sku=None, shop=None):
     """Everything catalog/product.html shows, or None for an unknown slug. Also used by the
-    /ui/ preview."""
-    page = sample.product_page(slug)
+    /ui/ preview, which always shows a sample product."""
+    shop = shop or get_shop()
+    page = shop.product_page(slug)
     if page is None:
         return None
     item = page.product
     chosen = page.variant(variant_sku)
-    path = sample.product_url(slug)
+    path = reverse("catalog:product", args=[slug])
     canonical = request.build_absolute_uri(path)
 
     from core.models import SiteSettings
@@ -390,10 +397,7 @@ def product_context(request, slug, variant_sku=None):
     variants = [_variant_view(page, v, canonical, whatsapp) for v in page.variants]
     current = next(v for v in variants if v["variant"] is chosen)
 
-    pictures = []
-    for number, name in enumerate(page.pictures, start=1):
-        alt = item.name if number == 1 else f"{item.name}, picture {number}"
-        pictures.append(picture(name, alt))
+    pictures = shop.gallery(page)
 
     home = reverse("home")
     category_url = reverse("catalog:category", args=[item.category])
@@ -417,16 +421,19 @@ def product_context(request, slug, variant_sku=None):
             for number, crumb in enumerate(crumbs, start=1)
         ],
     }
-    images = [request.build_absolute_uri(p["url"]) for p in pictures]
-    # No aggregateRating or review: there are no real reviews.
+    # Link previews and search engines get the JPG.
+    images = [request.build_absolute_uri(p.get("preview") or p["url"]) for p in pictures]
+    about = page.short_description or " ".join(page.description)
+    # Only what we know: a blank value is left out. No aggregateRating or review, because there
+    # are no real reviews. No brand for a real product, because we don't record who makes it.
     product_ld = {
         "@context": "https://schema.org",
         "@type": "Product",
         "name": item.name,
         "image": images,
-        "description": page.short_description,
+        "description": about,
         "sku": page.sku,
-        "brand": {"@type": "Brand", "name": BRAND},
+        "brand": {"@type": "Brand", "name": BRAND} if shop.preview else None,
         "offers": [
             {
                 "@type": "Offer",
@@ -439,16 +446,16 @@ def product_context(request, slug, variant_sku=None):
             for v in variants
         ],
     }
+    product_ld = {key: value for key, value in product_ld.items() if value}
 
     family = [
         {
-            "name": p.name,
-            "colour": p.colour,
-            "hex": sample.COLOUR_HEX.get(p.colour, "#EEF1F4"),
-            "url": sample.product_url(p.slug),
-            "current": p.slug == slug,
+            **other,
+            "hex": other["hex"] or "#EEF1F4",
+            "url": reverse("catalog:product", args=[other["slug"]]),
+            "current": other["slug"] == slug,
         }
-        for p in page.family
+        for other in shop.family(page)
     ]
 
     return {
@@ -458,17 +465,21 @@ def product_context(request, slug, variant_sku=None):
         "pictures": pictures,
         "variants": variants,
         "current": current,
+        "has_sizes": any(v["rows"] for v in variants),
         "chosen": chosen,
         "family": family,
         "path": path,
         "canonical": canonical,
-        "og_image": images[0],
-        "meta_description": page.short_description,
+        "og_image": images[0] if images else "",
+        "page_title": page.seo_title or item.name,
+        "meta_description": page.seo_description
+        or Truncator(about).chars(160)
+        or f"{item.name}. {page.sub_name}, {page.category_name}.",
         "product_json": _json(product_ld),
         "breadcrumb_json": _json(breadcrumb_ld),
         "variant_data": [v["js"] for v in variants],
-        "info": _shop_info(page, site_settings),
-        "related": sample.related_products(item),
+        "info": _shop_info(page, site_settings, shop.preview),
+        "related": shop.related(page),
         "related_url": sub_url,
         "sub_name": page.sub_name,
         "quantity_max": 10,

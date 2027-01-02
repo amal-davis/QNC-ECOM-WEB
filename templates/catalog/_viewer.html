@@ -2,9 +2,8 @@
   Full-screen picture viewer (docs/DESIGN.md "Product page"), built in: no library. A modal
   <dialog> on --color-deep at 96%, so focus stays inside it and the page behind is inert.
   Top bar: "2 / 4" at the left (read out politely), the close button at the right, and the
-  first time in a visit a short hint that fades after 2 seconds. The pictures are the
-  largest files, one slide each on a track; the current one and the ones either side load
-  at once. Opened by static/js/product.js; without JavaScript it is never shown.
+  first time in a visit a short hint that fades after 2 seconds. One slide each on a track; the current one and the ones either side load
+  at once. data-viewer-full is the largest file, loaded when that picture is zoomed. Opened by static/js/product.js; without JavaScript it is never shown.
 
   product.js: the picture fades and scales in (not with reduced motion). Pinch zooms from 1x
   to 4x, a double-tap or double-click to 2.5x and back; while zoomed, dragging moves the
@@ -25,7 +24,7 @@
   <div class="viewer__stage" data-viewer-stage>
     <ul class="viewer__track" data-viewer-track>
       {% for p in pictures %}
-        <li class="viewer__slide"{% if not forloop.first %} aria-hidden="true"{% endif %}><img class="viewer__picture" src="{{ p.url }}" width="{{ p.width }}" height="{{ p.height }}" alt="{{ p.alt }}" loading="lazy" decoding="async" draggable="false" data-viewer-picture></li>
+        <li class="viewer__slide"{% if not forloop.first %} aria-hidden="true"{% endif %}><img class="viewer__picture{% if p.zoom %} viewer__picture--sharpens{% endif %}" src="{{ p.url }}"{% if p.zoom and p.zoom.url != p.url %} data-viewer-full="{{ p.zoom.url }}"{% endif %} width="{{ p.width }}" height="{{ p.height }}" alt="{{ p.alt }}" loading="lazy" decoding="async" draggable="false" data-viewer-picture></li>
       {% endfor %}
     </ul>
     {% if total > 1 %}

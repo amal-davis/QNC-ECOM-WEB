@@ -27,8 +27,8 @@ MAX_LINES = 30  # Keeps the session small; far more than a furniture order needs
 
 @dataclass
 class Line:
-    page: object  # catalog.sample.ProductPage
-    variant: object  # catalog.sample.SampleVariant
+    page: object  # catalog.product.ProductPage
+    variant: object  # catalog.product.Variant
     quantity: int
 
 
@@ -45,7 +45,7 @@ def enabled() -> bool:
 
 
 def find(sku):
-    """(ProductPage, SampleVariant) for a SKU such as STL-0017-183, or None if unknown. The
+    """(ProductPage, Variant) for a SKU such as STL-0017-183, or None if unknown. The
     variant may be unavailable: the caller checks variant.available."""
     from catalog import sample
 

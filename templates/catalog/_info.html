@@ -3,7 +3,7 @@
   "Product page"): <details> that open and close, Description open. Each heading is an h2 inside
   its <summary>. The short description is the summary under the name, so Description starts
   with the longer text. Key features shows only when the product has some (one per line in
-  Product.key_features). Dimensions has one panel per variant (a table and a line drawing with W, D
+  Product.key_features), and every other section too. Dimensions has one panel per variant with sizes (a table and a line drawing with W, D
   and H, drawn in SVG from the sizes); product.js shows the chosen variant's panel. Nothing
   here is invented: Delivery, Returns and warranty and Product details show the site settings'
   and the product's own values (catalog.views._shop_info), and a blank one is hidden. info.blank
@@ -11,14 +11,16 @@
   charge is orders.delivery.usual_charge, or "worked out at checkout" when there is none.
 {% endcomment %}<div class="product-info">
   <div class="info">
+    {% if page.description or page.in_the_box %}
     <details class="info__item" open>
       <summary class="info__summary"><h2 class="info__title">Description</h2></summary>
       <div class="info__body">
         {% for paragraph in page.description %}<p>{{ paragraph }}</p>{% endfor %}
-        <h3 class="info__subtitle">In the box</h3>
-        <ul class="info__list">{% for line in page.in_the_box %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% if page.in_the_box %}<h3 class="info__subtitle">In the box</h3>
+        <ul class="info__list">{% for line in page.in_the_box %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
       </div>
     </details>
+    {% endif %}
 
     {% if page.key_features %}
       <details class="info__item">
@@ -29,10 +31,11 @@
       </details>
     {% endif %}
 
-    <details class="info__item">
+    {% if has_sizes %}
+    <details class="info__item" data-dims-section{% if not current.rows %} hidden{% endif %}>
       <summary class="info__summary"><h2 class="info__title">Dimensions</h2></summary>
       <div class="info__body">
-        {% for v in variants %}
+        {% for v in variants %}{% if v.rows %}
           <div class="dims" data-dims="{{ v.sku }}"{% if v.variant is not chosen %} hidden{% endif %}>
             <table class="dims__table">
               <caption class="visually-hidden">Sizes in centimetres{% if v.label %}, {{ v.label }}{% endif %}</caption>
@@ -40,7 +43,7 @@
                 {% for label, value in v.rows %}<tr><th scope="row">{{ label }}</th><td>{{ value }} cm</td></tr>{% endfor %}
               </tbody>
             </table>
-            {% with g=v.drawing %}
+            {% with g=v.drawing %}{% if g %}
             <svg class="dims__drawing" viewBox="0 0 320 230" role="img" aria-label="Drawing of the size: width {{ g.w }} cm, depth {{ g.d }} cm, height {{ g.h }} cm">
               <polygon class="dims__face dims__face--top" points="{{ g.top }}"/>
               <polygon class="dims__face dims__face--side" points="{{ g.side }}"/>
@@ -52,23 +55,26 @@
               <text class="dims__label" x="{{ g.h_text.0 }}" y="{{ g.h_text.1 }}" text-anchor="end">H {{ g.h }} cm</text>
               <text class="dims__label" x="{{ g.d_text.0 }}" y="{{ g.d_text.1 }}" text-anchor="start">D {{ g.d }} cm</text>
             </svg>
-            {% endwith %}
+            {% endif %}{% endwith %}
           </div>
-        {% endfor %}
+        {% endif %}{% endfor %}
       </div>
     </details>
+    {% endif %}
 
+    {% if item.material or page.finish or page.care %}
     <details class="info__item">
       <summary class="info__summary"><h2 class="info__title">Material and care</h2></summary>
       <div class="info__body">
-        <dl class="info__facts">
-          <div><dt>Material</dt><dd>{{ item.material }}</dd></div>
-          <div><dt>Finish</dt><dd>{{ page.finish }}</dd></div>
-        </dl>
-        <h3 class="info__subtitle">Care</h3>
-        <ul class="info__list">{% for line in page.care %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% if item.material or page.finish %}<dl class="info__facts">
+          {% if item.material %}<div><dt>Material</dt><dd>{{ item.material }}</dd></div>{% endif %}
+          {% if page.finish %}<div><dt>Finish</dt><dd>{{ page.finish }}</dd></div>{% endif %}
+        </dl>{% endif %}
+        {% if page.care %}<h3 class="info__subtitle">Care</h3>
+        <ul class="info__list">{% for line in page.care %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
       </div>
     </details>
+    {% endif %}
 
     {% usual_delivery as delivery %}
     <details class="info__item">
@@ -83,15 +89,16 @@
       </div>
     </details>
 
-    {% if info.returns_info or info.return_shipping or page.warranty or policies.refund or policies.warranty or info.blank.returns %}
+    {% if page.returns_note or info.returns_info or info.return_shipping or page.warranty or policies.refund or policies.warranty or info.blank.returns %}
     <details class="info__item">
       <summary class="info__summary"><h2 class="info__title">Returns and warranty</h2></summary>
       <div class="info__body">
+        {% if page.returns_note %}{{ page.returns_note|linebreaks }}{% endif %}
         {% if info.returns_info %}{{ info.returns_info|linebreaks }}{% endif %}
         {% if info.return_shipping %}<h3 class="info__subtitle">Cost of return shipping</h3>
         {{ info.return_shipping|linebreaks }}{% endif %}
         {% if page.warranty %}<h3 class="info__subtitle">Warranty</h3>
-        <p>{{ page.warranty }}</p>{% endif %}
+        <p>{{ page.warranty|linebreaksbr }}</p>{% endif %}
         {% if policies.refund or policies.warranty %}<p>Read our {% if policies.refund %}<a href="{{ policies.refund }}">returns, refunds and exchange policy</a>{% endif %}{% if policies.refund and policies.warranty %} and {% endif %}{% if policies.warranty %}<a href="{{ policies.warranty }}">warranty</a>{% endif %}.</p>{% endif %}
         {% include "catalog/_info_blank.html" with blank=info.blank.returns %}
       </div>
@@ -104,7 +111,7 @@
       <div class="info__body">
         {% if page.origin or page.importer %}<dl class="info__facts">
           {% if page.origin %}<div><dt>Country of origin</dt><dd>{{ page.origin }}</dd></div>{% endif %}
-          {% if page.importer %}<div><dt>Importer</dt><dd>{{ page.importer }}</dd></div>{% endif %}
+          {% if page.importer %}<div><dt>Importer</dt><dd>{{ page.importer|linebreaksbr }}</dd></div>{% endif %}
         </dl>{% endif %}
         {% include "catalog/_info_blank.html" with blank=info.blank.details %}
       </div>

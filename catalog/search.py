@@ -1,8 +1,8 @@
 """Product search for /shop/search/ (PRD page 8, docs/DESIGN.md section 8.14).
 
-It searches the sample catalogue (catalog.sample) until S2: the name, category, product type,
-material, colour, finish, size and SKU. In S2 only _index() changes, to read the active
-products and variants; the rules, the URL and the page stay.
+It searches the products that the shop lists, from the sample catalogue or the database
+(catalog.listing.get_shop): the name, category, product type, material, colour, finish, size and
+SKU. The index stays in this process's memory until Shop.search_version() changes.
 
 The rules:
 - Every word must match, in any order. Capitals, accents and punctuation don't count, and
@@ -21,11 +21,8 @@ The customer's words are never saved or logged.
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from functools import lru_cache
 
-from django.conf import settings
-
-from catalog import sample
+from catalog.listing import get_shop
 
 MAX_LENGTH = 100  # characters; also the maxlength of the search boxes
 MAX_WORDS = 8  # the words after these are ignored
@@ -176,36 +173,33 @@ class Entry:
         )
 
 
-def _index():
+_kept = {}  # {the kind of shop: (its version, its entries)}
+
+
+def _index(shop=None):
     """Every product's words, in Featured order."""
-    return _built_index(settings.SHOW_SAMPLE_CONTENT)
-
-
-@lru_cache(maxsize=2)
-def _built_index(show_samples):
-    """Kept in memory: the sample text never changes while the site runs. One for each value of
-    SHOW_SAMPLE_CONTENT, because without it there are no products (the tests switch it). In S2,
-    clear it when a product is saved."""
-    products = sample.sample_products()
-    entries = []
-    for product in products:
-        page = sample.product_page(product.slug, products)
-        other = [product.material, product.colour, page.finish, product.size]
-        other += [variant.label for variant in page.variants]
-        entries.append(
-            Entry(
-                slug=product.slug,
-                fields=[
-                    (NAME, words(product.name)),
-                    (TYPE, words(page.sub_name)),
-                    (TYPE, words(page.category_name)),
-                    *((OTHER, words(text)) for text in other if text),
-                ],
-                skus={_compact(v.sku): v.sku for v in page.variants},
-                kinds=_kinds(page.sub_name) + _kinds(page.category_name),
-            )
-        )
+    shop = shop or get_shop()
+    version = shop.search_version()  # before reading: a change meanwhile makes it old again
+    kept, entries = _kept.get(type(shop), (None, None))
+    if entries is None or version is None or kept != version:
+        entries = [_entry(text) for text in shop.search_texts()]
+        _kept[type(shop)] = (version, entries)
     return entries
+
+
+def _entry(text):
+    types = [name for place in text.types for name in place]
+    return Entry(
+        slug=text.slug,
+        fields=[
+            (NAME, words(text.name)),
+            *((TYPE, words(name)) for name in types),
+            *((OTHER, words(detail)) for detail in text.details),
+        ],
+        # The product's own SKU opens its page; a variant's opens that variant.
+        skus={_compact(text.sku): "", **{_compact(sku): sku for sku in text.variant_skus}},
+        kinds=[kind for name in types for kind in _kinds(name)],
+    )
 
 
 @dataclass
@@ -236,13 +230,13 @@ def _other_names():
     return {tuple(words(name)): [words(o) for o in also] for name, also in OTHER_NAMES.items()}
 
 
-def terms(query):
+def terms(query, entries=None):
     split = _split(query)
     split = [pair for pair in split if pair[1] not in SMALL_WORDS] or split
     split = split[:MAX_WORDS]
     names = _other_names()
     longest = max((len(name) for name in names), default=1)
-    entries = _index()
+    entries = _index() if entries is None else entries
     found, start = [], 0
     while start < len(split):
         # The longest name that starts here, otherwise the single word.
@@ -266,15 +260,17 @@ def _compact(sku):
     return re.sub(r"[^A-Z0-9]", "", sku.upper())
 
 
-def find_sku(query):
+def find_sku(query, entries=None):
     """{slug: SKU, or "" when only the start was given} when the whole search is a SKU or
-    the start of one: at least its letters and a digit, with or without the hyphens."""
+    the start of one: at least its letters and a digit, with or without the hyphens. A SKU of
+    another shape, such as 3D-100, has to be typed in full."""
     code = _compact(query)
-    if len(code) < 4 or not re.match(r"[A-Z]+[0-9]", code):
+    if len(code) < 4 or not re.search("[0-9]", code):
         return {}
+    start = re.match(r"[A-Z]+[0-9]", code)
     found = {}
-    for entry in _index():
-        if any(compact.startswith(code) for compact in entry.skus):
+    for entry in _index() if entries is None else entries:
+        if code in entry.skus or (start and any(sku.startswith(code) for sku in entry.skus)):
             found[entry.slug] = entry.skus.get(code, "")
     return found
 
@@ -286,12 +282,13 @@ class Result:
     skus: dict  # slug -> the variant's SKU, when it was typed in full
 
 
-def search(query) -> Result:
+def search(query, shop=None) -> Result:
     """The products for a search already through clean()."""
-    skus = find_sku(query)
-    wanted = terms(query)
+    entries = _index(shop)
+    skus = find_sku(query, entries)
+    wanted = terms(query, entries)
     scored = []
-    for place, entry in enumerate(_index()):
+    for place, entry in enumerate(entries):
         scores = [term.score(entry) for term in wanted]
         score = sum(scores) if scores and all(scores) else 0
         if entry.slug in skus:
@@ -305,15 +302,16 @@ def search(query) -> Result:
     )
 
 
-def single_words(query):
+def single_words(query, shop=None):
     """[(word as typed, number of products)] for a search with no results: each of its words
     that finds something on its own. Empty for a search of one word."""
-    wanted = terms(query)
+    entries = _index(shop)
+    wanted = terms(query, entries)
     if len(wanted) < 2:
         return []
     found, seen = [], set()
     for term in wanted:
-        count = sum(1 for entry in _index() if term.score(entry))
+        count = sum(1 for entry in entries if term.score(entry))
         if count and tuple(term.words) not in seen:
             seen.add(tuple(term.words))
             found.append((term.label, count))

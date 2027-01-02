@@ -1,5 +1,5 @@
-"""The shop listing: filters, sorting and pages, the same for the sample catalogue and the
-database (docs/S2_PLAN.md section 5).
+"""The shop listing (filters, sorting and pages), and what the product page and search ask for.
+The same for the sample catalogue and the database (docs/S2_PLAN.md section 5).
 
 Shop does the work on a list of light items. catalog.sample.SampleShop and
 catalog.database.DatabaseShop say which items there are, how they look on a card, and what the
@@ -21,9 +21,11 @@ from django.core.paginator import Paginator
 from django.http import QueryDict
 from django.urls import reverse
 
+from catalog.product import ProductPage
 from core.templatetags.money import inr
 
 PER_PAGE = 21  # 3 columns x 7 rows
+RELATED_LIMIT = 8  # "You may also like"
 
 ALL_NAME = "Shop all"
 ALL_INTRO = "Sofas, steel and wooden furniture, kids furniture and accessories."
@@ -225,8 +227,23 @@ class PageTexts:
     description: str
 
 
+@dataclass
+class SearchText:
+    """One product's words, for catalog.search."""
+
+    slug: str
+    name: str
+    types: list  # [(sub-category name, category name)], every place that lists it
+    details: list  # material, colour, finish, size and the variants' names
+    sku: str
+    variant_skus: list
+
+
 class Shop:
-    """One source of products. The sources fill in the first five methods."""
+    """One source of products. The sources fill in the methods that are not written here."""
+
+    # The sample catalogue shows boxes for what the client still has to fill in.
+    preview = False
 
     def items(self) -> list:
         raise NotImplementedError
@@ -246,6 +263,36 @@ class Shop:
 
     def page_texts(self, category, sub=None) -> PageTexts | None:
         """None when there is no such page."""
+        raise NotImplementedError
+
+    def top_links(self) -> list[tuple[str, str]]:
+        """The top categories in menu order, with their short menu names."""
+        raise NotImplementedError
+
+    def product_page(self, slug) -> ProductPage | None:
+        """Everything the product page needs, or None when there is no such product."""
+        raise NotImplementedError
+
+    def gallery(self, page) -> list[dict]:
+        """Its pictures, for components/image.html. "zoom" in one is its largest file (url,
+        width and height), when that is not the one that pages show."""
+        raise NotImplementedError
+
+    def family(self, page) -> list[dict]:
+        """ "Also available in": name, slug, colour and hex, this product included, or []."""
+        raise NotImplementedError
+
+    def related(self, page) -> list[dict]:
+        """Up to RELATED_LIMIT other products of its sub-category that can be bought, in Featured
+        order, as cards with an icon button (add_sku or choose_url)."""
+        raise NotImplementedError
+
+    def search_texts(self) -> list[SearchText]:
+        """Every product's words, in Featured order."""
+        raise NotImplementedError
+
+    def search_version(self):
+        """Changes when search_texts() may have changed. None: don't keep the last ones."""
         raise NotImplementedError
 
     def is_empty(self, category, sub) -> bool:
@@ -388,7 +435,8 @@ class Shop:
             scope = [p for p in scope if _types(p, category)]
         if search:
             by_slug = {p.slug: p for p in scope}
-            scope = [by_slug[slug] for slug in search.slugs]
+            # One may have been hidden since the search was indexed.
+            scope = [by_slug[slug] for slug in search.slugs if slug in by_slug]
         chosen = self.chosen_values(params, category, sub)
         found = [p for p in scope if self._matches(p, chosen, category)]
 
