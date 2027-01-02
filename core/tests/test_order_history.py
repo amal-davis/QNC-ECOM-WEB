@@ -11,7 +11,8 @@ from django.conf import settings as django_settings
 from django.contrib.auth import get_user_model
 from django.test import Client
 
-from orders import sample, status, views
+from cart import session_cart
+from orders import sample, status
 from orders.links import order_url
 
 BASE_DIR = Path(django_settings.BASE_DIR)
@@ -273,7 +274,7 @@ def test_thumbnails_and_the_more_tile(shopper, user, monkeypatch, lines, tiles, 
 def test_missing_pictures(shopper, user, monkeypatch):
     """A plain navy tile with the product type's icon, and a box for a product that has gone."""
     order = next(o for o in sample.user_orders(user) if len(o["items"]) == 1)  # a sofa
-    monkeypatch.setattr(views, "picture", lambda *args: None)
+    monkeypatch.setattr(session_cart, "picture", lambda *args: None)
     card = cards(show(monkeypatch, shopper, order))[0]
     assert "<img" not in card and "pic-empty" not in card
     assert 'co-order__tile co-order__tile--plain"><svg' in card

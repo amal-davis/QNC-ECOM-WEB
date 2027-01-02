@@ -1,16 +1,19 @@
-"""The S1 cart, kept in the visitor's session (no models until S3: docs/DATA_MODEL.md, "cart").
+"""The cart, kept in the visitor's session (no models until S3: docs/DATA_MODEL.md, "cart").
 
 The session holds only SKUs and quantities, never prices (CHK-03): request.session["cart"] is
-{"items": [[sku, quantity], ...], "opened": bool, "coupon": code or ""}. Prices come from
-catalog.sample (S2: catalog.pricing.get_price) each time the cart is shown.
+{"items": [[sku, quantity], ...], "opened": bool, "coupon": code or ""}. Products and prices come
+from the shop's source (CATALOGUE_SOURCE) each time the cart is shown.
 
-The whole cart works only while SHOW_SAMPLE_CONTENT is True: the products are samples and
-their tax codes are placeholders (catalog.sample). With it False the cart is always empty and
-nothing can be added, until S3.
+With the real products the cart is always open. With the samples it is open only while
+SHOW_SAMPLE_CONTENT is True, because their tax codes are placeholders (catalog.sample).
 
-"opened" is set the first time /cart/ is opened in a session. If the cart is still empty then,
-it is filled with cart.sample.SAMPLE_CART, so the client sees a filled cart. "Clear cart" and
-removing every line leave it empty after that.
+lines() checks every line against the shop. A product that is hidden, archived or sold out is taken
+out, and a quantity above the stock goes down to it. The customer is told once, in
+request.session["cart_changes"], on the next cart or checkout page (take_changes()).
+
+On the samples, "opened" is set the first time /cart/ is opened in a session. If the cart is still
+empty then, it is filled with cart.sample.SAMPLE_CART, so the client sees a filled cart. "Clear
+cart" and removing every line leave it empty after that.
 """
 
 from dataclasses import dataclass
@@ -19,15 +22,18 @@ from decimal import Decimal
 from django.conf import settings
 
 from cart.sample import SAMPLE_CART
+from catalog.listing import get_shop
+from core.home_sample import picture
 
 SESSION_KEY = "cart"
+CHANGES = "cart_changes"
 MAX_QUANTITY = 10
 MAX_LINES = 30  # Keeps the session small; far more than a furniture order needs.
 
 
 @dataclass
 class Line:
-    page: object  # catalog.product.ProductPage
+    page: object  # catalog.product.LinePage, or a sample's whole ProductPage
     variant: object  # catalog.product.Variant
     quantity: int
 
@@ -41,15 +47,26 @@ class Result:
 
 
 def enabled() -> bool:
-    return bool(getattr(settings, "SHOW_SAMPLE_CONTENT", False))
+    return settings.CATALOGUE_SOURCE == "database" or settings.SHOW_SAMPLE_CONTENT
 
 
 def find(sku):
-    """(ProductPage, Variant) for a SKU such as STL-0017-183, or None if unknown. The
-    variant may be unavailable: the caller checks variant.available."""
-    from catalog import sample
+    """(page, Variant) for a SKU such as STL-0017-183, or None when the shop doesn't list it. The
+    variant may be out of stock: the caller checks variant.available."""
+    return get_shop().variants([str(sku)]).get(str(sku))
 
-    return sample.variants_by_sku([str(sku)]).get(str(sku))
+
+def limit(variant) -> int:
+    """The most of it that one cart can hold: MAX_QUANTITY, or the stock when that is less."""
+    return MAX_QUANTITY if variant.stock is None else min(MAX_QUANTITY, variant.stock)
+
+
+def line_picture(page, variant) -> dict | None:
+    """The variant's own photo, or the product's first."""
+    if not page.pictures:
+        return None
+    found = page.pictures[variant.picture or 0]
+    return found if isinstance(found, dict) else picture(found)  # a sample's file name
 
 
 def describe(page, variant) -> str:
@@ -111,10 +128,15 @@ def sample_lines() -> list[Line]:
     return result
 
 
+def starts_filled() -> bool:
+    """Whether a new visitor's cart starts with the sample cart: only on the sample products."""
+    return settings.CATALOGUE_SOURCE == "sample" and settings.SHOW_SAMPLE_CONTENT
+
+
 def open_cart(session) -> None:
     """Called when /cart/ is shown. The first time in a session, an empty cart gets the sample
-    cart (sample mode only)."""
-    if not enabled():
+    cart (starts_filled)."""
+    if not starts_filled():
         return
     data = _data(session)
     if data["opened"]:
@@ -126,21 +148,45 @@ def open_cart(session) -> None:
 
 
 def lines(session) -> list[Line]:
-    """The cart's lines. A line whose SKU is no longer known or can no longer be bought is
-    dropped (S3 tells the customer; the samples never change)."""
+    """The cart's lines, checked against the shop. What can no longer be bought is taken out, and
+    a quantity above the stock goes down to it. Both are noted for take_changes()."""
     if not enabled():
         return []
     data = _data(session)
-    result, kept = [], []
+    shop = get_shop()
+    found = shop.variants([sku for sku, _quantity in data["items"]])
+    gone = [sku for sku, _quantity in data["items"] if sku not in found]
+    names = shop.names(gone) if gone else {}
+    result, kept, changes = [], [], []
     for sku, quantity in data["items"]:
-        found = find(sku)
-        if found and found[1].available:
-            result.append(Line(found[0], found[1], quantity))
-            kept.append([sku, quantity])
-    if kept != data["items"]:
+        if sku not in found:
+            name = names.get(sku, "An item")
+            changes.append(f"{name} is no longer sold, so we took it out of your cart.")
+            continue
+        page, variant = found[sku]
+        name = describe(page, variant)
+        if not variant.available:
+            changes.append(f"{name} is out of stock now, so we took it out of your cart.")
+            continue
+        if quantity > limit(variant):
+            quantity = limit(variant)
+            changes.append(f"We have only {quantity} of {name}, so we changed the quantity.")
+        result.append(Line(page, variant, quantity))
+        kept.append([sku, quantity])
+    if changes:
         data["items"] = kept
         _save(session, data)
+        session[CHANGES] = list(dict.fromkeys([*session.get(CHANGES, []), *changes]))
     return result
+
+
+def has_changes(session) -> bool:
+    return bool(session.get(CHANGES))
+
+
+def take_changes(session) -> list[str]:
+    """What lines() changed since the customer was last told. Each is given once."""
+    return session.pop(CHANGES, [])
 
 
 def add(session, sku, quantity) -> Result:
@@ -152,11 +198,13 @@ def add(session, sku, quantity) -> Result:
         return Result(False, f"Choose a quantity from 1 to {MAX_QUANTITY}.", count(session))
     found = find(sku)
     if found is None:
-        return Result(
-            False,
-            "We could not find that product. Please choose it again from the shop.",
-            count(session),
+        name = get_shop().names([sku]).get(sku)
+        message = (
+            f"Sorry, {name} is no longer sold, so it was not added."
+            if name
+            else "We could not find that product. Please choose it again from the shop."
         )
+        return Result(False, message, count(session))
     page, variant = found
     if not variant.available:
         return Result(
@@ -169,29 +217,32 @@ def add(session, sku, quantity) -> Result:
     if line is None and len(data["items"]) >= MAX_LINES:
         return Result(False, "Your cart is full. Remove something first.", count(session))
     before = line[1] if line else 0
-    if before >= MAX_QUANTITY:
-        return Result(
-            False,
-            f"You already have {MAX_QUANTITY} of this in your cart, the most for one item.",
-            count(session),
-            before,
-        )
-    after = min(MAX_QUANTITY, before + number)
+    most = limit(variant)
+    by_stock = most < MAX_QUANTITY
+    if before >= most:
+        if by_stock:
+            message = f"You already have {before} of this in your cart. That is all we have."
+        else:
+            message = f"You already have {most} of this in your cart, the most for one item."
+        return Result(False, message, count(session), before)
+    after = min(most, before + number)
     if line:
         line[1] = after
     else:
         data["items"].append([variant.sku, after])
     _save(session, data)
-    if before + number > MAX_QUANTITY:
-        message = f"Your cart now has {MAX_QUANTITY} of this, the most for one item."
-    else:
+    if before + number <= most:
         message = f"{describe(page, variant)} added to your cart."
+    elif by_stock:
+        message = f"Your cart now has {after} of this. That is all we have."
+    else:
+        message = f"Your cart now has {most} of this, the most for one item."
     return Result(True, message, count(session), after)
 
 
 def set_quantity(session, sku, quantity) -> Result:
-    """Sets a line's quantity, kept from 1 to MAX_QUANTITY; 0 removes the line (use remove()
-    for that, which gives Undo). Unknown lines are ignored."""
+    """Sets a line's quantity, kept from 1 to MAX_QUANTITY (and lines() keeps it to the stock); 0
+    removes the line (use remove() for that, which gives Undo). Unknown lines are ignored."""
     data = _data(session)
     line = next((item for item in data["items"] if item[0] == sku), None)
     if line is None:
@@ -237,6 +288,7 @@ def clear(session) -> None:
     data["opened"] = True
     data["coupon"] = ""
     _save(session, data)
+    take_changes(session)
 
 
 def coupon(session) -> str:
@@ -255,9 +307,7 @@ def set_coupon(session, code) -> None:
 
 def tax_line(line: Line, quantity: int | None = None) -> dict:
     """The core.tax.calculate_gst input for a line. Store prices include GST (PRD D1)."""
-    from catalog.sample import sample_tax
-
-    hsn, code_type, rate = sample_tax(line.page.product)
+    hsn, code_type, rate = line.page.product.tax
     return {
         "unit_price": Decimal(line.variant.price),
         "quantity": quantity if quantity is not None else line.quantity,

@@ -4,8 +4,8 @@
   the form attribute). None while the delivery step cannot go on.
   static=True: in the page flow (/ui/ only).
 {% endcomment %}<div class="co-bar{% if static %} co-bar--static{% endif %}">
-  <p class="co-bar__total"><span class="co-bar__label">Total{% if n.delivery is None %} before delivery{% endif %}</span> <span>{{ n.total|inr }}</span></p>
-  {% if open == "review" %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-review"{% if not can_pay %} disabled{% endif %}>Pay {{ n.total|inr }}</button>
+  <p class="co-bar__total{% with amount=n.total|inr %}{% if amount|length > 11 %} co-bar__total--long{% endif %}{% endwith %}"><span class="co-bar__label">Total{% if n.delivery is None %} before delivery{% endif %}</span> <span>{{ n.total|inr }}</span></p>
+  {% if open == "review" %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-review"{% if not can_pay %} disabled{% endif %}{% with amount=n.total|inr %}>Pay{% if amount|length < 12 %} {{ amount }}{% endif %}{% endwith %}</button>
   {% elif open == "delivery" %}{% if quote and quote.served %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-delivery">Continue</button>{% endif %}
   {% else %}<button class="btn btn--dark co-bar__button" type="submit" form="co-form-{{ open }}">Continue</button>{% endif %}
 </div>

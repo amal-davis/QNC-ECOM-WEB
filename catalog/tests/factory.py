@@ -86,7 +86,7 @@ def add_products(rows, pictures=0) -> list[Product]:
     return saved
 
 
-def copy_samples() -> dict[int, Decimal]:
+def copy_samples(stock=5) -> dict[int, Decimal]:
     """Every sample product, in the same order, with everything on its page. Returns {product id:
     its sample MRP}, for catalog.database.prior_prices: in the database an MRP is never a
     discount."""
@@ -118,6 +118,7 @@ def copy_samples() -> dict[int, Decimal]:
             "care_instructions": "\n".join(page.care),
             "in_the_box": "\n".join(page.in_the_box),
             "option_label": page.option_label,
+            **dict(zip(("hsn_code", "code_type", "gst_rate"), p.tax, strict=True)),
             "pictures": len(page.pictures),
             "variants": [
                 {
@@ -126,7 +127,7 @@ def copy_samples() -> dict[int, Decimal]:
                     "price": v.price,
                     "mrp": v.price * 2,
                     "track_stock": not v.made_to_order,
-                    "stock_qty": 5 if v.available else 0,
+                    "stock_qty": stock if v.available else 0,
                     "width_mm": v.width_mm,
                     "depth_mm": v.depth_mm,
                     "height_mm": v.height_mm,

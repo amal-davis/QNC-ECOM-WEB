@@ -126,7 +126,7 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 
 - `CATALOGUE_SOURCE` is `sample` or `database` (`DATA_MODEL.md`, "Where the products come from"). Both feed the same listing, filter and card code (`catalog/listing.py`). `sample` is the default everywhere. Production refuses to start with `database` until milestone 12.
 - To switch a site: back up, import, check, set `CATALOGUE_SOURCE=database`, restart. Setting it back undoes it, and nothing is deleted.
-- **Since milestone 5** the listings, sub-categories, menu and footer links follow the setting (`catalog/database.py`), and **since milestone 6** the product page and search. The cart, checkout and home page follow in milestone 7. Until then, in `database`, "Add to cart" refuses a real product.
+- **Since milestone 5** the listings, sub-categories, menu and footer links follow the setting (`catalog/database.py`), **since milestone 6** the product page and search, and **since milestone 7** the cart, the checkout, "Featured furniture" on the home page and the planner's prices (`get_variant_prices`).
 - **What is listed:** products on the website with an active variant, sold by number or set, in at least one category that isn't hidden. "Also in" categories list them too. Hiding a category hides its page and its menu link, and a product that is in no other category.
 - **Order:** "Featured" shows featured products first, then the order in which they were added. The price is the variant shown first: the default, or the first other one that can be bought when the default has sold out. A card says "Out of stock" when every variant has sold out.
 - **Discounts:** real products have none until milestone 8, so the Discount filter stays hidden. An MRP is never used.
@@ -137,7 +137,11 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 - **Search:** each server process keeps its own index. A word in Redis changes when a product, variant, category, material or colour is saved, and then each process indexes again. It also does so every 5 minutes. A change of stock or price doesn't need it.
 - `manage.py create_test_products` makes test products on a developer's computer. It refuses on servers.
 - It never switches by itself: one test product would otherwise empty the sample shop.
-- After the switch, old sample carts drop the lines they can't find, and planner items linked to sample SKUs show "Not available" until they are linked to real ones.
+- **Cart:** it takes only variants that the shop lists and that can be bought now, and never more than the stock (or 10). Each time the cart or the checkout opens, every line is checked again. A product that was hidden, archived or sold out is taken out, and a quantity above the stock goes down to it. The next cart or checkout page says so, once. Stock is not reserved: that is S3, when an order is placed.
+- **Home page:** the first four products in "Featured" order that can be bought. With none, the section is hidden.
+- `get_price` and `get_prices` give a variant's price to the product page, the cart and the planner. There are no offers yet, so it is the variant's own price.
+- The sample cart, the coupon codes, the delivery charge and the sample payment still belong to `SHOW_SAMPLE_CONTENT`. Without it, real products can be put in the cart but not paid for until S3.
+- After the switch, old sample carts drop the lines they can't find and say so, and planner items linked to sample SKUs show "Not available" until they are linked to real ones.
 - The sample SKUs look real (`STL-0017-183`). The admin and the import refuse them for real products.
 
 ## 6. Pictures

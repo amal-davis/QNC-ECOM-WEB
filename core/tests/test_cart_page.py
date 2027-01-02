@@ -17,8 +17,9 @@ from django.urls import reverse
 
 from cart import coupons, session_cart, views
 from cart.sample import SAMPLE_CART, SAMPLE_COUPONS
-from catalog import sample
+from catalog import database, sample
 from catalog.sample import sample_tax
+from catalog.tests.factory import copy_samples
 from core.tax import calculate_gst
 from core.templatetags.money import inr
 
@@ -30,6 +31,25 @@ LAMP = "ACC-0041-STD"  # the brass floor lamp: out of stock
 SOFA = "SOF-0049-STD"
 CHAIRS_2 = "WOD-0032-2"  # ₹12,999
 JSON = {"HTTP_ACCEPT": "application/json"}
+
+
+@pytest.fixture(params=["sample", "database"])
+def client(request, client, settings, monkeypatch):
+    """Every page test here runs twice: on the samples, and on the same products as rows in the
+    database, with the sample discounts as their prior prices, and the
+    sample cart."""
+    if request.param == "database":
+        request.getfixturevalue("db")
+        settings.CATALOGUE_SOURCE = "database"
+        prior = copy_samples(stock=50)
+        monkeypatch.setattr(database, "prior_prices", lambda: prior)
+        # Only a visitor to the samples starts with the sample cart. These tests begin with it.
+        monkeypatch.setattr(session_cart, "starts_filled", session_cart.enabled)
+    return client
+
+
+# For what only the samples have: their own picture files and MRPs, and being switched off.
+samples_only = pytest.mark.parametrize("client", ["sample"], indirect=True)
 
 
 def css():
@@ -234,6 +254,7 @@ def test_state_empty_shows_the_empty_cart_without_changing_it(client):
     assert len(skus(page(client))) == 4
 
 
+@samples_only
 @pytest.mark.django_db
 def test_empty_cart(client):
     html = main(page(client, "/cart/?state=empty"))
@@ -247,6 +268,7 @@ def test_empty_cart(client):
     assert "brass-floor-lamp" not in picks
 
 
+@samples_only
 @pytest.mark.django_db
 @override_settings(SHOW_SAMPLE_CONTENT=False)
 def test_without_sample_content_the_cart_stays_empty(client):
@@ -413,6 +435,7 @@ def test_summary_rules():
 # ---------- A line ----------
 
 
+@samples_only
 @pytest.mark.django_db
 def test_line_markup(client):
     html = main(page(client))
@@ -807,6 +830,7 @@ def test_picks_markup(client):
     assert row.count('class="card-action__button') == len(cards)
 
 
+@samples_only
 @pytest.mark.django_db
 def test_icon_button_for_each_kind(client):
     """Both kinds, across the full cart's picks and the empty cart's (featured products)."""

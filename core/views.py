@@ -32,9 +32,12 @@ def ui_preview(request):
     with sample content, because it shows sample products."""
     if not settings.DEBUG or not settings.SHOW_SAMPLE_CONTENT:
         raise Http404
+    from catalog.listing import using
+    from catalog.sample import SampleShop
     from core.ui_preview import preview_context
 
-    return render(request, "core/ui_preview.html", preview_context(request))
+    with using(SampleShop()):
+        return render(request, "core/ui_preview.html", preview_context(request))
 
 
 @never_cache

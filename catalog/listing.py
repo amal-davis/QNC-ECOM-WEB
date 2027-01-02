@@ -14,6 +14,8 @@ URL (/shop/steel/lockers/); two or more stay on the category URL with type=<slug
 """
 
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 from django.conf import settings
@@ -21,7 +23,7 @@ from django.core.paginator import Paginator
 from django.http import QueryDict
 from django.urls import reverse
 
-from catalog.product import ProductPage
+from catalog.product import LinePage, ProductPage, Variant
 from core.templatetags.money import inr
 
 PER_PAGE = 21  # 3 columns x 7 rows
@@ -287,6 +289,22 @@ class Shop:
         order, as cards with an icon button (add_sku or choose_url)."""
         raise NotImplementedError
 
+    def variants(self, skus) -> dict[str, tuple[LinePage, Variant]]:
+        """The products and variants for a cart's SKUs, in one go. Left out: unknown SKUs, and
+        variants that the shop doesn't list. One that has sold out is there, with "available"
+        False."""
+        raise NotImplementedError
+
+    def names(self, skus) -> dict[str, str]:
+        """The product names for SKUs that variants() leaves out, as far as they are known."""
+        return {}
+
+    def picks(self, products, limit) -> list[dict]:
+        """Cards as in related(), for "Picked for your cart": from the sub-categories of these
+        products first, then from their categories, and none of the products themselves. With an
+        empty cart: featured products."""
+        raise NotImplementedError
+
     def search_texts(self) -> list[SearchText]:
         """Every product's words, in Featured order."""
         raise NotImplementedError
@@ -515,8 +533,24 @@ class Shop:
         )
 
 
+_shop = ContextVar("shop", default=None)
+
+
+@contextmanager
+def using(shop):
+    """get_shop() gives this shop inside the block, whatever CATALOGUE_SOURCE is: /ui/ always
+    shows the samples."""
+    token = _shop.set(shop)
+    try:
+        yield
+    finally:
+        _shop.reset(token)
+
+
 def get_shop() -> Shop:
     """The shop's products, from where CATALOGUE_SOURCE says."""
+    if _shop.get():
+        return _shop.get()
     if settings.CATALOGUE_SOURCE == "database":
         from catalog.database import DatabaseShop
 

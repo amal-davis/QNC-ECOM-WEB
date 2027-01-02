@@ -27,6 +27,7 @@ from django.views.decorators.http import require_http_methods
 from accounts import ratelimit
 from accounts.forms import TOO_MANY
 from cart import session_cart
+from catalog.sample import CATEGORIES
 from core.home_sample import picture
 from core.policies import checkout_open
 from core.tax import state_name
@@ -274,6 +275,9 @@ def _line_views(lines):
 
 
 def _render(request, state, forms=None, message=None, status_code=200):
+    if _wants_json(request) and session_cart.has_changes(request.session):
+        # The cart changed by itself (a product sold out): load the page again, which says so.
+        return JsonResponse({"ok": False, "redirect": reverse("orders:checkout")})
     context = _context(request, state, forms, message)
     if _wants_json(request):
         part = lambda name: render_to_string(f"orders/{name}.html", context, request=request)  # noqa: E731
@@ -289,6 +293,7 @@ def _render(request, state, forms=None, message=None, status_code=200):
             },
             status=status_code,
         )
+    context["changes"] = session_cart.take_changes(request.session)
     return render(request, "orders/checkout.html", context, status=status_code)
 
 
@@ -312,6 +317,7 @@ def checkout(request):
             return redirect(_login_url())
         state = co.current(session)
         context = _context_logged_out(request, state)
+        context["changes"] = session_cart.take_changes(session)
         return render(request, "orders/checkout.html", context)
     if request.method == "POST":
         return _post_step(request)
@@ -471,11 +477,16 @@ THUMBNAILS = 3  # then a "+N" tile
 NAMES = 2  # then "and N more"
 
 
+def _type_icon(category) -> str:
+    """Only the five launch categories have one."""
+    return f"type-{category}" if category in CATEGORIES else "box"
+
+
 def _history_card(order, products) -> dict:
-    """One order for orders/_history_card.html. products: {sku: (page, variant)}; a product no
+    """One order for orders/_history_card.html. products: orders.sample.products(); a product no
     longer in the shop keeps its tile, without a picture or a name."""
     found = [products.get(item["sku"]) for item in order["items"]]
-    names = [session_cart.describe(*product) for product in found if product][:NAMES]
+    names = [session_cart.describe(*product[:2]) for product in found if product][:NAMES]
     steps = [] if order["status"] in status.FINISHED else status.timeline(order)["steps"]
     now = next((n for n, step in enumerate(steps) if step["state"] == "current"), 0)
     return {
@@ -485,8 +496,8 @@ def _history_card(order, products) -> dict:
         "placed_at": status.india_time(order["placed_at"]),
         "thumbnails": [
             {
-                "image": picture(product[0].pictures[0]) if product[0].pictures else None,
-                "icon": f"type-{product[0].product.category}",
+                "image": session_cart.line_picture(*product[:2]),
+                "icon": _type_icon(product[0].product.category),
             }
             if product
             else {"image": None, "icon": "box"}
@@ -516,13 +527,11 @@ def history(request):
     """/accounts/orders/ (docs/DESIGN.md §8.17): the signed-in customer's own orders and nobody
     else's (PRD ACC-07), newest first, 10 a page. Sample mode: their sample orders. Otherwise
     nobody has orders yet, so the page says so. S3: Order.objects.filter(user=request.user)."""
-    from catalog.sample import variants_by_sku
-
     request.session.pop(JUST_PLACED, None)  # an order opened from here is never "just placed"
     page = Paginator(sample.history(request.session, request.user), PER_PAGE).get_page(
         request.GET.get("page")
     )
-    products = variants_by_sku({item["sku"] for order in page for item in order["items"]})
+    products = sample.products({item["sku"] for order in page for item in order["items"]})
     return render(
         request,
         "orders/history.html",
@@ -539,14 +548,12 @@ def history(request):
 
 
 def _order_context(order):
-    from catalog import sample as catalog_sample
-
     items = []
+    found = sample.products([item["sku"] for item in order["items"]])
     for item in order["items"]:
-        found = session_cart.find(item["sku"])
-        if not found:
+        if item["sku"] not in found:
             continue
-        page, variant = found
+        page, variant, url = found[item["sku"]]
         items.append(
             {
                 "name": page.product.name,
@@ -556,8 +563,8 @@ def _order_context(order):
                 "quantity": item["quantity"],
                 "line_total": sample.amounts({"numbers": {"x": item["line_total"]}})["x"],
                 "made_to_order": variant.made_to_order,
-                "image": picture(page.pictures[0], ""),
-                "url": catalog_sample.product_url(page.product.slug),
+                "image": session_cart.line_picture(page, variant),
+                "url": url,
             }
         )
     shipping = order["shipping"]

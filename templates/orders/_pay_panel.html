@@ -26,7 +26,7 @@
   </section>
   <aside class="co-amount surface-navy" aria-label="Amount to pay">
     <p class="co-amount__label">Amount to pay</p>
-    <p class="co-amount__total">{{ n.total|inr }}</p>
+    {% with amount=n.total|inr %}<p class="co-amount__total{% if amount|length > 11 %} co-amount__total--long{% endif %}">{{ amount }}</p>{% endwith %}
     <p class="co-amount__gst">Including GST of {{ n.gst_total|inr }}</p>
     <ul class="co-thumbs" aria-label="Items">
       {% for line in lines %}<li>{% include "components/image.html" with image=line.image sizes="64px" decorative=True %}<span class="visually-hidden">{{ line.name }}, quantity {{ line.quantity }}</span>{% if line.quantity > 1 %}<span class="co-thumbs__qty" aria-hidden="true">{{ line.quantity }}</span>{% endif %}</li>{% endfor %}
