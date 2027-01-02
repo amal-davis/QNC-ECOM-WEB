@@ -13,7 +13,7 @@ from django.core.management import CommandError, call_command
 from openpyxl import Workbook, load_workbook
 from PIL import Image
 
-from catalog import product_pictures
+from catalog import product_pictures, publishing
 from catalog.models import (
     Category,
     Colour,
@@ -523,6 +523,12 @@ def test_planner_codes_are_reported(run, monkeypatch):
     monkeypatch.setattr(apps, "get_model", lambda *names: items)
     assert "QN-1-STD is also the code of a 3D planner item" in " ".join(run(row()).warnings)
     assert items.objects.filter.call_args.kwargs == {"sku__in": ["QN-1", "QN-1-STD"]}
+
+
+def test_an_archived_product_is_mentioned(load, run):
+    load(row())
+    publishing.archive(Product.objects.get())
+    assert "is in the archive" in " ".join(run(row()).warnings)
 
 
 # ---------- A suggested category ----------

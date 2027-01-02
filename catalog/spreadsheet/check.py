@@ -418,6 +418,8 @@ class _Check:
             return
         new = product is None
         values = self._merge(group)
+        if product and product.archived_at:
+            self.warn(first, "code", f"{code} is in the archive, and stays there.")
         # Cells that can't be used are reported already: don't ask for them again.
         bad = {key for _, row_values in group for key, value in row_values.items() if value is BAD}
         plan = ProductPlan(first, product or Product(sku=code), new)
@@ -633,7 +635,7 @@ class _Check:
             if key in bad or (name == "hsn_code" and bad & {"hsn_code", "code_type"}):
                 continue
             row = values[key][0] if key in values else first
-            self.error(row, key, _plain(messages))
+            self.error(row, key, " ".join(messages))
 
     # ----- Its variants -----
 
@@ -755,7 +757,7 @@ class _Check:
                 for name, messages in error.message_dict.items():
                     found.setdefault(name, messages)
         for name, messages in found.items():
-            self.error(plan.row, names.get(name, "sku"), _plain(messages))
+            self.error(plan.row, names.get(name, "sku"), " ".join(messages))
         if (
             variant.mrp is not None
             and variant.price is not None
@@ -1001,14 +1003,6 @@ MANY = 10**9  # Sorts notes about the whole file after those about rows.
 
 def _and(words):
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
-
-
-def _plain(messages) -> str:
-    """The models' messages, without field names."""
-    text = " ".join(messages)
-    for name, words in {"'hsn_code'": "the tax code", "'gst_rate'": "the GST rate"}.items():
-        text = text.replace(name, words)
-    return text[:1].upper() + text[1:]
 
 
 def centimetres(mm) -> str:

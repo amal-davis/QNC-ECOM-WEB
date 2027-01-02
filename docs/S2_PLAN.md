@@ -67,7 +67,17 @@ Fields: `DATA_MODEL.md` section 4. How they map to the pages:
 | Variant `price` | Every price |
 | `track_stock`, `stock_qty`, `lead_time_days` | In stock, Out of stock or Made to order |
 
-To publish, a product needs a tax code and its type, a GST rate, a unit, one picture that is ready and one active variant (milestone 3).
+To publish, a product needs a tax code and its type, a GST rate, a unit, one picture that is ready and one active variant (`catalog/publishing.py`, milestone 3).
+
+**The product admin** (`catalog/admin.py`, built 2 January 2027):
+
+- A product is hidden, on the website or archived. Archived products (`Product.archived_at`) leave the ordinary list, and the "State" filter shows them. Products and variants are never deleted.
+- The buttons under the form save first, then publish, hide, archive or restore. If something is missing, the changes are saved, the product stays hidden, and the page lists what to do. The list can do the same for several products.
+- While a product is on the website, a change that would leave it without a tax code, a GST rate, an active variant or a ready picture is refused, and its address can't be changed.
+- SKUs can't be changed once saved. A new price goes into the price history.
+- Sizes are typed in centimetres and stored in millimetres.
+- Top categories can't be deleted, because the menu and the footer link to them. A category with products can't be deleted either.
+- Staff roles come in milestone 12. Until then only a superuser, or staff given the permissions by hand, can use it.
 
 ## 3. What the planner relies on
 

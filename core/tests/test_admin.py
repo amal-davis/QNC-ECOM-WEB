@@ -77,8 +77,8 @@ def test_sidebar_groups_for_a_superuser(superuser, owner_client, settings):
     settings.PLANNER_ENABLED = False
     groups = sidebar(superuser)
     assert list(groups) == ["Store", "Content", "Customers", "Settings"]
-    # Store and Content have no models until S2 and S3, so Unfold hides them.
-    assert groups["Store"] == [] and groups["Content"] == []
+    assert groups["Store"] == ["Categories", "Colours", "Materials", "Products"]
+    assert groups["Content"] == []  # No models yet, so Unfold hides it.
     assert groups["Customers"] == ["Users"]
     assert groups["Settings"] == [
         "Site settings",
