@@ -320,7 +320,7 @@ Sizes made from each: 400, 800, 1200 and 2000 px (never larger than the original
 
 Index: `(variant, starts_at)`. Rows are written in the same transaction as the change, and are never edited or deleted, except to close the open row. Offers start and end by date (OFF-04), so a scheduled task writes those rows. The lookup below must also count offers that were live in its 30 days, so a late task never gives a wrong figure.
 
-A row is open only while the variant and its product are both active, so a draft's price is never in the history and a hidden product leaves a gap. `catalog.price_history` writes the rows whenever a product or variant is saved.
+A variant's first row starts when it is first on the website (it and its product are both active), with its price at that moment, so a draft's price is never in the history. From then on the rows follow each other without gaps or overlaps. Hiding a product changes nothing, and a price changed while it is hidden is recorded when it is shown again. `catalog.price_history` writes the rows in the transaction that saves the product or variant.
 
 **Prior prices count from the shop's opening day** (agreed 2 January 2027; lawyer to confirm, and to say whether showroom prices count). Rows from before that day are ignored. S2 milestone 8 adds the opening day to the site settings.
 

@@ -43,6 +43,10 @@ Hours are Claude's working time, with tests and both full suites. They leave out
 
 Milestones 9 to 11 can move earlier if QNC's texts and photos arrive first. Cart and order tables are S3.
 
+**Order (changed 2 January 2027):** 1, 2, 4, 3, then 5 to 12. The spreadsheet (4) comes before the admin (3), so that the template can go to QNC sooner.
+
+**For milestone 5:** a category's address includes its parent, such as `/shop/steel/bunk-beds/` and `/shop/kids/bunk-beds/`, because slugs are unique only within a parent. Find a category by `Category.path`, never by its slug alone.
+
 ## 2. Models
 
 Fields: `DATA_MODEL.md` section 4. How they map to the pages:

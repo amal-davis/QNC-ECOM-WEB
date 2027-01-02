@@ -1,9 +1,11 @@
 """The one way a store price changes, and the record of every price a customer could have paid
 (DATA_MODEL.md section 4, "Prior price and price history").
 
-A PriceHistory row is open (ends_at empty) while a variant is on sale at that price: the variant
-and its product are both active. A new price closes it and opens another; hiding the product
-closes it. So a draft's price is never in the history, and the time a product was hidden is a gap.
+A variant's first row starts when it is first on the website: it and its product are both active.
+So a draft's price is never in the history. From then on the rows follow each other without gaps or
+overlaps, and the open one (ends_at empty) is the last price that customers were shown. Hiding a
+product changes nothing. A price changed while it is hidden is recorded when it is shown again, in
+the same transaction, and only if it differs.
 
 ProductVariant.save() and Product.save() call sync() themselves, in the same transaction as the
 change, so the admin, the import and any other code are all covered. The models refuse the ways
@@ -22,8 +24,9 @@ def set_price(variant, price):
 
 
 def sync(product_id) -> None:
-    """Make the open rows of a product's variants match what is on sale now. Does nothing when
-    they already do. Call it in the transaction that changed the price or the visibility."""
+    """Make the open rows of a product's variants match the prices on the website now.
+    Does nothing when they already do. Call it in the transaction that changed the price or the
+    visibility."""
     from catalog.models import PriceHistory, Product, ProductVariant
 
     if not transaction.get_connection().in_atomic_block:
@@ -39,13 +42,11 @@ def sync(product_id) -> None:
     }
     now = timezone.now()
     for pk, price, is_active in variants:
-        on_sale = product.is_active and is_active
         row = open_rows.get(pk)
-        if row and on_sale and row.price == price:
+        if not (product.is_active and is_active) or (row and row.price == price):
             continue
         # Never before the last change, even if the server's clock was put back.
         at = max(now, row.starts_at) if row else now
         if row:
             row.close(at)
-        if on_sale:
-            PriceHistory.objects.create(variant_id=pk, price=price, starts_at=at)
+        PriceHistory.objects.create(variant_id=pk, price=price, starts_at=at)

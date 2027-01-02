@@ -2,6 +2,7 @@
 
 import importlib
 import threading
+from datetime import timedelta
 from decimal import Decimal
 
 import pytest
@@ -10,6 +11,7 @@ from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.db.models import ProtectedError
+from django.utils import timezone
 
 from catalog.models import (
     Category,
@@ -362,26 +364,73 @@ def test_only_price_changes_are_recorded():
     assert periods(variant) == [(1000, True)]
 
 
-def test_a_draft_has_no_history_and_a_hidden_product_leaves_a_gap():
+def no_gaps_or_overlaps(variant):
+    rows = list(PriceHistory.objects.filter(variant=variant))
+    joined = all(a.ends_at == b.starts_at for a, b in zip(rows, rows[1:], strict=False))
+    return joined and [row.ends_at is None for row in rows] == [False] * (len(rows) - 1) + [True]
+
+
+def test_publishing_records_the_current_prices_as_the_first_rows():
     product = make_product(is_active=False)
-    shown, hidden = make_variant(product, "QN-1-A"), make_variant(product, "QN-1-B")
-    hidden.is_active = False
-    hidden.save()
-    set_price(shown, 1)  # a typing mistake nobody could pay
-    set_price(shown, 1000)
+    first, second = make_variant(product, "QN-1-A"), make_variant(product, "QN-1-B", "2000")
+    hidden = make_variant(product, "QN-1-C", is_active=False)
+    set_price(first, 1)  # a typing mistake nobody could pay
+    set_price(first, 1500)
     assert not PriceHistory.objects.exists()
 
-    product.is_active = True
-    product.save(update_fields=["is_active"])
-    assert periods(shown) == [(1000, True)] and periods(hidden) == []
-    product.is_active = False
-    product.save()
-    assert periods(shown) == [(1000, False)]
+    before = timezone.now()
     product.is_active = True
     product.save()
-    shown.is_active = False
-    shown.save(update_fields=["is_active"])
-    assert periods(shown) == [(1000, False), (1000, False)]
+    assert periods(first) == [(1500, True)] and periods(second) == [(2000, True)]
+    assert periods(hidden) == []
+    for row in PriceHistory.objects.all():
+        assert before <= row.starts_at <= timezone.now()
+    hidden.is_active = True  # one variant can be switched on by itself
+    hidden.save(update_fields=["is_active"])
+    assert periods(hidden) == [(1000, True)]
+
+
+def test_publishing_and_its_first_rows_are_saved_together(monkeypatch):
+    product = make_product(is_active=False)
+    variant = make_variant(product)
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("the history could not be written")
+
+    monkeypatch.setattr(PriceHistory, "save", fail)
+    product.is_active = True
+    with pytest.raises(RuntimeError):
+        product.save()
+    product.refresh_from_db()
+    assert not product.is_active and periods(variant) == []
+
+
+def test_hiding_and_showing_again_leaves_no_gap_or_overlap():
+    product = make_product()
+    variant = make_variant(product)
+
+    def show(row, value):
+        row.is_active = value
+        row.save(update_fields=["is_active"])
+
+    for row in (product, variant, product, variant):  # again and again, at the same price
+        show(row, False)
+        assert periods(variant) == [(1000, True)]
+        show(row, True)
+        assert periods(variant) == [(1000, True)]
+
+    # Prices nobody was shown are left out; the one that returns follows straight on.
+    show(product, False)
+    set_price(variant, 5)
+    set_price(variant, 900)
+    assert periods(variant) == [(1000, True)]
+    show(product, True)
+    assert periods(variant) == [(1000, False), (900, True)] and no_gaps_or_overlaps(variant)
+    show(variant, False)
+    set_price(variant, 1100)
+    show(variant, True)
+    assert periods(variant) == [(1000, False), (900, False), (1100, True)]
+    assert no_gaps_or_overlaps(variant)
 
 
 def test_an_unsaved_price_is_not_recorded():
@@ -405,11 +454,9 @@ def test_the_price_and_its_history_are_saved_together(monkeypatch):
 
 
 def test_a_clock_put_back_never_makes_periods_overlap(monkeypatch):
-    from django.utils import timezone
-
     variant = make_variant(make_product())
     start = PriceHistory.objects.get().starts_at
-    monkeypatch.setattr(timezone, "now", lambda: start - timezone.timedelta(hours=1))
+    monkeypatch.setattr(timezone, "now", lambda: start - timedelta(hours=1))
     set_price(variant, 900)
     first, second = PriceHistory.objects.filter(variant=variant)
     assert first.starts_at == first.ends_at == second.starts_at == start
