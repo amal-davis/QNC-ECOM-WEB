@@ -716,6 +716,11 @@ class Pages:
         placed = paid.post("/checkout/pay/", {"outcome": "paid", "method": "netbanking"})[
             "Location"
         ]
+        # The thank-you page shows once; here this one order is always "just placed".
+        placed_id = placed.split("/")[2]
+        mock.patch(
+            "orders.views._just_placed", lambda request, order_id: str(order_id) == placed_id
+        ).start()
         self.add("Order placed", placed, paid)
         session = paid.session
         order = next(iter(session[orders.SESSION_KEY].values()))
@@ -744,6 +749,7 @@ class Pages:
             session[orders.SESSION_KEY] = {**session[orders.SESSION_KEY], copy["uuid"]: copy}
             label = f"{state}{', made to order' if made and state == 'processing' else ''}"
             self.add(f"Tracking, {label}", order_url(copy["uuid"], status=True), paid)
+            self.add(f"Order page, {label}", order_url(copy["uuid"]), paid)
         session.save()
         self.add("Order placed, with motion", placed, paid, motion=True)
         self.add("Track, with motion", "/track/", motion=True)

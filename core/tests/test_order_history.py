@@ -118,8 +118,8 @@ def test_only_the_users_own_orders(shopper, user):
 def test_every_view_order_link_opens_that_order(shopper):
     for card in cards(get(shopper)):
         for label, _kind, url in buttons(card):
-            if label != "Complete payment":
-                assert numbers(card)[0] in shopper.get(url).content.decode(), label
+            html = shopper.get(url).content.decode()
+            assert numbers(card)[0] in html and "Thank you" not in html, label
 
 
 def test_tracking_finds_the_users_own_sample_order(shopper, user):
@@ -200,7 +200,7 @@ def test_one_order(shopper, user, monkeypatch):
     ("state", "made", "tone", "word", "step", "actions"),
     [
         ("pending_payment", False, "note", "Pending payment", "Step 1 of 5: Order placed",
-         ["Complete payment", "View order"]),
+         ["View order"]),
         ("confirmed", False, "neutral", "Confirmed", "Step 2 of 5: Confirmed",
          ["Track order", "View order"]),
         ("processing", True, "amber", "In production", "Step 3 of 5: In production",
@@ -229,13 +229,10 @@ def test_each_status(shopper, user, monkeypatch, state, made, tone, word, step, 
     assert [kind for _label, kind, _url in found] == ["dark", "secondary"][: len(actions)]
     urls = {label: url for label, _kind, url in found}
     assert f"/order/{order['uuid']}/" in urls["View order"]
-    # The order page thanks the customer for a paid order, so the others open the status view.
-    assert ("view=status" in urls["View order"]) == (state not in ("confirmed", "processing",
-                                                                   "dispatched"))  # fmt: skip
+    assert "view=status" not in urls["View order"]  # always the order page
     if "Track order" in urls:
         assert "view=status" in urls["Track order"]
-    if state == "pending_payment":
-        assert urls["Complete payment"] == "/checkout/pay/"
+    assert "payment page" not in card and "/checkout/pay/" not in card
     # Only dates that happened.
     words = text(card)
     assert ("Dispatched on " in words) == (state in ("dispatched", "delivered"))
@@ -308,6 +305,102 @@ def test_missing_pictures(shopper, user, monkeypatch):
     assert "co-order__tile--plain" in card and "co-order__names" not in card
 
 
+# ---------- The order page ----------
+
+
+def order_page(client, monkeypatch, order):
+    monkeypatch.setattr(sample, "find", lambda session, order_uuid, user=None: order)
+    response = client.get(order_url(order["uuid"]))
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+@pytest.mark.parametrize(
+    ("state", "made", "word", "say"),
+    [
+        ("pending_payment", False, "Pending payment", "Payment is pending."),
+        ("confirmed", False, "Confirmed", "Your payment is received and your order is confirmed."),
+        ("processing", True, "In production", "Your made-to-order items are being made."),
+        ("processing", False, "Being prepared", "We're getting your order ready."),
+        ("dispatched", False, "Dispatched", "Your order was dispatched on 10 April 2026."),
+        ("delivered", False, "Delivered", "Your order was delivered on 13 April 2026."),
+        ("cancelled", False, "Cancelled", "This order was cancelled on 7 April 2026."),
+    ],
+)
+def test_one_order_page_for_every_status(shopper, user, monkeypatch, state, made, word, say):
+    order = order_like(user, status=state, made_to_order=made)
+    order["events"] = sample._history_events(status.india_time(order["placed_at"]), state)
+    html = order_page(shopper, monkeypatch, order)
+    main = html[html.index("<main") : html.index("</main>")]
+    words = text(main)
+    assert '<h1 class="co-band__title">Order details</h1>' in main and main.count("<h1") == 1
+    assert f"Status: {word}" in " ".join(words.split()) and say in words
+    assert "Thank you" not in main and "co-done" not in main and "co-track" not in main
+    # The line, with the real dates, but not for a cancelled order.
+    if state == "cancelled":
+        assert "co-progress" not in main
+    else:
+        assert main.count('<li class="co-progress__step') == 5
+        assert main.count('aria-current="step"') == 1
+        assert ("10 Apr 2026" in main) == (state in ("dispatched", "delivered"))
+        assert ("13 Apr 2026" in main) == (state == "delivered")
+    assert "6 April 2026" in main and order["number"] in main
+    # The lines and the totals, with the GST. "Paid" only when it is.
+    assert "Three seater fabric sofa" in words and "CGST" in words and "SGST" in words
+    assert "Billing address" in words and "Same as delivery address" in words
+    total = "Total including GST" if state == "pending_payment" else "Total paid"
+    assert total in words
+    assert ("Payment pending" in words) == (state == "pending_payment")
+    assert bool(re.search(r"</svg>\s*Paid</span>", main)) == (
+        state not in ("pending_payment", "cancelled")
+    )
+    assert "/checkout/pay/" not in main  # nothing to pay with until S3
+    assert '<a href="/accounts/orders/">Order history</a>' in main
+    assert '<meta name="robots" content="noindex">' in html
+
+
+def test_the_order_page_of_someone_else_has_no_history_link(client, user):
+    """A signed link opened without an account: one of the fixed samples."""
+    html = client.get(order_url(sample.fixed_orders()[1]["uuid"])).content.decode()
+    main = html[html.index("<main") : html.index("</main>")]
+    assert "Order details" in main and "/accounts/orders/" not in main and "Thank you" not in main
+
+
+def test_owner_rules_are_the_signed_links(shopper, user):
+    uuid = sample.user_orders(user)[3]["uuid"]
+    assert shopper.get(order_url(uuid)).status_code == 200
+    assert shopper.get(f"/order/{uuid}/").status_code == 404
+    assert shopper.get(f"/order/{uuid}/?t=wrong").status_code == 404
+
+
+def place_an_order(client):
+    from core.tests.test_checkout import pay
+
+    client.get("/cart/")
+    return pay(client)["Location"]
+
+
+def test_thank_you_shows_once(shopper):
+    link = place_an_order(shopper)
+    shopper.head(link)  # a link preview does not use it up
+    first = shopper.get(link).content.decode()
+    assert "Your order is placed.</h1>" in first and "<title>Order placed | " in first
+    again = shopper.get(link).content.decode()  # a reload, Back or a saved link
+    assert "Your order is placed." not in again and "Order details</h1>" in again
+    assert "<title>Order SAMPLE-ORD/" in again
+
+
+def test_no_thank_you_from_the_history_or_another_order(shopper, user):
+    link = place_an_order(shopper)
+    other = shopper.get(order_url(sample.user_orders(user)[0]["uuid"])).content.decode()
+    assert "Your order is placed." not in other
+    first = cards(get(shopper))[0]  # the new order, before its thank-you page was opened
+    url = dict((label, url) for label, _kind, url in buttons(first))["View order"]
+    assert url.split("?")[0] == link.split("?")[0]
+    assert "Your order is placed." not in shopper.get(url).content.decode()
+    assert "Your order is placed." not in shopper.get(link).content.decode()
+
+
 # ---------- Files ----------
 
 
@@ -326,5 +419,6 @@ def test_docs():
     assert "### 8.17 Order history" in read("docs/DESIGN.md")
     row = next(line for line in read("docs/PRD.md").splitlines() if "| Order history |" in line)
     assert "`/accounts/orders/`" in row and "S3" in row and "10 a page" in row
+    assert "- **PAY-12** (S3) Complete payment per order" in read("docs/PRD.md")
     model = read("docs/DATA_MODEL.md").split("### Order history (S3)")[1].split("###")[0]
     assert "only ever the signed-in user's own" in model

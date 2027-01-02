@@ -54,6 +54,13 @@ PAYMENT_FAILED_HELP = (
 )
 PAYMENT_NOT_READY = "Online payment is being set up."
 HISTORY = "Order history"
+ORDER = "Order details"
+PENDING = {
+    "say": "Payment is pending. We'll confirm your order once we receive your payment.",
+    "tag": "Payment pending",
+}
+# Set by the payment step: the UUID of the order whose thank-you page has not been shown yet.
+JUST_PLACED = "order_just_placed"
 TRACK_IP = ratelimit.Limit("track-ip", 5, 15 * 60)  # failed tracking tries from one address
 
 
@@ -179,6 +186,7 @@ def _line(current, last="Review and pay") -> dict:
 def _crumbs(*names) -> list[dict]:
     """The band's breadcrumb; the last name is the page itself."""
     urls = {"Home": "home", "Cart": "cart:cart", "Checkout": "orders:checkout"}
+    urls[HISTORY] = "orders:history"
     return [
         {"label": name, "url": "" if name == names[-1] else reverse(urls[name])} for name in names
     ]
@@ -433,6 +441,7 @@ def pay(request):
             order = sample.place(request, state, method)
             session_cart.clear(session)
             co.clear(session)
+            session[JUST_PLACED] = order["uuid"]
             return redirect(order_url(order["uuid"]))
         saved["failed"] = True
         saved["method"] = method
@@ -463,16 +472,13 @@ NAMES = 2  # then "and N more"
 
 
 def _history_actions(order) -> list[dict]:
-    """A card's buttons, the main one first. "View order" opens the order page; where that
-    page's "Thank you, your order is placed" would be wrong (not paid, delivered, cancelled) it
-    opens the status view."""
-    view = {"label": "View order", "url": order_url(order["uuid"], status=True)}
-    if order["status"] == "pending_payment":
-        # S3: /checkout/pay/<order-uuid>/. Until then the sample payment page, for the cart.
-        return [{"label": "Complete payment", "url": reverse("orders:pay")}, view]
-    if order["status"] in status.FINISHED:
+    """A card's buttons, the main one first. "View order" opens the order page, with a new signed
+    link. S3: "Complete payment" first while the payment is pending, to
+    /checkout/pay/<order-uuid>/ (PRD PAY-12); until an order can be paid on its own, no button."""
+    view = {"label": "View order", "url": order_url(order["uuid"])}
+    if order["status"] == "pending_payment" or order["status"] in status.FINISHED:
         return [view]
-    return [{**view, "label": "Track order"}, {**view, "url": order_url(order["uuid"])}]
+    return [{"label": "Track order", "url": order_url(order["uuid"], status=True)}, view]
 
 
 def _history_card(order, products) -> dict:
@@ -520,6 +526,7 @@ def history(request):
     nobody has orders yet, so the page says so. S3: Order.objects.filter(user=request.user)."""
     from catalog.sample import variants_by_sku
 
+    request.session.pop(JUST_PLACED, None)  # an order opened from here is never "just placed"
     page = Paginator(sample.history(request.session, request.user), PER_PAGE).get_page(
         request.GET.get("page")
     )
@@ -580,6 +587,7 @@ def _order_context(order):
         "timeline": status.timeline(order),
         "status_label": status.current_label(order),
         "headline": status.headline(order),
+        "paid": status.happened_at("confirmed", order) is not None,
         "dispatched_at": status.happened_at("dispatched", order),
         "method_label": sample.METHODS.get(order.get("method"), ""),
         "processing_label": status.processing_label(order["made_to_order"]),
@@ -587,12 +595,21 @@ def _order_context(order):
     }
 
 
+def _just_placed(request, order_id) -> bool:
+    """True once, for the order that the payment step has just placed in this session."""
+    if request.method != "GET" or request.session.get(JUST_PLACED) != str(order_id):
+        return False
+    del request.session[JUST_PLACED]
+    return True
+
+
 @private_page
 @require_http_methods(["GET", "HEAD"])
 def order(request, order_id):
-    """/order/<uuid>/?t=<token> (docs/DESIGN.md §8.10, §8.11): the confirmation, or with
-    view=status the tracking result. A missing, changed or expired token, or an unknown order,
-    gets the same 404 page with a link to tracking."""
+    """/order/<uuid>/?t=<token> (docs/DESIGN.md §8.10, §8.11): the order page, the same for every
+    status. Straight after the payment, once, it is the "Thank you" confirmation; with
+    view=status it is the tracking result. A missing, changed or expired token, or an unknown
+    order, gets the same 404 page with a link to tracking."""
     found = (
         sample.find(request.session, order_id, request.user)
         if token_ok(order_id, request.GET.get("t"))
@@ -608,8 +625,16 @@ def order(request, order_id):
         # The tracking form again, for another order. The phone or email is never filled in.
         context["form"] = TrackForm(initial={"number": found["number"]})
         context["hero_image"] = picture("showroom.jpg")
-    else:
+    elif _just_placed(request, found["uuid"]):
+        context["just_placed"] = True
         context["hero_image"] = picture("living.jpg")
+    else:
+        if found["status"] == "pending_payment":
+            context["headline"] = PENDING
+        mine = request.user.is_authenticated and found.get("user_id") == request.user.pk
+        context["crumbs"] = _crumbs("Home", HISTORY, ORDER) if mine else _crumbs("Home", ORDER)
+        context["title"] = ORDER
+        context["band_image"] = picture("dining.jpg")
     return render(request, "orders/order.html", context)
 
 

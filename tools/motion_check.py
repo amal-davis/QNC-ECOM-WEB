@@ -42,6 +42,7 @@ PAGES = {
     "Order placed": False,
     "Track": False,
     "Order history": True,
+    "Order page, dispatched": False,
     "Tracking, dispatched": False,
     "Log in": False,
     "Error 404": False,

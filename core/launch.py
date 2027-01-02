@@ -6,6 +6,7 @@ check: take an item out of that list only when a person has done it.
 """
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.urls import URLPattern, URLResolver, get_resolver
 
 from content import about
@@ -121,6 +122,12 @@ def sample_problems() -> list[str]:
     return found
 
 
+def sample_accounts() -> list[str]:
+    """Users with an @example.com email: test log ins (create_sample_login), never customers."""
+    users = get_user_model().objects.filter(email__iendswith="@example.com").order_by("email")
+    return [f"{email}: delete this test account" for email in users.values_list("email", flat=True)]
+
+
 def picture_slots() -> list[tuple[str, str]]:
     """(page, picture) for every place that needs a real photo from QNC (the 3D scene's come from
     the planner team and are warnings: scene_pictures). The home page's slots
@@ -156,7 +163,7 @@ def picture_slots() -> list[tuple[str, str]]:
 DECORATIVE_SLOTS = [
     ("Track your order", "banner"),
     ("Order confirmation", "one photo beside the thank-you"),
-    ("Order history", "banner"),
+    ("Order history and order page", "banner"),
 ]
 
 
@@ -231,6 +238,7 @@ def report() -> list[tuple[str, list[str]]]:
         ),
         ("Sample pictures still in use on the home page, and their source", samples_in_use()),
         ("Samples and placeholders", sample_problems()),
+        ("Test accounts (@example.com)", sample_accounts()),
         ("To confirm by a person", CONFIRM),
     ]
     return [(title, items) for title, items in groups if items]
