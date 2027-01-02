@@ -508,6 +508,13 @@ class Pages:
         add_products({**shapes[n % 4], "category": both[n // 4 % 2]} for n in range(48))
         photo = "/static/images/sample/products/p_alm1_grey.jpg"
         add_products([{"name": "Almirah", "price": 5000, "category": long}] * 3, pictures=2)
+        # A full menu: one product in every sub-category but two, which are then left out of it.
+        empty = {"steel/cots", "steel/long-2"}
+        add_products(
+            {"name": "Almirah", "price": 5000, "category": place}
+            for place in Category.objects.exclude(parent=None).select_related("parent")
+            if place.path not in empty
+        )
         database._clear()
 
         def page(url):
@@ -521,6 +528,7 @@ class Pages:
         self.add("Shop, real products", "/shop/", html=shop)
         self.add("Shop, real products, filters", "/shop/", html=shop, press="filters")
         self.add("Shop, real products, drawer", "/shop/", html=shop, press="drawer")
+        assert "/shop/steel/long-1/" in shop and "/shop/steel/long-2/" not in shop
         # The first panel of the mega menu, open. Under 1100 px the menu is the drawer.
         mega = shop.replace(" hidden data-mega-panel", " data-mega-panel", 1)
         assert mega != shop
@@ -530,6 +538,7 @@ class Pages:
             ("last page", "/shop/?page=3"),
             ("dearest", "/shop/?sort=price_desc&price=500000-"),
             ("empty category", "/shop/steel/cots/"),
+            ("empty category, long name", "/shop/steel/long-2/"),
             ("nothing found", "/shop/steel/long-1/?price=1-2"),
         ):
             self.add(f"Shop, real products, {label}", url, html=page(url))

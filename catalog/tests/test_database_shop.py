@@ -2,6 +2,7 @@
 both sources too; here are the two compared, and what only real rows have."""
 
 import io
+import re
 from decimal import Decimal
 from unittest import mock
 
@@ -13,7 +14,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import User
-from catalog import database, sample
+from catalog import database, publishing, sample
 from catalog.database import DatabaseShop
 from catalog.listing import get_shop
 from catalog.models import Category, Product, ProductImage, ProductVariant
@@ -66,6 +67,8 @@ def test_every_listing_is_the_same_on_both_sources(monkeypatch):
     found = 0
     for category in (None, *sample.CATEGORIES):
         for sub in (None, *dict(sample.sub_links(category))):
+            if sub and real.is_empty(category, sub):
+                continue  # its page has no listing
             for query in QUERIES:
                 params = QueryDict(query)
                 wanted = plain(sample.list_products(category, sub, params))
@@ -75,6 +78,9 @@ def test_every_listing_is_the_same_on_both_sources(monkeypatch):
 
 
 def test_the_menu_is_the_same_on_both_sources(places):
+    add_products(
+        {"name": "A", "category": place, "price": 5} for place in places.values() if place.parent_id
+    )
     wanted = nav_sample.get_menu("/#design-3d")
     assert nav_sample.get_menu("/#design-3d", DatabaseShop().menu_tops()) == wanted
     assert [item["key"] for item in _main_menu()] == [item["key"] for item in wanted]
@@ -101,7 +107,7 @@ def test_also_in_lists_a_product_in_both_places(client, places):
     for path in ("steel/", "steel/bunk-beds/", "steel/cots/", "kids/", "kids/bunk-beds/"):
         assert names(client, f"/shop/{path}") == ["Kids bunk"], path
     assert names(client, "/shop/") == ["Kids bunk", "A sofa"]  # once, though it is in two
-    assert names(client, "/shop/kids/cots-and-beds/") == []
+    assert "No products here yet" in client.get("/shop/kids/cots-and-beds/").content.decode()
     groups = client.get("/shop/steel/?type=bunk-beds&type=cots").context["listing"].groups
     types = next(g for g in groups if g["key"] == "type")["options"]
     assert [(t["label"], t["count"]) for t in types] == [("Steel cots", 1), ("Bunk beds", 1)]
@@ -221,12 +227,73 @@ def test_an_empty_shop_and_an_empty_category(client, places):
     html = client.get("/shop/steel/").content.decode()
     assert "Products are coming soon" in html and "noindex" in html
     add_products([{"name": "A", "category": places["steel/lockers"], "price": 5}])
-    html = client.get("/shop/steel/cots/").content.decode()
-    assert "No products here yet" in html and 'content="noindex, follow"' in html
-    assert "No products match" not in html
-    assert 'href="/shop/steel/">See all steel furniture' in " ".join(html.split())
+    database._clear()
     html = client.get("/shop/steel/lockers/?price=100-200").content.decode()
     assert "No products match these filters" in html
+
+
+def test_an_empty_sub_category_page(client, places):
+    add_products([{"name": "A", "category": places["steel/lockers"], "price": 5}])
+    for query in ("", "?price=1-2&sort=price_asc", "?price_min=1000", "?page=4"):
+        response = client.get(f"/shop/steel/cots/{query}")
+        assert response.status_code == 200
+        html = " ".join(response.content.decode().split())
+        assert "<h1>Steel cots</h1>" in html and "No products here yet" in html
+        assert 'content="noindex, follow"' in html
+        assert 'href="/shop/steel/">See all steel furniture</a>' in html
+        main = html[html.index("<main") : html.index("</main>")]
+        assert 'href="/shop/"' in main and "product-card" not in main
+        assert "shop-filters" not in main and "shop-filter-data" not in html
+        assert "js/shop.js" not in html
+
+
+def test_empty_sub_categories_are_in_no_menu_or_filter(
+    client, places, django_capture_on_commit_callbacks
+):
+    """It comes and goes with its first and last product, however that happens."""
+    locker, bed = add_products(
+        {"name": name, "category": places[path], "price": 5}
+        for name, path in (("Locker", "steel/lockers"), ("Bed", "steel/bunk-beds"))
+    )
+
+    def linked():
+        html = client.get("/shop/steel/").content.decode()
+        options = client.get("/shop/steel/").context["listing"].groups[1]
+        in_filter = {option["value"] for option in options["options"]}
+        in_menu = set(re.findall(r'href="/shop/steel/([^/"]+)/"', html))
+        assert in_filter == in_menu
+        return in_menu
+
+    def change(act):
+        with django_capture_on_commit_callbacks(execute=True):
+            act()
+
+    assert linked() == {"lockers", "bunk-beds"}
+    change(lambda: locker.also_in.add(places["steel/cots"]))
+    assert linked() == {"lockers", "bunk-beds", "cots"}
+    change(lambda: locker.also_in.clear())
+    change(lambda: publishing.hide(bed))
+    assert linked() == {"lockers"}
+    variant = ProductVariant.objects.create(product=bed, sku="DB-BED-2", price=5)
+    variant.is_active = False
+    change(variant.save)
+    html = client.get("/shop/kids/").content.decode()
+    assert 'href="/shop/kids/storage/"' not in html and 'href="/shop/kids/"' in html
+    assert client.get("/shop/steel/?type=cots").context["listing"].chosen == []
+
+
+def test_selling_stock_leaves_the_menu_in_the_cache(places, django_capture_on_commit_callbacks):
+    (product,) = add_products([{"name": "A", "category": places["steel/lockers"], "price": 5}])
+    variant = product.variants.get()
+    with mock.patch.object(database, "_clear") as clear:
+        with django_capture_on_commit_callbacks(execute=True):
+            variant.stock_qty = 1
+            variant.save(update_fields=["stock_qty"])
+        assert not clear.called
+        with django_capture_on_commit_callbacks(execute=True):
+            variant.is_active = False
+            variant.save(update_fields=["is_active"])
+        assert clear.called
 
 
 def test_page_texts(client, places):
@@ -254,9 +321,10 @@ def test_the_menu_follows_the_categories(client, django_capture_on_commit_callba
     top = Category.objects.get(path="steel")
     with django_capture_on_commit_callbacks(execute=True):
         for order, (group, name) in enumerate([("B", "Two"), ("A", "One"), ("B", "Three")]):
-            Category.objects.create(
+            category = Category.objects.create(
                 parent=top, name=name, slug=name.lower(), menu_group=group, menu_order=order
             )
+            add_products([{"name": name, "category": category, "price": 5}])
         top.name = "Metal"
         top.save()
     metal = _main_menu()[0]

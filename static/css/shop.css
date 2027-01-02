@@ -396,6 +396,7 @@
 
 /* No products in the shop yet. */
 .shop-soon { padding-block: 1rem var(--section-gap); }
+.shop-soon__links { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .shop-soon p { max-width: 36em; margin: 0.75rem 0 1.5rem; }
 
 .shop-empty { margin-top: var(--space-5); padding: var(--space-6) var(--space-5); background: var(--color-panel); }

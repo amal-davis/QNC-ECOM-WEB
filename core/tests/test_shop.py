@@ -188,13 +188,16 @@ def test_every_category_page(client, slug):
 
 
 @pytest.mark.django_db
-def test_every_sub_category_page(client):
+def test_every_sub_category_page(client, settings):
     for (category, sub), name in nav_sample.subcategories().items():
         html = get(client, f"/shop/{category}/{sub}/")
         assert f"<h1>{name}</h1>" in html, sub
         expected = sum(
             1 for p in sample.sample_products() if p.category == category and p.sub == sub
         )
+        if settings.CATALOGUE_SOURCE == "database" and not expected:
+            assert "No products here yet" in html, sub
+            continue
         assert count_line(html) == str(expected), sub
 
 
@@ -581,6 +584,14 @@ def test_no_struck_price_anywhere_without_the_prior_price_rule(client, monkeypat
             "data-cart-saving",
         ):
             assert gone not in html.replace("15% off steel almirahs", ""), (path, gone)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("client", ["sample"], indirect=True)
+def test_the_sample_menu_keeps_its_empty_sub_categories(client):
+    html = get(client, "/shop/steel/office-chairs/")
+    assert "No products match these filters" in html and "No products here yet" not in html
+    assert "noindex" not in html and html.count('href="/shop/steel/office-chairs/"') >= 2
 
 
 @pytest.mark.django_db

@@ -41,11 +41,14 @@ def listing(request, slug=None, sub=None):
     # page, and never with the page number) when:
     # - exactly one product type is ticked: to its clean URL, /shop/steel/lockers/;
     # - the no-JavaScript price drop-downs sent price_min and price_max: to price=<min>-<max>.
-    target = _form_redirect(shop, request, slug, sub)
+    nothing_here = sub is not None and shop.is_empty(slug, sub)
+    target = None if nothing_here else _form_redirect(shop, request, slug, sub)
     if target:
         return HttpResponseRedirect(target)
 
-    result = shop.list_products(slug, sub, request.GET)
+    # An empty sub-category has no filters, so its page is the same whatever the URL asks for.
+    params = QueryDict() if nothing_here else request.GET
+    result = shop.list_products(slug, None if nothing_here else sub, params)
     home = reverse("home")
     shop_url = reverse("catalog:shop")
     sub_name = texts.sub_name
@@ -70,7 +73,6 @@ def listing(request, slug=None, sub=None):
     if page_number > 1 and not any(request.GET.get(key) for key in LISTING_KEYS):
         canonical += f"?page={page_number}"
     # A shop with no products yet is not worth finding either.
-    nothing_here = sub is not None and not any(sub in row["type"] for row in result.data)
     filtered = any(any(request.GET.getlist(key)) for key in LISTING_KEYS)
     noindex = not result.data or nothing_here or filtered
     breadcrumb_ld = {
@@ -124,7 +126,7 @@ def listing(request, slug=None, sub=None):
             # The chosen filters, for the no-JavaScript sort form's hidden fields.
             "keep_filters": result.keep,
             "other_categories": other_categories,
-            # A sub-category with no products yet, whatever the filters.
+            # A sub-category with no products yet.
             "nothing_here": nothing_here,
             "category_name": texts.category_name,
             "category_url": reverse("catalog:category", args=[slug]) if slug else "",

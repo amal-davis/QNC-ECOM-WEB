@@ -240,12 +240,18 @@ class Shop:
         raise NotImplementedError
 
     def sub_links(self, category) -> list[tuple[str, str]]:
-        """A category's sub-categories in menu order: (slug, name)."""
+        """A category's sub-categories in menu order: (slug, name). Not the empty ones
+        (is_empty)."""
         raise NotImplementedError
 
     def page_texts(self, category, sub=None) -> PageTexts | None:
         """None when there is no such page."""
         raise NotImplementedError
+
+    def is_empty(self, category, sub) -> bool:
+        """Whether this sub-category has no products, so that its page says so and nothing links
+        to it. The sample menu shows every one, as a preview."""
+        return False
 
     def type_options(self, category):
         """Product type options at this level: (slug, name). A category's sub-categories, or the

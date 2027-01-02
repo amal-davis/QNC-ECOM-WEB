@@ -17,10 +17,12 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
+from operator import itemgetter
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models.signals import post_delete, post_save
+from django.db.models import Exists, OuterRef
+from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
 from django.urls import reverse
 
@@ -40,10 +42,22 @@ FIELDS = (
     "pk", "parent_id", "name", "slug", "intro", "menu_group", "menu_order", "sort_order",
     "seo_title", "seo_description",
 )  # fmt: skip
+# The fields of a product or variant that decide whether and where it is listed.
+LISTED_BY = {"is_active", "category", "category_id", "unit"}
 
 
 def _read_categories() -> list[dict]:
-    return list(Category.objects.filter(is_active=True).values(*FIELDS))
+    """The rows, each with "listed": whether any product is listed in it (a sub-category's own or
+    "also in" products)."""
+    products = Product.objects.in_shop().filter(variants__is_active=True)
+    return list(
+        Category.objects.filter(is_active=True)
+        .annotate(
+            listed=Exists(products.filter(category=OuterRef("pk")))
+            | Exists(products.filter(also_in=OuterRef("pk")))
+        )
+        .values(*FIELDS, "listed")
+    )
 
 
 def categories() -> list[dict]:
@@ -71,9 +85,18 @@ def _clear():
 
 
 @receiver([post_save, post_delete], sender=Category)
+@receiver(m2m_changed, sender=Product.also_in.through)
 def categories_changed(**kwargs):
     # After commit, so that a reader can't put the old ones back in between.
     transaction.on_commit(_clear)
+
+
+@receiver([post_save, post_delete], sender=Product)
+@receiver([post_save, post_delete], sender=ProductVariant)
+def products_changed(update_fields=None, **kwargs):
+    """A product that is shown or hidden can fill or empty a sub-category. Stock can't."""
+    if update_fields is None or not LISTED_BY.isdisjoint(update_fields):
+        transaction.on_commit(_clear)
 
 
 # ---------- Products ----------
@@ -138,7 +161,12 @@ class DatabaseShop(Shop):
 
     def sub_links(self, category):
         top = self._top(category)
-        return [(sub["slug"], sub["name"]) for sub in self._subs[top["pk"]]] if top else []
+        subs = self._subs[top["pk"]] if top else []
+        return [(sub["slug"], sub["name"]) for sub in subs if sub["listed"]]
+
+    def is_empty(self, category, sub):
+        top = self._top(category)
+        return not any(row["slug"] == sub and row["listed"] for row in self._subs[top["pk"]])
 
     def page_texts(self, category, sub=None):
         top = self._top(category)
@@ -160,14 +188,15 @@ class DatabaseShop(Shop):
         )
 
     def menu_tops(self) -> list[dict]:
-        """The top links for core.nav_sample.get_menu. The five launch categories keep their
-        short names and pictures, and Home interior stays the last."""
+        """The top links for core.nav_sample.get_menu, without the empty sub-categories. The five
+        launch categories keep their short names and pictures, and Home interior stays the
+        last."""
         looks = {top["key"]: top for top in TOP_LINKS}
         found = []
         for top in self._tops:
             slug, name = top["slug"], top["name"]
             groups = {}
-            for sub in self._subs[top["pk"]]:
+            for sub in filter(itemgetter("listed"), self._subs[top["pk"]]):
                 groups.setdefault(sub["menu_group"], []).append((sub["name"], sub["slug"]))
             look = looks.get(slug, {})
             # "Kids furniture" is "Kids" in the menu.

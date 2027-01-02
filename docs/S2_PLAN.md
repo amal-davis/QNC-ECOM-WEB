@@ -130,7 +130,7 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 - **What is listed:** products on the website with an active variant, sold by number or set, in at least one category that isn't hidden. "Also in" categories list them too. Hiding a category hides its page and its menu link, and a product that is in no other category.
 - **Order:** "Featured" shows featured products first, then the order in which they were added. The price is the variant shown first. A card says "Out of stock" when every variant has sold out.
 - **Discounts:** real products have none until milestone 8, so the Discount filter stays hidden. An MRP is never used.
-- **Menu:** the five top categories are fixed. Staff add sub-categories, with their menu heading and order. A sub-category with no products stays in the menu, and its page says "No products here yet".
+- **Menu:** the five top categories are fixed. Staff add sub-categories, with their menu heading and order. A sub-category with no products listed is left out of the menu and the filters until it has one. Its page still opens (200, `noindex`) and says "No products here yet", with links to its top category and the shop.
 - `manage.py create_test_products` makes test products on a developer's computer. It refuses on servers.
 - It never switches by itself: one test product would otherwise empty the sample shop.
 - After the switch, old sample carts drop the lines they can't find, and planner items linked to sample SKUs show "Not available" until they are linked to real ones.
