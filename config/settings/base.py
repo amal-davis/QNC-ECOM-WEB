@@ -26,6 +26,13 @@ SELLER_STATE_CODE = env("SELLER_STATE_CODE", default="32")
 # Sample content that must never reach real customers, such as the home page's sample
 # reviews. True in dev and staging (by default), always False in production (prod.py).
 SHOW_SAMPLE_CONTENT = env.bool("SHOW_SAMPLE_CONTENT", default=False)
+# Where the shop's products come from (docs/S2_PLAN.md section 5). Only "sample" until S2
+# milestone 5 adds "database"; until then nothing reads the real catalogue's tables.
+CATALOGUE_SOURCE = env("CATALOGUE_SOURCE", default="sample")
+if CATALOGUE_SOURCE != "sample":
+    raise ImproperlyConfigured(
+        f'CATALOGUE_SOURCE is {CATALOGUE_SOURCE!r}. Only "sample" works until S2 milestone 5.'
+    )
 
 INSTALLED_APPS = [
     # Unfold must come before django.contrib.admin.

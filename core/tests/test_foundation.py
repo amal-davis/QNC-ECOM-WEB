@@ -52,7 +52,7 @@ def test_time_zone():
     assert settings.USE_TZ is True
 
 
-def test_every_store_app_is_registered_and_only_s0_models_exist():
+def test_every_store_app_is_registered_with_only_the_models_built_so_far():
     labels = "accounts core catalog cart orders payments content notifications".split()
     models = {
         label: sorted(m.__name__ for m in apps.get_app_config(label).get_models())
@@ -60,4 +60,15 @@ def test_every_store_app_is_registered_and_only_s0_models_exist():
     }
     assert models.pop("accounts") == ["User"]
     assert models.pop("core") == ["NumberSequence", "SiteSettings"]
+    assert models.pop("catalog") == [  # S2 milestone 1 (docs/S2_PLAN.md)
+        "Category",
+        "Colour",
+        "Material",
+        "PriceHistory",
+        "Product",
+        "ProductDimension",
+        "ProductImage",
+        "ProductVariant",
+        "SkuRegistry",
+    ]
     assert not any(models.values())

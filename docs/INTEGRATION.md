@@ -96,7 +96,7 @@ Python functions for code on the server. None of them has a public URL. `calcula
 - It accepts up to 500 SKUs. More than that, or anything that isn't a list of strings, raises `ValueError`.
 - SKUs must match exactly. Unknown SKUs are left out of the result.
 - Coupons and delivery are never applied. They belong to the cart.
-- Until the store's phase S2 it reads the sample catalogue, with placeholder tax codes, and only while `SHOW_SAMPLE_CONTENT` is True. With it False the result is empty. S2 replaces the inside with real products; the signature and the output stay the same.
+- Until S2 milestone 7 is merged it reads the sample catalogue, with placeholder tax codes, and only while `SHOW_SAMPLE_CONTENT` is True; with it False the result is empty. From then on it reads the real products wherever the store's `CATALOGUE_SOURCE` is `database`, which production always is. The signature and the output stay the same.
 
 ---
 
@@ -219,7 +219,7 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 - The planner's next migration turns a blank `store_sku` into NULL before making it unique. SKUs are sent exactly as stored: they are case-sensitive.
 - **Rounding:** `rft` is rounded up to the next 0.5 ft on the total length of identical items (600 mm = 2.0 ft); `sqft` is the exact area rounded up to 3 decimal places for each item, then multiplied by the number of items (600 × 2100 mm = 13.563 sq ft). Confirmed by Akhil; to be confirmed by QNC.
 - Items that don't fit the room (outside the walls or above the ceiling) are left out of the estimate total with a `doesnt_fit` warning, together with their fittings and any hob or sink in them; issuing a quotation with a `doesnt_fit` item is refused (P3). Overlap between items is a P3 check.
-- **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products, phase S2): date to be confirmed.
+- **Needed before:** the planner side in v0.4.0, by 31 December 2026. The store side (real products): when S2 milestone 7 is merged.
 
 **Addition to C12: prices shown before the estimate. Status: Agreed on 2026-12-28.** Reviewed by Akhil.
 
@@ -272,3 +272,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2027-01-01 | C12: items that don't fit the room are left out of the estimate (`doesnt_fit`) | Proposed by Akhil |
 | 2027-01-01 | C13: textures are WebP instead of KTX2; the viewer needs only the Meshopt decoder | |
 | 2027-01-01 | v0.6.0 (b469115) installed and checked on store develop | |
+| 2027-01-02 | C12: store side due when S2 milestone 7 is merged; section 12 says when `get_variant_prices` reads real products | |

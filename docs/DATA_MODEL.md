@@ -179,9 +179,10 @@ Needs a custom manager with `create_user(email, password, **extra)` and `create_
 | Field | Type | Notes |
 |---|---|---|
 | parent | FK self, null, protect | Two levels at most |
-| name, slug | char 100, slug unique | |
-| intro, image, banner_image | text, image, image | |
-| show_in_showroom | bool | True for Steel, Wooden and Sofas |
+| name, slug | char 100, slug 100 | The slug is unique within its parent: both Steel and Kids have `bunk-beds` |
+| path | char 201, unique | Worked out on save: `steel`, `steel/bunk-beds`. What keeps addresses unique, and how pages find a category |
+| intro | text, blank | |
+| image, banner_image | image | Added in S2 milestone 10, with the other page pictures |
 | sort_order, is_active | int, bool | |
 | menu_group | char 60, blank | For sub-categories: the heading they sit under in the header's mega menu and the phone drawer, such as "Storage" or "By size". Blank puts them in a group with no heading. Added for S2 (the S1 menu uses `core/nav_sample.py`) |
 | menu_order | int, default 0 | Order within the mega menu: groups take the lowest `menu_order` of their sub-categories, and links follow it within a group |
@@ -190,6 +191,8 @@ Needs a custom manager with `create_user(email, password, **extra)` and `create_
 A data migration creates the five top categories, with the slugs `steel`, `wooden`, `kids`, `accessories` and `sofas`. The footer already links to them at `/shop/<slug>/` (`catalog:category`).
 
 Reserved slug: `search` can never be a category slug, because `/shop/search/` is taken by search. The slug validation added in S2 must reject it. The product page is at `/product/<slug>/`, outside the shop path, so it reserves no category slug.
+
+Products go in sub-categories, never straight in a top category.
 
 ### Material, Colour
 
@@ -204,18 +207,23 @@ Small lookup tables so filters stay clean. Material: `name`, `slug`. Colour: `na
 
 This is how "unique across products and variants, never reused" is enforced. Saving a product or variant first inserts its code here in the same transaction. Rows are never deleted, even if the product is.
 
-**Reserved prefixes.** Product and variant SKUs must not start with `PH-` or `SAMPLE-`: they are reserved for the planner's sample data, which `planner_load_placeholders --remove` finds by these prefixes. S2 must reject them in validation (the admin form and the CSV import), in any mix of capitals.
+**Reserved prefixes.** Product and variant SKUs must not start with `PH-` or `SAMPLE-`: they are reserved for the planner's sample data, which `planner_load_placeholders --remove` finds by these prefixes. `catalog.skus.sku_error` refuses them, in any mix of capitals, wherever a product or variant is saved.
+
+**Typing and matching.** Small letters, spaces and anything else outside the pattern are refused, never corrected, because the planner sends SKUs exactly as stored. MySQL ignores capitals when it compares, so every lookup checks the match again in Python (`ProductVariant.objects.by_sku`). QNC's own codes are used if they fit these rules; otherwise we assign them once.
 
 ### Product
 
 | Field | Type | Notes |
 |---|---|---|
-| category | FK Category, protect | One main category |
+| category | FK Category, protect | One main category, which must be a sub-category. The breadcrumb uses it |
+| also_in | many-to-many Category | **S2 addition** (S2 plan, agreed 2 January 2027). Other sub-categories that list the product too: a three seater fabric sofa is in "3 seater sofas" and "Fabric sofas" |
 | name, slug | char 200, slug unique | |
 | sku | char 64, unique | Identifies the design, such as `SOF-0012`. Read-only after creation |
 | short_description, description | char 250, text | |
 | material | FK Material, null, protect | |
 | width_mm, depth_mm, height_mm | positive int, null | Shown in cm. Other sizes (seat height, inner sizes) are ProductDimension rows |
+| size_text | char 50, blank | **S2 addition** (S2 plan, agreed 2 January 2027). The size on the card, such as "3 seater" |
+| option_label | char 50, blank | **S2 addition** (S2 plan, agreed 2 January 2027). What the customer chooses between, such as "Height" or "Bed size" |
 | finish | char 100, blank | **S2 addition** (product page, agreed 22 December 2026). Such as "Powder-coated, navy" or "Natural teak, matt" |
 | in_the_box | text, blank | **S2 addition** (product page, agreed 22 December 2026). One item per line, shown as a list |
 | key_features | text, blank | **S2 addition** (product page, agreed 22 December 2026). One feature per line, about the item itself (such as "Lockable inner locker with its own key" or "Powder-coated steel body"). No durability periods, certifications or awards. Shown as a list in the product page's "Key features" section; blank hides the section |
@@ -224,7 +232,10 @@ This is how "unique across products and variants, never reused" is enforced. Sav
 | warranty, care_instructions | text, blank | The warranty shows only when filled in: the page never invents a warranty period |
 | country_of_origin | char 100, blank | **S2 addition** (policy pages, 29 December 2026). Shown in "Product details"; blank is hidden. Whether it is required to publish a product: lawyer to confirm |
 | importer | text, blank | **S2 addition** (the same). The importer's name and address, for imported goods only |
-| hsn_code | char 8 | Required to publish |
+| hsn_code | char 8 | HSN or SAC code. Required to publish |
+| code_type | `hsn` or `sac`, blank | **S2 addition** (S2 plan, agreed 2 January 2027). Which kind of code it is. Filled in together with `hsn_code`, by the `core.tax` rules |
+| unit | `nos`, `rft`, `sqft` or `set` | **S2 addition** (S2 plan, agreed 2 January 2027). From `core.units`, default `nos`. Products sold by `rft` or `sqft` are for the planner only and hidden from the shop for now |
+| returns_note | text, blank | **S2 addition** (S2 plan, agreed 2 January 2027). Only when this product's returns differ from the shop's general text |
 | gst_rate | decimal 5,2, null | Required to publish. Null means "not set", never 0% |
 | is_active, is_featured | bool | |
 | seo_title, seo_description | char | |
@@ -243,16 +254,16 @@ The thing that is sold. Every product has at least one.
 | colour | FK Colour, null, protect | |
 | size_label | char 50, blank | |
 | price | money | Includes GST (PRD D1) |
-| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. It must be a real price charged before, never invented. The shop shows it struck through with "N% off" and filters on it (discount = floor((mrp − price) / mrp × 100)). **From S2 the prior price does this instead:** see "Prior price and price history" |
+| mrp | money, null | Optional. Whole rupees, GST inclusive, at least `price`. Stored only: it is never struck through and never makes a discount. The prior price does that (see "Prior price and price history") |
 | track_stock | bool, default True | False means made to order |
 | stock_qty | positive int, default 0 | |
 | lead_time_days | positive small int, null | The client's real lead time. Made-to-order items show the number of days only when it is filled in; otherwise "We'll confirm the delivery date after your order" (PRD CAT-08) |
 | width_mm, depth_mm, height_mm | positive int, null | **S2 addition** (product page, agreed 22 December 2026). Sizes that differ from the product's, such as a King bed's width. Blank uses the product's |
-| is_default, is_active | bool | One default per product, enforced in a service |
+| is_default, is_active | bool | One default per product, enforced in `ProductVariant.save()`, with the product's row locked |
 | sort_order | int | |
 
 Indexes: `(product, is_active)`, `price`.
-Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses an `mrp` lower than the price with a clear message (S2). Until S2 the shop listing uses sample MRPs in `catalog/sample.py`, shown only while `SHOW_SAMPLE_CONTENT` is True.
+Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses an `mrp` lower than the price with a clear message (S2). The sample catalogue uses sample MRPs in `catalog/sample.py`, shown only while `SHOW_SAMPLE_CONTENT` is True.
 
 ### ProductDimension
 
@@ -260,7 +271,17 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 
 ### ProductImage
 
-`product` (FK, cascade), `variant` (FK, null, cascade), `image`, `alt_text`, `sort_order`. The first image is the card image.
+`product` (FK, cascade), `variant` (FK, null, cascade), `original` (private storage), `alt_text`, `sort_order`. The first image is the card image.
+
+**Pictures (S2 plan, agreed 2 January 2027; built in S2 milestone 2).** JPG, PNG or WebP, square (within 1%), up to 15 MB.
+
+| Smallest side | Result |
+|---|---|
+| Under 1200 px | Refused |
+| 1200 to 1999 px | Accepted with a warning: the zoom is smaller |
+| 2000 px and up | Accepted |
+
+Sizes made from each: 400, 800, 1200 and 2000 px (never larger than the original) in AVIF and WebP, and one 1200 px JPG for link previews. They go in the public bucket, with names that change with the picture. The original stays in the private bucket.
 
 ### Offer
 
@@ -274,11 +295,15 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 | products, categories | many-to-many | A category includes its sub-categories |
 | is_active, show_on_home, sort_order | bool, bool, int | |
 
+### Where the products come from
+
+`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. S2 milestone 5 builds the switch: until then the only value is `sample`.
+
 ### Pricing
 
-`catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result to the paisa. For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
+`catalog.pricing.get_price(variant, at=now)` returns the list price, the selling price and the offer applied. It picks the largest live discount and rounds the result down to whole rupees (S2 plan, agreed 2 January 2027). For lists, use `get_prices(variants)`, which loads offers once and avoids a query per product.
 
-**S2 must keep `catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). S2 replaces only the inside: one query for the whole list instead of the sample catalogue, the live offer's price in `unit_price`, and SKUs still matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock.
+**S2 must keep `catalog.pricing.get_variant_prices(skus)` and its output (`VariantPrice`) exactly as they are**, because the planner calls it (`INTEGRATION.md` section 12 and C12). S2 replaces only the inside: one query for the whole list instead of the sample catalogue, the live offer's price in `unit_price`, and SKUs still matched exactly (MySQL's collation ignores case). `is_available` is False for an inactive variant or product, or a tracked one that is out of stock. Inactive SKUs are still returned (C12). Unknown SKUs are left out, and so are inactive products with no tax code or rate yet, which have nothing to return.
 
 ### Prior price and price history
 
@@ -291,9 +316,13 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 | variant | FK ProductVariant, protect | |
 | price | money | The selling price including GST, after any offer |
 | starts_at, ends_at | datetime, `ends_at` null | Null: the current price. Periods of one variant never overlap |
-| offer | FK Offer, null, protect | The offer behind this price, if any |
+| offer | FK Offer, null, protect | The offer behind this price, if any. Added with offers, after S3 |
 
-Index: `(variant, starts_at)`. Rows are written in the same transaction as the change, and are never edited or deleted, except to close the open row. Offers start and end by date (OFF-04), so a scheduled task writes those rows. The lookup below must also count offers that were live in its 30 days, so a late task never gives a wrong figure. History starts on the day the first real prices are loaded.
+Index: `(variant, starts_at)`. Rows are written in the same transaction as the change, and are never edited or deleted, except to close the open row. Offers start and end by date (OFF-04), so a scheduled task writes those rows. The lookup below must also count offers that were live in its 30 days, so a late task never gives a wrong figure.
+
+A row is open only while the variant and its product are both active, so a draft's price is never in the history and a hidden product leaves a gap. `catalog.price_history` writes the rows whenever a product or variant is saved.
+
+**Prior prices count from the shop's opening day** (agreed 2 January 2027; lawyer to confirm, and to say whether showroom prices count). Rows from before that day are ignored. S2 milestone 8 adds the opening day to the site settings.
 
 **PriceReduction:** one row per variant for each announced reduction.
 
@@ -310,7 +339,7 @@ Rules:
 - A second reduction soon after a first one gets its own row, so its prior price is usually the first one's reduced price.
 - A variant with less than 30 days of prices uses the lowest since it was first sold; with no earlier price, no discount shows (lawyer to confirm).
 - `get_price` and `get_prices` also return the prior price. `get_variant_prices` and `VariantPrice` do not change (C12).
-- Until S2 the shop shows sample discounts from sample MRPs, only while `SHOW_SAMPLE_CONTENT` is True.
+- The sample catalogue shows sample discounts from sample MRPs, only while `SHOW_SAMPLE_CONTENT` is True.
 
 ---
 
@@ -560,7 +589,7 @@ The home page's banner slider (PRD CON-01). It shows the active slides whose dat
 
 ### Page
 
-`slug` (unique), `title`, `body` (rich text, sanitised on save), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the six policies.
+`slug` (unique), `title`, `body` (plain text in headed sections, with paragraphs and lists; no rich text, agreed 2 January 2027), `seo_title`, `seo_description`, `is_published`, `last_reviewed_at`. Used for About and the six policies.
 
 **For the policies (S2).** Until then the text is in `core/policies.py`. S2 moves it here and keeps its shape: each policy has fixed sections, each with its own text, and a "last updated" date; a page is published only when every section is filled in. `core.policies.links`, `is_open` and `checkout_open` stay the only places that decide whether a page opens, is linked, or closes checkout.
 
@@ -586,11 +615,11 @@ The home page's banner slider (PRD CON-01). It shows the active slides whose dat
 
 ### Enquiry
 
-`kind` (`contact`, `product`, `interior`), `name`, `phone`, `area` (char 80, blank: "City or area"), `email` (blank), `message` (blank, up to 1,000 characters), `product` (FK, null, set null), `room`, `page_url`, `status` (`new`, `contacted`, `closed`), `staff_note`, `consent_at`. Index on `(status, created_at)`.
+`kind` (`contact`, `product`, `interior`), `name`, `phone`, `area` (char 80, blank: "City or area"), `email` (blank), `message` (blank, up to 1,000 characters), `product` (FK, null, set null), `room`, `page_url`, `status` (`new`, `contacted`, `closed`), `staff_note`, `consent_at`. Index on `(status, created_at)`. Kept for 12 months, then deleted by a nightly job (agreed 2 January 2027; lawyer to confirm).
 
 Planner leads live in the planner's own tables, not here.
 
-### Testimonial (phase S2)
+### Testimonial (after S3)
 
 `customer_name` (char 80), `product_or_service` (char 120, such as "Three seater fabric sofa" or "Modular kitchen"), `town` (char 80), `rating` (small int, 1 to 5, checked), `text` (text), `is_published` (bool, default False), `sort_order` (int), `consent_at` (datetime: when the customer agreed to publication; required before `is_published` can be True). Shown in the home page's "What our customers say" slider, published only, ordered by `sort_order`.
 
@@ -648,6 +677,7 @@ Building this model showed gaps in `INTEGRATION.md`. Each needs Akhil's review o
 | Phase | Tables |
 |---|---|
 | S0 | accounts.User, core.SiteSettings, core.NumberSequence |
-| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductImage, Offer, PriceHistory, PriceReduction, HomePicture, HomeSlide, Page, RoomPage, RoomPhoto, JobOpening, JobApplication, Enquiry, EmailLog |
+| S2 | Category, Material, Colour, SkuRegistry, Product, ProductVariant, ProductDimension, ProductImage, PriceHistory, PriceReduction, HomePicture, HomeSlide, Page, RoomPage, RoomPhoto, Enquiry, EmailLog. Order of work: `S2_PLAN.md` |
 | S3 | Address, Cart, CartItem, Order, OrderLine, OrderStatusEvent, Document, DeliveryRule, GatewayOrder, Payment, Refund, WebhookEvent |
+| After S3 | Offer, JobOpening, JobApplication, Testimonial |
 | S4 | PushDevice, PushCampaign |

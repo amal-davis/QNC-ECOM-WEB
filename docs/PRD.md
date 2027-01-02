@@ -96,8 +96,8 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 6 | Shop listing | `/shop/`, `/shop/<category>/`, `/shop/<category>/<sub-category>/` (short sub-category slugs, such as `/shop/sofas/3-seater/`). Filters, sort and page are GET parameters | Breadcrumb, intro, product grid, filters (price, product type, discount), sort, pagination, Plan in 3D band, help section (docs/DESIGN.md section 8.5) | S2 |
 | 7 | Product | `/product/<slug>/`, outside the category path, so moving a product to another category never breaks its link. `?variant=<sku>` picks a variant; the canonical URL has no query | Gallery, 3D view, variants, price, stock, Add to Cart, Buy Now (from S3, with the cart and checkout), specifications | S2 (3D in S4) |
 | 8 | Search results | `/shop/search/?q=<words>` | Same grid, filters, sort and pages as the listing. Searches the name, category, product type, material, colour, finish, size and SKU, and other names customers use. Never indexed. S1: the page, over the sample products (docs/DESIGN.md §8.14). S2: the real products, and suggestions while typing | S2 |
-| 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | S2 |
-| 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | S2 |
+| 9 | Offers | `/offers/` | Offer slider, offer cards, push opt-in | After S3 |
+| 10 | Offer detail | `/offers/<slug>/` | Offer banner, terms, products in the offer | After S3 |
 | 11 | Cart | `/cart/` | Items, quantity, price, total. S1: the page, on a session cart with sample content and no models (docs/DESIGN.md §8.7) | S3 |
 | 12 | Checkout | `/checkout/` | Address, billing and GSTIN, summary. S1: the page on the session cart and session data, with a sample delivery charge and sample payment, no models (docs/DESIGN.md §8.9). Needs an account (CHK-01) | S3 |
 | 13 | Pay | `/checkout/pay/<order-uuid>/` | Order summary, amount payable now, Razorpay button. S1: a sample payment page at `/checkout/pay/` (no UUID, no order yet), only while `SHOW_SAMPLE_CONTENT` is True: "Sample payment. No money is taken.", with the ways to pay, "Pay ₹x (sample)" and "Payment failed (sample)" (docs/DESIGN.md §8.9) | S3 |
@@ -110,8 +110,8 @@ Phase S1 builds each of these as a static template. Later phases connect them to
 | 20 | Addresses | `/account/addresses/` | List, add, edit, delete, set default — not in scope for now (decision 22 Dec). Checkout's address form (`orders.forms.AddressForm`) has the same fields as `accounts.Address`, so it can be reused | S3 |
 | 21 | Order history | `/accounts/orders/` | Cards, newest first, 10 a page: pictures, number, dates, status, items, total, progress, and one action, "View order". "Complete payment" comes in S3 (PAY-12). Log in required, never indexed. Opened from the header's account menu. S1: the sample orders, only while `SHOW_SAMPLE_CONTENT` is True; on production "You have no orders yet" (docs/DESIGN.md §8.17). S3: the customer's own orders (ACC-07) | S1 (sample), S3 |
 | 22 | Order detail and tracking | `/account/orders/<order-uuid>/` | Items, timeline, payments, documents — not in scope for now (decision 22 Dec). Order status comes from the tracking page (page 29) instead | S3 |
-| 23 | Careers | `/careers/` | Open jobs | S2 |
-| 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | S2 |
+| 23 | Careers | `/careers/` | Open jobs | After S3 |
+| 24 | Job and application | `/careers/<slug>/` | Description, application form, CV upload | After S3 |
 | 25 | Contact | `/contact/` | Phone, WhatsApp, email and "Get directions" (a Google Maps link; no embedded map), Visit our showroom, enquiry form, and "Complaints and customer care" (`/contact/#grievance`): customer care, the grievance officer, how to complain and the business details. `?order=<number>` only starts the message with "About order …". S1: the page, with the enquiry form in sample mode (docs/DESIGN.md §8.13) | S2 |
 | 26 | Policy (one template: privacy, terms, refund, shipping, warranty, dark patterns certificate) | `/privacy-policy/`, `/terms/`, `/refund-policy/`, `/shipping-policy/`, `/warranty/`, `/dark-patterns-certificate/` | Text from QNC, checked by its lawyer. S1: the pages, with the text in `core/policies.py` and marked "[Text from QNC]" boxes only while `SHOW_SAMPLE_CONTENT` is True (docs/DESIGN.md §8.15). S2: text from admin. On production a page with missing text is a 404 and nothing links to it | S2. The text is needed **before launch** |
 | 27 | Error pages | none | 404, 403, 500, maintenance | S1 |
@@ -160,10 +160,13 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 - **CAT-04** SKUs are unique across products and variants, cannot be edited after creation, and are never reused, even after a product is removed.
 - **CAT-05** Products are archived (hidden), not deleted.
 - **CAT-06** Listing filters: sub-category, price range, material, colour, in stock, on offer. Sort: newest, price low to high, price high to low. Filters live in the URL so a filtered page can be shared.
-- **CAT-07** Prices are shown including GST **[D1]**. When MRP is higher than the selling price, MRP is shown struck through. **On production no struck price, "% off" or Discount filter shows** until QNC's lawyer confirms the prior-price rule (E-Commerce Rules, rule 4(13)) and S2 records real prior prices (docs/DATA_MODEL.md, "Prior price and price history").
+- **CAT-07** Prices are shown including GST **[D1]**. The MRP is stored for the shop's records only: it is never struck through and never makes a discount. A struck price is always the real prior price. **On production no struck price, "% off" or Discount filter shows** until QNC's lawyer confirms the prior-price rule (E-Commerce Rules, rule 4(13)) and S2 records real prior prices (docs/DATA_MODEL.md, "Prior price and price history").
 - **CAT-08** An item that is out of stock shows "Out of stock" and an enquiry button. A made-to-order item can be bought with no stock. It shows a number of days only when its variant has `lead_time_days` filled in (the client's real data); otherwise it shows "Made to order. We'll confirm the delivery date after your order." No page promises a number of days that is not in the product's data.
 - **CAT-09** The product page shows a 3D view only when `PLANNER_ENABLED` is True and `planner.services.get_model_url(sku)` returns a URL. Try the selected variant's SKU first, then the product SKU. Load the viewer only when the customer taps "View in 3D".
-- **CAT-10** A product can't be published without an HSN code, a GST rate, at least one image and at least one active variant.
+- **CAT-10** A product can't be published without an HSN or SAC code and its type, a GST rate, a unit, at least one picture that is ready and at least one active variant.
+- **CAT-11** A product has one main sub-category and can also be listed in others ("also in").
+- **CAT-12** Products sold by running or square feet are for the 3D planner only and hidden from the shop for now.
+- **CAT-13** `CATALOGUE_SOURCE` says whether a site shows the sample catalogue or the real one (docs/DATA_MODEL.md, "Where the products come from"). Production only ever shows the real one.
 
 ### 5.3 Offers (OFF)
 
@@ -251,7 +254,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 - **ADM-02** Roles: Owner (everything), Catalogue staff (products, stock, offers, content), Order staff (orders, customers, enquiries), HR (careers).
 - **ADM-03** The dashboard shows orders to process, orders needing attention, low stock and new enquiries.
 - **ADM-04** Order totals, tax, payments and issued documents are read-only for everyone.
-- **ADM-05** Products can be imported from CSV for the first content load. Images are matched by SKU in the file name.
+- **ADM-05** Products are imported from an Excel file (docs/S2_PLAN.md section 4) that is checked in full before anything is saved. Importing again updates by SKU. Images are matched by file name, or by SKU in the file name.
 
 ---
 
@@ -260,7 +263,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 | Area | Requirement |
 |---|---|
 | Speed | On a mid-range Android over 4G: LCP under 2.5 s, CLS under 0.1 on home, listing and product pages |
-| Images | Resized on upload, served as WebP through the CDN, lazy-loaded below the fold |
+| Images | Resized on upload, served as AVIF and WebP through the CDN, lazy-loaded below the fold. Product photos: square, at least 1200 px, and 2000 px for the full zoom |
 | Browsers | Last two versions of Chrome, Safari, Edge and Firefox; Samsung Internet; iOS Safari 16 and later |
 | Accessibility | Keyboard usable, visible focus, labelled fields, WCAG AA text contrast |
 | SEO | Editable title and description, canonical URLs, sitemap.xml, robots.txt, Product and Breadcrumb structured data, Open Graph tags. Staging is blocked from search engines |
@@ -279,7 +282,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 |---|---|---|---|
 | S0 Foundation | 1 | Skeleton, settings, User, tax, base templates, admin, staging | Skeleton live on staging, contract agreed with Akhil |
 | S1 UI pages | 2 to 3 | Every page in section 4 as a static template | **Client approves the UI in writing** |
-| S2 Catalogue and content | 4 | Models and admin, pages read real data | Client can add a product and see it live on staging |
+| S2 Catalogue and content | 4 | Models and admin, pages read real data (docs/S2_PLAN.md). Offers, Careers and reviews come after S3 | Client can add a product and see it live on staging |
 | S3 Commerce | 5 to 6 | Cart, checkout, payments, orders, documents, accounts | Test order paid end to end. CA approves the invoice sample |
 | S4 Push, SEO, polish | 7 to 8 | Push, SEO, performance, 3D view | Razorpay live account approved |
 | S5 Merge, QA, launch | 9 to 12 | Planner merged, UAT, go-live | Policy text published. A planner quote paid on staging. Release checklist signed |
@@ -306,6 +309,8 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | D10 | How long are CVs kept? | Client | 180 days | Week 4 |
 | D11 | Refund and cancellation terms | Client | None. Razorpay needs a published policy | Week 6 |
 | D12 | Who issues credit notes for refunds after invoicing? | Client's CA | The client's accountant, outside the website | Week 5 |
+| D13 | From which day do prior prices count, and do showroom prices count? | Client's lawyer | From the shop's opening day, website prices only | Before offers open |
+| D14 | How long are enquiries kept? | Client's lawyer | 12 months | Before launch |
 
 ---
 
@@ -322,7 +327,7 @@ If nobody decides by the "needed by" date, we build the default and tell the cli
 | "Which other words do your customers use for your products, including Malayalam words?" For search; the list so far is `OTHER_NAMES` in `catalog/search.py` | Week 4 |
 | Domain and DNS access, business email accounts | Week 1 |
 | Razorpay account in the client's name, KYC started | Week 2 |
-| Product list in our CSV format, with photos | Week 4 |
+| Product list in our Excel file, with photos | Week 4 |
 | GSTIN, registered address, HSN codes and rates from the CA | Week 4 |
 | About, interior and job content | Week 4 |
 | Policy text for the six policy pages, approved by QNC's lawyer. Each page's boxes on staging say what is needed | Before launch |
