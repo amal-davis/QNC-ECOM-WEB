@@ -13,6 +13,8 @@ def save(plan: Plan) -> None:
     photos copied so far are removed from the storage."""
     if plan.errors:
         raise ValueError("A file with errors is never imported.")
+    if plan.waiting:
+        raise ValueError("A product with only a suggested category is never imported.")
     copied: list[ProductImage] = []
     try:
         with transaction.atomic():

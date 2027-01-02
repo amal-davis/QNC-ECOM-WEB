@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from catalog.management.commands.check_products import add_file_arguments, check_file
 from catalog.models import ProductImage
@@ -16,6 +16,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         plan = check_file(self, options)
+        if plan.waiting:
+            rows = ", ".join(map(str, plan.waiting))
+            raise CommandError(
+                f"These rows have only a suggested category: {rows}. Add the category on the "
+                "website, or choose one from the list. Nothing was saved."
+            )
         save(plan)
         self.stdout.write(self.style.SUCCESS(f"\nSaved: {plan.count()}"))
         waiting = ProductImage.objects.exclude(status=ProductImage.Status.READY).count()

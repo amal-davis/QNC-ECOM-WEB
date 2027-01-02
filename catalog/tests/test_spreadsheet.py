@@ -1,6 +1,7 @@
 """S2 milestone 4: the product spreadsheet (docs/S2_PLAN.md section 4)."""
 
 import io
+import re
 from decimal import Decimal
 from pathlib import Path
 from unittest import mock
@@ -127,7 +128,10 @@ def test_the_template_has_three_sheets_and_no_products():
     sheet = book["Products"]
     assert sheet.max_row == 1 and sheet.freeze_panes == "C2"
     assert [cell.value.removesuffix(" *") for cell in sheet[1]] == [c.heading for c in COLUMNS]
-    assert [c.value for c in sheet[1] if c.value.endswith("*")] == ["Product code *", "SKU *"]
+    assert [c.value for c in sheet[1] if c.value.endswith("*")] == [
+        "Product code *", "Name *", "Category *", "Version code (SKU) *",
+        "Price (₹, GST included) *",
+    ]  # fmt: skip
     plan = check.run(TEMPLATE)
     assert plan.errors == ["The Products sheet has no rows."]
 
@@ -155,13 +159,20 @@ def test_every_dropdown_points_at_its_whole_list():
 def test_codes_stay_text_in_the_template():
     sheet = load_workbook(TEMPLATE)["Products"]
     assert sheet.column_dimensions[letter("hsn_code")].number_format == "@"
-    assert sheet.column_dimensions[letter("price")].number_format == "General"
+    assert sheet.column_dimensions[letter("price")].number_format == workbook.RUPEES
 
 
 def test_the_guide_explains_every_column_and_has_one_filled_example(load, run):
     sheet = load_workbook(TEMPLATE)["How to fill in"]
     texts = {cell.value for line in sheet.iter_rows() for cell in line}
     assert all(column.help in texts for column in COLUMNS)
+    lines = [" ".join(str(c.value) for c in line if c.value) for line in sheet.iter_rows()]
+    for term in ("SKU", "GST", "HSN", "SAC", "MRP"):  # explained where it first appears
+        first = next(line for line in lines if term in line)
+        assert first.startswith(("SKU", "GST", "HSN and SAC", "MRP")), first
+    for column in COLUMNS:
+        if column.kind in ("cm", "sizes", "money", "rate", "whole"):
+            assert re.search(r"\((cm|₹, GST included|%|days|pieces or sets)\)$", column.heading)
     found = [line for line in sheet.iter_rows(values_only=True) if line[0] == "EXAMPLE-01"]
     assert len(found) == 2 and len(found[0]) == len(COLUMNS)
 
@@ -324,8 +335,8 @@ def test_changes_are_listed_and_only_they_are_saved(load):
     plan = load(row(name="Blue sofa", price=1100.5, active="No"))
     assert plan.changes == [
         'QN-1, Name: "Grey sofa" to "Blue sofa"',
-        "QN-1-STD, Price: 1000 to 1100.5",
-        "QN-1-STD, Active: Yes to No",
+        "QN-1-STD, Price (₹, GST included): ₹1,000 to ₹1,100.50",
+        "QN-1-STD, For sale: Yes to No",
     ]
     product = Product.objects.get()
     assert (product.name, product.slug, product.is_active) == ("Blue sofa", "grey-sofa", True)
@@ -347,7 +358,7 @@ def test_stock_is_only_for_new_variants_unless_asked(load, run):
     assert any("stock of 1 variants differs" in text for text in plan.warnings)
     plan = load(row(stock=50, price=1001), stock=True)
     assert ProductVariant.objects.get().stock_qty == 50
-    assert plan.changes == ["QN-1-STD, Stock: 5 to 50"]
+    assert plan.changes == ["QN-1-STD, Stock (pieces or sets): 5 to 50"]
 
 
 def test_stock_sold_during_an_import_is_kept(run):
@@ -478,7 +489,7 @@ def test_codes_of_the_sample_products_are_refused(run):
 
 def test_a_price_above_the_saved_mrp(load, run):
     load(row(mrp=1200))
-    one_error(run({"code": "QN-1", "sku": "QN-1-STD", "price": 1300}), "(Price)", "above the MRP")
+    one_error(run({"code": "QN-1", "sku": "QN-1-STD", "price": 1300}), "(Price (", "above the MRP")
 
 
 def test_a_colour_has_one_square(load, run):
@@ -502,7 +513,7 @@ def test_warnings(run):
 
 def test_a_price_that_falls_by_half_is_questioned(load, run):
     load(row())
-    assert "falls from 1000 to 100." in " ".join(run(row(price=100)).warnings)
+    assert "falls from ₹1,000 to ₹100." in " ".join(run(row(price=100)).warnings)
 
 
 def test_planner_codes_are_reported(run, monkeypatch):
@@ -512,6 +523,51 @@ def test_planner_codes_are_reported(run, monkeypatch):
     monkeypatch.setattr(apps, "get_model", lambda *names: items)
     assert "QN-1-STD is also the code of a 3D planner item" in " ".join(run(row()).warnings)
     assert items.objects.filter.call_args.kwargs == {"sku__in": ["QN-1", "QN-1-STD"]}
+
+
+# ---------- A suggested category ----------
+
+
+def test_a_suggested_category_waits_until_staff_add_it(folders, run, load):
+    waits = row(category=None, suggested_category="Steel furniture > Shoe racks")
+    plan = run(row("QN-2-STD", "QN-2"), waits)
+    assert plan.errors == [] and plan.waiting == [3]
+    found = [text for text in plan.warnings if "only suggested" in text]
+    assert len(found) == 1 and found[0].startswith(
+        f"Row 3, column {letter('suggested_category')} (Suggested category): "
+    )
+    path = str(sheet_file(folders, [waits]))
+    call_command("check_products", path, stdout=io.StringIO())  # no error
+    with pytest.raises(CommandError, match="only a suggested category: 2.*Nothing was saved"):
+        call_command("import_products", path, stdout=io.StringIO())
+    with pytest.raises(ValueError, match="suggested category"):
+        save(run(waits))
+    assert not Product.objects.exists()
+
+    steel = Category.objects.get(path="steel")
+    racks = Category.objects.create(parent=steel, name="Shoe racks", slug="shoe-racks")
+    plan = run(waits)
+    assert plan.waiting == [] and not any("suggest" in text for text in plan.warnings)
+    load(waits)
+    assert Product.objects.get().category == racks
+    assert load(waits).changes == []
+
+
+def test_a_suggestion_is_not_used_when_there_is_a_category(load, run):
+    plan = load(row(suggested_category="Thrones"))
+    assert Product.objects.get().category.name == "3 seater sofas"
+    assert any('"Thrones" is suggested' in text for text in plan.warnings)
+    plan = run(row(category=None, suggested_category="Thrones"))
+    assert plan.waiting == [] and plan.errors == []  # the product has a category already
+
+
+def test_a_suggestion_that_fits_two_categories_waits(run):
+    plan = run(row(category=None, suggested_category="Bunk beds"))
+    assert plan.waiting == [2] and "More than one category" in " ".join(plan.warnings)
+
+
+def test_a_wrong_category_is_an_error_even_with_a_suggestion(run):
+    one_error(run(row(category="Thrones", suggested_category="Thrones")), "not in the list")
 
 
 # ---------- The file itself ----------
@@ -531,13 +587,15 @@ def test_headings(folders, run):
     path = folders / "h.xlsx"
     book = Workbook()
     book.active.title = "Products"
-    book.active.append(["product code *", "Prise", "Price", "price"])
+    book.active.append(
+        ["product code *", "Prise", "MRP (₹, GST included)", "mrp (₹, gst included)"]
+    )
     book.active.append(["QN-1", 1, 1, 1])
     book.save(path)
     errors = check.run(path).errors
     assert 'Column B: "Prise" is not one of the headings' in errors[0]
-    assert 'Column D: "Price" is there twice.' == errors[1]
-    assert errors[2:] == ['The column "SKU" is missing from row 1.']
+    assert 'Column D: "MRP (₹, GST included)" is there twice.' == errors[1]
+    assert errors[2:] == ['The column "Version code (SKU)" is missing from row 1.']
 
 
 def test_columns_may_move_or_be_left_out(load):

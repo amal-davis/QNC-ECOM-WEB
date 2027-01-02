@@ -33,6 +33,7 @@ from catalog.spreadsheet.columns import (
     same,
 )
 from core import pictures
+from core.templatetags.money import inr
 from core.units import Unit
 
 NUMBER = re.compile(r"-?(\d+|\d{1,3}(,\d{2,3})*,\d{3})(\.\d+)?")
@@ -79,6 +80,8 @@ class Plan:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     changes: list[str] = field(default_factory=list)
+    # Rows of new products that have only a suggested category: an import is refused.
+    waiting: list[int] = field(default_factory=list)
     products: list[ProductPlan] = field(default_factory=list)
 
     def count(self) -> str:
@@ -436,13 +439,15 @@ class _Check:
                 setattr(product, column.field, value)
                 plan.fields.add(column.field)
                 change(key, old, value)
+        self._suggested_category(plan, values, bad)
         self._set_category(plan, values, change)
         self._set_material(plan, values, change)
         self._set_colour(plan, values, bad, change)
         self._set_lists(plan, values, change)
         if new:
             for key in ("name", "category"):
-                if key not in values and key not in bad:
+                waits = key == "category" and "suggested_category" in values
+                if key not in values and key not in bad and not waits:
                     self.error(first, key, "A new product needs this.")
             self._set_slug(product)
         self._validate(product, values, first, bad)
@@ -472,6 +477,35 @@ class _Check:
 
             return tidy(old) != tidy(value)
         return old != value
+
+    def _suggested_category(self, plan, values, bad):
+        """Used only for a new product with no category: once the category is there, by its full
+        name or its own, the product goes in it. Until then the product waits."""
+        if "suggested_category" not in values or "category" in bad:
+            return
+        row, text = values["suggested_category"]
+        wanted = same(re.sub(r"\s*>\s*", " > ", text))
+        found = [c for label, c in self.categories.items() if wanted in (label, same(c.name))]
+        given = values["category"][1] if "category" in values else None
+        if given is None and not plan.new:
+            given = plan.product.category
+        if given is not None:
+            if given not in found:
+                self.warn(
+                    row, "suggested_category",
+                    f'"{text}" is suggested. The product is in {given}, so this is not used.',
+                )  # fmt: skip
+        elif len(found) == 1:
+            values["category"] = (row, self._category(str(found[0])))
+        else:
+            self.plan.waiting.append(row)
+            self.warn(
+                row, "suggested_category",
+                f'"{text}" is only suggested, so this product waits. '
+                + ("More than one category has this name: write it as Steel furniture > Bunk beds."
+                   if found else "Add the category on the website, or choose one from the list.")
+                + " Until then the file can't be imported.",
+            )  # fmt: skip
 
     def _set_category(self, plan, values, change):
         _row, category = values.get("category", (None, None))
@@ -679,6 +713,10 @@ class _Check:
             if plan.new or self._differs(old, value):
                 self._set(plan, name, value)
                 if not plan.new:
+                    if column.kind == "money":
+                        old, value = inr(old) or "blank", inr(value) or "blank"
+                        lines.append(f"{variant.sku}, {column.heading}: {old} to {value}")
+                        return
                     shown = (old, value) if name != "track_stock" else (not old, not value)
                     lines.append(
                         f"{variant.sku}, {column.heading}: {_shown(shown[0])} to {_shown(shown[1])}"
@@ -726,12 +764,12 @@ class _Check:
         ):
             self.error(
                 plan.row, "mrp" if "mrp" in values else "price",
-                f"The price ({_shown(variant.price)}) is above the MRP ({_shown(variant.mrp)}).",
+                f"The price ({inr(variant.price)}) is above the MRP ({inr(variant.mrp)}).",
             )  # fmt: skip
         elif not plan.new and "price" in plan.fields and variant.price * 2 <= old_price:
             self.warn(
                 plan.row, "price",
-                f"The price falls from {_shown(old_price)} to {_shown(variant.price)}. Right?",
+                f"The price falls from {inr(old_price)} to {inr(variant.price)}. Is that right?",
             )  # fmt: skip
         return lines
 
@@ -895,8 +933,9 @@ class _Check:
             )
         for made in plan.variants:
             if made.new:
-                price = _shown(made.variant.price)
-                self.plan.changes.append(f"New variant {made.variant.sku}: ₹{price}")
+                self.plan.changes.append(
+                    f"New variant {made.variant.sku}: {inr(made.variant.price)}"
+                )
         self.plan.changes += lines
 
     @staticmethod

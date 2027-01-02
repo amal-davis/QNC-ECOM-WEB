@@ -88,7 +88,7 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 
 | Group | Columns |
 |---|---|
-| Product | Code, name, category, other categories, descriptions, features, in the box, care, material, colour, colour square, finish, family, size on the card |
+| Product | Code, name, category, other categories, suggested category, descriptions, features, in the box, care, material, colour, colour square, finish, family, size on the card |
 | Sizes | Width, depth and height in cm; other sizes as `Seat height: 44; Seat depth: 56` |
 | Tax and legal | Tax code and type, GST rate, unit, country, importer, warranty, returns |
 | Variant | Option label (one for the product), SKU, size, its own width, depth and height if they differ, price, MRP, stock, made to order, days, default, active |
@@ -106,6 +106,7 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 - A blank cell keeps the old value. The word `CLEAR` empties it.
 - New products are saved hidden. Staff publish them (milestone 3), and an import never hides or publishes a product.
 - **Categories:** the dropdown has the sub-categories in the database, and those of the preview menu that are not there yet. An import adds the ones that are used. Any other name is an error. When QNC's final list is in, the preview menu's are no longer offered (milestone 5).
+- **Suggested category:** for a new product when no listed category fits. `check_products` warns with the row number, and `import_products` refuses the file until staff have added the category. Then the product goes in it, by its full name (`Steel furniture > Shoe racks`) or its own if only one category has it.
 - **Materials and colours:** a new material is added, with a warning to check its spelling. A new colour outside the standard list needs its square (`#26364F`).
 - **Pictures:** the Pictures column wins over file names. `CODE_1.jpg` belongs to the product and `SKU_1.jpg` to that variant. A photo that is already there, with the same content, is kept. Without `--pictures`, new file names are left for later with a warning.
 - Formulas, dates made by Excel and headings that are not in the template are errors. At most 5,000 rows.

@@ -35,25 +35,49 @@ FILLS = {
 BOLD = Font(bold=True)
 WRAP = Alignment(wrap_text=True, vertical="top")
 
+RED = "B3261E"
+# Lakhs and crores: ₹12,34,567.00. Excel has no Indian grouping of its own.
+RUPEES = '[>=10000000]"₹"##\\,##\\,##\\,##0.00;[>=100000]"₹"##\\,##\\,##0.00;"₹"##,##0.00'
+
+WORDS = [
+    ("Product", "One design that you sell, such as a three seater sofa."),
+    (
+        "Version",
+        "One size or kind of a product, with its own price, such as the 2 seater. A product that "
+        "comes in one size has one version.",
+    ),
+    ("Code", "A short name that you give, such as SOFA-01, so that no two things are mixed up."),
+    ("SKU", 'The code of one version. Shops call it a SKU, for "stock keeping unit".'),
+    ("GST", "Goods and Services Tax. Every price in this file has GST already added."),
+    (
+        "HSN and SAC",
+        "The government's numbers for kinds of goods (HSN) and services (SAC), used for GST. Your "
+        "accountant has them.",
+    ),
+    ("MRP", "Maximum retail price, the one printed on the product."),
+    ("Pixels", "The dots that make up a picture. More pixels make a sharper picture."),
+]
 NOTES = [
-    "Fill in the Products sheet. This sheet explains it, and nothing here is read by the website.",
-    "Use one row for each size or version that has its own price. A product with one version "
-    "has one row.",
-    "For a product with several rows, write the product's details on its first row. On the others, "
-    "write the product code and leave the rest of the product's columns blank, or repeat them.",
-    "Headings with a star are always needed. The next table says what a new product needs.",
-    f"When you send the file again: a blank cell changes nothing. To empty something, type {CLEAR} "
-    "in capital letters. Rows that you leave out stay as they are on the website.",
-    "Type values, not formulas. Don't change the headings. You may hide or move columns.",
-    "Pictures: JPG or PNG, square, at least 1200 x 1200 pixels, and 2000 x 2000 or more is best. "
-    "Send the original files in one folder, not through WhatsApp.",
-    "If you don't know something yet, leave it blank. Please don't guess tax codes, rates or "
+    "Fill in the sheet called Products. This sheet only explains it.",
+    "Columns with a red star * are REQUIRED. The table below says when each column is needed.",
+    "Use one row for each version. A product with one version has one row.",
+    "For a product with several rows, write the product's details on its first row. On its other "
+    "rows, write the product code and leave the rest of the product's details blank.",
+    "Write numbers without the unit. Each heading says the unit: cm (centimetres), ₹ (rupees), % "
+    "or days. You can type 1234567 or 12,34,567.",
+    "If you don't know something yet, leave it blank. Please don't guess tax codes, tax rates or "
     "warranties.",
-]  # fmt: skip
+    "Type the value itself, not an Excel formula. Please don't change the headings.",
+    "Pictures: JPG or PNG files, square, at least 1200 x 1200 pixels. 2000 x 2000 or more is best. "
+    "Put the original files in one folder. Don't send them through WhatsApp, which makes them "
+    "smaller.",
+    f"When you send the file again, a blank cell changes nothing. To remove something that is on "
+    f"the website, type {CLEAR} in capital letters. Rows that you leave out stay as they are.",
+]
 
 
 def heading(column: Column) -> str:
-    return f"{column.heading} *" if column.needed == "Always" else column.heading
+    return f"{column.heading} *" if column.required else column.heading
 
 
 def write(path: Path, rows: list[dict] | None = None) -> None:
@@ -85,9 +109,16 @@ def put(sheet, row: int, number: int, value, text=True):
     return cell
 
 
+def _put_value(sheet, row, number, column, value):
+    cell = put(sheet, row, number, value)
+    if column.kind == "money":
+        cell.number_format = RUPEES
+    return cell
+
+
 def _heading_cell(sheet, row, number, column, text):
     cell = sheet.cell(row, number, text)
-    cell.font = BOLD
+    cell.font = Font(bold=True, color=RED) if column.required else BOLD
     cell.fill = PatternFill("solid", fgColor=FILLS[column.group])
     cell.alignment = Alignment(wrap_text=True, vertical="center")
 
@@ -104,6 +135,8 @@ def _products(sheet, rows, values):
         size.alignment = WRAP
         if column.is_text:
             size.number_format = "@"
+        elif column.kind == "money":
+            size.number_format = RUPEES
         if column.choices:
             source = list_columns[column.choices]
             rule = DataValidation(
@@ -121,45 +154,68 @@ def _products(sheet, rows, values):
     sheet.freeze_panes = "C2"  # The code and the name stay in sight.
     for row, data in enumerate(rows, start=2):
         for number, column in enumerate(COLUMNS, start=1):
-            put(sheet, row, number, data.get(column.key))
+            _put_value(sheet, row, number, column, data.get(column.key))
+
+
+def _wide(sheet, row, text, lines=2):
+    """A text across the first four columns, which Excel does not make taller by itself."""
+    sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
+    put(sheet, row, 1, text)
+    sheet.row_dimensions[row].height = 16 * lines
+
+
+def _title(sheet, row, text):
+    cell = put(sheet, row, 1, text)
+    cell.font = Font(bold=True, size=14)
+    cell.alignment = Alignment()
 
 
 def _guide(sheet):
-    for letter, width in zip("ABCD", (30, 18, 70, 46), strict=True):
+    for letter, width in zip("ABCD", (30, 26, 70, 46), strict=True):
         sheet.column_dimensions[letter].width = width
-    put(sheet, 1, 1, "How to fill in the Products sheet").font = Font(bold=True, size=14)
-    sheet["A1"].alignment = Alignment()
+    _title(sheet, 1, "How to fill in the Products sheet")
     row = 3
-    for number, note in enumerate(NOTES, start=1):
-        sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
-        put(sheet, row, 1, f"{number}. {note}")
-        sheet.row_dimensions[row].height = 32
+    _title(sheet, row, "Words in this file")
+    for word, meaning in WORDS:
         row += 1
+        put(sheet, row, 1, word).font = BOLD
+        sheet.merge_cells(start_row=row, start_column=2, end_row=row, end_column=4)
+        put(sheet, row, 2, meaning)
+    row += 2
+    _title(sheet, row, "What to do")
+    for number, note in enumerate(NOTES, start=1):
+        row += 1
+        _wide(sheet, row, f"{number}. {note}")
+    row += 2
+    _title(sheet, row, "Every column")
     row += 1
-    for number, text in enumerate(("Column", "Needed for", "What to write", "Example"), start=1):
+    titles = ("Column", "Do we need it?", "What to write", "Example")
+    for number, text in enumerate(titles, start=1):
         put(sheet, row, number, text).font = BOLD
     for column in COLUMNS:
         row += 1
         _heading_cell(sheet, row, 1, column, heading(column))
-        needed = "Every row" if column.needed == "Always" else column.needed or "Optional"
-        put(sheet, row, 2, needed)
+        needed = put(sheet, row, 2, column.needed or "Optional")
+        if column.required:
+            needed.font = Font(bold=True, color=RED)
         put(sheet, row, 3, column.help)
-        put(sheet, row, 4, column.example).alignment = Alignment(
+        _put_value(sheet, row, 4, column, column.example).alignment = Alignment(
             wrap_text=True, vertical="top", horizontal="left"
         )
     row += 2
-    put(
-        sheet, row, 1,
-        "One product filled in, with a second size below it. An example only: the codes, price and "
-        "tax details are not real, and the website refuses codes that start with EXAMPLE-.",
-    )  # fmt: skip
-    sheet.merge_cells(start_row=row, start_column=1, end_row=row, end_column=4)
-    sheet.row_dimensions[row].height = 32
+    _title(sheet, row, "One product filled in, with a second size below it")
+    row += 1
+    _wide(
+        sheet,
+        row,
+        "An example only: the codes, prices and tax details are not real. Please don't copy it. "
+        "The website refuses codes that start with EXAMPLE-.",
+    )
     row += 1
     for number, column in enumerate(COLUMNS, start=1):
         _heading_cell(sheet, row, number, column, heading(column))
-        put(sheet, row + 1, number, column.example)
-        put(sheet, row + 2, number, EXAMPLE_SECOND.get(column.key))
+        _put_value(sheet, row + 1, number, column, column.example)
+        _put_value(sheet, row + 2, number, column, EXAMPLE_SECOND.get(column.key))
         if number > 4:
             sheet.column_dimensions[get_column_letter(number)].width = 24
 

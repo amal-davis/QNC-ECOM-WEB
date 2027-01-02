@@ -22,7 +22,7 @@ class Column:
     kind: str  # How check.py reads the cell.
     help: str
     example: object = ""
-    needed: str = ""  # "Always", "New products" or "New variants". Blank: optional.
+    needed: str = ""  # One of the four texts below. Blank: optional.
     field: str = ""  # The model field, when it is one. Its value goes there as it is.
     choices: str = ""  # A list on the Lists sheet.
     strict: bool = False  # Excel refuses anything that is not in the list.
@@ -34,16 +34,23 @@ class Column:
         """Excel must keep what is typed: a code such as 0401 keeps its zero."""
         return self.kind not in ("money", "whole", "rate", "cm")
 
+    @property
+    def required(self) -> bool:
+        return self.needed in (ALWAYS, NEW_PRODUCT, NEW_VARIANT)
+
 
 P, S, T, V, I = "Product", "Sizes", "Tax and legal", "Variant", "Pictures"  # noqa: E741
-NEW_PRODUCT, NEW_VARIANT = "New products", "New variants"
+ALWAYS = "REQUIRED on every row"
+NEW_PRODUCT = "REQUIRED for a new product"
+NEW_VARIANT = "REQUIRED for a new row"
+TO_SHOW = "Needed before the website can show the product"
 
 COLUMNS = [
     Column(
         "code", "Product code", P, "code",
-        "Your code for the product. The same code on every row of the product. Capital letters, "
-        "numbers and hyphens only. It can never be changed or used again.",
-        "EXAMPLE-01", "Always", width=18, clears=False,
+        "Your own short code for the product, the same on every row of that product. Use capital "
+        "letters, numbers and hyphens (-) only. Choose it with care: it can't be changed later.",
+        "EXAMPLE-01", ALWAYS, width=18, clears=False,
     ),
     Column(
         "name", "Name", P, "text", "The product's name, as customers will read it.",
@@ -51,28 +58,37 @@ COLUMNS = [
     ),
     Column(
         "category", "Category", P, "category",
-        "Choose from the list. If the right one is missing, tell us and we will add it.",
+        "The part of the shop it belongs to. Click the cell and choose from the list. If nothing "
+        'fits, leave this blank and fill in "Suggested category".',
         "Sofas > 3 seater sofas", NEW_PRODUCT, "category", "Category", True, 30, False,
     ),
     Column(
         "also_in", "Other categories", P, "categories",
         "Other categories that should show this product too. Copy them from the Lists sheet and "
-        "put a semicolon between them.",
+        "put a semicolon (;) between them.",
         "Sofas > Fabric sofas", width=30,
     ),
     Column(
+        "suggested_category", "Suggested category", P, "text",
+        "Only when none of the listed categories fits: the name you would give it, such as Steel "
+        "furniture > Shoe racks. We look at it with you and add it to the website. Until then the "
+        "product waits.",
+        "", width=30, clears=False,
+    ),
+    Column(
         "short_description", "Short description", P, "text",
-        "One or two sentences. At most 250 letters.",
+        "One or two sentences, at most 250 letters and spaces.",
         "A comfortable three seater with washable cushion covers.", "", "short_description",
         width=34,
     ),
     Column(
         "description", "Description", P, "text",
-        "The full description. Press Alt and Enter for a new line.",
+        "The full description. To start a new line inside a cell, hold Alt and press Enter.",
         "A sofa for everyday use, with a solid wood frame.", "", "description", width=44,
     ),
     Column(
-        "key_features", "Key features", P, "lines", "One on each line (Alt and Enter).",
+        "key_features", "Key features", P, "lines",
+        "The best points of the product, one on each line.",
         "Solid wood frame\nWashable cushion covers", "", "key_features", width=34,
     ),
     Column(
@@ -96,48 +112,65 @@ COLUMNS = [
     ),
     Column(
         "colour_square", "Colour square", P, "hex",
-        "Only for a colour that is not in the list: the colour of its small square on the website, "
-        "such as #26364F. Leave it blank if you are not sure, and tell us the colour.",
+        "Only for a colour that is not in the list. The website shows each colour as a small "
+        "square, and this is the computer code of that colour: # and six letters or numbers, such "
+        "as #26364F. If you don't know it, leave it blank and tell us the colour.",
         "", clears=False,
     ),
     Column(
-        "finish", "Finish", P, "text", "Such as Matt or Powder-coated.",
+        "finish", "Finish", P, "text",
+        "How the surface looks or is treated, such as Matt or Powder-coated.",
         "Woven fabric", "", "finish",
     ),
     Column(
         "family", "Same item in other colours", P, "slug",
-        "The same word on each product that is one item in a different colour. The website then "
-        "links them to each other.",
+        "For one design that you sell as separate products in different colours: write the same "
+        "word or words on each of them. The website then links them to each other.",
         "three-seater-fabric-sofa", "", "family", width=26,
     ),
     Column(
         "size_text", "Size on the card", P, "text",
-        "A few words that show on the product's card.", "3 seater", "", "size_text",
+        "A few words that show under the product's picture in the shop.",
+        "3 seater", "", "size_text",
     ),
-    Column("width", "Width (cm)", S, "cm", "Numbers only, in centimetres.", 210, "", "width_mm"),
-    Column("depth", "Depth (cm)", S, "cm", "Numbers only, in centimetres.", 90, "", "depth_mm"),
-    Column("height", "Height (cm)", S, "cm", "Numbers only, in centimetres.", 85, "", "height_mm"),
+    Column(
+        "width", "Width (cm)", S, "cm",
+        "From side to side, in centimetres. The number only.", 210, "", "width_mm",
+    ),
+    Column(
+        "depth", "Depth (cm)", S, "cm",
+        "From front to back, in centimetres. The number only.", 90, "", "depth_mm",
+    ),
+    Column(
+        "height", "Height (cm)", S, "cm",
+        "From the floor to the top, in centimetres. The number only.", 85, "", "height_mm",
+    ),
     Column(
         "other_sizes", "Other sizes (cm)", S, "sizes",
-        "A name, a colon and centimetres, with a semicolon between sizes.",
+        "Any other size in centimetres: its name, a colon (:) and the number. Put a semicolon (;) "
+        "between sizes.",
         "Seat height: 44; Seat depth: 56", width=32,
     ),
     Column(
-        "hsn_code", "Tax code", T, "code", "The HSN or SAC code, from your accountant.",
-        "9401", "", "hsn_code",
+        "hsn_code", "Tax code (HSN or SAC)", T, "code",
+        "The government's number for this kind of goods or service, used for GST. Ask your "
+        "accountant.",
+        "9401", TO_SHOW, "hsn_code",
     ),
     Column(
-        "code_type", "Tax code type", T, "code_type", "HSN for goods, SAC for services.",
-        "HSN", "", "code_type", "Tax code type",
+        "code_type", "Tax code type", T, "code_type", "Choose HSN for goods, or SAC for services.",
+        "HSN", TO_SHOW, "code_type", "Tax code type",
     ),
     Column(
-        "gst_rate", "GST rate", T, "rate",
-        "From your accountant. Type the number only: 18, not 18%.", 18, "", "gst_rate", "GST rate",
+        "gst_rate", "GST rate (%)", T, "rate",
+        "The tax rate in percent, from your accountant. Type the number only: 18, not 18%.",
+        18, TO_SHOW, "gst_rate", "GST rate (%)",
     ),
     Column(
         "unit", "Sold by", T, "unit",
-        "nos: pieces. set: sets. rft (running feet) and sqft (square feet) are for the 3D planner "
-        "only, and do not show in the shop. Blank means nos.",
+        "How you count it. nos: single pieces. set: sets. rft: running feet. sqft: square feet. "
+        "Products sold by rft or sqft are only for the website's 3D room planner, and do not show "
+        "in the shop. Blank means nos.",
         "nos", "", "unit", "Sold by", True, clears=False,
     ),
     Column(
@@ -146,7 +179,8 @@ COLUMNS = [
     ),
     Column(
         "importer", "Importer", T, "text",
-        "For imported goods only: the importer's name and full address.",
+        "Only for goods made outside India: the name and full address of the company that brought "
+        "them in.",
         "", "", "importer", width=28,
     ),
     Column(
@@ -165,14 +199,15 @@ COLUMNS = [
         "Seats", "", "option_label", width=26,
     ),
     Column(
-        "sku", "SKU", V, "code",
-        "The code of this size or version. Each row has its own, and it can't be the product code "
-        "itself. For a product with one version, add -STD to the product code.",
-        "EXAMPLE-01-3S", "Always", width=20, clears=False,
+        "sku", "Version code (SKU)", V, "code",
+        "The code of this version. Every row has its own, different from the product code. For a "
+        "product with one version, add -STD to the product code. It can't be changed later.",
+        "EXAMPLE-01-3S", ALWAYS, width=20, clears=False,
     ),
     Column(
         "size_label", "This size or version", V, "text",
-        "What its choice button says. Blank for a product with one version.",
+        "The words on the button that the customer presses to choose it. Blank for a product with "
+        "one version.",
         "3 seater", "", "size_label", width=20,
     ),
     Column(
@@ -188,19 +223,21 @@ COLUMNS = [
         "Only if it differs from the product's height.", "", "", "height_mm",
     ),
     Column(
-        "price", "Price", V, "money", "In rupees, with GST included. What the customer pays.",
+        "price", "Price (₹, GST included)", V, "money",
+        "What the customer pays, in rupees with GST included. Type the number only: 1234567 shows "
+        "as ₹12,34,567.",
         24999, NEW_VARIANT, "price", clears=False,
     ),
     Column(
-        "mrp", "MRP", V, "money",
-        "The maximum retail price, if it has one. For your records: the website does not show it "
-        "as a discount.",
+        "mrp", "MRP (₹, GST included)", V, "money",
+        "The maximum retail price printed on the product, in rupees, if it has one. For your "
+        "records only: the website does not show it as a discount.",
         27999, "", "mrp",
     ),
     Column(
-        "stock", "Stock", V, "whole",
-        "How many you have now. Used for new rows only: later changes are made in the website's "
-        "admin.",
+        "stock", "Stock (pieces or sets)", V, "whole",
+        "How many you have now. It is read only the first time we receive a row. After that, your "
+        "staff change the stock on the website itself.",
         4, "", "stock_qty", clears=False,
     ),
     Column(
@@ -209,32 +246,35 @@ COLUMNS = [
         "No", "", "", "Yes or No", True, clears=False,
     ),
     Column(
-        "lead_time_days", "Days to make", V, "whole",
-        "For made to order, only if you want customers to see it: the real number of days.",
+        "lead_time_days", "Time to make (days)", V, "whole",
+        "For made to order: how many days it takes. Customers will see it, so give the real "
+        "number, or leave it blank.",
         "", "", "lead_time_days",
     ),
     Column(
         "default", "Shown first", V, "yes_no",
-        "Yes on the one version that the page shows first. Blank everywhere: the first row.",
+        "Choose Yes on the one version that customers should see first. If you leave them all "
+        "blank, it is the first row.",
         "Yes", "", "", "Yes or No", True, clears=False,
     ),
     Column(
-        "active", "Active", V, "yes_no",
-        "No: customers can't see or buy this version. Blank means Yes. New products stay hidden "
-        "until we have checked them with you.",
+        "active", "For sale", V, "yes_no",
+        "Choose No if customers should not see or buy this version. Blank means Yes. New products "
+        "stay hidden until they have been checked.",
         "Yes", "", "is_active", "Yes or No", True, clears=False,
     ),
     Column(
         "pictures", "Pictures", I, "files",
-        "The file names in the order to show them, with a semicolon between them. Or leave it "
-        "blank and name the files by code: EXAMPLE-01_1.jpg, EXAMPLE-01_2.jpg. Files named by SKU, "
-        "such as EXAMPLE-01-3S_1.jpg, belong to that version.",
-        "grey-sofa-front.jpg; grey-sofa-side.jpg", width=36,
+        "The names of the picture files, in the order to show them, with a semicolon (;) between "
+        "them. Or leave this blank and name the files by product code: EXAMPLE-01_1.jpg, "
+        "EXAMPLE-01_2.jpg. Files named by version code, such as EXAMPLE-01-3S_1.jpg, belong to "
+        "that version only.",
+        "grey-sofa-front.jpg; grey-sofa-side.jpg", TO_SHOW, width=36,
     ),
     Column(
         "alt_text", "What the pictures show", I, "alts",
-        "A few words for each picture, in the same order, with a semicolon between them. They are "
-        "read aloud to people who can't see the picture.",
+        "A few words for each picture, in the same order, with a semicolon (;) between them. They "
+        "are read aloud to people who can't see the picture.",
         "Grey sofa from the front; Grey sofa from the side", width=36,
     ),
 ]  # fmt: skip
@@ -315,7 +355,7 @@ def lists() -> dict[str, list]:
     return {
         "Category": list(categories()),
         "Sold by": list(Unit.values),
-        "GST rate": GST_RATES,
+        "GST rate (%)": GST_RATES,
         "Tax code type": [value.upper() for value in CodeType.values],
         "Yes or No": ["Yes", "No"],
         "Material": sorted(materials.values(), key=str.casefold),
