@@ -18,16 +18,19 @@ from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
 from operator import itemgetter
+from typing import NamedTuple
+from uuid import uuid4
 
 from django.core.cache import cache
 from django.db import transaction
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.db.models.signals import m2m_changed, post_delete, post_save
 from django.dispatch import receiver
 from django.urls import reverse
 
-from catalog.listing import PageTexts, Shop
-from catalog.models import Category, Product, ProductImage, ProductVariant
+from catalog.listing import RELATED_LIMIT, PageTexts, SearchText, Shop
+from catalog.models import Category, Colour, Material, Product, ProductImage, ProductVariant
+from catalog.product import ProductPage, Variant
 from core.nav_sample import TOP_LINKS
 from core.templatetags.money import percent_off
 
@@ -36,13 +39,16 @@ logger = logging.getLogger(__name__)
 # ---------- Categories ----------
 
 CACHE_KEY = "catalog:categories"
+SEARCH_KEY = "catalog:search-version"
 # Saving a category clears the cache. The timeout limits how long a change made another way waits.
 CACHE_TIMEOUT = 300  # seconds
 FIELDS = (
     "pk", "parent_id", "name", "slug", "intro", "menu_group", "menu_order", "sort_order",
     "seo_title", "seo_description",
 )  # fmt: skip
-# The fields of a product or variant that decide whether and where it is listed.
+# LISTED_BY: the fields of a product or variant that decide whether and where it is listed.
+# Saving only these leaves the search as it is: a sale changes the stock all day.
+NOT_SEARCHED = {"stock_qty", "price", "mrp", "updated_at"}
 LISTED_BY = {"is_active", "category", "category_id", "unit"}
 
 
@@ -77,11 +83,30 @@ def categories() -> list[dict]:
     return rows
 
 
-def _clear():
+def _delete(key):
     try:
-        cache.delete(CACHE_KEY)
+        cache.delete(key)
     except Exception as error:  # noqa: BLE001
-        logger.warning("Cache unavailable, categories not cleared: %s", type(error).__name__)
+        logger.warning("Cache unavailable, %s not cleared: %s", key, type(error).__name__)
+
+
+def _clear():
+    _delete(CACHE_KEY)
+
+
+def _search_version() -> str | None:
+    """A word that every server process shares, and that changes with the products: each process
+    keeps its search index until it does. None without the cache: nothing is kept then."""
+    try:
+        cache.add(SEARCH_KEY, uuid4().hex, CACHE_TIMEOUT)
+        return cache.get(SEARCH_KEY)
+    except Exception as error:  # noqa: BLE001
+        logger.warning("Cache unavailable, the search is indexed again: %s", type(error).__name__)
+        return None
+
+
+def _clear_search():
+    _delete(SEARCH_KEY)
 
 
 @receiver([post_save, post_delete], sender=Category)
@@ -99,7 +124,20 @@ def products_changed(update_fields=None, **kwargs):
         transaction.on_commit(_clear)
 
 
+@receiver([post_save, post_delete], sender=Category)
+@receiver([post_save, post_delete], sender=Material)
+@receiver([post_save, post_delete], sender=Colour)
+@receiver([post_save, post_delete], sender=Product)
+@receiver([post_save, post_delete], sender=ProductVariant)
+@receiver(m2m_changed, sender=Product.also_in.through)
+def search_changed(update_fields=None, **kwargs):
+    if update_fields is None or not NOT_SEARCHED.issuperset(update_fields):
+        transaction.on_commit(_clear_search)
+
+
 # ---------- Products ----------
+
+FEATURED = ("-is_featured", "pk")  # the shop's own order
 
 
 @dataclass
@@ -127,12 +165,97 @@ def prior_prices() -> dict[int, Decimal]:
     return {}
 
 
-def _tag(variants) -> str:
-    """What the card says under the price. variants: (price, track_stock, stock_qty), the one
-    shown first at the start."""
-    if all(track_stock and not stock_qty for _price, track_stock, stock_qty in variants):
-        return "Out of stock"
-    return "" if variants[0][1] else "Made to order"
+class VariantRow(NamedTuple):
+    """What a card needs of one active variant."""
+
+    price: Decimal
+    track_stock: bool
+    stock_qty: int
+    sku: str
+
+    @property
+    def available(self) -> bool:
+        return not self.track_stock or self.stock_qty > 0
+
+
+def _active_variants(which) -> dict[int, list[VariantRow]]:
+    """{product id: its active variants}, the one shown first at the start: the default, or the
+    first other one when the default has sold out (as ProductPage.default)."""
+    found = defaultdict(list)
+    rows = ProductVariant.objects.filter(which, is_active=True)
+    rows = rows.order_by("-is_default", "sort_order", "pk")
+    for product_id, *row in rows.values_list("product_id", *VariantRow._fields):
+        found[product_id].append(VariantRow(*row))
+    for variants in found.values():
+        variants.sort(key=lambda variant: not variant.available)
+    return dict(found)
+
+
+def _item(pk, slug, variants, places, prior) -> Item:
+    first = variants[0]
+    if not first.available:
+        tag = "Out of stock"
+    else:
+        tag = "" if first.track_stock else "Made to order"
+    return Item(pk, slug, first.price, places, tag, prior.get(pk))
+
+
+def _pictures(**which):
+    """Photos that are ready, in order, without those of a variant that is not active."""
+    return ProductImage.objects.ready().filter(**which).exclude(variant__is_active=False)
+
+
+def _in_categories(ids) -> Q:
+    """Products whose main category, or an "also in" one, is among these."""
+    also = Product.also_in.through.objects.filter(product_id=OuterRef("pk"), category_id__in=ids)
+    return Q(category_id__in=ids) | Q(Exists(also))
+
+
+# ---------- The product page ----------
+
+
+@dataclass
+class PageProduct:
+    """ProductPage.product."""
+
+    pk: int
+    name: str
+    slug: str
+    category: str
+    sub: str
+    sub_id: int
+    material: str
+    colour: str
+
+
+def _lines(text) -> list[str]:
+    return [line.strip() for line in text.splitlines() if line.strip()]
+
+
+def _labels(variants) -> list[str]:
+    """What the choice buttons say: the sizes, or the names or colours when those tell the
+    variants apart and the sizes don't. One variant needs no label."""
+    if len(variants) == 1:
+        return [""]
+    names = [variant.name for variant in variants]
+    colours = [variant.colour.name if variant.colour else "" for variant in variants]
+    sizes = [variant.size_label for variant in variants]
+    for labels in (sizes, names, colours):
+        if all(labels) and len(set(labels)) == len(labels):
+            return labels
+    return [
+        name or " ".join(filter(None, (colour, size))) or variant.sku
+        for variant, name, colour, size in zip(variants, names, colours, sizes, strict=True)
+    ]
+
+
+def _dimensions(sizes, variant) -> list[tuple[str, int]]:
+    """The other sizes of a variant. Its own replaces the product's with the same label."""
+    found = {}
+    for size in sorted(sizes, key=lambda size: size.variant_id is not None):
+        if size.variant_id in (None, variant.pk):
+            found[size.label] = size.value_mm
+    return list(found.items())
 
 
 class DatabaseShop(Shop):
@@ -149,6 +272,10 @@ class DatabaseShop(Shop):
         for row in ordered:
             if row["parent_id"] in self._subs:  # not one whose top category is hidden
                 self._subs[row["parent_id"]].append(row)
+        # {sub-category id: (its top category, itself)}
+        self._places = {
+            sub["pk"]: (top, sub) for top in self._tops for sub in self._subs[top["pk"]]
+        }
         self._items = None
 
     # ----- Categories -----
@@ -158,6 +285,9 @@ class DatabaseShop(Shop):
 
     def category_names(self):
         return [(top["slug"], top["name"]) for top in self._tops]
+
+    def top_links(self):
+        return [(top["category"], top["label"]) for top in self.menu_tops() if top["category"]]
 
     def sub_links(self, category):
         top = self._top(category)
@@ -228,20 +358,9 @@ class DatabaseShop(Shop):
         return list(self._items)
 
     def _read_items(self):
-        places = {
-            sub["pk"]: (top["slug"], sub["slug"])
-            for top in self._tops
-            for sub in self._subs[top["pk"]]
-        }
-        variants = defaultdict(list)
-        for product_id, *variant in (
-            ProductVariant.objects.filter(is_active=True, product__is_active=True)
-            .order_by("-is_default", "sort_order", "pk")
-            .values_list("product_id", "price", "track_stock", "stock_qty")
-        ):
-            variants[product_id].append(variant)
+        variants = _active_variants(Q(product__is_active=True))
         found = defaultdict(set)
-        products = Product.objects.in_shop().order_by("-is_featured", "pk")
+        products = Product.objects.in_shop().order_by(*FEATURED)
         products = list(products.values_list("pk", "slug", "category_id"))
         also_in = Product.also_in.through.objects.filter(product__is_active=True)
         links = [(pk, category) for pk, _slug, category in products]
@@ -249,18 +368,12 @@ class DatabaseShop(Shop):
             *links,
             *also_in.values_list("product_id", "category_id"),
         ]:
-            if category_id in places:
-                found[product_id].add(places[category_id])
+            if category_id in self._places:
+                top, sub = self._places[category_id]
+                found[product_id].add((top["slug"], sub["slug"]))
         prior = prior_prices()
         return [
-            Item(
-                pk=pk,
-                slug=slug,
-                price=variants[pk][0][0],
-                places=found[pk],
-                tag=_tag(variants[pk]),
-                mrp=prior.get(pk),
-            )
+            _item(pk, slug, variants[pk], found[pk], prior)
             for pk, slug, _category in products
             if pk in variants and pk in found
         ]
@@ -273,7 +386,7 @@ class DatabaseShop(Shop):
             .in_bulk(ids)
         )
         pictures = defaultdict(list)
-        for image in ProductImage.objects.ready().filter(product_id__in=ids):
+        for image in _pictures(product_id__in=ids):
             pictures[image.product_id].append(image)
         cards = []
         for item in items:
@@ -294,3 +407,171 @@ class DatabaseShop(Shop):
                 }
             )
         return cards
+
+    # ----- The product page -----
+
+    def _listed(self):
+        """The products that the shop lists: items() as a query."""
+        places = list(self._places)
+        variants = ProductVariant.objects.filter(product=OuterRef("pk"), is_active=True)
+        return Product.objects.in_shop().filter(_in_categories(places), Exists(variants))
+
+    def product_page(self, slug):
+        """None unless the shop lists the product."""
+        product = (
+            Product.objects.in_shop().select_related("material", "colour").filter(slug=slug).first()
+        )
+        # MySQL ignores capitals and accents. An address has to match exactly.
+        if product is None or product.slug != slug:
+            return None
+        place = self._places.get(product.category_id)
+        if place is None:  # its main category is hidden: use another one that lists it
+            also = product.also_in.values_list("pk", flat=True)
+            place = next((self._places[pk] for pk in sorted(also) if pk in self._places), None)
+        variants = list(
+            product.variants.filter(is_active=True)
+            .select_related("colour")
+            .order_by("sort_order", "pk")
+        )
+        if place is None or not variants:
+            return None
+        top, sub = place
+        sizes = list(product.dimensions.all())
+        labels = _labels(variants)
+        page = ProductPage(
+            product=PageProduct(
+                pk=product.pk,
+                name=product.name,
+                slug=product.slug,
+                category=top["slug"],
+                sub=sub["slug"],
+                sub_id=sub["pk"],
+                material=product.material.name if product.material else "",
+                colour=product.colour.name if product.colour else "",
+            ),
+            sku=product.sku,
+            category_name=top["name"],
+            sub_name=sub["name"],
+            short_description=product.short_description,
+            description=_lines(product.description),
+            finish=product.finish,
+            key_features=_lines(product.key_features),
+            care=_lines(product.care_instructions),
+            in_the_box=_lines(product.in_the_box),
+            warranty=product.warranty,
+            origin=product.country_of_origin,
+            importer=product.importer,
+            pictures=[],
+            option_label=(product.option_label or "Option") if len(variants) > 1 else "",
+            variants=[
+                Variant(
+                    sku=variant.sku,
+                    label=label,
+                    price=variant.price,
+                    mrp=None,
+                    available=not variant.track_stock or variant.stock_qty > 0,
+                    made_to_order=not variant.track_stock,
+                    lead_time_days=variant.lead_time_days,
+                    width_mm=variant.width_mm or product.width_mm,
+                    depth_mm=variant.depth_mm or product.depth_mm,
+                    height_mm=variant.height_mm or product.height_mm,
+                    dimensions=_dimensions(sizes, variant),
+                    is_default=variant.is_default,
+                )
+                for variant, label in zip(variants, labels, strict=True)
+            ],
+            returns_note=product.returns_note,
+            seo_title=product.seo_title,
+            seo_description=product.seo_description,
+        )
+        # The same struck price as on its card. Milestone 8 gives each variant its own.
+        page.default.mrp = prior_prices().get(product.pk)
+        if product.family:
+            page.family = list(
+                self._listed()
+                .filter(family=product.family)
+                .select_related("colour")
+                .only("name", "slug", "colour__name", "colour__hex")
+                .order_by("pk")
+            )
+        own = {}  # {variant id: the place of its first photo}
+        for index, image in enumerate(_pictures(product=product)):
+            alt = f"{product.name}, picture {index + 1}" if index else product.name
+            page.pictures.append(image.picture(alt))
+            own.setdefault(image.variant_id, index)
+        for row, variant in zip(variants, page.variants, strict=True):
+            variant.picture = own.get(row.pk)
+        return page
+
+    def gallery(self, page):
+        return page.pictures
+
+    def family(self, page):
+        return [
+            {
+                "name": product.name,
+                "slug": product.slug,
+                "colour": product.colour.name if product.colour else product.name,
+                "hex": product.colour.hex if product.colour else "",
+            }
+            for product in page.family
+        ]
+
+    def related(self, page):
+        buyable = ProductVariant.objects.filter(
+            Q(track_stock=False) | Q(stock_qty__gt=0), product=OuterRef("pk"), is_active=True
+        )
+        products = list(
+            self._listed()
+            .filter(_in_categories([page.product.sub_id]), Exists(buyable))
+            .exclude(pk=page.product.pk)
+            .order_by(*FEATURED)
+            .values_list("pk", "slug")[:RELATED_LIMIT]
+        )
+        if not products:
+            return []
+        variants = _active_variants(Q(product__in=[pk for pk, _slug in products]))
+        prior = prior_prices()
+        cards = self.cards([_item(pk, slug, variants[pk], set(), prior) for pk, slug in products])
+        for (pk, _slug), card in zip(products, cards, strict=True):
+            if len(variants[pk]) > 1:
+                card["choose_url"] = card["url"]
+            else:
+                card["add_sku"] = variants[pk][0].sku
+        return cards
+
+    # ----- Search -----
+
+    def search_version(self):
+        return _search_version()
+
+    def search_texts(self):
+        names = {
+            (top["slug"], sub["slug"]): (sub["name"], top["name"])
+            for top, sub in self._places.values()
+        }
+        details = defaultdict(list)
+        skus = defaultdict(list)
+        for product_id, sku, *words in ProductVariant.objects.filter(
+            is_active=True, product__is_active=True
+        ).values_list("product_id", "sku", "size_label", "name", "colour__name"):
+            skus[product_id].append(sku)
+            details[product_id] += words
+        products = {
+            pk: (sku, name, words)
+            for pk, sku, name, *words in Product.objects.in_shop().values_list(
+                "pk", "sku", "name", "material__name", "colour__name", "finish", "size_text"
+            )
+        }
+        return [
+            SearchText(
+                slug=item.slug,
+                name=products[item.pk][1],
+                types=sorted(names[place] for place in item.places),
+                details=list(filter(None, [*products[item.pk][2], *details[item.pk]])),
+                sku=products[item.pk][0],
+                variant_skus=skus[item.pk],
+            )
+            for item in self.items()
+            if item.pk in products
+        ]

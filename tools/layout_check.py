@@ -542,9 +542,78 @@ class Pages:
             ("nothing found", "/shop/steel/long-1/?price=1-2"),
         ):
             self.add(f"Shop, real products, {label}", url, html=page(url))
+        self.real_product_pages(page, long, name)
         tops = [row for row in database.categories() if row["parent_id"] is None]
         with mock.patch.object(database, "categories", return_value=tops):
             self.add("Shop, no sub-categories yet", "/shop/", html=page("/shop/"))
+
+    def real_product_pages(self, page, category, name):
+        """Product pages and the search with real-data shapes: 12 variants with long names, 15
+        pictures, no pictures, no sizes, and nothing but what publishing needs."""
+        from catalog.models import Colour, Material, ProductImage, ProductVariant
+        from catalog.tests.factory import add_products
+
+        material = Material.objects.create(
+            name="Powder-coated cold-rolled steel with a teak wood top", slug="long"
+        )
+        colours = [
+            Colour.objects.create(name=f"Colour {n}", slug=f"c-{n}", hex=f"#{n:02d}8899")
+            for n in range(12)
+        ]
+        # A size is at most 50 characters, and a variant's name 100.
+        size = "Three doors, mirror, two lockers, 183 cm tall, no "
+        labels = [f"{size[:47]} {n}" if n % 3 else f"{180 + n} cm" for n in range(12)]
+        text = "A roomy almirah with a full-length mirror, two lockers and a saree rod. " * 6
+        full = {
+            "name": name[:200], "slug": "full", "category": category, "material": material,
+            "short_description": text[:250], "description": f"{text}\n\n{text}",
+            "key_features": "\n".join([text[:140]] * 5), "in_the_box": "The almirah\nKeys",
+            "care_instructions": text[:140], "finish": "Powder-coated, with a clear lacquer " * 2,
+            "option_label": "Number of doors, height and what is inside", "family": "long",
+            "country_of_origin": "India", "warranty": text, "returns_note": text,
+            "importer": "Ananthapadmanabha Furniture and Interiors Private Limited\n" * 3,
+            "width_mm": 1830, "depth_mm": 585, "height_mm": 2135, "pictures": 15,
+            "variants": [
+                {
+                    "sku": f"ALMIRAH-THREE-DOOR-MIRROR-POWDER-COATED-{n:02d}", "size_label": label,
+                    "price": "1249999.50" if n else 1234567, "stock_qty": 0 if n == 4 else 2,
+                    "track_stock": n != 1, "lead_time_days": 120,
+                }
+                for n, label in enumerate(labels)
+            ],
+        }  # fmt: skip
+        plain = {"name": "Stool", "category": category, "price": 99}
+        add_products(
+            [
+                full,
+                {**plain, "slug": "bare"},
+                {**plain, "slug": "one-size", "width_mm": 900, "pictures": 2},
+                *({**plain, "family": "long", "colour": colour} for colour in colours),
+            ]
+        )
+        # The seventh variant has the twelfth picture.
+        full = ProductImage.objects.filter(product__slug="full", sort_order=11)
+        full.update(variant=ProductVariant.objects.get(product__slug="full", sort_order=6))
+        sku = "ALMIRAH-THREE-DOOR-MIRROR-POWDER-COATED-06"
+        url = f"/product/full/?variant={sku}"
+        html = page(url)
+        assert html.count('aria-label="Show picture 12 of 15" aria-current="true"') == 2
+        self.add("Product, real products, a variant's own photo", url, html=html, press="variant")
+        for label, slug, press in (
+            ("everything", "full", "details"),
+            ("everything, viewer", "full", "viewer"),
+            ("no pictures or sizes", "bare", "details"),
+            ("one size", "one-size", "details"),
+        ):
+            url = f"/product/{slug}/"
+            self.add(f"Product, real products, {label}", url, html=page(url), press=press)
+        for label, words in (
+            ("results", "almirah"),
+            ("a SKU", "ALMIRAH-THREE-DOOR-MIRROR-POWDER-COATED-03"),
+            ("no results", "purple+almirah"),
+        ):
+            url = f"/shop/search/?q={words}"
+            self.add(f"Search, real products, {label}", url, html=page(url))
 
     def build(self):
         from django.contrib.auth import get_user_model
@@ -961,6 +1030,22 @@ def press(page, action):
     elif action == "viewer":
         page.click("[data-viewer-open]")
         page.wait_for_selector("dialog[open]")
+    elif action == "variant":
+        # The phone's row opens on the variant's own photo, the twelfth. A variant without photos
+        # leaves the row where it is, and choosing the first one again goes back to its photo.
+        at = """(n) => { const row = document.querySelector("[data-gallery-slides]");
+          return Math.abs(row.scrollLeft - n * row.clientWidth) < 2
+            && document.querySelector(".gallery__slide.is-current [data-viewer-open]")
+              .dataset.viewerOpen === String(n); }"""
+        choose = "(n) => document.querySelectorAll('[name=variant]')[n].click()"
+        page.wait_for_function(at, arg=11)
+        page.click('[data-gallery-line="0"]')
+        page.wait_for_function(at, arg=0)
+        page.evaluate(choose, 1)
+        page.wait_for_timeout(300)
+        assert page.evaluate(at, 0), "a variant without photos moved the gallery"
+        page.evaluate(choose, 6)
+        page.wait_for_function(at, arg=11)
     elif action == "details":
         page.evaluate("document.querySelectorAll('details').forEach((d) => d.open = true)")
     elif action == "contents":

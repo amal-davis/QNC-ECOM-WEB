@@ -230,6 +230,7 @@ def test_a_smaller_picture_is_never_enlarged(product, good, commit):
         "srcset": f"{base}/400.webp 400w, {base}/800.webp 800w, {base}/1200.webp 1200w",
         "avif": f"{base}/400.avif 400w, {base}/800.avif 800w, {base}/1200.avif 1200w",
         "preview": f"{base}/1200.jpg",
+        "zoom": {"url": f"{base}/1200.webp", "width": 1200, "height": 1200},
         "width": 1200,
         "height": 1200,
         "alt": "A locker",

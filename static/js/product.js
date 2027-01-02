@@ -7,7 +7,8 @@
      901 px) changes the main picture, which fades in. Up to 900 px the main picture swipes,
      with the line indicators under it (a tap slides the row to that picture)
      keeping in step. The current thumbnail always scrolls into view. Previous and Next on
-     the main picture (from 901 px).
+     the main picture (from 901 px). Choosing a variant that has its own photos moves to
+     the first of them, and a link to it (?variant=) opens there.
    - Thumbnail row: Previous and Next at its ends when it does not fit (disabled at the
      ends), and mouse drag.
    - Hover zoom (from 901 px, mouse only, never with reduced motion): a lens follows the
@@ -80,6 +81,7 @@
   var gallery = document.querySelector("[data-gallery]");
   var galleryIndex = 0;
   var markSlide = function () {};
+  var showPicture = function () {};
   var hideZoom = function () {};
 
   if (gallery) {
@@ -93,6 +95,10 @@
     var total = slideItems.length;
 
     gallery.classList.add("is-ready");
+    // The server says which picture is first: the chosen variant's own, or the first one.
+    slideItems.forEach(function (slide, i) {
+      if (slide.classList.contains("is-current")) galleryIndex = i;
+    });
 
     var scrollSlides = function (index, smooth) {
       if (!desktop.matches && slides.clientWidth) {
@@ -131,11 +137,11 @@
       }
     };
 
-    var choose = function (index) {
+    var choose = (showPicture = function (index) {
       hideZoom();
       markSlide((index + total) % total);
       scrollSlides(galleryIndex, true);
-    };
+    });
 
     // Phones: swiping the main picture.
     var waiting = false;
@@ -176,11 +182,16 @@
     });
 
     thumbs.forEach(function (thumb, i) {
-      thumb.tabIndex = i === 0 ? 0 : -1;
+      thumb.tabIndex = i === galleryIndex ? 0 : -1;
       thumb.addEventListener("click", function () {
         choose(Number(thumb.getAttribute("data-gallery-thumb")));
       });
     });
+
+    if (galleryIndex) {
+      scrollSlides(galleryIndex, false);
+      if (thumbList) scrollIntoRow(thumbList, thumbs[galleryIndex].parentNode, false);
+    }
 
     if (thumbList) {
       // The Left and Right arrow keys move along the thumbnails, Home and End to the ends.
@@ -338,6 +349,18 @@
       view.y = clamp(view.y, -roomY, roomY);
     };
 
+    // The largest file takes the place of the shown one once it has loaded, so nothing blinks.
+    var sharpen = function (img) {
+      var full = img.getAttribute("data-viewer-full");
+      if (!full) return;
+      img.removeAttribute("data-viewer-full");
+      var file = new Image();
+      file.onload = function () {
+        img.src = full;
+      };
+      file.src = full;
+    };
+
     // Zooms to `scale` (1x to 4x), keeping the point under (clientX, clientY) where it is.
     var zoomAt = function (scale, clientX, clientY) {
       var rect = stage.getBoundingClientRect();
@@ -350,6 +373,7 @@
         view.x = 0;
         view.y = 0;
       } else {
+        sharpen(picture());
         view.x = cx - px * view.scale;
         view.y = cy - py * view.scale;
         keepInside();
@@ -738,6 +762,9 @@
       price.appendChild(priceBlock(data));
     }
     setText("[data-size-line]", data.sizeLine);
+    document.querySelectorAll("[data-size-line]").forEach(function (line) {
+      line.hidden = !data.sizeLine;
+    });
     setText("[data-option-chosen]", data.label);
     setText("[data-bar-price]", data.price);
     var status = document.querySelector("[data-status]");
@@ -746,9 +773,16 @@
     if (skuField) skuField.value = data.sku;
     var whatsapp = document.querySelector("[data-whatsapp]");
     if (whatsapp && data.whatsapp) whatsapp.href = data.whatsapp;
+    // Its own photo, if it has one. Otherwise the gallery stays as it is.
+    if (typeof data.picture === "number") showPicture(data.picture);
+    var hasSizes = false;
     document.querySelectorAll("[data-dims]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-dims") !== data.sku;
+      if (!panel.hidden) hasSizes = true;
     });
+    // A variant with no sizes of its own or from the product has no Dimensions section.
+    var dimensions = document.querySelector("[data-dims-section]");
+    if (dimensions) dimensions.hidden = !hasSizes;
     if (window.history && window.history.replaceState) {
       window.history.replaceState(null, "", data.url);
     }

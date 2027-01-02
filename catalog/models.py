@@ -1,7 +1,7 @@
 """The store's catalogue (docs/DATA_MODEL.md section 4, docs/S2_PLAN.md).
 
 The listings and the menu read these while CATALOGUE_SOURCE is "database" (catalog.database). The
-other pages show catalog.sample until S2 milestones 6 and 7.
+cart, checkout and home page show catalog.sample until S2 milestone 7.
 
 Rules that hold however a row is saved, because they are in save():
 - a SKU is registered once, never changes and is never used again (SkuRegistry);
@@ -593,24 +593,30 @@ class ProductImage(TimeStampedModel):
         return pictures.small_warning(min(self.width, self.height)) if self.width else ""
 
     def picture(self, alt="") -> dict | None:
-        """What templates show: components/image.html's keys, with avif (a srcset) and preview
-        (the JPG for links) as well. None until the sizes are ready."""
+        """What templates show: components/image.html's keys, with preview (the JPG for links) and
+        zoom (the largest file) as well. Only the zoom has the 2000 px one. None until the sizes
+        are ready."""
         if not self.is_ready:
             return None
 
-        def srcset(kind):
-            return ", ".join(
-                f"{product_pictures.url(self.sizes_key, w, kind)} {w}w" for w in self.widths
-            )
+        shown = [w for w in self.widths if w < product_pictures.ZOOM_WIDTH]
 
-        largest = self.widths[-1]
+        def srcset(kind):
+            return ", ".join(f"{product_pictures.url(self.sizes_key, w, kind)} {w}w" for w in shown)
+
+        width, largest = shown[-1], self.widths[-1]
         return {
-            "url": product_pictures.url(self.sizes_key, largest, "webp"),
+            "url": product_pictures.url(self.sizes_key, width, "webp"),
             "srcset": srcset("webp"),
             "avif": srcset("avif"),
             "preview": product_pictures.url(self.sizes_key, product_pictures.PREVIEW_WIDTH, "jpg"),
-            "width": largest,
-            "height": largest,
+            "zoom": {
+                "url": product_pictures.url(self.sizes_key, largest, "webp"),
+                "width": largest,
+                "height": largest,
+            },
+            "width": width,
+            "height": width,
             "alt": self.alt_text or alt,
         }
 

@@ -54,8 +54,12 @@ QUERIES = [
 
 
 def plain(listing):
-    """A listing without what may differ: the pictures."""
-    cards = [{**card, "image": None, "image2": None} for card in listing.page]
+    """A listing without what may differ: the pictures, and "Out of stock", which only real
+    products say on their card."""
+    cards = [
+        {**card, "image": None, "image2": None, "tag": card["tag"].replace("Out of stock", "")}
+        for card in listing.page
+    ]
     numbers = (listing.page.number, listing.page.paginator.num_pages)
     return {**vars(listing), "page": (numbers, cards)}
 
@@ -206,8 +210,8 @@ def test_pictures(client, places):
     )
     ProductImage.objects.filter(sort_order=0).update(sizes_key="")  # not ready yet
     card = client.get("/shop/").context["listing"].page[0]
-    assert f"/products/{product.pk}-1/2000.webp" in card["image"]["url"]
-    assert f"/products/{product.pk}-2/2000.webp" in card["image2"]["url"]
+    assert f"/products/{product.pk}-1/1200.webp" in card["image"]["url"]
+    assert f"/products/{product.pk}-2/1200.webp" in card["image2"]["url"]
 
 
 def test_featured_products_come_first(client, places):

@@ -1,5 +1,5 @@
 """The product page (S1, PRD page 7, docs/DESIGN.md "Product page"): /product/<slug>/.
-Products come from catalog.sample until S2."""
+Its own page tests run on both sources of products."""
 
 import json
 import re
@@ -10,7 +10,9 @@ import pytest
 from django.conf import settings as django_settings
 from django.urls import reverse
 
-from catalog import sample
+from catalog import database, sample
+from catalog.models import ProductImage, ProductVariant
+from catalog.tests.factory import copy_samples
 from core import home_sample
 from core.tests.test_ui import fill_settings, parse
 
@@ -21,6 +23,22 @@ SOFA_CREAM = "three-seater-fabric-sofa-cream"
 LAMP = "brass-floor-lamp-with-fabric-shade"  # Out of stock.
 DINING = "four-seater-wooden-dining-set"  # Made to order.
 WHATSAPP = "+91 94000 00000"
+
+
+@pytest.fixture(params=["sample", "database"])
+def client(request, client):
+    """Every page test here runs twice: on the samples, and on the same products as rows in the
+    database, with the sample discounts as their prior prices."""
+    if request.param == "database":
+        request.getfixturevalue("db")
+        request.getfixturevalue("settings").CATALOGUE_SOURCE = "database"
+        prior = copy_samples()
+        request.getfixturevalue("monkeypatch").setattr(database, "prior_prices", lambda: prior)
+    return client
+
+
+# For what only the samples have: their own picture files, MRPs and boxes for the client.
+samples_only = pytest.mark.parametrize("client", ["sample"], indirect=True)
 
 
 @pytest.fixture
@@ -165,6 +183,7 @@ def test_details_column(client, settings):
 
 
 @pytest.mark.django_db
+@samples_only
 def test_variants_change_the_price_and_the_url(client, settings):
     settings.SHOW_SAMPLE_CONTENT = True
     short, tall, tallest = skus(ALMIRAH)
@@ -191,6 +210,7 @@ def test_variants_change_the_price_and_the_url(client, settings):
         "leadDays": None,
         "sizeLine": "Steel · 91 × 48 × 183 cm",
         "url": f"?variant={tall}",
+        "picture": None,
         "whatsapp": "",
     }
     assert 'history.replaceState(null, "", data.url)' in js()
@@ -281,6 +301,7 @@ def test_no_colour_squares_without_a_family(client):
 
 
 @pytest.mark.django_db
+@samples_only
 def test_title_description_canonical_and_og_image(client):
     tall = skus(ALMIRAH)[1]
     html = get(client, f"/product/{ALMIRAH}/?variant={tall}")
@@ -297,6 +318,7 @@ def test_title_description_canonical_and_og_image(client):
 
 
 @pytest.mark.django_db
+@samples_only
 def test_product_json_ld(client, settings):
     settings.SHOW_SAMPLE_CONTENT = True
     html = get(client, f"/product/{ALMIRAH}/")
@@ -401,6 +423,7 @@ def test_made_to_order_promises_no_days(client):
 
 
 @pytest.mark.django_db
+@samples_only
 def test_lead_time_days_show_only_from_product_data(client, monkeypatch):
     real = sample.product_page
 
@@ -434,6 +457,7 @@ def test_out_of_stock_enquiry_on_whatsapp(client, whatsapp):
 
 
 @pytest.mark.django_db
+@samples_only
 def test_mrp_shows_only_with_the_prior_price_switch(client, settings, monkeypatch):
     settings.SHOW_SAMPLE_CONTENT = True
     for shown in (True, False):
@@ -467,6 +491,66 @@ def test_gallery_markup(client):
     assert all('width="' in img and 'height="' in img for img in images)
     assert sum('fetchpriority="high"' in img for img in images) == 1
     assert 'alt="Two door steel almirah with locker"' in images[0]
+
+
+@pytest.fixture
+def own_photo(client, settings, monkeypatch):
+    """Gives the almirah's 198 cm variant (in stock here) the third picture, on either source."""
+    sku = skus(ALMIRAH)[2]
+    if settings.CATALOGUE_SOURCE == "database":
+        variant = ProductVariant.objects.get(sku=sku)
+        ProductVariant.objects.filter(pk=variant.pk).update(stock_qty=5)
+        ProductImage.objects.filter(product=variant.product, sort_order=2).update(variant=variant)
+    else:
+        details = sample.PRODUCT_DETAILS[ALMIRAH]
+        rows = [(*row[:4], True, *row[5:]) for row in details["variants"]]
+        changed = {**details, "variants": rows, "own_pictures": {"198": 2}}
+        monkeypatch.setitem(sample.PRODUCT_DETAILS, ALMIRAH, changed)
+    return sku
+
+
+def first_shown(html):
+    """The place of the picture shown first: the slide, the line, the thumbnail, and the one
+    that loads first."""
+    gallery = html[
+        html.index('<div class="gallery"') : html.index('<div class="product__details">')
+    ]
+    slides = gallery.split('<li class="gallery__slide')[1:]
+    found = [[n for n, slide in enumerate(slides) if slide.startswith(" is-current")]]
+    for name in ("line", "thumb"):
+        buttons = re.findall(rf"<button [^>]*data-gallery-{name}=[^>]*>", gallery)
+        found.append([n for n, button in enumerate(buttons) if 'aria-current="true"' in button])
+    found.append([n for n, slide in enumerate(slides) if 'fetchpriority="high"' in slide])
+    assert [len(places) for places in found] == [1] * 4 and len({p[0] for p in found}) == 1
+    return found[0][0]
+
+
+@pytest.mark.django_db
+def test_a_link_to_a_variant_opens_on_its_own_photo(client, own_photo):
+    first, second, third = skus(ALMIRAH)
+    path = f"/product/{ALMIRAH}/"
+    html = get(client, f"{path}?variant={own_photo}")
+    assert first_shown(html) == 2
+    assert [v["picture"] for v in variant_data(html)] == [None, None, 2]
+    # No choice, an unknown one, or a variant without photos of its own: the first picture.
+    for query in ("", "?variant=NOPE", f"?variant={first}", f"?variant={second}"):
+        assert first_shown(get(client, path + query)) == 0, query
+    # The preview picture for links stays the product's first one.
+    previews = re.findall(r'<meta property="og:image" content="([^"]+)"', html)
+    assert previews == re.findall(r'<meta property="og:image" content="([^"]+)"', get(client, path))
+
+
+def test_choosing_a_variant_moves_the_gallery_to_its_own_photo():
+    script = js()
+    choose = script[script.index("function chooseVariant(") :]
+    choose = choose[: choose.index("\n  }\n")]
+    assert 'if (typeof data.picture === "number") showPicture(data.picture);' in choose
+    gallery = script[script.index("if (gallery) {") : script.index("function chooseVariant(")]
+    # One function for a thumbnail, a line, Previous and Next, and a variant.
+    assert "var choose = (showPicture = function (index) {" in gallery
+    # The page opens on the picture that the server marked, on phones too.
+    assert 'if (slide.classList.contains("is-current")) galleryIndex = i;' in gallery
+    assert "scrollSlides(galleryIndex, false);\n      if (thumbList) scrollIntoRow(" in gallery
 
 
 def test_gallery_frame_is_square_and_never_crops():
@@ -592,7 +676,8 @@ def test_information_sections(client, settings):
     settings.SHOW_SAMPLE_CONTENT = True
     html = main(get(client, f"/product/{ALMIRAH}/"))
     titles = re.findall(
-        r'<details class="info__item"( open)?>\s*<summary class="info__summary">'
+        r'<details class="info__item"( open)?(?: data-dims-section)?>\s*'
+        r'<summary class="info__summary">'
         r'<h2 class="info__title">([^<]+)</h2>',
         html,
     )
@@ -603,7 +688,8 @@ def test_information_sections(client, settings):
         ("", "Material and care"),
         ("", "Delivery"),
         ("", "Returns and warranty"),
-        ("", "Product details"),
+        # A real product's blank details are hidden; the samples show a box for the client.
+        *([("", "Product details")] if settings.CATALOGUE_SOURCE == "sample" else []),
     ]
     assert '<th scope="row">Width</th><td>91 cm</td>' in html
     assert '<th scope="row">Inside width, each side</th><td>43 cm</td>' in html
@@ -635,6 +721,7 @@ SHOP_INFO = {
 
 
 @pytest.mark.django_db
+@samples_only
 def test_blank_information_is_marked_for_the_client(client, settings):
     settings.SHOW_SAMPLE_CONTENT = True
     html = main(get(client, f"/product/{ALMIRAH}/"))
@@ -666,11 +753,12 @@ def as_production(monkeypatch, settings, **details):
         return {"url": url, "srcset": f"{url} 900w", "width": 900, "height": 900, "alt": alt}
 
     monkeypatch.setattr(sample, "product_page", product_page)
-    monkeypatch.setattr("catalog.views.picture", photo)
+    monkeypatch.setattr("catalog.sample.picture", photo)
     settings.SHOW_SAMPLE_CONTENT = False
 
 
 @pytest.mark.django_db
+@samples_only
 def test_blank_information_is_hidden_on_production(client, settings, monkeypatch):
     as_production(monkeypatch, settings)
     html = main(get(client, f"/product/{ALMIRAH}/"))
@@ -681,6 +769,7 @@ def test_blank_information_is_hidden_on_production(client, settings, monkeypatch
 
 
 @pytest.mark.django_db
+@samples_only
 def test_information_from_settings_and_the_product(
     client, settings, monkeypatch, django_capture_on_commit_callbacks
 ):
@@ -870,10 +959,12 @@ def test_thumbnail_sizes_and_states():
     step = blocks(".thumbs__step")
     assert "width: 2rem; height: 2rem;" in step and "border: 1px solid var(--color-ink);" in step
     # 32 px to see, 44 px to tap.
-    assert "inset: -0.375rem;" in blocks(".thumbs__step::after")
+    assert "inset: calc(-0.375rem - 1px);" in blocks(".thumbs__step::after")
     assert "cursor: not-allowed;" in blocks(".thumbs__step:disabled")
     script = js()
-    assert "thumb.tabIndex = i === 0 ? 0 : -1;" in script  # only the current one is tabbed to
+    assert (
+        "thumb.tabIndex = i === galleryIndex ? 0 : -1;" in script
+    )  # only the current one is tabbed to
     assert 'event.key === "ArrowRight"' in script and 'event.key === "Home"' in script
     assert "scrollIntoRow(thumbList, thumbs[galleryIndex].parentNode, true)" in script
     assert "var sliding = room > 1;" in script
@@ -903,6 +994,7 @@ def test_main_picture_buttons_and_fade(client):
 
 
 @pytest.mark.django_db
+@samples_only
 def test_zoom_uses_the_largest_picture_file(client):
     html = main(get(client, f"/product/{ALMIRAH}/"))
     buttons = re.findall(r'<button class="gallery__open"[^>]+>', html)
@@ -982,6 +1074,7 @@ def test_fixed_zoom_and_lens_size():
 
 
 @pytest.mark.django_db
+@samples_only
 def test_viewer_markup_track_and_top_bar(client):
     html = main(get(client, f"/product/{ALMIRAH}/"))
     viewer = html[html.index("<dialog") : html.index("</dialog>")]
@@ -1279,6 +1372,7 @@ def test_related_buttons_place_and_behaviour():
 
 
 @pytest.mark.django_db
+@samples_only
 def test_related_with_few_products_shows_without_buttons(client, monkeypatch):
     real = sample.related_products
     monkeypatch.setattr(sample, "related_products", lambda product: real(product)[:2])

@@ -31,16 +31,19 @@ from catalog.listing import (  # noqa: F401 - the search page and the tests use 
     LISTING_KEYS,
     PER_PAGE,
     PRICE_LADDER,
+    RELATED_LIMIT,
     SEARCH_SORTS,
     SHOW_FIRST,
     SORTS,
     PageTexts,
+    SearchText,
     Shop,
     parse_price,
     price_label,
     price_steps,
     price_value,
 )
+from catalog.product import ProductPage, Variant
 from core.home_sample import picture
 from core.nav_sample import TOP_LINKS, subcategories
 from core.templatetags.money import percent_off
@@ -1284,6 +1287,8 @@ def _all_products() -> list[SampleProduct]:
 
 
 class SampleShop(Shop):
+    preview = True
+
     def items(self):
         return sample_products()
 
@@ -1308,6 +1313,55 @@ class SampleShop(Shop):
         return PageTexts(
             name, sub_name, f"{sub_name} | {name}", intro, f"{sub_name}: {description}"
         )
+
+    def top_links(self):
+        return top_links()
+
+    def product_page(self, slug):
+        return product_page(slug)
+
+    def gallery(self, page):
+        name = page.product.name
+        alts = [name, *(f"{name}, picture {n}" for n in range(2, len(page.pictures) + 1))]
+        return [picture(file, alt) for file, alt in zip(page.pictures, alts, strict=True)]
+
+    def family(self, page):
+        return [
+            {
+                "name": p.name,
+                "slug": p.slug,
+                "colour": p.colour,
+                "hex": COLOUR_HEX.get(p.colour, ""),
+            }
+            for p in page.family
+        ]
+
+    def related(self, page):
+        return related_products(page.product)
+
+    def search_version(self):
+        """The sample text never changes while the site runs, but without SHOW_SAMPLE_CONTENT
+        there are no products."""
+        return getattr(settings, "SHOW_SAMPLE_CONTENT", False)
+
+    def search_texts(self):
+        products = sample_products()
+        found = []
+        for product in products:
+            page = product_page(product.slug, products)
+            details = [product.material, product.colour, page.finish, product.size]
+            details += [variant.label for variant in page.variants]
+            found.append(
+                SearchText(
+                    slug=product.slug,
+                    name=product.name,
+                    types=[(page.sub_name, page.category_name)],
+                    details=[text for text in details if text],
+                    sku=page.sku,
+                    variant_skus=[variant.sku for variant in page.variants],
+                )
+            )
+        return found
 
 
 def _card(product):
@@ -1364,8 +1418,6 @@ def sub_links(category):
 # ratings, reviews or stock counts.
 
 SKU_PREFIX = {"sofas": "SOF", "steel": "STL", "wooden": "WOD", "kids": "KID", "accessories": "ACC"}
-RELATED_LIMIT = 8
-
 # The colour squares of "Also available in" (Colour.hex in DATA_MODEL.md).
 COLOUR_HEX = {
     "Navy": "#26364F",
@@ -1610,54 +1662,6 @@ for _colour, _slug in zip(
     }
 
 
-@dataclass
-class SampleVariant:
-    """A ProductVariant: the thing that is sold."""
-
-    sku: str
-    label: str  # size_label; blank for a product with no options
-    price: Decimal
-    mrp: Decimal | None
-    available: bool  # active, and in stock or made to order
-    made_to_order: bool  # track_stock False
-    lead_time_days: int | None  # Only from the client's data: always None in the samples.
-    width_mm: int
-    depth_mm: int
-    height_mm: int
-    dimensions: list  # [(label, mm)]: the other sizes that apply to this variant
-
-
-@dataclass
-class ProductPage:
-    product: SampleProduct
-    sku: str
-    category_name: str
-    sub_name: str
-    short_description: str
-    description: list
-    finish: str
-    key_features: list  # Product.key_features, one per line. Empty: no Key features section.
-    care: list
-    in_the_box: list
-    warranty: str  # Product.warranty: blank until the client gives it.
-    origin: str  # Product.country_of_origin, the same
-    importer: str  # Product.importer (name and address), for imported goods only
-    pictures: tuple
-    option_label: str  # The selector's legend, such as "Height". Blank: no selector.
-    variants: list
-    family: list  # [SampleProduct] in the same family, this one included, or []
-
-    @property
-    def default(self) -> SampleVariant:
-        """The default variant: the first that can be bought, else the first."""
-        return next((v for v in self.variants if v.available), self.variants[0])
-
-    def variant(self, sku) -> SampleVariant:
-        """The variant with this SKU if it can be bought, otherwise the default. An unknown
-        or unavailable ?variant never gives an error."""
-        return next((v for v in self.variants if v.sku == sku and v.available), self.default)
-
-
 def product_url(slug):
     return reverse("catalog:product", args=[slug])
 
@@ -1718,7 +1722,7 @@ def product_page(slug, products=None) -> ProductPage | None:
     variants = []
     for index, (code, label, price, mrp, available, mto, sizes) in enumerate(rows):
         variants.append(
-            SampleVariant(
+            Variant(
                 sku=f"{sku}-{code}",
                 label=label,
                 price=Decimal(price),
@@ -1731,6 +1735,8 @@ def product_page(slug, products=None) -> ProductPage | None:
                 depth_mm=sizes.get("depth_mm", depth),
                 height_mm=sizes.get("height_mm", height),
                 dimensions=[(lab, mm) for lab, mm, only in extra if only in (None, code)],
+                # "own_pictures": {variant code: the place of its first own photo, from 0}.
+                picture=details.get("own_pictures", {}).get(code),
             )
         )
 
@@ -1757,7 +1763,7 @@ def product_page(slug, products=None) -> ProductPage | None:
     )
 
 
-def variants_by_sku(skus) -> dict[str, tuple[ProductPage, SampleVariant]]:
+def variants_by_sku(skus) -> dict[str, tuple[ProductPage, Variant]]:
     """The product and variant for each SKU such as STL-0017-183. Unknown SKUs are left out.
     A variant may be unavailable: the caller checks variant.available. The catalogue is read
     once, however many SKUs there are."""

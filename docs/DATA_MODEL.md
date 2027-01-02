@@ -284,7 +284,7 @@ Checks: `price > 0`, and `mrp` null or at least `price`. The admin form refuses 
 | 1200 to 1999 px | Accepted with a warning: the zoom is smaller |
 | 2000 px and up | Accepted |
 
-Sizes made from each: 400, 800, 1200 and 2000 px (never larger than the original) in AVIF and WebP, and one 1200 px JPG for link previews. They go in the public bucket as `products/<image id>-<12 letters>/<width>.<type>`. The letters change with the picture, so each file is kept for a year by browsers. The original stays in the private bucket. The sizes carry no location or other hidden details.
+Sizes made from each: 400, 800, 1200 and 2000 px (never larger than the original) in AVIF and WebP, and one 1200 px JPG for link previews. They go in the public bucket as `products/<image id>-<12 letters>/<width>.<type>`. The letters change with the picture, so each file is kept for a year by browsers. Pages use the sizes up to 1200 px; only the product page's zoom loads the 2000 px one. The original stays in the private bucket. The sizes carry no location or other hidden details.
 
 A Celery task makes them after the picture is saved, and tries three more times if that fails. In development with no broker they are made straight away. A picture counts for publishing only when its sizes are ready (`ProductImage.objects.ready()`). When a picture is replaced, the old sizes stay on the website until the new ones are ready. `manage.py make_picture_sizes` makes any that are missing.
 
@@ -302,7 +302,7 @@ A Celery task makes them after the picture is saved, and tries three more times 
 
 ### Where the products come from
 
-`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. Since S2 milestone 5 the listings, the sub-categories, the menu and the footer's shop links follow it; the product page and search follow in milestone 6, and the cart, checkout and home page in 7. Production refuses `database` until milestone 12.
+`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. Since S2 milestone 5 the listings, the sub-categories, the menu and the footer's shop links follow it, and since milestone 6 the product page and search; the cart, checkout and home page follow in 7. Production refuses `database` until milestone 12.
 
 ### Pricing
 
