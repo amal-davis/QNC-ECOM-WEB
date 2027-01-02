@@ -194,6 +194,13 @@ Products come from an Excel file (`docs/S2_PLAN.md`, section 4). The blank one f
 A blank cell changes nothing, and `CLEAR` empties. The stock of variants that are already in the
 shop changes only with `--with-stock`. New products stay hidden.
 
+## The product admin
+
+Open http://127.0.0.1:8000/admin/ (or your `ADMIN_URL`), log in with the account from
+`createsuperuser`, and choose Store, then Products. A new product is saved hidden. The page lists
+what it still needs, and "Save and put on the website" publishes it. The shop pages show the
+sample products until milestone 5 of `docs/S2_PLAN.md`.
+
 ## The planner
 
 The store runs without the planner. With `PLANNER_ENABLED=False` (the default), `/planner/`

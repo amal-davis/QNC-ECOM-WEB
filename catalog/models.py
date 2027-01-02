@@ -27,6 +27,12 @@ from core.tax import CodeType, code_error, gst_rate_error
 from core.units import DEFAULT_UNIT, Unit
 
 
+def plain(problem: str) -> str:
+    """A message from core.tax for staff, without its field names."""
+    text = problem.replace("'hsn_code'", "the tax code").replace("'gst_rate'", "the GST rate")
+    return f"{text[:1].upper()}{text[1:]}."
+
+
 class GuardedQuerySet(models.QuerySet):
     """Refuses the shortcuts that would skip save() and its rules."""
 
@@ -232,7 +238,7 @@ class SkuModel(TimeStampedModel):
 
 
 class ProductQuerySet(GuardedQuerySet):
-    guarded = ("sku", "is_active")
+    guarded = ("sku", "is_active", "archived_at")
 
 
 class Product(SkuModel):
@@ -306,7 +312,9 @@ class Product(SkuModel):
         blank=True, help_text="Only if this product's returns differ from the shop's."
     )
 
+    # Changed only by catalog.publishing, which checks the product first.
     is_active = models.BooleanField("on the website", default=False)
+    archived_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_featured = models.BooleanField(default=False)
     seo_title = models.CharField("SEO title", max_length=70, blank=True)
     seo_description = models.CharField("SEO description", max_length=160, blank=True)
@@ -320,6 +328,12 @@ class Product(SkuModel):
             models.Index(fields=["is_featured", "is_active"]),
             models.Index(fields=["family"]),
         ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(is_active=False) | Q(archived_at=None),
+                name="catalog_product_archived_is_hidden",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.name} ({self.sku})"
@@ -332,9 +346,9 @@ class Product(SkuModel):
         if bool(self.hsn_code) != bool(self.code_type):
             errors["hsn_code"] = "Fill in the code and its type together, or leave both blank."
         elif self.hsn_code and (problem := code_error(self.hsn_code, self.code_type)):
-            errors["hsn_code"] = f"{problem}."
+            errors["hsn_code"] = plain(problem)
         if self.gst_rate is not None and (problem := gst_rate_error(self.gst_rate)):
-            errors["gst_rate"] = f"{problem}."
+            errors["gst_rate"] = plain(problem)
         if errors:
             raise ValidationError(errors)
 

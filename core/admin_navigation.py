@@ -1,7 +1,7 @@
 """The Unfold admin sidebar, built for each request (settings.UNFOLD["SIDEBAR"]["navigation"]).
 
 Every model the user may see is placed in a group by its app. Groups with nothing the user may
-see are hidden, so Store and Content appear once those apps have models (S2 and S3).
+see are hidden, so Content appears once its app has models (S2).
 "3D Planner" is added only when PLANNER_ENABLED is True.
 """
 

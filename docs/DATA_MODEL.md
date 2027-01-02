@@ -237,8 +237,11 @@ This is how "unique across products and variants, never reused" is enforced. Sav
 | unit | `nos`, `rft`, `sqft` or `set` | **S2 addition** (S2 plan, agreed 2 January 2027). From `core.units`, default `nos`. Products sold by `rft` or `sqft` are for the planner only and hidden from the shop for now |
 | returns_note | text, blank | **S2 addition** (S2 plan, agreed 2 January 2027). Only when this product's returns differ from the shop's general text |
 | gst_rate | decimal 5,2, null | Required to publish. Null means "not set", never 0% |
-| is_active, is_featured | bool | |
+| is_active, is_featured | bool | `is_active`: on the website. Changed only through `catalog.publishing` |
+| archived_at | datetime, null | **S2 addition** (milestone 3, 2 January 2027). Set while the product is archived: hidden, and out of the admin's ordinary list. An archived product can't be on the website (database check) |
 | seo_title, seo_description | char | |
+
+**Publishing.** `catalog.publishing` has `publish`, `hide`, `archive` and `restore`. `publish` needs a tax code and its type, a GST rate, a unit, one ready picture and one active variant, and says everything that is missing at once. While a product is on the website the admin refuses a change that would leave it without one of these. Products and variants are never deleted.
 
 Indexes: `(category, is_active)`, `(is_featured, is_active)`.
 
