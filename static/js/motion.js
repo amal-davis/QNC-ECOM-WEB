@@ -28,6 +28,8 @@
     ".about-panel, .about-story__rest, .about-range > .section-heading, .about-range > .about-text",
     ".category-panels > li, .about-interior, .about-more > section, .about-business",
     ".showroom__media, .showroom__card, .grievance > h2, .grievance__group",
+    // Order history: its cards, when the page is first opened (historyChanged)
+    ".co-history > li",
     // The shop: product cards only
     ".shop-grid > li",
     // Product page: only what is under the product
@@ -37,7 +39,7 @@
   var ZOOM =
     ".paths__media, .night-tile__media, .band__media, .in-hero, .in-room__media, .in-spread__media, " +
     ".in-photo, .in-more__room, .category-panels .tile, .about-interior, .showroom__media, " +
-    ".co-track, .co-done__picture";
+    ".co-track, .co-done__picture, .co-band__picture";
   var STATUS = ".co-progress";
   var LIGHT = ".cart-body, .checkout-body, .account-body";
   var STEP = 0.07; // seconds between two cards in a row
@@ -82,14 +84,24 @@
     return before === "" || (before !== null && before === category(window.location.pathname));
   }
 
+  // Order history: still on ?page=N, and when coming from another of its pages.
+  function historyChanged() {
+    if (new URLSearchParams(window.location.search).has("page")) return true;
+    if (!document.referrer) return false;
+    var from = new URL(document.referrer);
+    return from.origin === window.location.origin && from.pathname === window.location.pathname;
+  }
+
   function start() {
     var waiting = [];
 
     if (!document.body.matches(LIGHT)) {
       var shopStill = document.querySelector(".shop-grid") && shopChanged();
+      var historyStill = document.querySelector(".co-history") && historyChanged();
       // Measure everything first, then hide.
       waiting = all(REVEAL).filter(function (part) {
         if (shopStill && part.parentNode.matches(".shop-grid")) return false;
+        if (historyStill && part.parentNode.matches(".co-history")) return false;
         return part.getClientRects().length && part.getBoundingClientRect().top >= window.innerHeight;
       });
     }
