@@ -166,7 +166,7 @@ The `?room=` values are C8 in `INTEGRATION.md`: `kitchen`, `living`, `bedroom` a
 - **CAT-10** A product can't be published without an HSN or SAC code and its type, a GST rate, a unit, at least one picture that is ready and at least one active variant.
 - **CAT-11** A product has one main sub-category and can also be listed in others ("also in").
 - **CAT-12** Products sold by running or square feet are for the 3D planner only and hidden from the shop for now.
-- **CAT-13** `CATALOGUE_SOURCE` says whether a site shows the sample catalogue or the real one (docs/DATA_MODEL.md, "Where the products come from"). Production only ever shows the real one.
+- **CAT-13** `CATALOGUE_SOURCE` says whether a site shows the sample catalogue or the real one (docs/DATA_MODEL.md, "Where the products come from"). Production only ever shows the real one, and may not use it until S2 milestone 12.
 
 ### 5.3 Offers (OFF)
 

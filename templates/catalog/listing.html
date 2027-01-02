@@ -2,11 +2,11 @@
 {% comment %}
   Shop listing (PRD page 6, docs/DESIGN.md "Shop listing"): /shop/, /shop/<category>/ and
   /shop/<category>/<sub-category>/. From catalog.views.listing; the products come from
-  catalog.sample until S2. Filters, sort and page are GET parameters, so every state is a
+  the sample catalogue or the database (CATALOGUE_SOURCE). Filters, sort and page are GET parameters, so every state is a
   real URL and the page works without JavaScript (the filters are a normal form with an
   Apply button). static/js/shop.js adds: filters that apply when ticked (from 1100 px), the
   phone and tablet filter panel with its live count, and sort on change.
-  With no products at all (production until S2), a short message instead of the filters.
+  With no products at all, a short message instead of the filters.
 {% endcomment %}
 {% block title %}{{ page_title }}{% if listing.page.number > 1 %} | Page {{ listing.page.number }}{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="description" content="{{ description }}">
@@ -18,7 +18,7 @@
 <div class="container shop-head">
   {% include "components/breadcrumb.html" with items=crumbs %}
   <h1>{{ name }}</h1>
-  <p class="shop-head__intro">{{ intro }}</p>
+  {% if intro %}<p class="shop-head__intro">{{ intro }}</p>{% endif %}
 </div>
 
 {% if listing.data %}
@@ -31,7 +31,7 @@
     {% if listing.total %}
       {% include "catalog/_grid.html" with listing=listing %}
     {% else %}
-      {% include "catalog/_empty.html" with path=listing.clear_url other_categories=other_categories %}
+      {% include "catalog/_empty.html" with path=listing.clear_url %}
     {% endif %}
   </div>
 </div>

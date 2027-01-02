@@ -237,12 +237,17 @@
 .product-card:hover .product-card__link { text-decoration: underline; }
 
 .product-card .price { margin-top: 0.375rem; }
+/* More than ten characters, such as ₹12,49,999.50: smaller on small phones, so it fits. */
+@media (max-width: 25em) { .product-card .price--long .price__now { font-size: 0.9375rem; } }
 
 .stock { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
 
 /* Shop listing additions (all optional): the material and size line, a small tag, and a
    second picture that shows over the first when a mouse is over the card, from 1100 px. */
 .product-card__detail {
+  /* One very long word is cut with dots, and never widens the page. */
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin: 0.25rem 0 0;
   color: var(--color-muted);
   font-size: var(--text-sm);

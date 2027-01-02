@@ -15,3 +15,6 @@ class Unit(models.TextChoices):
 
 
 DEFAULT_UNIT = Unit.NOS
+# What the shop's pages sell by. Products sold by running or square feet are for the 3D planner
+# only (docs/S2_PLAN.md, decision 6).
+SHOP_UNITS = (Unit.NOS, Unit.SET)

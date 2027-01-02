@@ -1,9 +1,16 @@
 {% comment %}
-  No products match: a short message, "Clear filters", and the other categories.
+  No products match: a short message, "Clear filters", and the other categories. A sub-category
+  with no products yet (nothing_here) says so, and links to its whole category instead.
 {% endcomment %}<div class="shop-empty">
+  {% if nothing_here %}
+  <h2>No products here yet</h2>
+  <p>Look at the rest of this range, or in another one.</p>
+  <a class="btn btn--primary" href="{{ category_url }}">See all {{ category_name|lower }}</a>
+  {% else %}
   <h2>No products match these filters</h2>
   <p>Try fewer filters, or look in another range.</p>
   {% include "components/button.html" with label="Clear filters" href=path variant="primary" %}
+  {% endif %}
   <ul class="shop-empty__links">
     {% for link in other_categories %}<li><a href="{{ link.url }}">{{ link.label }}</a></li>{% endfor %}
   </ul>

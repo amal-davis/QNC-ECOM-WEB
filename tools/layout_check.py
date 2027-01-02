@@ -473,6 +473,70 @@ class Pages:
                 self.add(label, url, html=html, motion=True, stage=number)
         self.add("Interiors, planner on, 3D, stage 4", hub, html=hub_on, motion=True, stage=4)
 
+    def real_products(self):
+        """The listings and the menu from the database, with the shapes that real data has: long
+        names, no discount, no pictures, an empty category and a top category with none."""
+        from catalog import database
+        from catalog.models import Category
+        from catalog.tests.factory import add_products, copy_menu
+
+        places = copy_menu()
+        steel = Category.objects.get(path="steel")
+        words = "Powder-coated steel almirahs and wardrobes with mirror and locker"
+        for number, group in enumerate(("Storage", "Storage for shops and offices", "")):
+            Category.objects.create(
+                parent=steel, name=f"{words} {number}", slug=f"long-{number}", menu_group=group,
+                menu_order=90, intro="Almirahs for bedrooms, hostels, schools and offices. " * 4,
+            )  # fmt: skip
+        long = Category.objects.get(path="steel/long-1")
+        name = "Heavy-duty powder-coated three door steel almirah with panelled doors, "
+        name = (
+            name + "a full-length mirror, two lockers, a saree rod, five shelves and a drawer " * 2
+        )
+        shapes = [
+            {
+                "name": name[:200],
+                "price": 1234567,
+                "track_stock": False,
+                "size_text": "Width 183 cm, height 198 cm, four doors, two parts",
+            },
+            {"name": "Stool", "price": 99},
+            {"name": name[:120], "price": "1249999.50", "stock_qty": 0},
+            {"name": "Locker cabinet", "price": 24999},
+        ]
+        both = (long, places["sofas/recliners"])
+        add_products({**shapes[n % 4], "category": both[n // 4 % 2]} for n in range(48))
+        photo = "/static/images/sample/products/p_alm1_grey.jpg"
+        add_products([{"name": "Almirah", "price": 5000, "category": long}] * 3, pictures=2)
+        database._clear()
+
+        def page(url):
+            with (
+                override_settings(CATALOGUE_SOURCE="database"),
+                mock.patch("catalog.product_pictures.url", return_value=photo),
+            ):
+                return self.guest().get(url).content.decode()
+
+        shop = page("/shop/")
+        self.add("Shop, real products", "/shop/", html=shop)
+        self.add("Shop, real products, filters", "/shop/", html=shop, press="filters")
+        self.add("Shop, real products, drawer", "/shop/", html=shop, press="drawer")
+        # The first panel of the mega menu, open. Under 1100 px the menu is the drawer.
+        mega = shop.replace(" hidden data-mega-panel", " data-mega-panel", 1)
+        assert mega != shop
+        self.add("Shop, real products, mega menu", "/shop/", html=mega)
+        for label, url in (
+            ("long category", "/shop/steel/long-1/"),
+            ("last page", "/shop/?page=3"),
+            ("dearest", "/shop/?sort=price_desc&price=500000-"),
+            ("empty category", "/shop/steel/cots/"),
+            ("nothing found", "/shop/steel/long-1/?price=1-2"),
+        ):
+            self.add(f"Shop, real products, {label}", url, html=page(url))
+        tops = [row for row in database.categories() if row["parent_id"] is None]
+        with mock.patch.object(database, "categories", return_value=tops):
+            self.add("Shop, no sub-categories yet", "/shop/", html=page("/shop/"))
+
     def build(self):
         from django.contrib.auth import get_user_model
         from django.contrib.auth.models import AnonymousUser
@@ -631,6 +695,7 @@ class Pages:
         )
         self.add("Shop, last page", "/shop/?page=5")
         self.add("Shop, nothing found", "/shop/?price=1-2")
+        self.real_products()
         search = "/shop/search/?q="
         self.add("Search, results", search + "navy+sofa")
         page_two = search + "sofa&price=5000-75000&sort=price_asc&page=2"

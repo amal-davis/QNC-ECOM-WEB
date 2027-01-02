@@ -8,9 +8,9 @@
           the price, followed on the same line by "20% off" in green (the percent rounded
           down, from 1%).
   size    "large" for the product page: the same parts, bigger. Leave out for cards.
-{% endcomment %}{% with save=mrp|saving:price off=mrp|percent_off:price %}
-<p class="price{% if size == 'large' %} price--large{% endif %}">
-  <span class="price__now"><span class="visually-hidden">Price </span>{{ price|inr }}</span>
+{% endcomment %}{% with save=mrp|saving:price off=mrp|percent_off:price now=price|inr %}
+<p class="price{% if size == 'large' %} price--large{% endif %}{% if now|length > 10 %} price--long{% endif %}">
+  <span class="price__now"><span class="visually-hidden">Price </span>{{ now }}</span>
   {% if save %}<s class="price__mrp"><span class="visually-hidden">MRP </span>{{ mrp|inr }}</s>{% endif %}
   {% if off %}<span class="price__off">{{ off }}% off</span>{% endif %}
 </p>

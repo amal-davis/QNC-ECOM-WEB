@@ -12,32 +12,38 @@ shown on hover); set 2 uses static/images/sample/products/ (one each).
 The categories and sub-categories are the mega menu's (core.nav_sample), so every menu link
 has products behind it, or the empty state.
 
-list_products() does the filtering, sorting and paging in Python on SAMPLE_PRODUCTS. In S2
-it takes a queryset of active variants instead (Product, ProductVariant, Material, Colour,
-DATA_MODEL.md section 4) and returns the same shape, so the views and templates stay.
-
-Three filter groups: Price (a slider over PRICE_LADDER steps), Product type (the category's
-sub-categories, or the categories on /shop/) and Discount. One product type has its own clean
-URL (/shop/steel/lockers/); two or more stay on the category URL with type=<slug> repeated.
+Filters, sorting and pages are in catalog.listing, shared with the real catalogue
+(catalog.database). SampleShop gives it these products.
 """
 
-import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from decimal import Decimal
 from functools import cache
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.paginator import Paginator
-from django.http import QueryDict
 from django.urls import reverse
 from django.utils.text import slugify
 
+from catalog.listing import (  # noqa: F401 - the search page and the tests use them from here
+    DISCOUNTS,
+    FILTER_KEYS,
+    LISTING_KEYS,
+    PER_PAGE,
+    PRICE_LADDER,
+    SEARCH_SORTS,
+    SHOW_FIRST,
+    SORTS,
+    PageTexts,
+    Shop,
+    parse_price,
+    price_label,
+    price_steps,
+    price_value,
+)
 from core.home_sample import picture
 from core.nav_sample import TOP_LINKS, subcategories
-from core.templatetags.money import inr, percent_off
-
-PER_PAGE = 21  # 3 columns x 7 rows
+from core.templatetags.money import percent_off
 
 # The five shop categories: slug -> (H1 and title, one short line, meta description).
 CATEGORIES = {
@@ -71,48 +77,8 @@ CATEGORIES = {
         "clocks, cushions and rugs.",
     ),
 }
-ALL_NAME = "Shop all"
-ALL_INTRO = "Sofas, steel and wooden furniture, kids furniture and accessories."
-ALL_DESCRIPTION = (
-    "Shop furniture online: sofas, steel furniture, wooden furniture, kids furniture and home "
-    "accessories."
-)
-
-# Colour name -> the square's colour.
-
-# Price steps in rupees, for the price slider and drop-downs. Each listing uses the run from
-# the highest step at or below its cheapest product to the lowest step at or above its
-# dearest (price_steps()). In the URL the price is price=<min>-<max>, both ends included,
-# either end open (price=20000- or price=-50000); any whole number is accepted.
-PRICE_LADDER = [
-    0, 1000, 2000, 5000, 10000, 15000, 20000, 25000, 30000, 40000, 50000, 75000,
-    100000, 150000, 200000, 300000, 500000,
-]  # fmt: skip
-PRICE_PATTERN = re.compile(r"(\d{0,9})-(\d{0,9})")
-# Groups with more options than this show the first ones and "Show all (N)".
-SHOW_FIRST = 6
-# Discount options: (URL value, option label, chip label). "20% and above" is 20% or more.
-DISCOUNTS = [
-    ("10", "10% and above", "10% off and above"),
-    ("20", "20% and above", "20% off and above"),
-    ("30", "30% and above", "30% off and above"),
-    ("40", "40% and above", "40% off and above"),
-]
 # Sample MRPs: every second product, with these discounts in turn (see _sample_mrp()).
 SAMPLE_DISCOUNTS = [5, 12, 18, 25, 33, 40, 15, 22, 30, 8, 36, 20]
-SORTS = [
-    ("featured", "Featured"),
-    ("price_asc", "Price low to high"),
-    ("price_desc", "Price high to low"),
-    ("newest", "Newest"),
-]
-# On the search page the first is by match, not the shop's own order. The URL has no sort for it.
-SEARCH_SORTS = [("featured", "Best match"), *SORTS[1:]]
-# The GET parameters that filter or sort. Any of them makes a page noindex.
-# Other parameters (the old material, colour, size and availability) are ignored.
-FILTER_KEYS = ("price", "type", "discount")
-LISTING_KEYS = (*FILTER_KEYS, "sort")
-
 # (name, category, sub-category name, material, colour, size, seats, price, pictures,
 #  made to order). Seats only for sofas and dining; the size is then "N seater". Listed in
 # "Featured" order; the last ones are the newest.
@@ -1227,6 +1193,10 @@ class SampleProduct:
     mrp: Decimal | None = None
 
     @property
+    def places(self) -> set[tuple[str, str]]:
+        return {(self.category, self.sub)}
+
+    @property
     def discount(self) -> int:
         """floor((mrp - price) / mrp x 100) when the MRP is above the price, else 0."""
         return percent_off(self.mrp, self.price) or 0
@@ -1313,114 +1283,31 @@ def _all_products() -> list[SampleProduct]:
     return products
 
 
-# ---------- The listing ----------
+class SampleShop(Shop):
+    def items(self):
+        return sample_products()
 
+    def cards(self, items):
+        return [_card(item) for item in items]
 
-@dataclass
-class Listing:
-    """Everything a listing page shows. S2 returns the same shape."""
-
-    page: object  # A Django Page of card dicts.
-    total: int  # Products matching the filters.
-    groups: list = field(default_factory=list)  # Filter groups, see _groups().
-    chosen: list = field(default_factory=list)  # [{label, group, url}]
-    sort: str = "featured"
-    is_filtered: bool = False
-    filter_count: int = 0
-    data: list = field(default_factory=list)  # For the phone panel's live count.
-    form_action: str = "/shop/"  # The category URL: the filter form always sends there.
-    clear_url: str = "/shop/"  # "Clear all": the category page, keeping the sort.
-    keep: list = field(default_factory=list)  # (key, value) for the no-JavaScript sort form.
-    query: str = ""  # The search, on the search page: the filter form sends it on.
-
-
-def parse_price(value):
-    """(low, high) from a price value such as "20000-50000", "20000-" or "-50000", with None
-    for an open end. None when the value is not valid: not digits and a hyphen, both ends
-    open, or the low end above the high end."""
-    match = PRICE_PATTERN.fullmatch(value or "")
-    if not match or not any(match.groups()):
-        return None
-    low, high = (int(part) if part else None for part in match.groups())
-    if low is not None and high is not None and low > high:
-        return None
-    return low, high
-
-
-def price_value(low, high):
-    """The URL value for a price range: price_value(20000, None) is "20000-"."""
-    if low is None and high is None:
-        return ""
-    return f"{'' if low is None else low}-{'' if high is None else high}"
-
-
-def price_label(low, high):
-    if low is None:
-        return f"Up to {inr(high)}"
-    if high is None:
-        return f"From {inr(low)}"
-    return f"{inr(low)} to {inr(high)}"
-
-
-def type_options(category):
-    """Product type options at this level: (slug, name). A category's sub-categories, or the
-    categories on /shop/."""
-    if category is None:
+    def category_names(self):
         return [(slug, CATEGORIES[slug][0]) for slug, _label in top_links()]
-    return sub_links(category)
 
+    def sub_links(self, category):
+        return sub_links(category)
 
-def chosen_values(params: QueryDict, category=None, sub=None) -> dict[str, list[str]]:
-    """The valid values chosen in each group, without repeats. Price keeps the first valid
-    value, written one way ("020000-" is "20000-"); discount keeps the first valid value.
-    Product types follow the option order; on a sub-category URL the type is that
-    sub-category, and any type parameter is ignored."""
-    prices = [parse_price(v) for v in params.getlist("price")]
-    first_price = next((limits for limits in prices if limits), None)
-    discounts = [v for v in params.getlist("discount") if v in {d[0] for d in DISCOUNTS}]
-    if sub is not None:
-        types = [sub]
-    else:
-        wanted = set(params.getlist("type"))
-        types = [slug for slug, _name in type_options(category) if slug in wanted]
-    return {
-        "price": [price_value(*first_price)] if first_price else [],
-        "type": types,
-        "discount": discounts[:1],
-    }
-
-
-def price_steps(products):
-    """The price steps for these products (see PRICE_LADDER): at least two."""
-    prices = [int(p.price) for p in products]
-    if not prices:
-        return PRICE_LADDER[:2]
-    low = max((s for s in PRICE_LADDER if s <= min(prices)), default=0)
-    high = min((s for s in PRICE_LADDER if s >= max(prices)), default=PRICE_LADDER[-1])
-    steps = [s for s in PRICE_LADDER if low <= s <= high]
-    if len(steps) < 2:
-        following = [s for s in PRICE_LADDER if s > steps[0]]
-        steps.append(following[0] if following else steps[0] + 1000)
-    return steps
-
-
-def _type_of(product, category):
-    return product.category if category is None else product.sub
-
-
-def _matches(product, chosen, category, skip=None):
-    """Whether a product matches every chosen group except skip. Within a group values widen
-    the results (OR); groups narrow them (AND)."""
-    if skip != "price" and chosen["price"]:
-        low, high = parse_price(chosen["price"][0])
-        if (low is not None and product.price < low) or (high is not None and product.price > high):
-            return False
-    if skip != "type" and chosen["type"] and _type_of(product, category) not in chosen["type"]:
-        return False
-    if skip != "discount" and chosen["discount"]:
-        if product.discount < int(chosen["discount"][0]):
-            return False
-    return True
+    def page_texts(self, category, sub=None):
+        if category not in CATEGORIES:
+            return None
+        name, intro, description = CATEGORIES[category]
+        if sub is None:
+            return PageTexts(name, None, name, intro, description)
+        sub_name = dict(sub_links(category)).get(sub)
+        if sub_name is None:
+            return None
+        return PageTexts(
+            name, sub_name, f"{sub_name} | {name}", intro, f"{sub_name}: {description}"
+        )
 
 
 def _card(product):
@@ -1442,244 +1329,12 @@ def cards(slugs) -> list[dict]:
     return [_card(by_slug[slug]) for slug in slugs if slug in by_slug]
 
 
-def listing_url(category, types, params, **changes):
-    """The URL for a product type choice, keeping price, discount and sort (never the page
-    or ignored parameters). One type: its clean URL (/shop/steel/lockers/, or /shop/sofas/
-    from /shop/). None: the category page. Two or more: the category URL with type=<slug>
-    repeated. changes replaces price, discount or sort (None drops it)."""
-    if category is None:
-        base = reverse("catalog:shop")
-        if len(types) == 1:
-            base, types = reverse("catalog:category", args=[types[0]]), []
-    else:
-        base = reverse("catalog:category", args=[category])
-        if len(types) == 1:
-            base, types = reverse("catalog:subcategory", args=[category, types[0]]), []
-    return _with_choices(base, types, params, category, changes)
-
-
-def search_url(query, types, params, **changes):
-    """As listing_url, on the search page: always /shop/search/ with the search, however many
-    types are chosen. types are categories."""
-    return _with_choices(reverse("catalog:search"), types, params, None, changes, query)
-
-
-def _with_choices(base, types, params, category, changes, search=""):
-    query = QueryDict(mutable=True)
-    if search:
-        query["q"] = search
-    if types:
-        query.setlist("type", types)
-    values = {"price": None, "discount": None, "sort": None}
-    chosen = chosen_values(params, category)
-    if chosen["price"]:
-        values["price"] = chosen["price"][0]
-    if chosen["discount"]:
-        values["discount"] = chosen["discount"][0]
-    if params.get("sort") in dict(SORTS) and params.get("sort") != "featured":
-        values["sort"] = params.get("sort")
-    values.update(changes)
-    for key in ("price", "discount", "sort"):
-        if values[key]:
-            query[key] = values[key]
-    encoded = query.urlencode()
-    return base + (f"?{encoded}" if encoded else "")
-
-
-def _nearest(steps, value):
-    """The index of the step nearest to value (the lower one on a tie)."""
-    return min(range(len(steps)), key=lambda i: (abs(steps[i] - value), i))
-
-
-def _price_group(steps_scope, chosen, url):
-    """The price slider (static/js/price-slider.js): the steps for the products of the
-    chosen types, and each range input's step number (0 to n-1) from the URL. A price that
-    is not on a step is used exactly: its handle sits at the nearest step and the exact
-    amount goes in data-exact-lo or data-exact-hi, so the label shows it and the URL keeps
-    it until that handle is moved. The drop-downs are only for the no-JavaScript
-    fallback."""
-    steps = price_steps(steps_scope)
-    last = len(steps) - 1
-    low, high = parse_price(chosen["price"][0]) if chosen["price"] else (None, None)
-    low_index = 0 if low is None else _nearest(steps, low)
-    high_index = last if high is None else _nearest(steps, high)
-    if low is not None and low_index == last:
-        low_index = last - 1
-    if high is not None and high_index == 0:
-        high_index = 1
-    if low_index >= high_index:  # The handles never meet or cross.
-        if high is None or low_index < last:
-            high_index = min(last, low_index + 1)
-        low_index = high_index - 1
-
-    def options(values, chosen_value, open_label, open_first):
-        amounts = sorted(set(values) | ({chosen_value} if chosen_value is not None else set()))
-        rows = [{"value": str(v), "label": inr(v), "selected": v == chosen_value} for v in amounts]
-        blank = {"value": "", "label": open_label, "selected": chosen_value is None}
-        return [blank, *rows] if open_first else [*rows, blank]
-
-    return {
-        "key": "price",
-        "label": "Price",
-        "kind": "price",
-        "chosen": bool(chosen["price"]),
-        "clear_url": url(price=None),
-        "steps": steps,
-        "low_index": low_index,
-        "high_index": high_index,
-        "last_index": last,
-        # Only an amount from the URL that is not on its handle's step.
-        "exact_low": low if low is not None and steps[low_index] != low else None,
-        "exact_high": high if high is not None and steps[high_index] != high else None,
-        # The amounts under the line and in aria-valuetext, as price-slider.js writes them.
-        "low_label": inr(steps[low_index] if low is None else low),
-        "high_label": inr(steps[high_index] if high is None else high),
-        # Where the navy part starts and ends, as shares of the line (--ps-lo-n, --ps-hi-n).
-        "low_share": f"{low_index / last:.4f}",
-        "high_share": f"{high_index / last:.4f}",
-        "min_options": options(steps[1:-1], low, "Min", open_first=True),
-        "max_options": options(steps[1:-1], high, "Max", open_first=False),
-        "value": chosen["price"][0] if chosen["price"] else "",
-    }
-
-
-def _option_group(key, label, kind, options, chosen, clear_url):
-    for index, option in enumerate(options):
-        option["extra"] = index >= SHOW_FIRST
-    return {
-        "key": key,
-        "label": label,
-        "kind": kind,  # "checkbox" or "radio"
-        "options": options,
-        "chosen": bool(chosen[key]),
-        "clear_url": clear_url,
-        "more": len(options) if len(options) > SHOW_FIRST else 0,
-        "extra_checked": any(o["checked"] and o["extra"] for o in options),
-    }
-
-
-def _groups(scope, chosen, category, url):
-    """The three filter groups: Price, Product type and Discount (hidden when nothing in
-    the category has a discount of 10% or more). Counts in a group ignore that group's own
-    choice: type counts follow price and discount, discount counts follow price and type."""
-    steps_scope = [
-        p for p in scope if not chosen["type"] or _type_of(p, category) in chosen["type"]
-    ]
-    groups = [_price_group(steps_scope or scope, chosen, url)]
-
-    others = [p for p in scope if _matches(p, chosen, category, skip="type")]
-    present = {_type_of(p, category) for p in scope}
-    type_rows = [
-        {
-            "value": slug,
-            "label": name,
-            "count": sum(1 for p in others if _type_of(p, category) == slug),
-            "checked": slug in chosen["type"],
-        }
-        for slug, name in type_options(category)
-        if slug in present or slug in chosen["type"]
-    ]
-    if type_rows:
-        groups.append(
-            _option_group("type", "Product type", "checkbox", type_rows, chosen, url(types=[]))
-        )
-
-    others = [p for p in scope if _matches(p, chosen, category, skip="discount")]
-    discount_rows = []
-    for value, label, _chip in DISCOUNTS:
-        count = sum(1 for p in others if p.discount >= int(value))
-        checked = value in chosen["discount"]
-        if count or checked:
-            discount_rows.append(
-                {"value": value, "label": label, "count": count, "checked": checked}
-            )
-    if any(p.discount >= int(DISCOUNTS[0][0]) for p in scope) and discount_rows:
-        groups.append(
-            _option_group(
-                "discount", "Discount", "radio", discount_rows, chosen, url(discount=None)
-            )
-        )
-    return groups
-
-
-def list_products(category=None, sub=None, params=None, search=None) -> Listing:
-    """Filter, sort and page the sample products of a category (all when None). On a
-    sub-category URL, sub is the chosen product type. params is request.GET; unknown
-    parameters and values are ignored. search is a catalog.search.Result: its products only,
-    best match first, with every link staying on the search page."""
-    params = params if params is not None else QueryDict()
-    scope = [p for p in sample_products() if category is None or p.category == category]
-    if search:
-        by_slug = {p.slug: p for p in scope}
-        scope = [by_slug[slug] for slug in search.slugs]
-    chosen = chosen_values(params, category, sub)
-    found = [p for p in scope if _matches(p, chosen, category)]
-
-    sort = params.get("sort", "featured")
-    if sort not in dict(SORTS):
-        sort = "featured"
-    if sort == "price_asc":
-        found.sort(key=lambda p: (p.price, p.added))
-    elif sort == "price_desc":
-        found.sort(key=lambda p: (-p.price, p.added))
-    elif sort == "newest":
-        found.sort(key=lambda p: -p.added)
-
-    def url(types=None, **changes):
-        types = chosen["type"] if types is None else types
-        if search:
-            return search_url(search.query, types, params, **changes)
-        return listing_url(category, types, params, **changes)
-
-    groups = _groups(scope, chosen, category, url)
-
-    chips = []
-    names = dict(type_options(category))
-    if chosen["price"]:
-        label = price_label(*parse_price(chosen["price"][0]))
-        chips.append({"label": label, "group": "Price", "url": url(price=None)})
-    for slug in chosen["type"]:
-        others = [t for t in chosen["type"] if t != slug]
-        chips.append({"label": names[slug], "group": "Product type", "url": url(types=others)})
-    if chosen["discount"]:
-        chip = next(d[2] for d in DISCOUNTS if d[0] == chosen["discount"][0])
-        chips.append({"label": chip, "group": "Discount", "url": url(discount=None)})
-
-    keep = [("price", v) for v in chosen["price"]] + [("discount", v) for v in chosen["discount"]]
-    if sub is None:
-        keep = [("type", t) for t in chosen["type"]] + keep
-
-    cards = [_card(p) for p in found]
-    form_action = listing_url(category, [], QueryDict())
-    clear_sort = sort if sort != "featured" else None
-    clear_url = listing_url(category, [], QueryDict(), sort=clear_sort)
-    if search:
-        keep = [("q", search.query), *keep]
-        form_action = reverse("catalog:search")
-        clear_url = search_url(search.query, [], QueryDict(), sort=clear_sort)
-        # A SKU typed in full opens that variant.
-        for product, card in zip(found, cards, strict=True):
-            if product.slug in search.skus:
-                card["url"] += f"?variant={search.skus[product.slug]}"
-
-    page = Paginator(cards, PER_PAGE).get_page(params.get("page"))
-    return Listing(
-        page=page,
-        total=len(found),
-        groups=groups,
-        chosen=chips,
-        sort=sort,
-        is_filtered=bool(chips),
-        filter_count=len(chips),
-        data=[
-            {"price": int(p.price), "type": _type_of(p, category), "discount": p.discount}
-            for p in scope
-        ],
-        form_action=form_action,
-        clear_url=clear_url,
-        keep=keep,
-        query=search.query if search else "",
-    )
+shop = SampleShop()
+type_options = shop.type_options
+chosen_values = shop.chosen_values
+listing_url = shop.listing_url
+search_url = shop.search_url
+list_products = shop.list_products
 
 
 def top_links():

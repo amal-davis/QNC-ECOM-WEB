@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 from django.http import QueryDict
 
-from catalog import sample
+from catalog import database, sample
+from catalog.tests.factory import copy_samples
 from core import nav_sample
 
 HEADING_PRODUCTS = '<h2 class="visually-hidden">Products</h2>'
@@ -21,6 +22,18 @@ NON_PRODUCT_PICTURES = {
     "living.jpg", "bedroom.jpg", "dining.jpg", "kitchen.jpg", "c_sofas.jpg", "c_steel.jpg",
     "c_wooden.jpg", "c_kids.jpg", "c_acc.jpg",
 }  # fmt: skip
+
+
+@pytest.fixture(params=["sample", "database"])
+def client(request, client):
+    """Every page test here runs twice: on the samples, and on the same products as rows in the
+    database, with the sample discounts as their prior prices."""
+    if request.param == "database":
+        request.getfixturevalue("db")
+        request.getfixturevalue("settings").CATALOGUE_SOURCE = "database"
+        prior = copy_samples()
+        request.getfixturevalue("monkeypatch").setattr(database, "prior_prices", lambda: prior)
+    return client
 
 
 def get(client, path, status=200):
@@ -571,6 +584,7 @@ def test_no_struck_price_anywhere_without_the_prior_price_rule(client, monkeypat
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("client", ["sample"], indirect=True)  # the real products stay
 def test_empty_shop_without_sample_content(client, samples_off):
     html = get(client, "/shop/steel/?price=1000-2000&sort=price_asc")
     assert "Products are coming soon" in html and "shop-filters" not in html
@@ -648,7 +662,9 @@ def test_live_count_data(samples_on):
     result = listing("sofas")
     assert set(result.data[0]) == {"price", "type", "discount"}
     assert len(result.data) == result.total
-    assert {r["type"] for r in result.data} <= {slug for slug, _ in sample.sub_links("sofas")}
+    assert {t for r in result.data for t in r["type"]} <= {
+        slug for slug, _ in sample.sub_links("sofas")
+    }
 
 
 # ---------- Clear and Clear all ----------
@@ -1069,7 +1085,7 @@ def test_shop_js_rules():
     for gone in ("setPointerCapture", "pointerdown", "indexAt"):
         assert gone not in js, gone
     # The live count follows every group.
-    assert "types.indexOf(product.type) === -1" in js
+    assert "product.type.some(" in js  # a product can be in more than one place
     assert "product.discount < Number(discount.value)" in js
 
 
@@ -1085,9 +1101,10 @@ def test_no_chosen_chips_without_filters(client):
 def test_each_sort(sort):
     result = sample.list_products(None, None, QueryDict(f"sort={sort}"))
     all_cards = [
-        c for n in range(1, result.page.paginator.num_pages + 1)
-        for c in result.page.paginator.page(n).object_list
-    ]  # fmt: skip
+        card
+        for n in range(1, result.page.paginator.num_pages + 1)
+        for card in sample.list_products(None, None, QueryDict(f"sort={sort}&page={n}")).page
+    ]
     prices = [c["price"] for c in all_cards]
     names = [c["name"] for c in all_cards]
     in_order = [p.name for p in sample.sample_products()]

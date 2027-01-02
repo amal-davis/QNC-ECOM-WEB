@@ -545,6 +545,7 @@ def test_categories(owner, product):
     assert response.status_code == 200 and Category.objects.filter(path="steel/shoe-racks").exists()
     page = owner.get(reverse("admin:catalog_category_change", args=[steel.pk]))
     assert "/shop/steel/" in page.content.decode()
+    page = owner.get(reverse("admin:catalog_category_change", args=[product.category_id]))
     parents = page.context["adminform"].form.fields["parent"].queryset
     assert all(category.parent_id is None for category in parents)
     delete = reverse("admin:catalog_category_delete", args=[steel.pk])

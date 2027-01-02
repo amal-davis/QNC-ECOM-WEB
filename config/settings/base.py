@@ -26,12 +26,12 @@ SELLER_STATE_CODE = env("SELLER_STATE_CODE", default="32")
 # Sample content that must never reach real customers, such as the home page's sample
 # reviews. True in dev and staging (by default), always False in production (prod.py).
 SHOW_SAMPLE_CONTENT = env.bool("SHOW_SAMPLE_CONTENT", default=False)
-# Where the shop's products come from (docs/S2_PLAN.md section 5). Only "sample" until S2
-# milestone 5 adds "database"; until then nothing reads the real catalogue's tables.
+# Where the shop's products come from (docs/S2_PLAN.md section 5): "sample" (catalog/sample.py) or
+# "database" (the real catalogue). Production refuses "database" for now (prod.py).
 CATALOGUE_SOURCE = env("CATALOGUE_SOURCE", default="sample")
-if CATALOGUE_SOURCE != "sample":
+if CATALOGUE_SOURCE not in ("sample", "database"):
     raise ImproperlyConfigured(
-        f'CATALOGUE_SOURCE is {CATALOGUE_SOURCE!r}. Only "sample" works until S2 milestone 5.'
+        f'CATALOGUE_SOURCE is {CATALOGUE_SOURCE!r}. It must be "sample" or "database".'
     )
 
 INSTALLED_APPS = [
