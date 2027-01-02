@@ -11,7 +11,7 @@ Please don't send passwords, bank details or identity documents by email or chat
 
 These take the longest or hold up other work.
 
-1. **Your lawyer:** the policy texts (section 3) and three questions (section 8).
+1. **Your lawyer:** the policy texts (section 3) and four questions (section 8).
 2. **Your accountant (CA):** the tax codes and rates (section 5).
 3. **Photos:** your own products, showroom and finished work (section 4).
 4. **Payment account:** open a Razorpay account in the business's name. Its checks take time.
@@ -163,6 +163,7 @@ Where there is a "what happens now", that is only how the website is planned tod
 |---|---|
 | May the website require an account to place an order? | Needed for launch |
 | How must an earlier price be shown when a price is reduced? Until this is confirmed, the website shows no reductions | Needed for launch, if you want to show offers |
+| While a product is hidden, its last shown price keeps counting for the 30-day prior price. Is that right? | Needed for launch, if you want to show offers |
 | Are the policy texts, the complaint steps and the required business details complete? | Needed for launch |
 
 ### For your accountant

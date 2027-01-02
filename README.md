@@ -141,8 +141,13 @@ server; its browser is downloaded once:
 
 ## Background worker (Celery)
 
-Background jobs run in a Celery worker, with Redis as the broker. In tests, tasks run straight
-away in the test process, so no worker is needed.
+Background jobs run in a Celery worker, with Redis as the broker. In local development and in
+tests, tasks run straight away in the same process, so no worker is needed: saving a product
+photo takes a few seconds longer, because its sizes are made at once.
+
+To use the real worker locally, set `CELERY_EAGER=False` in `.env`, restart the site and start
+the worker. The switch works only with the development settings. Staging and production always
+use the worker.
 
 On Windows, run the local worker with `--pool=solo`. Celery's default pool doesn't work on
 Windows:
@@ -154,9 +159,8 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.dev"
 
 Stop it with Ctrl+C.
 
-The worker makes the sizes of product photos. With Redis running but no worker, a new photo waits.
-Start the worker, or run `.venv\Scripts\python manage.py make_picture_sizes`. With Redis stopped,
-the sizes are made straight away.
+With `CELERY_EAGER=False` and no worker running, a new product photo waits for its sizes. Start the
+worker, or run `.venv\Scripts\python manage.py make_picture_sizes`.
 
 The scheduler (Celery beat) reads its schedule from the database, where it is edited in the
 admin. Run it in a second window only when you need scheduled tasks:

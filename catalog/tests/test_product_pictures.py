@@ -411,13 +411,22 @@ def test_the_command_says_what_failed(product, good, commit, folders):
 def test_sizes_are_made_at_once_only_in_development_without_a_broker(
     settings, monkeypatch, debug, broker, inline
 ):
-    settings.DEBUG = debug
+    settings.DEBUG, settings.CELERY_TASK_ALWAYS_EAGER = debug, False
     make, delay = mock.Mock(), mock.Mock()
     monkeypatch.setattr(product_pictures, "broker_answers", lambda: broker)
     monkeypatch.setattr(product_pictures, "make", make)
     monkeypatch.setattr("catalog.tasks.make_picture_sizes.delay", delay)
     product_pictures.start(7)
     assert make.called is inline and delay.called is not inline
+
+
+def test_eager_development_never_asks_the_broker(settings, monkeypatch):
+    settings.DEBUG, settings.CELERY_TASK_ALWAYS_EAGER = True, True
+    delay = mock.Mock()
+    monkeypatch.setattr(product_pictures, "broker_answers", mock.Mock(side_effect=AssertionError))
+    monkeypatch.setattr("catalog.tasks.make_picture_sizes.delay", delay)
+    product_pictures.start(7)
+    delay.assert_called_once_with(7)
 
 
 def test_a_queue_that_is_down_never_stops_the_save(product, good, commit, monkeypatch):

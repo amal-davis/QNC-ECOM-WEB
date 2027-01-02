@@ -198,6 +198,8 @@ CACHES = {
 # Celery. Tasks are sent as JSON. No result backend: tasks record their own results.
 CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=f"redis://127.0.0.1:{REDIS_PORT}/1")
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# True runs each task at once, in the program that starts it. Only dev.py and test.py do that.
+CELERY_TASK_ALWAYS_EAGER = False
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"

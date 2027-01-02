@@ -123,10 +123,11 @@ def broker_answers() -> bool:
 
 
 def start(image_id: int) -> None:
-    """Make the sizes soon, in a Celery worker. In development with no broker, make them now."""
+    """Make the sizes soon, in a Celery worker. In development they are made now, unless
+    CELERY_EAGER is False and the broker answers."""
     from catalog.tasks import make_picture_sizes
 
-    if settings.DEBUG and not broker_answers():
+    if settings.DEBUG and not settings.CELERY_TASK_ALWAYS_EAGER and not broker_answers():
         try:
             make(image_id)
         except Exception:  # noqa: BLE001 - the same as the task's last try
