@@ -26,7 +26,5 @@
     <p class="co-order__step" aria-hidden="true">Step {{ card.step_now.number }} of {{ card.steps|length }}: {{ card.step_now.label }}</p>
   </div>
   {% endif %}
-  <div class="co-order__actions">
-    {% for action in card.actions %}<a class="btn btn--{% if forloop.first %}dark{% else %}secondary{% endif %}" href="{{ action.url }}">{{ action.label }}<span class="visually-hidden">, {{ card.number }}</span></a>{% endfor %}
-  </div>
+  <div class="co-order__actions"><a class="btn btn--dark" href="{{ card.url }}">View order<span class="visually-hidden">, {{ card.number }}</span></a></div>
 </article>

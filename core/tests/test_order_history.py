@@ -2,7 +2,9 @@
 
 import html as html_lib
 import re
+import time
 from pathlib import Path
+from unittest import mock
 
 import pytest
 from django.conf import settings as django_settings
@@ -108,11 +110,6 @@ def test_only_the_users_own_orders(shopper, user):
     found = [order["uuid"] for order in sample.history(shopper.session, user)]
     assert "c" in found and "a" not in found and "b" not in found and len(found) == 25
     assert not {order["uuid"] for order in sample.fixed_orders()} & set(found)
-    # Their links and numbers don't work for anyone else either.
-    uuid = sample.user_orders(user)[0]["uuid"]
-    assert shopper.get(order_url(uuid)).status_code == 200
-    assert theirs.get(order_url(uuid)).status_code == 404
-    assert Client().get(order_url(uuid)).status_code == 404
 
 
 def test_every_view_order_link_opens_that_order(shopper):
@@ -197,23 +194,18 @@ def test_one_order(shopper, user, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("state", "made", "tone", "word", "step", "actions"),
+    ("state", "made", "tone", "word", "step"),
     [
-        ("pending_payment", False, "note", "Pending payment", "Step 1 of 5: Order placed",
-         ["View order"]),
-        ("confirmed", False, "neutral", "Confirmed", "Step 2 of 5: Confirmed",
-         ["Track order", "View order"]),
-        ("processing", True, "amber", "In production", "Step 3 of 5: In production",
-         ["Track order", "View order"]),
-        ("processing", False, "amber", "Being prepared", "Step 3 of 5: Being prepared",
-         ["Track order", "View order"]),
-        ("dispatched", False, "navy", "Dispatched", "Step 4 of 5: Dispatched",
-         ["Track order", "View order"]),
-        ("delivered", False, "success", "Delivered", None, ["View order"]),
-        ("cancelled", False, "error", "Cancelled", None, ["View order"]),
+        ("pending_payment", False, "note", "Pending payment", "Step 1 of 5: Order placed"),
+        ("confirmed", False, "neutral", "Confirmed", "Step 2 of 5: Confirmed"),
+        ("processing", True, "amber", "In production", "Step 3 of 5: In production"),
+        ("processing", False, "amber", "Being prepared", "Step 3 of 5: Being prepared"),
+        ("dispatched", False, "navy", "Dispatched", "Step 4 of 5: Dispatched"),
+        ("delivered", False, "success", "Delivered", None),
+        ("cancelled", False, "error", "Cancelled", None),
     ],
 )  # fmt: skip
-def test_each_status(shopper, user, monkeypatch, state, made, tone, word, step, actions):
+def test_each_status(shopper, user, monkeypatch, state, made, tone, word, step):
     order = order_like(user, status=state, made_to_order=made)
     order["events"] = sample._history_events(status.india_time(order["placed_at"]), state)
     card = cards(show(monkeypatch, shopper, order))[0]
@@ -223,16 +215,8 @@ def test_each_status(shopper, user, monkeypatch, state, made, tone, word, step, 
         assert card.count('aria-current="step"') == 1 and card.count("co-dots__step ") == 5
     else:
         assert "co-dots" not in card and "Step " not in card
-    # One main button, the first.
-    found = buttons(card)
-    assert [label for label, _kind, _url in found] == actions
-    assert [kind for _label, kind, _url in found] == ["dark", "secondary"][: len(actions)]
-    urls = {label: url for label, _kind, url in found}
-    assert f"/order/{order['uuid']}/" in urls["View order"]
-    assert "view=status" not in urls["View order"]  # always the order page
-    if "Track order" in urls:
-        assert "view=status" in urls["Track order"]
-    assert "payment page" not in card and "/checkout/pay/" not in card
+    # One action, whatever the status.
+    assert buttons(card) == [("View order", "dark", f"/order/{order['uuid']}/")]
     # Only dates that happened.
     words = text(card)
     assert ("Dispatched on " in words) == (state in ("dispatched", "delivered"))
@@ -366,11 +350,42 @@ def test_the_order_page_of_someone_else_has_no_history_link(client, user):
     assert "Order details" in main and "/accounts/orders/" not in main and "Thank you" not in main
 
 
-def test_owner_rules_are_the_signed_links(shopper, user):
+def test_who_can_open_an_order(shopper, user):
+    """The owner, signed in, with or without the token. Everyone else gets one 404."""
     uuid = sample.user_orders(user)[3]["uuid"]
-    assert shopper.get(order_url(uuid)).status_code == 200
-    assert shopper.get(f"/order/{uuid}/").status_code == 404
-    assert shopper.get(f"/order/{uuid}/?t=wrong").status_code == 404
+    plain = f"/order/{uuid}/"
+    with mock.patch("django.core.signing.time.time", return_value=time.time() - 31 * 86400):
+        expired = order_url(uuid)
+    for link in (plain, order_url(uuid), f"{plain}?t=wrong", expired):
+        response = shopper.get(link)
+        assert response.status_code == 200 and "Order details" in response.content.decode()
+        assert "no-store" in response["Cache-Control"] and "private" in response["Cache-Control"]
+    other = Client()
+    other.force_login(make_user("rahul@example.com", "Rahul Nair"))
+    unknown = "/order/00000000-0000-4000-8000-000000000000/"
+    for client in (other, Client()):
+        pages = [client.get(link) for link in (plain, f"{plain}?t=wrong", expired, unknown)]
+        assert {page.status_code for page in pages} == {404}
+        bodies = {re.search(r"<main.*?</main>", p.content.decode(), re.S)[0] for p in pages}
+        assert len(bodies) == 1 and "08004" not in bodies.pop()  # the same page: nothing is told
+
+
+def test_another_users_order_in_the_same_browser_needs_its_token(shopper, user):
+    """An order in this session that is not this user's: the token decides, as before."""
+    other = make_user("rahul@example.com", "Rahul Nair")
+    theirs = sample.user_orders(other)[0]
+    session = shopper.session
+    session[sample.SESSION_KEY] = {theirs["uuid"]: theirs}
+    session.save()
+    assert shopper.get(f"/order/{theirs['uuid']}/").status_code == 404
+    assert shopper.get(order_url(theirs["uuid"])).status_code == 200
+
+
+def test_a_valid_token_still_works_signed_out(db):
+    uuid = sample.fixed_orders()[1]["uuid"]
+    assert Client().get(order_url(uuid)).status_code == 200
+    assert Client().get(f"/order/{uuid}/").status_code == 404
+    assert Client().get(f"/order/{uuid}/?t=wrong").status_code == 404
 
 
 def place_an_order(client):

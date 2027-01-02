@@ -471,16 +471,6 @@ THUMBNAILS = 3  # then a "+N" tile
 NAMES = 2  # then "and N more"
 
 
-def _history_actions(order) -> list[dict]:
-    """A card's buttons, the main one first. "View order" opens the order page, with a new signed
-    link. S3: "Complete payment" first while the payment is pending, to
-    /checkout/pay/<order-uuid>/ (PRD PAY-12); until an order can be paid on its own, no button."""
-    view = {"label": "View order", "url": order_url(order["uuid"])}
-    if order["status"] == "pending_payment" or order["status"] in status.FINISHED:
-        return [view]
-    return [{"label": "Track order", "url": order_url(order["uuid"], status=True)}, view]
-
-
 def _history_card(order, products) -> dict:
     """One order for orders/_history_card.html. products: {sku: (page, variant)}; a product no
     longer in the shop keeps its tile, without a picture or a name."""
@@ -513,7 +503,9 @@ def _history_card(order, products) -> dict:
         "step_now": {"number": now + 1, "label": steps[now]["label"]} if steps else None,
         "dispatched_at": status.happened_at("dispatched", order),
         "delivered_at": status.happened_at("delivered", order),
-        "actions": _history_actions(order),
+        # No token: the owner is signed in (_open_order), and the address works for nobody else.
+        # S3 adds "Complete payment" while the payment is pending (PRD PAY-12).
+        "url": reverse("orders:order", args=[order["uuid"]]),
     }
 
 
@@ -595,6 +587,19 @@ def _order_context(order):
     }
 
 
+def _owns(user, order) -> bool:
+    return user.is_authenticated and order.get("user_id") == user.pk
+
+
+def _open_order(request, order_id) -> dict | None:
+    """The order this visitor may open: any order with its valid signed link, or their own when
+    signed in, with or without one. None for everything else, without saying why."""
+    found = sample.find(request.session, order_id, request.user)
+    if found and (token_ok(order_id, request.GET.get("t")) or _owns(request.user, found)):
+        return found
+    return None
+
+
 def _just_placed(request, order_id) -> bool:
     """True once, for the order that the payment step has just placed in this session."""
     if request.method != "GET" or request.session.get(JUST_PLACED) != str(order_id):
@@ -608,13 +613,10 @@ def _just_placed(request, order_id) -> bool:
 def order(request, order_id):
     """/order/<uuid>/?t=<token> (docs/DESIGN.md §8.10, §8.11): the order page, the same for every
     status. Straight after the payment, once, it is the "Thank you" confirmation; with
-    view=status it is the tracking result. A missing, changed or expired token, or an unknown
-    order, gets the same 404 page with a link to tracking."""
-    found = (
-        sample.find(request.session, order_id, request.user)
-        if token_ok(order_id, request.GET.get("t"))
-        else None
-    )
+    view=status it is the tracking result. The signed-in owner needs no token. For everyone else
+    a missing, changed or expired token, someone else's order or an unknown one gets the same
+    404 page with a link to tracking."""
+    found = _open_order(request, order_id)
     if found is None:
         return render(request, "orders/link_problem.html", status=404)
     context = _order_context(found)
@@ -631,7 +633,7 @@ def order(request, order_id):
     else:
         if found["status"] == "pending_payment":
             context["headline"] = PENDING
-        mine = request.user.is_authenticated and found.get("user_id") == request.user.pk
+        mine = _owns(request.user, found)
         context["crumbs"] = _crumbs("Home", HISTORY, ORDER) if mine else _crumbs("Home", ORDER)
         context["title"] = ORDER
         context["band_image"] = picture("dining.jpg")
