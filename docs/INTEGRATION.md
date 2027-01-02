@@ -273,3 +273,4 @@ The planner sends people to the login URL (`settings.LOGIN_URL`, `/accounts/logi
 | 2027-01-01 | C13: textures are WebP instead of KTX2; the viewer needs only the Meshopt decoder | |
 | 2027-01-01 | v0.6.0 (b469115) installed and checked on store develop | |
 | 2027-01-02 | C12: store side due when S2 milestone 7 is merged; section 12 says when `get_variant_prices` reads real products | |
+| 2027-01-02 | C12 store side live: get_variant_prices reads real published variants in database mode (S2 milestone 7) | |
