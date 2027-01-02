@@ -172,6 +172,28 @@ $env:DJANGO_SETTINGS_MODULE = "config.settings.dev"
 
 Staging and production use the normal worker pool, not `--pool=solo`.
 
+## The product spreadsheet
+
+Products come from an Excel file (`docs/S2_PLAN.md`, section 4). The blank one for QNC is
+`docs/QNC_product_template.xlsx`.
+
+```powershell
+# Every problem with its row and column, and every change. Saves nothing
+.venv\Scripts\python manage.py check_products products.xlsx --pictures photos
+
+# The same check, then saves all of it, or nothing if there is an error
+.venv\Scripts\python manage.py import_products products.xlsx --pictures photos
+
+# The products now in the shop, in the same format
+.venv\Scripts\python manage.py export_products products.xlsx
+
+# After changing the columns or lists in catalog/spreadsheet/columns.py
+.venv\Scripts\python manage.py product_template docs/QNC_product_template.xlsx --overwrite
+```
+
+A blank cell changes nothing, and `CLEAR` empties. The stock of variants that are already in the
+shop changes only with `--with-stock`. New products stay hidden.
+
 ## The planner
 
 The store runs without the planner. With `PLANNER_ENABLED=False` (the default), `/planner/`

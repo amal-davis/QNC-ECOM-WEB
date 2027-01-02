@@ -24,6 +24,7 @@ URL (/shop/steel/lockers/); two or more stay on the category URL with type=<slug
 import re
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import cache
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
@@ -1255,8 +1256,19 @@ def sample_products() -> list[SampleProduct]:
     """Every sample product, or none while SHOW_SAMPLE_CONTENT is False: invented products and
     prices never show on production. The shop, search, product pages, home page and cart all
     read this list, so each then shows its "no products yet" state or hides the section."""
-    if not getattr(settings, "SHOW_SAMPLE_CONTENT", False):
-        return []
+    return _all_products() if getattr(settings, "SHOW_SAMPLE_CONTENT", False) else []
+
+
+@cache
+def sample_skus() -> frozenset[str]:
+    """The SKU of every sample product and variant, whatever SHOW_SAMPLE_CONTENT is. They look
+    real, so no real product may have one: old sample carts would then hold it."""
+    products = _all_products()
+    pages = [product_page(product.slug, products) for product in products]
+    return frozenset(sku for page in pages for sku in (page.sku, *(v.sku for v in page.variants)))
+
+
+def _all_products() -> list[SampleProduct]:
     products = []
     for index, row in enumerate(SAMPLE_PRODUCTS_DATA):
         name, category, sub, material, colour, size, seats, price, pics, mto = row

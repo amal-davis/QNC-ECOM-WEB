@@ -168,7 +168,11 @@ class SkuRegistry(TimeStampedModel):
     @classmethod
     def problem(cls, code) -> str | None:
         """Why a new product or variant can't have this SKU, or None."""
+        from catalog.sample import sample_skus
+
         error = sku_error(code)
+        if not error and code in sample_skus():
+            error = f"{code} is the code of a sample product on the preview website. Use another."
         if not error and cls.objects.filter(code=code).exists():
             error = f"{code} is already used, or was used before. A SKU is never used again."
         return error

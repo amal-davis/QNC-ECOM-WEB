@@ -81,15 +81,17 @@ To publish, a product needs a tax code and its type, a GST rate, a unit, one pic
 One `.xlsx` file with three sheets:
 
 1. **Products:** one row for each variant. The product's columns may be blank on its later rows, which means "same as the first row".
-2. **How to fill in:** every column, whether it is required, the values allowed and an example row.
-3. **Lists:** the values behind the dropdowns for category, unit, GST rate, code type, made to order and active.
+2. **How to fill in:** every column, whether it is required, what to write, and one filled example product.
+3. **Lists:** the values behind the dropdowns: category, unit, GST rate, code type, Yes or No, material and colour.
+
+The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spreadsheet/`.
 
 | Group | Columns |
 |---|---|
-| Product | Code, name, category, other categories, descriptions, features, in the box, care, material, colour, finish, family, size on the card |
+| Product | Code, name, category, other categories, descriptions, features, in the box, care, material, colour, colour square, finish, family, size on the card |
 | Sizes | Width, depth and height in cm; other sizes as `Seat height: 44; Seat depth: 56` |
 | Tax and legal | Tax code and type, GST rate, unit, country, importer, warranty, returns |
-| Variant | SKU, option label, size, price, MRP, stock, made to order, days, default, active |
+| Variant | Option label (one for the product), SKU, size, its own width, depth and height if they differ, price, MRP, stock, made to order, days, default, active |
 | Pictures | File names in order, or found by SKU (`SOF-0012_1.jpg`); alt text |
 
 | Command | What it does |
@@ -102,6 +104,11 @@ One `.xlsx` file with three sheets:
 - It checks for repeated, reserved or sample SKUs, product columns that differ between rows, 18% read by Excel as 0.18, an MRP below the price, unknown dropdown values, and pictures that are missing, too small, not square or not used.
 - Importing again updates by SKU and never duplicates. Products that are not in the file stay as they are.
 - A blank cell keeps the old value. The word `CLEAR` empties it.
+- New products are saved hidden. Staff publish them (milestone 3), and an import never hides or publishes a product.
+- **Categories:** the dropdown has the sub-categories in the database, and those of the preview menu that are not there yet. An import adds the ones that are used. Any other name is an error. When QNC's final list is in, the preview menu's are no longer offered (milestone 5).
+- **Materials and colours:** a new material is added, with a warning to check its spelling. A new colour outside the standard list needs its square (`#26364F`).
+- **Pictures:** the Pictures column wins over file names. `CODE_1.jpg` belongs to the product and `SKU_1.jpg` to that variant. A photo that is already there, with the same content, is kept. Without `--pictures`, new file names are left for later with a warning.
+- Formulas, dates made by Excel and headings that are not in the template are errors. At most 5,000 rows.
 - Stock is set only for new variants, unless `--with-stock` is given, so an old file can't undo sales.
 
 ## 5. Sample mode
