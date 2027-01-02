@@ -302,7 +302,7 @@ A Celery task makes them after the picture is saved, and tries three more times 
 
 ### Where the products come from
 
-`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. S2 milestone 5 builds the switch: until then the only value is `sample`.
+`CATALOGUE_SOURCE` (S2 plan, agreed 2 January 2027) is `sample` (`catalog/sample.py`) or `database` (these tables), and a site never mixes the two. Development and staging start on `sample`; the GitHub Pages preview always uses it. Production will always use `database`. `sample` needs `SHOW_SAMPLE_CONTENT` True. Since S2 milestone 5 the listings, the sub-categories, the menu and the footer's shop links follow it; the product page and search follow in milestone 6, and the cart, checkout and home page in 7. Production refuses `database` until milestone 12.
 
 ### Pricing
 

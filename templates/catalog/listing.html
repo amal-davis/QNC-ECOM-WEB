@@ -2,11 +2,12 @@
 {% comment %}
   Shop listing (PRD page 6, docs/DESIGN.md "Shop listing"): /shop/, /shop/<category>/ and
   /shop/<category>/<sub-category>/. From catalog.views.listing; the products come from
-  catalog.sample until S2. Filters, sort and page are GET parameters, so every state is a
+  the sample catalogue or the database (CATALOGUE_SOURCE). Filters, sort and page are GET parameters, so every state is a
   real URL and the page works without JavaScript (the filters are a normal form with an
   Apply button). static/js/shop.js adds: filters that apply when ticked (from 1100 px), the
   phone and tablet filter panel with its live count, and sort on change.
-  With no products at all (production until S2), a short message instead of the filters.
+  With no products at all, a short message instead of the filters. An empty sub-category
+  (nothing_here, database only) links to its whole category and to the shop.
 {% endcomment %}
 {% block title %}{{ page_title }}{% if listing.page.number > 1 %} | Page {{ listing.page.number }}{% endif %} | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="description" content="{{ description }}">
@@ -18,10 +19,20 @@
 <div class="container shop-head">
   {% include "components/breadcrumb.html" with items=crumbs %}
   <h1>{{ name }}</h1>
-  <p class="shop-head__intro">{{ intro }}</p>
+  {% if intro %}<p class="shop-head__intro">{{ intro }}</p>{% endif %}
 </div>
 
-{% if listing.data %}
+{% if nothing_here %}
+<div class="container shop-soon">
+  <h2>No products here yet</h2>
+  <p>Look at the rest of this range, or at everything in the shop.</p>
+  {% url 'catalog:shop' as shop_url %}
+  <div class="shop-soon__links">
+    <a class="btn btn--primary" href="{{ category_url }}">See all {{ category_name|lower }}</a>
+    {% include "components/button.html" with label="Shop all" href=shop_url variant="secondary" %}
+  </div>
+</div>
+{% elif listing.data %}
 <div class="container shop" data-shop>
   {% include "catalog/_filters.html" with listing=listing path=path %}
 
@@ -31,7 +42,7 @@
     {% if listing.total %}
       {% include "catalog/_grid.html" with listing=listing %}
     {% else %}
-      {% include "catalog/_empty.html" with path=listing.clear_url other_categories=other_categories %}
+      {% include "catalog/_empty.html" with path=listing.clear_url %}
     {% endif %}
   </div>
 </div>
@@ -46,7 +57,7 @@
 
 {% include "includes/planner_band.html" with cta=planner_cta %}
 {% include "includes/help.html" with heading_id="shop-help" %}
-{% if listing.data %}{{ filter_data|json_script:"shop-filter-data" }}{% endif %}
+{% if listing.data and not nothing_here %}{{ filter_data|json_script:"shop-filter-data" }}{% endif %}
 {% endblock %}
-{% block extra_scripts %}{% if listing.data %}<script src="{% static 'js/price-slider.js' %}" defer></script>
+{% block extra_scripts %}{% if listing.data and not nothing_here %}<script src="{% static 'js/price-slider.js' %}" defer></script>
 <script src="{% static 'js/shop.js' %}" defer></script>{% endif %}{% endblock %}

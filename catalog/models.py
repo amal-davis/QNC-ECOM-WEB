@@ -1,6 +1,7 @@
 """The store's catalogue (docs/DATA_MODEL.md section 4, docs/S2_PLAN.md).
 
-No page reads these yet: the shop shows catalog.sample until S2 milestone 5.
+The listings and the menu read these while CATALOGUE_SOURCE is "database" (catalog.database). The
+other pages show catalog.sample until S2 milestones 6 and 7.
 
 Rules that hold however a row is saved, because they are in save():
 - a SKU is registered once, never changes and is never used again (SkuRegistry);
@@ -24,7 +25,7 @@ from catalog.skus import MAX_LENGTH, sku_error
 from core import pictures
 from core.models import TimeStampedModel
 from core.tax import CodeType, code_error, gst_rate_error
-from core.units import DEFAULT_UNIT, Unit
+from core.units import DEFAULT_UNIT, SHOP_UNITS, Unit
 
 
 def plain(problem: str) -> str:
@@ -239,6 +240,10 @@ class SkuModel(TimeStampedModel):
 
 class ProductQuerySet(GuardedQuerySet):
     guarded = ("sku", "is_active", "archived_at")
+
+    def in_shop(self):
+        """On the website, and sold by number or set: the rest are for the 3D planner only."""
+        return self.filter(is_active=True, unit__in=SHOP_UNITS)
 
 
 class Product(SkuModel):

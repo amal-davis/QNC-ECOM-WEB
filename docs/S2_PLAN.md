@@ -124,8 +124,14 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 
 ## 5. Sample mode
 
-- `CATALOGUE_SOURCE` is `sample` or `database` (`DATA_MODEL.md`, "Where the products come from"). Both feed the same listing, filter and card code. Until milestone 5 the only value is `sample`.
+- `CATALOGUE_SOURCE` is `sample` or `database` (`DATA_MODEL.md`, "Where the products come from"). Both feed the same listing, filter and card code (`catalog/listing.py`). `sample` is the default everywhere. Production refuses to start with `database` until milestone 12.
 - To switch a site: back up, import, check, set `CATALOGUE_SOURCE=database`, restart. Setting it back undoes it, and nothing is deleted.
+- **Since milestone 5** the listings, sub-categories, menu and footer links follow the setting (`catalog/database.py`). The product page and search follow in milestone 6, and the cart, checkout and home page in milestone 7. Until then, in `database`, a real product's card opens a page that isn't found.
+- **What is listed:** products on the website with an active variant, sold by number or set, in at least one category that isn't hidden. "Also in" categories list them too. Hiding a category hides its page and its menu link, and a product that is in no other category.
+- **Order:** "Featured" shows featured products first, then the order in which they were added. The price is the variant shown first. A card says "Out of stock" when every variant has sold out.
+- **Discounts:** real products have none until milestone 8, so the Discount filter stays hidden. An MRP is never used.
+- **Menu:** the five top categories are fixed. Staff add sub-categories, with their menu heading and order. A sub-category with no products listed is left out of the menu and the filters until it has one. Its page still opens (200, `noindex`) and says "No products here yet", with links to its top category and the shop.
+- `manage.py create_test_products` makes test products on a developer's computer. It refuses on servers.
 - It never switches by itself: one test product would otherwise empty the sample shop.
 - After the switch, old sample carts drop the lines they can't find, and planner items linked to sample SKUs show "Not available" until they are linked to real ones.
 - The sample SKUs look real (`STL-0017-183`). The admin and the import refuse them for real products.
@@ -149,7 +155,7 @@ The blank file is `docs/QNC_product_template.xlsx`. The code is in `catalog/spre
 | Search | 6 once its index is ready | 1,000 products |
 | `get_variant_prices` | 1 | 500 SKUs |
 
-The search index and menu stay in memory, and refresh in every server process when a product changes.
+Checked in milestone 5: a listing makes the same number of queries with 50 and 1,000 products, at most 5 with the categories in the cache. The categories for the menu are kept in Redis and cleared when one is saved. The search index (milestone 6) stays in memory, and refreshes in every server process when a product changes.
 
 ## 8. What we need from QNC
 

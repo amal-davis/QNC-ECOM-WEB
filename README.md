@@ -198,8 +198,26 @@ shop changes only with `--with-stock`. New products stay hidden.
 
 Open http://127.0.0.1:8000/admin/ (or your `ADMIN_URL`), log in with the account from
 `createsuperuser`, and choose Store, then Products. A new product is saved hidden. The page lists
-what it still needs, and "Save and put on the website" publishes it. The shop pages show the
-sample products until milestone 5 of `docs/S2_PLAN.md`.
+what it still needs, and "Save and put on the website" publishes it. The shop shows
+the sample products until you switch it (below).
+
+### See the real products in the shop
+
+1. In `.env`, set `CATALOGUE_SOURCE=database`.
+2. Apply the migrations. If you have no products yet, make 30 test ones (development only; their
+   SKUs are permanent, so they can be archived but not removed):
+
+   ```powershell
+   .venv\Scripts\python manage.py migrate
+   .venv\Scripts\python manage.py create_test_products
+   ```
+
+3. Stop `runserver` with Ctrl+C and start it again. A change in `.env` needs a restart.
+4. Open http://127.0.0.1:8000/shop/.
+
+To go back, set `CATALOGUE_SOURCE=sample` and restart. Nothing is deleted. So far only the
+listings and the menu read the database: a real product's own page, search and the cart come in
+milestones 6 and 7 of `docs/S2_PLAN.md`.
 
 ## The planner
 

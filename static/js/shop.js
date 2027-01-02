@@ -255,7 +255,8 @@
     return products.filter(function (product) {
       if (limits[0] !== null && product.price < limits[0]) return false;
       if (limits[1] !== null && product.price > limits[1]) return false;
-      if (types.length && types.indexOf(product.type) === -1) return false;
+      // A product can be in more than one place.
+      if (types.length && !product.type.some(function (type) { return types.indexOf(type) !== -1; })) return false;
       if (discount && product.discount < Number(discount.value)) return false;
       return true;
     }).length;

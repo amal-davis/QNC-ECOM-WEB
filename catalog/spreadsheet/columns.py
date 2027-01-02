@@ -4,6 +4,8 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from django.conf import settings
+
 from catalog.models import Category, Colour, Material
 from core.nav_sample import TOP_LINKS, subcategory_slug
 from core.tax import CodeType
@@ -324,14 +326,18 @@ def category_label(category) -> str:
     return f"{category.parent.name} > {category.name}"
 
 
-def categories() -> dict[str, Category]:
+def categories(preview: bool | None = None) -> dict[str, Category]:
     """{label: sub-category}. Those in the database first, then the preview menu's that are not
-    there yet, unsaved: an import adds the ones that a product uses."""
+    there yet, unsaved: an import adds the ones that a product uses. Once the site shows the
+    database, its own list is complete and the preview menu's are no longer offered (unless
+    preview is True)."""
+    if preview is None:
+        preview = settings.CATALOGUE_SOURCE == "sample"
     saved = list(Category.objects.exclude(parent=None).select_related("parent"))
     tops = {top.slug: top for top in Category.objects.filter(parent=None)}
     found = {category_label(category): category for category in saved}
     paths = {category.path for category in saved}
-    for link in TOP_LINKS:
+    for link in TOP_LINKS if preview else []:
         top = tops.get(link.get("category"))
         if not top:
             continue

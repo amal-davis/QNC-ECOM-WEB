@@ -25,7 +25,6 @@ from catalog.models import (
 )
 from catalog.price_history import set_price, sync
 from catalog.skus import sku_error
-from core.tests.test_settings import load_settings
 
 pytestmark = pytest.mark.django_db
 
@@ -546,7 +545,7 @@ def test_sync_needs_a_transaction():
         sync(1)
 
 
-# ---------- Nothing else changes yet ----------
+# ---------- The samples stay the default ----------
 
 
 def test_the_shop_still_shows_the_samples(client):
@@ -555,9 +554,3 @@ def test_the_shop_still_shows_the_samples(client):
     html = client.get("/shop/steel/lockers/").content.decode()
     assert "Steel locker cabinet, grey" in html and "Real almirah" not in html
     assert client.get("/product/real-almirah/").status_code == 404
-
-
-def test_the_real_catalogue_cannot_be_switched_on_yet():
-    assert load_settings("dev", CATALOGUE_SOURCE="sample").returncode == 0
-    result = load_settings("dev", CATALOGUE_SOURCE="database")
-    assert result.returncode != 0 and "until S2 milestone 5" in result.stderr

@@ -110,7 +110,17 @@ class CategoryAdmin(NoBulkDelete, ModelAdmin):
     def formfield_for_foreignkey(self, db_field, request, **kwargs):
         if db_field.name == "parent":
             kwargs["queryset"] = Category.objects.filter(parent=None)
+            # The header has room for the five top categories, so staff add sub-categories only.
+            kwargs["required"] = True
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        # Other pages link to the five top categories.
+        return (*fields, "parent", "slug") if obj and obj.parent_id is None else fields
+
+    def get_prepopulated_fields(self, request, obj=None):
+        return {} if obj else self.prepopulated_fields
 
     def has_delete_permission(self, request, obj=None):
         # The menu, the footer and the home page link to the five top categories.

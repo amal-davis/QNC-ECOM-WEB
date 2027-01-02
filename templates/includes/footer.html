@@ -36,11 +36,8 @@
       <nav class="site-footer__group site-footer__group--shop" aria-labelledby="{{ fid }}-shop">
         <h2 class="site-footer__heading" id="{{ fid }}-shop">Shop</h2>
         <ul>
-          <li><a href="{% url 'catalog:category' 'steel' %}">Steel furniture</a></li>
-          <li><a href="{% url 'catalog:category' 'wooden' %}">Wooden furniture</a></li>
-          <li><a href="{% url 'catalog:category' 'sofas' %}">Sofas</a></li>
-          <li><a href="{% url 'catalog:category' 'kids' %}">Kids</a></li>
-          <li><a href="{% url 'catalog:category' 'accessories' %}">Accessories</a></li>
+          {% for item in main_menu %}{% if item.shop %}<li><a href="{{ item.url }}">{{ item.label }}</a></li>
+          {% endif %}{% endfor %}
           <li><a href="{% url 'orders:track' %}">Track your order</a></li>
         </ul>
       </nav>

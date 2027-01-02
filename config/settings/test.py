@@ -19,3 +19,7 @@ CACHES = {
 # Tasks run in the test process, so no worker is needed and nothing is put in the local queue.
 CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
+
+# Whatever .env says, tests, the layout check and the Pages preview start on the samples. A test of
+# the real catalogue sets "database" itself.
+CATALOGUE_SOURCE = "sample"
