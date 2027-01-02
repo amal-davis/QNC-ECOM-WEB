@@ -22,6 +22,7 @@ class Variant:
     height_mm: int | None
     dimensions: list  # [(label, mm)]: the other sizes that apply to this variant
     is_default: bool = False  # the one staff chose to show first
+    picture: int | None = None  # the place in the gallery of its first own photo, from 0
 
 
 @dataclass

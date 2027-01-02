@@ -550,7 +550,7 @@ class Pages:
     def real_product_pages(self, page, category, name):
         """Product pages and the search with real-data shapes: 12 variants with long names, 15
         pictures, no pictures, no sizes, and nothing but what publishing needs."""
-        from catalog.models import Colour, Material
+        from catalog.models import Colour, Material, ProductImage, ProductVariant
         from catalog.tests.factory import add_products
 
         material = Material.objects.create(
@@ -591,6 +591,14 @@ class Pages:
                 *({**plain, "family": "long", "colour": colour} for colour in colours),
             ]
         )
+        # The seventh variant has the twelfth picture.
+        full = ProductImage.objects.filter(product__slug="full", sort_order=11)
+        full.update(variant=ProductVariant.objects.get(product__slug="full", sort_order=6))
+        sku = "ALMIRAH-THREE-DOOR-MIRROR-POWDER-COATED-06"
+        url = f"/product/full/?variant={sku}"
+        html = page(url)
+        assert html.count('aria-label="Show picture 12 of 15" aria-current="true"') == 2
+        self.add("Product, real products, a variant's own photo", url, html=html, press="variant")
         for label, slug, press in (
             ("everything", "full", "details"),
             ("everything, viewer", "full", "viewer"),
@@ -1022,6 +1030,22 @@ def press(page, action):
     elif action == "viewer":
         page.click("[data-viewer-open]")
         page.wait_for_selector("dialog[open]")
+    elif action == "variant":
+        # The phone's row opens on the variant's own photo, the twelfth. A variant without photos
+        # leaves the row where it is, and choosing the first one again goes back to its photo.
+        at = """(n) => { const row = document.querySelector("[data-gallery-slides]");
+          return Math.abs(row.scrollLeft - n * row.clientWidth) < 2
+            && document.querySelector(".gallery__slide.is-current [data-viewer-open]")
+              .dataset.viewerOpen === String(n); }"""
+        choose = "(n) => document.querySelectorAll('[name=variant]')[n].click()"
+        page.wait_for_function(at, arg=11)
+        page.click('[data-gallery-line="0"]')
+        page.wait_for_function(at, arg=0)
+        page.evaluate(choose, 1)
+        page.wait_for_timeout(300)
+        assert page.evaluate(at, 0), "a variant without photos moved the gallery"
+        page.evaluate(choose, 6)
+        page.wait_for_function(at, arg=11)
     elif action == "details":
         page.evaluate("document.querySelectorAll('details').forEach((d) => d.open = true)")
     elif action == "contents":

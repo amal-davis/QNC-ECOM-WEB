@@ -494,9 +494,13 @@ class DatabaseShop(Shop):
                 .only("name", "slug", "colour__name", "colour__hex")
                 .order_by("pk")
             )
-        for number, image in enumerate(_pictures(product=product), start=1):
-            alt = product.name if number == 1 else f"{product.name}, picture {number}"
+        own = {}  # {variant id: the place of its first photo}
+        for index, image in enumerate(_pictures(product=product)):
+            alt = f"{product.name}, picture {index + 1}" if index else product.name
             page.pictures.append(image.picture(alt))
+            own.setdefault(image.variant_id, index)
+        for row, variant in zip(variants, page.variants, strict=True):
+            variant.picture = own.get(row.pk)
         return page
 
     def gallery(self, page):

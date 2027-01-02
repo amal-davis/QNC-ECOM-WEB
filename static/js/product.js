@@ -7,7 +7,8 @@
      901 px) changes the main picture, which fades in. Up to 900 px the main picture swipes,
      with the line indicators under it (a tap slides the row to that picture)
      keeping in step. The current thumbnail always scrolls into view. Previous and Next on
-     the main picture (from 901 px).
+     the main picture (from 901 px). Choosing a variant that has its own photos moves to
+     the first of them, and a link to it (?variant=) opens there.
    - Thumbnail row: Previous and Next at its ends when it does not fit (disabled at the
      ends), and mouse drag.
    - Hover zoom (from 901 px, mouse only, never with reduced motion): a lens follows the
@@ -80,6 +81,7 @@
   var gallery = document.querySelector("[data-gallery]");
   var galleryIndex = 0;
   var markSlide = function () {};
+  var showPicture = function () {};
   var hideZoom = function () {};
 
   if (gallery) {
@@ -93,6 +95,10 @@
     var total = slideItems.length;
 
     gallery.classList.add("is-ready");
+    // The server says which picture is first: the chosen variant's own, or the first one.
+    slideItems.forEach(function (slide, i) {
+      if (slide.classList.contains("is-current")) galleryIndex = i;
+    });
 
     var scrollSlides = function (index, smooth) {
       if (!desktop.matches && slides.clientWidth) {
@@ -131,11 +137,11 @@
       }
     };
 
-    var choose = function (index) {
+    var choose = (showPicture = function (index) {
       hideZoom();
       markSlide((index + total) % total);
       scrollSlides(galleryIndex, true);
-    };
+    });
 
     // Phones: swiping the main picture.
     var waiting = false;
@@ -176,11 +182,16 @@
     });
 
     thumbs.forEach(function (thumb, i) {
-      thumb.tabIndex = i === 0 ? 0 : -1;
+      thumb.tabIndex = i === galleryIndex ? 0 : -1;
       thumb.addEventListener("click", function () {
         choose(Number(thumb.getAttribute("data-gallery-thumb")));
       });
     });
+
+    if (galleryIndex) {
+      scrollSlides(galleryIndex, false);
+      if (thumbList) scrollIntoRow(thumbList, thumbs[galleryIndex].parentNode, false);
+    }
 
     if (thumbList) {
       // The Left and Right arrow keys move along the thumbnails, Home and End to the ends.
@@ -762,6 +773,8 @@
     if (skuField) skuField.value = data.sku;
     var whatsapp = document.querySelector("[data-whatsapp]");
     if (whatsapp && data.whatsapp) whatsapp.href = data.whatsapp;
+    // Its own photo, if it has one. Otherwise the gallery stays as it is.
+    if (typeof data.picture === "number") showPicture(data.picture);
     var hasSizes = false;
     document.querySelectorAll("[data-dims]").forEach(function (panel) {
       panel.hidden = panel.getAttribute("data-dims") !== data.sku;

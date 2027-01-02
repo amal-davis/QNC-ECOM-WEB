@@ -11,6 +11,7 @@ from django.conf import settings as django_settings
 from django.urls import reverse
 
 from catalog import database, sample
+from catalog.models import ProductImage, ProductVariant
 from catalog.tests.factory import copy_samples
 from core import home_sample
 from core.tests.test_ui import fill_settings, parse
@@ -209,6 +210,7 @@ def test_variants_change_the_price_and_the_url(client, settings):
         "leadDays": None,
         "sizeLine": "Steel · 91 × 48 × 183 cm",
         "url": f"?variant={tall}",
+        "picture": None,
         "whatsapp": "",
     }
     assert 'history.replaceState(null, "", data.url)' in js()
@@ -489,6 +491,66 @@ def test_gallery_markup(client):
     assert all('width="' in img and 'height="' in img for img in images)
     assert sum('fetchpriority="high"' in img for img in images) == 1
     assert 'alt="Two door steel almirah with locker"' in images[0]
+
+
+@pytest.fixture
+def own_photo(client, settings, monkeypatch):
+    """Gives the almirah's 198 cm variant (in stock here) the third picture, on either source."""
+    sku = skus(ALMIRAH)[2]
+    if settings.CATALOGUE_SOURCE == "database":
+        variant = ProductVariant.objects.get(sku=sku)
+        ProductVariant.objects.filter(pk=variant.pk).update(stock_qty=5)
+        ProductImage.objects.filter(product=variant.product, sort_order=2).update(variant=variant)
+    else:
+        details = sample.PRODUCT_DETAILS[ALMIRAH]
+        rows = [(*row[:4], True, *row[5:]) for row in details["variants"]]
+        changed = {**details, "variants": rows, "own_pictures": {"198": 2}}
+        monkeypatch.setitem(sample.PRODUCT_DETAILS, ALMIRAH, changed)
+    return sku
+
+
+def first_shown(html):
+    """The place of the picture shown first: the slide, the line, the thumbnail, and the one
+    that loads first."""
+    gallery = html[
+        html.index('<div class="gallery"') : html.index('<div class="product__details">')
+    ]
+    slides = gallery.split('<li class="gallery__slide')[1:]
+    found = [[n for n, slide in enumerate(slides) if slide.startswith(" is-current")]]
+    for name in ("line", "thumb"):
+        buttons = re.findall(rf"<button [^>]*data-gallery-{name}=[^>]*>", gallery)
+        found.append([n for n, button in enumerate(buttons) if 'aria-current="true"' in button])
+    found.append([n for n, slide in enumerate(slides) if 'fetchpriority="high"' in slide])
+    assert [len(places) for places in found] == [1] * 4 and len({p[0] for p in found}) == 1
+    return found[0][0]
+
+
+@pytest.mark.django_db
+def test_a_link_to_a_variant_opens_on_its_own_photo(client, own_photo):
+    first, second, third = skus(ALMIRAH)
+    path = f"/product/{ALMIRAH}/"
+    html = get(client, f"{path}?variant={own_photo}")
+    assert first_shown(html) == 2
+    assert [v["picture"] for v in variant_data(html)] == [None, None, 2]
+    # No choice, an unknown one, or a variant without photos of its own: the first picture.
+    for query in ("", "?variant=NOPE", f"?variant={first}", f"?variant={second}"):
+        assert first_shown(get(client, path + query)) == 0, query
+    # The preview picture for links stays the product's first one.
+    previews = re.findall(r'<meta property="og:image" content="([^"]+)"', html)
+    assert previews == re.findall(r'<meta property="og:image" content="([^"]+)"', get(client, path))
+
+
+def test_choosing_a_variant_moves_the_gallery_to_its_own_photo():
+    script = js()
+    choose = script[script.index("function chooseVariant(") :]
+    choose = choose[: choose.index("\n  }\n")]
+    assert 'if (typeof data.picture === "number") showPicture(data.picture);' in choose
+    gallery = script[script.index("if (gallery) {") : script.index("function chooseVariant(")]
+    # One function for a thumbnail, a line, Previous and Next, and a variant.
+    assert "var choose = (showPicture = function (index) {" in gallery
+    # The page opens on the picture that the server marked, on phones too.
+    assert 'if (slide.classList.contains("is-current")) galleryIndex = i;' in gallery
+    assert "scrollSlides(galleryIndex, false);\n      if (thumbList) scrollIntoRow(" in gallery
 
 
 def test_gallery_frame_is_square_and_never_crops():
@@ -900,7 +962,9 @@ def test_thumbnail_sizes_and_states():
     assert "inset: calc(-0.375rem - 1px);" in blocks(".thumbs__step::after")
     assert "cursor: not-allowed;" in blocks(".thumbs__step:disabled")
     script = js()
-    assert "thumb.tabIndex = i === 0 ? 0 : -1;" in script  # only the current one is tabbed to
+    assert (
+        "thumb.tabIndex = i === galleryIndex ? 0 : -1;" in script
+    )  # only the current one is tabbed to
     assert 'event.key === "ArrowRight"' in script and 'event.key === "Home"' in script
     assert "scrollIntoRow(thumbList, thumbs[galleryIndex].parentNode, true)" in script
     assert "var sliding = room > 1;" in script

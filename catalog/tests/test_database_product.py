@@ -313,9 +313,23 @@ def test_pictures_of_a_hidden_variant_stay_out(client, locker):
         product=locker, variant=variant, sizes_key="v", widths=[1200], sort_order=-1, status="ready"
     )
     assert len(DatabaseShop().product_page("locker").pictures) == 2
+    photo = ProductImage.objects.exclude(variant=None).get()
+    ProductImage.objects.create(
+        product=locker, variant=variant, sizes_key="v2", widths=[1200], sort_order=9, status="ready"
+    )
+    # The first of its own photos, in the order of the gallery.
+    assert [v.picture for v in DatabaseShop().product_page("locker").variants] == [None, 0]
+    photo.sort_order = 5
+    photo.save()
+    assert [v.picture for v in DatabaseShop().product_page("locker").variants] == [None, 1]
+    # A photo whose sizes are not ready yet is not in the gallery, so it can't be jumped to.
+    ProductImage.objects.filter(variant=variant).update(sizes_key="")
+    assert [v.picture for v in DatabaseShop().product_page("locker").variants] == [None, None]
+    ProductImage.objects.filter(variant=variant).update(sizes_key="v")
     variant.is_active = False
     variant.save()
-    assert len(DatabaseShop().product_page("locker").pictures) == 1
+    page = DatabaseShop().product_page("locker")
+    assert len(page.pictures) == 1 and [v.picture for v in page.variants] == [None]
     assert "/v/" not in get(client, "/shop/")
 
 

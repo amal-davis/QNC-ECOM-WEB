@@ -1735,6 +1735,8 @@ def product_page(slug, products=None) -> ProductPage | None:
                 depth_mm=sizes.get("depth_mm", depth),
                 height_mm=sizes.get("height_mm", height),
                 dimensions=[(lab, mm) for lab, mm, only in extra if only in (None, code)],
+                # "own_pictures": {variant code: the place of its first own photo, from 0}.
+                picture=details.get("own_pictures", {}).get(code),
             )
         )
 

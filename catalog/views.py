@@ -325,6 +325,7 @@ def _variant_view(page, variant, url, whatsapp):
             "sizeLine": size_line,
             # Relative to the page, for history.replaceState (also on the Pages preview).
             "url": f"?variant={variant.sku}",
+            "picture": variant.picture,  # None: the gallery stays as it is
             "whatsapp": f"{whatsapp}?text={quote(f'Hi, I am interested in {name}: {link}')}"
             if whatsapp
             else "",
@@ -463,6 +464,8 @@ def product_context(request, slug, variant_sku=None, shop=None):
         "item": item,
         "crumbs": crumbs,
         "pictures": pictures,
+        # A link to a variant opens on its own photo.
+        "first_picture": (chosen.picture or 0) if chosen.sku == variant_sku else 0,
         "variants": variants,
         "current": current,
         "has_sizes": any(v["rows"] for v in variants),
