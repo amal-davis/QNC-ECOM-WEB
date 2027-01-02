@@ -2,8 +2,9 @@
 
 Order numbers are never in URLs. The token is the order's UUID signed with
 django.core.signing (with a timestamp), valid for 30 days, so nobody can open an order by
-guessing or changing a link. S3: the same links for real orders (Order.uuid, DATA_MODEL.md
-section 6), and the pay page /checkout/pay/<uuid>/ (PRD page 13).
+guessing or changing a link. The signed-in owner needs no token (orders.views._open_order).
+S3: the same links for real orders (Order.uuid, DATA_MODEL.md section 6), and the pay page
+/checkout/pay/<uuid>/ (PRD page 13).
 """
 
 from urllib.parse import urlencode

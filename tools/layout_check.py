@@ -482,6 +482,7 @@ class Pages:
         from core import policies
         from core.models import SiteSettings, gstin_check_character
         from orders import sample as orders
+        from orders import status
         from orders.links import order_url
 
         site = SiteSettings.load()
@@ -542,7 +543,38 @@ class Pages:
             self.add(f"Account menu, {who}", "/careers/", html=html, press="account")
             html = render_to_string("base_fullscreen.html", {"user": person, "cart_count": 99})
             self.add(f"Account menu, {who}, editor", "/careers/", html=html, press="account")
-        self.add("Order history", "/accounts/orders/", self.shopper())
+        # Ten orders with every status, the last page, and made-up ones: one order, and ten of
+        # six lines with names and numbers longer than any real one, without pictures.
+        history = "/accounts/orders/"
+        self.add("Order history", history, self.shopper())
+        self.add("Order history, page 2", f"{history}?page=2", self.shopper())
+        self.add("Order history, last page", f"{history}?page=3", self.shopper())
+        self.add("Order history, with motion", history, self.shopper(), motion=True)
+        mine = orders.user_orders(self.user)
+        with mock.patch("orders.sample.history", return_value=mine[:1]):
+            html = self.shopper().get(history).content.decode()
+        self.add("Order history, 1 order", history, html=html)
+        six = next(order for order in reversed(mine) if len(order["items"]) == 6)
+        states = [(s, made) for s in status.BADGES for made in (False, True)][:10]
+        long = [
+            {
+                **six,
+                "uuid": str(uuid.uuid4()),
+                "number": f"SAMPLE-ORD-KOZHIKODE/26-27/{n:09d}",
+                "status": state,
+                "made_to_order": made,
+                "numbers": {**six["numbers"], "total": "12345678.00"},
+            }
+            for n, (state, made) in enumerate(states)
+        ]
+        words = "Three door steel almirah with panelled doors, grey, with locker, and a mirror"
+        with (
+            mock.patch("orders.sample.history", return_value=long),
+            mock.patch("orders.views.session_cart.describe", return_value=f"{words}, 198 cm"),
+            mock.patch("orders.views.picture", return_value=None),
+        ):
+            html = self.shopper().get(history).content.decode()
+        self.add("Order history, long names", history, html=html)
         with override_settings(SHOW_SAMPLE_CONTENT=False):
             html = self.shopper().get("/accounts/orders/").content.decode()
         self.add("Order history, empty", "/accounts/orders/", html=html)
@@ -684,10 +716,15 @@ class Pages:
         placed = paid.post("/checkout/pay/", {"outcome": "paid", "method": "netbanking"})[
             "Location"
         ]
+        # The thank-you page shows once; here this one order is always "just placed".
+        placed_id = placed.split("/")[2]
+        mock.patch(
+            "orders.views._just_placed", lambda request, order_id: str(order_id) == placed_id
+        ).start()
         self.add("Order placed", placed, paid)
         session = paid.session
         order = next(iter(session[orders.SESSION_KEY].values()))
-        for status, made in [
+        for state, made in [
             ("pending_payment", False),
             ("confirmed", True),
             ("processing", True),
@@ -696,22 +733,23 @@ class Pages:
             ("delivered", True),
             ("cancelled", True),
         ]:
-            copy = dict(order, uuid=str(uuid.uuid4()), status=status, made_to_order=made)
+            copy = dict(order, uuid=str(uuid.uuid4()), status=state, made_to_order=made)
             reached = ["confirmed", "processing", "dispatched", "delivered"]
-            if status == "cancelled":
+            if state == "cancelled":
                 reached = ["confirmed", "processing", "cancelled"]
-            elif status == "pending_payment":
+            elif state == "pending_payment":
                 reached = []
             else:
-                reached = reached[: reached.index(status) + 1]
+                reached = reached[: reached.index(state) + 1]
             # Long dates: 23 December 2026, 5:37 pm in India.
             at = datetime(2026, 12, 23, 12, 7, tzinfo=timezone.get_fixed_timezone(0)).isoformat()
             copy["events"] = [{"status": key, "at": at} for key in reached]
-            if status in ("dispatched", "delivered"):
+            if state in ("dispatched", "delivered"):
                 copy.update(courier="Sample Courier", tracking_number="SMPL12345678901234567890")
             session[orders.SESSION_KEY] = {**session[orders.SESSION_KEY], copy["uuid"]: copy}
-            label = f"{status}{', made to order' if made and status == 'processing' else ''}"
+            label = f"{state}{', made to order' if made and state == 'processing' else ''}"
             self.add(f"Tracking, {label}", order_url(copy["uuid"], status=True), paid)
+            self.add(f"Order page, {label}", order_url(copy["uuid"]), paid)
         session.save()
         self.add("Order placed, with motion", placed, paid, motion=True)
         self.add("Track, with motion", "/track/", motion=True)

@@ -198,6 +198,15 @@
       {% include "components/badge.html" with text="Paid" tone="success" %}
       {% include "components/badge.html" with text="Payment failed" tone="error" %}
     </div>
+    <h3>Order statuses (orders.status.BADGES): colour, icon and word</h3>
+    <div class="ui-row">
+      {% include "components/badge.html" with text="Pending payment" tone="note" icon="clock" %}
+      {% include "components/badge.html" with text="Confirmed" tone="neutral" icon="check" %}
+      {% include "components/badge.html" with text="In production" tone="amber" icon="box" %}
+      {% include "components/badge.html" with text="Dispatched" tone="navy" icon="truck" %}
+      {% include "components/badge.html" with text="Delivered" tone="success" icon="success" %}
+      {% include "components/badge.html" with text="Cancelled" tone="error" icon="close" %}
+    </div>
   </section>
 
   <section class="ui-section" aria-labelledby="ui-pagination">

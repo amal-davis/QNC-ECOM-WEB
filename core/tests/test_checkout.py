@@ -1231,10 +1231,12 @@ def test_dates_just_after_midnight_in_india(client, monkeypatch, key):
     order["events"] = [{"status": s, "at": late} for s in ("confirmed", "dispatched", key)]
     assert " on 10 December 2026." in status.headline(order)["say"]
     assert status.happened_at("dispatched", order).isoformat() == "2026-12-10T00:05:00+05:30"
-    monkeypatch.setattr(sample, "find", lambda session, order_uuid: order)
+    monkeypatch.setattr(sample, "find", lambda session, order_uuid, user=None: order)
     for page in (True, False):
         html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=page)))
-        assert "10 Dec 2026, 12:05 am" in html
+        # The order page has no timeline for a cancelled order, only the dates.
+        timed = page or key != "cancelled"
+        assert ("10 Dec 2026, 12:05 am" if timed else "10 December 2026") in html
         assert "9 Dec 2026" not in html and "9 December 2026" not in html
         assert "2026-12-09" not in html
 
@@ -1244,7 +1246,8 @@ def test_timelines_show_the_date_and_time(client):
     html = html_of(client.get(order_url(FIXED_UUIDS["dispatched"], status=True)))
     line = html.split('<ol class="co-progress"')[1].split("</ol>")[0]
     assert ">5 Dec 2026, 10:00 am</time>" in line and ">9 Dec 2026, 11:00 am</time>" in line
-    placed = html_of(client.get(order_url(FIXED_UUIDS["dispatched"])))
+    with mock.patch("orders.views._just_placed", return_value=True):
+        placed = html_of(client.get(order_url(FIXED_UUIDS["dispatched"])))
     assert ">5 Dec 2026, 10:00 am</time>" in placed.split('class="co-next__steps"')[1]
 
 

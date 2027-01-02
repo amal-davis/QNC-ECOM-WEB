@@ -92,6 +92,14 @@ nothing else changes. Then run `docker compose up -d --wait` again to apply the 
 - Admin: http://127.0.0.1:8000/admin/ (or the `ADMIN_URL` in your `.env`)
 - Health check: http://127.0.0.1:8000/healthz/
 
+To see the signed-in pages, such as the order history, make a sample customer. It prints a new
+password each time. It works only in development, and `launch_check` fails while any
+`@example.com` account exists:
+
+```powershell
+.venv\Scripts\python manage.py create_sample_login
+```
+
 Stop it with Ctrl+C. Stop MySQL and Redis with `docker compose stop`; your data is kept.
 
 ## Run the tests

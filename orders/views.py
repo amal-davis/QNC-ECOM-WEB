@@ -16,6 +16,7 @@ from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
@@ -53,6 +54,13 @@ PAYMENT_FAILED_HELP = (
 )
 PAYMENT_NOT_READY = "Online payment is being set up."
 HISTORY = "Order history"
+ORDER = "Order details"
+PENDING = {
+    "say": "Payment is pending. We'll confirm your order once we receive your payment.",
+    "tag": "Payment pending",
+}
+# Set by the payment step: the UUID of the order whose thank-you page has not been shown yet.
+JUST_PLACED = "order_just_placed"
 TRACK_IP = ratelimit.Limit("track-ip", 5, 15 * 60)  # failed tracking tries from one address
 
 
@@ -178,6 +186,7 @@ def _line(current, last="Review and pay") -> dict:
 def _crumbs(*names) -> list[dict]:
     """The band's breadcrumb; the last name is the page itself."""
     urls = {"Home": "home", "Cart": "cart:cart", "Checkout": "orders:checkout"}
+    urls[HISTORY] = "orders:history"
     return [
         {"label": name, "url": "" if name == names[-1] else reverse(urls[name])} for name in names
     ]
@@ -432,6 +441,7 @@ def pay(request):
             order = sample.place(request, state, method)
             session_cart.clear(session)
             co.clear(session)
+            session[JUST_PLACED] = order["uuid"]
             return redirect(order_url(order["uuid"]))
         saved["failed"] = True
         saved["method"] = method
@@ -456,28 +466,72 @@ def _pay_context(state) -> dict:
 # ---------- Order history ----------
 
 
+PER_PAGE = 10
+THUMBNAILS = 3  # then a "+N" tile
+NAMES = 2  # then "and N more"
+
+
+def _history_card(order, products) -> dict:
+    """One order for orders/_history_card.html. products: {sku: (page, variant)}; a product no
+    longer in the shop keeps its tile, without a picture or a name."""
+    found = [products.get(item["sku"]) for item in order["items"]]
+    names = [session_cart.describe(*product) for product in found if product][:NAMES]
+    steps = [] if order["status"] in status.FINISHED else status.timeline(order)["steps"]
+    now = next((n for n, step in enumerate(steps) if step["state"] == "current"), 0)
+    return {
+        "uuid": order["uuid"],
+        "number": order["number"],
+        "sample": order["sample"],
+        "placed_at": status.india_time(order["placed_at"]),
+        "thumbnails": [
+            {
+                "image": picture(product[0].pictures[0]) if product[0].pictures else None,
+                "icon": f"type-{product[0].product.category}",
+            }
+            if product
+            else {"image": None, "icon": "box"}
+            for product in found[:THUMBNAILS]
+        ],
+        "more_thumbnails": max(0, len(found) - THUMBNAILS),
+        "names": names,
+        "more_names": len(found) - len(names) if names else 0,
+        "item_count": order["item_count"],
+        "total": sample.amounts(order)["total"],
+        "badge": status.badge(order),
+        "steps": steps,
+        "share": f"{now / (len(steps) - 1):g}" if steps else "",
+        "step_now": {"number": now + 1, "label": steps[now]["label"]} if steps else None,
+        "dispatched_at": status.happened_at("dispatched", order),
+        "delivered_at": status.happened_at("delivered", order),
+        # No token: the owner is signed in (_open_order), and the address works for nobody else.
+        # S3 adds "Complete payment" while the payment is pending (PRD PAY-12).
+        "url": reverse("orders:order", args=[order["uuid"]]),
+    }
+
+
 @private_page
 @login_required
 @require_http_methods(["GET", "HEAD"])
 def history(request):
-    """/accounts/orders/ (docs/DESIGN.md §8.17). Sample mode: the sample orders. Otherwise
-    nobody has orders yet, so the page says so. S3: the signed-in customer's own orders
-    (Order.user), and nobody else's (PRD ACC-07)."""
-    orders = [
-        {
-            "number": order["number"],
-            "sample": order["sample"],
-            "placed_at": status.india_time(order["placed_at"]),
-            "status_label": status.current_label(order),
-            "cancelled": order["status"] == "cancelled",
-            "item_count": order["item_count"],
-            "total": sample.amounts(order)["total"],
-            "url": order_url(order["uuid"], status=True),
-        }
-        for order in sample.history(request.session)
-    ]
+    """/accounts/orders/ (docs/DESIGN.md §8.17): the signed-in customer's own orders and nobody
+    else's (PRD ACC-07), newest first, 10 a page. Sample mode: their sample orders. Otherwise
+    nobody has orders yet, so the page says so. S3: Order.objects.filter(user=request.user)."""
+    from catalog.sample import variants_by_sku
+
+    request.session.pop(JUST_PLACED, None)  # an order opened from here is never "just placed"
+    page = Paginator(sample.history(request.session, request.user), PER_PAGE).get_page(
+        request.GET.get("page")
+    )
+    products = variants_by_sku({item["sku"] for order in page for item in order["items"]})
     return render(
-        request, "orders/history.html", {"orders": orders, "crumbs": _crumbs("Home", HISTORY)}
+        request,
+        "orders/history.html",
+        {
+            "page": page,
+            "cards": [_history_card(order, products) for order in page],
+            "crumbs": _crumbs("Home", HISTORY),
+            "band_image": picture("dining.jpg"),
+        },
     )
 
 
@@ -525,6 +579,7 @@ def _order_context(order):
         "timeline": status.timeline(order),
         "status_label": status.current_label(order),
         "headline": status.headline(order),
+        "paid": status.happened_at("confirmed", order) is not None,
         "dispatched_at": status.happened_at("dispatched", order),
         "method_label": sample.METHODS.get(order.get("method"), ""),
         "processing_label": status.processing_label(order["made_to_order"]),
@@ -532,15 +587,36 @@ def _order_context(order):
     }
 
 
+def _owns(user, order) -> bool:
+    return user.is_authenticated and order.get("user_id") == user.pk
+
+
+def _open_order(request, order_id) -> dict | None:
+    """The order this visitor may open: any order with its valid signed link, or their own when
+    signed in, with or without one. None for everything else, without saying why."""
+    found = sample.find(request.session, order_id, request.user)
+    if found and (token_ok(order_id, request.GET.get("t")) or _owns(request.user, found)):
+        return found
+    return None
+
+
+def _just_placed(request, order_id) -> bool:
+    """True once, for the order that the payment step has just placed in this session."""
+    if request.method != "GET" or request.session.get(JUST_PLACED) != str(order_id):
+        return False
+    del request.session[JUST_PLACED]
+    return True
+
+
 @private_page
 @require_http_methods(["GET", "HEAD"])
 def order(request, order_id):
-    """/order/<uuid>/?t=<token> (docs/DESIGN.md §8.10, §8.11): the confirmation, or with
-    view=status the tracking result. A missing, changed or expired token, or an unknown order,
-    gets the same 404 page with a link to tracking."""
-    found = (
-        sample.find(request.session, order_id) if token_ok(order_id, request.GET.get("t")) else None
-    )
+    """/order/<uuid>/?t=<token> (docs/DESIGN.md §8.10, §8.11): the order page, the same for every
+    status. Straight after the payment, once, it is the "Thank you" confirmation; with
+    view=status it is the tracking result. The signed-in owner needs no token. For everyone else
+    a missing, changed or expired token, someone else's order or an unknown one gets the same
+    404 page with a link to tracking."""
+    found = _open_order(request, order_id)
     if found is None:
         return render(request, "orders/link_problem.html", status=404)
     context = _order_context(found)
@@ -551,8 +627,16 @@ def order(request, order_id):
         # The tracking form again, for another order. The phone or email is never filled in.
         context["form"] = TrackForm(initial={"number": found["number"]})
         context["hero_image"] = picture("showroom.jpg")
-    else:
+    elif _just_placed(request, found["uuid"]):
+        context["just_placed"] = True
         context["hero_image"] = picture("living.jpg")
+    else:
+        if found["status"] == "pending_payment":
+            context["headline"] = PENDING
+        mine = _owns(request.user, found)
+        context["crumbs"] = _crumbs("Home", HISTORY, ORDER) if mine else _crumbs("Home", ORDER)
+        context["title"] = ORDER
+        context["band_image"] = picture("dining.jpg")
     return render(request, "orders/order.html", context)
 
 
@@ -574,7 +658,10 @@ def track(request):
             message = TOO_MANY
         elif form.is_valid():
             found = sample.lookup(
-                request.session, form.cleaned_data["number"], form.cleaned_data["contact"]
+                request.session,
+                form.cleaned_data["number"],
+                form.cleaned_data["contact"],
+                request.user,
             )
             if found:
                 return redirect(order_url(found["uuid"], status=True))

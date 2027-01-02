@@ -1,35 +1,34 @@
-{% extends "base.html" %}{% load static money %}
+{% extends "base.html" %}{% load static ui %}
 {% comment %}
   Order history (docs/DESIGN.md §8.17): /accounts/orders/, from orders.views.history. Signed-in
-  customers only. Each order's link is its signed status page (orders.links).
+  customers only, their own orders only, 10 a page. Not one of the still pages of motion.js:
+  the cards fade up when the page is first opened, not when its page number changes.
 {% endcomment %}
 {% block title %}Order history | {% firstof site_settings.business_name "QNC Interior" %}{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
-{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">{% endblock %}
-{% block body_class %}checkout-body{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/checkout.css' %}"><link rel="stylesheet" href="{% static 'css/orders.css' %}">
+  <script src="{% static 'js/orders.js' %}" defer></script>{% endblock %}
+{% block body_class %}history-body{% endblock %}
 {% block content %}
-{% include "orders/_band.html" with title="Order history" %}
+{% with total=page.paginator.count %}{% with total|stringformat:"d" as count %}{% if total == 1 %}{% include "orders/_band.html" with title="Order history" note="1 order" accent=True %}{% else %}{% include "orders/_band.html" with title="Order history" note=count|add:" orders" accent=True %}{% endif %}{% endwith %}
 <div class="co-page"><div class="container">
-  {% if orders %}
+  {% if cards %}
+  <p class="co-history__showing">Showing {{ page.start_index }}{% if page.end_index != page.start_index %}–{{ page.end_index }}{% endif %} of {{ total }} order{{ total|pluralize }}</p>
   <ul class="co-history">
-    {% for order in orders %}
-    <li class="co-panel co-history__order">
-      <div class="co-history__what">
-        <p class="co-status__order">Order <strong class="code">{{ order.number }}</strong>{% if order.sample %} <span class="co-sample">Sample</span>{% endif %}</p>
-        <h2 class="co-history__status"><span class="visually-hidden">Status: </span>{{ order.status_label }}</h2>
-        <p class="co-status__order">Placed <time datetime="{{ order.placed_at|date:'c' }}">{{ order.placed_at|date:"j F Y" }}</time></p>
-      </div>
-      <p class="co-history__total"><span class="co-history__count">{{ order.item_count }} item{{ order.item_count|pluralize }}, total</span> {{ order.total|inr }}</p>
-      <a class="btn btn--dark" href="{{ order.url }}">View order<span class="visually-hidden"> {{ order.number }}</span></a>
-    </li>
+    {% for card in cards %}<li>{% include "orders/_history_card.html" %}</li>
     {% endfor %}
   </ul>
+  {% include "components/pagination.html" with page_obj=page %}
   {% else %}
   <section class="co-panel co-history__empty">
-    <h2 class="co-panel__title">You have no orders yet</h2>
+    <span class="co-history__icon">{% include "includes/icon.html" with name="box" %}</span>
+    <h2 class="co-history__title">You have no orders yet</h2>
     <p>When you place an order, you'll find it here.</p>
-    <a class="btn btn--dark" href="{% url 'catalog:shop' %}">Start shopping</a>
+    <div class="co-history__actions">
+      <a class="btn btn--dark" href="{% url 'catalog:shop' %}">Start shopping</a>
+      <a class="btn btn--secondary" href="{% url 'orders:track' %}">Track an order</a>
+    </div>
   </section>
   {% endif %}
-</div></div>
+</div></div>{% endwith %}
 {% endblock %}

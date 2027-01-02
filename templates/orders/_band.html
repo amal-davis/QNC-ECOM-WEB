@@ -3,10 +3,14 @@
   title   The page's h1.   crumbs  For components/breadcrumb.html.
   line    orders.views._line, or nothing (logged out, link not valid): no step line.
   hl      The title's level (default h1; lower in /ui/).
-{% endcomment %}<div class="co-band surface-navy">
+  note    A short line under the title, or nothing.
+  accent  True: an amber bar in the corner, and band_image (may be None) at the right.
+{% endcomment %}<div class="co-band{% if accent %} co-band--accent{% endif %} surface-navy">
+  {% if accent and band_image %}<div class="co-band__picture">{% include "components/image.html" with image=band_image sizes="42vw" decorative=True %}</div>{% endif %}
   <div class="container co-band__inner">
     {% include "components/breadcrumb.html" with items=crumbs %}
     <{{ hl|default:"h1" }} class="co-band__title">{{ title }}</{{ hl|default:"h1" }}>
+    {% if note %}<p class="co-band__note">{{ note }}</p>{% endif %}
     {% if line %}<div data-co-line>{% include "orders/_line.html" %}</div>{% endif %}
   </div>
 </div>
